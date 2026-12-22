@@ -5,8 +5,8 @@ const Squad=preload("res://squad.gd")
 const Threat=preload("res://threat.gd")
 const Skills=preload("res://skills.gd")
 const FORMS=[2,2,3,1,3,4,6,1,7,8,2,9,0,5,9,6,10,5,10,4,4,3,9,6,4,8,2,4,7,11]
-const REWARDS=["JACKETED ROUNDS","FAST MAG","OPTICS","MED GEL","KEVLAR","CAPACITOR","LIGHT FRAME","RECOVERY CHIP"]
-const CONDITIONS=["STANDARD","BLOOD MOON","GLASS CANNON","BLACKOUT","SUPPLY CRISIS"]
+const Rules=preload("res://protocols.gd")
+const CONDITIONS=Rules.NAMES
 var enabled=false
 var build=Skills.new()
 var team=Squad.new()
@@ -23,7 +23,7 @@ func stream(game,salt):
 	return channel
 
 var transfer=[]
-var s={"version":1,"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
+var s={"version":1,"air_calls":0,"start_gun":1,"invaded":false,"retry":0.,"shuffle_at":28.,"switches":0,"support_count":0,"won_at":0,"damage_taken":0,"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
 static func account():
 	return {"credits":0,"samples":0,"classes":[0,1,2,3,4,5],"danger":0,"mastery":{},"research":[],"codex":[],"history":[],"wins":0,"best":0,"marks":[]}
 
@@ -60,7 +60,7 @@ func enter(game):
 	if transfer:team.restore(game,transfer,true)
 	transfer=[]
 	if build.job==2 and team.units.is_empty():team.add(game,1,build.s.subtype,Vector2(1,0),-1.,"class")
-	if s.condition==3:game.dark_time=game.expedition.deadline+180.
+	if Rules.active(s,Rules.DARK):game.dark_time=game.expedition.deadline+180.
 	discover(game,"map",s.map)
 	if s.map==12:
 		director.make(game,[0,1,16])
@@ -118,6 +118,9 @@ func panel(game,which):
 	game.hud.actions.clear()
 
 func support(game,id):
+	if s.condition==Rules.ISOLATED:return
+	s.support_count+=1
+	if id in [0,2,11]:s.air_calls+=1
 	var p=game.flat(game.player)
 	match id:
 		0,11:
@@ -146,18 +149,20 @@ func support(game,id):
 	game.notify_player(C.SUPPORT[id][0].to_upper())
 
 func request_support(game):
-	if s.calls<=0 or s.cool>0 or game.state!="play" or game.convoy.run or is_instance_valid(gunship.chopper):return
+	if s.condition==Rules.ISOLATED or s.calls<=0 or s.cool>0 or game.state!="play" or game.convoy.run or is_instance_valid(gunship.chopper):return
 	s.calls-=1
 	s.cool=9.
 	support(game,s.support)
 
 func prepare(game):
 	director.withdraw(game)
+	if s.condition==Rules.STAND:s.risk+=3
 	s.boss_adds=2+game.room
 	if s.defense:team.add(game,0,0,game.expedition.evac.s.pos+Vector2(-1.4,1.3),85.,"military")
 	if game.room==3:s.calls+=1
 
 func fallen(game,z):
+	Rules.on_kill(game,z)
 	director.kill(game,z)
 	build.on_kill(game,z)
 	if z.has_meta("elite"):
@@ -179,6 +184,7 @@ func fallen(game,z):
 		if not s.endless:s.cleared+=1
 		if game.room==3 and not s.won:
 			s.won=true
+			s.won_at=int(game.run_time_total)
 			game.account.wins+=1
 			game.account.danger=maxi(game.account.danger,mini(10,s.danger+1))
 			if not s.job in game.account.marks:game.account.marks.append(s.job)
@@ -216,6 +222,8 @@ func travel(game,i):
 	s.zones.append(s.map)
 	s.route=[]
 	s.risk=0
+	s.shuffle_at=28.
+	s.invaded=false
 	s.defense=false
 	s.thinned=false
 	var wave_rng=stream(game,5274)
@@ -242,9 +250,13 @@ func stay(game):
 	s.stage=""
 	s.endless=true
 	s.horde=19
+	for a in threat.pending:a[5].queue_free()
 	s.tier=1
 	s.boss_adds=5
 	threat.configure(game)
+	if game.expedition.evac.s.pos!=Vector2.ZERO:
+		game.expedition.evac.s.pos=Vector2.ZERO
+		game.expedition.evac.update_position(game)
 	game.story.near=null
 	game.expedition.horde.cooldown=3.
 	game.expedition.horde.choose(game)
@@ -291,6 +303,8 @@ func endless(game,delta):
 
 func update(game,delta):
 	dt=delta
+	Rules.tick(game,delta)
+	if s.condition==Rules.ISOLATED:s.calls=0
 	for key in ["slow","smoke","scan","cool"]:s[key]=maxf(0.,s[key]-delta)
 	gunship.tick(game,delta)
 	team.tick(game,delta)
@@ -309,11 +323,16 @@ func finish(game,extracted):
 	if s.paid:return
 	s.paid=true
 	var a=game.account
-	var credits=roundi((s.cleared*14+mini(s.events,10)*4+mini(s.elite,30)+int(s.won)*35+int(extracted)*12+mini(50,s.tier*6))*(1.+s.danger*.1+.1*int(s.condition>0)))
+	var credits=roundi((s.cleared*14+mini(s.events,10)*4+mini(s.elite,30)+int(s.won)*35+int(extracted)*12+mini(50,s.tier*6))*(1.+s.danger*.1+.1*Rules.RATING[s.condition]))
 	s.reward=credits
 	a.credits+=credits
 	a.samples+=s.bosses+mini(4,s.elite/3)
 	a.mastery[s.job]=a.mastery.get(s.job,0)+s.cleared*10+s.events
 	a.best=maxi(a.best,int(s.overtime))
-	a.history.push_front({"job":s.job,"gun":game.primary,"seed":game.run_seed,"time":int(game.run_time_total),"kills":game.kills,"danger":s.danger,"score":game.score,"zones":s.zones.duplicate(),"endless":int(s.overtime),"win":s.won,"extract":extracted,"credits":credits,"nodes":build.s.nodes.duplicate(),"stacks":build.s.loot.duplicate(),"gear":build.s.gear.duplicate(),"parts":game.parts.duplicate()})
-	if a.history.size()>30:a.history.pop_back()
+	var awards=preload("res://archive.gd").awards(game)
+	a.history.push_front({"badges":awards,"favorite":false,"job":s.job,"version":"1.8.0","start":s.start_gun,"rule":s.condition,"won_at":s.won_at,"tier":s.tier,"elite":s.elite,"bosses":s.bosses,"rescued":s.rescued,"support":s.support_count,"events":s.events,"ranks":game.ranks.duplicate(),"mutations":s.mutations,"cause":game.death_reason if not extracted else "EXTRACTED","mod":build.s.mod,"gun":game.primary,"seed":game.run_seed,"time":int(game.run_time_total),"kills":game.kills,"danger":s.danger,"score":game.score,"zones":s.zones.duplicate(),"endless":int(s.overtime),"win":s.won,"extract":extracted,"credits":credits,"nodes":build.s.nodes.duplicate(),"stacks":build.s.loot.duplicate(),"gear":build.s.gear.duplicate(),"parts":game.parts.duplicate()})
+	if a.history.size()>30:
+		for i in range(a.history.size()-1,0,-1):
+			if not a.history[i].get("favorite",false):
+				a.history.remove_at(i)
+				break

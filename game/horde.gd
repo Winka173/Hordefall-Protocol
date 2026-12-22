@@ -75,6 +75,7 @@ func ambient(game,dt,pressure):
 	cooldown-=dt
 	if cooldown>0 or game.enemies.size()>=[6,9,11][pressure]:return
 	cooldown=[3.6,2.1,1.55][pressure]
+	if game.op.enabled and game.op.s.condition==game.op.Rules.PURSUIT:cooldown*=.62
 	if not pressure:align_sector(game)
 	var count=8 if game.arena.region>=0 else 4
 	var first=lane if pressure and lane>=0 else rng.randi_range(0,count-1)

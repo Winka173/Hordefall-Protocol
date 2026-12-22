@@ -51,6 +51,8 @@ func choose(game,intensity):
 	var pool=POOLS[wave]
 	if intensity==0 or rng.randf()>(.23+.07*game.room+.07*intensity+.025*s.danger):pool=POOLS[0]
 	if intensity>=2 and rng.randf()<.21:pool=POOLS[1+((s.map+game.room)%18)]
+	if s.condition==game.op.Rules.BIO and rng.randf()<.32:pool=[40,43,45,48,49]
+	if s.condition==game.op.Rules.MACHINE and rng.randf()<.32:pool=[34,46,70,76]
 	var id=pool[rng.randi_range(0,pool.size()-1)]
 	if count(game)+COST[id/10]>budget:id=rng.randi_range(0,3)
 	return id
@@ -62,6 +64,7 @@ func spawn(game,p,intensity,assault,forced=-1):
 	var elite=-1
 	if intensity>0 and (wave==8 or op.rng.randf()<.045+.016*op.s.danger+.035*game.room):
 		elite=op.rng.randi_range(0,31)
+	if op.Rules.active(op.s,op.Rules.ELITES) and op.rng.randf()<.14:elite=op.rng.randi_range(0,31)
 	var body=BODIES[id]
 	game.spawn(body[0],p,body[1],true)
 	var z=game.enemies.back()
@@ -69,6 +72,8 @@ func spawn(game,p,intensity,assault,forced=-1):
 	if id in [1,4,5,19,22,29,59,64,77,79]:scale*=1.36
 	if elite>=0:scale*=1.6
 	z.stride*=1.24 if id in [9,10,11,17,18,19,24,62,78] else (.71 if id in [1,20,22,59] else 1.)
+	if op.Rules.active(op.s,op.Rules.FAST):z.stride*=1.24
+	if op.Rules.active(op.s,op.Rules.ARMORED) and op.rng.randf()<.38:z.shield+=45.
 	z.health=roundi(z.health*scale)
 	z.vitality=z.health
 	z.set_meta("type_id",id)
@@ -107,7 +112,7 @@ func boss(game,p,id,incursion=-1):
 
 func flank(game,dt):
 	var h=game.expedition.horde
-	if second<0 and (game.room>0 or wave in [5,10,19] or game.op.s.danger>=4):
+	if second<0 and (game.room>0 or wave in [5,10,19] or game.op.s.condition==game.op.Rules.STAND or game.op.s.danger>=4):
 		for side in [1,0,3,2]:
 			if side!=h.lane and h.point(game,side)!=null:
 				second=side

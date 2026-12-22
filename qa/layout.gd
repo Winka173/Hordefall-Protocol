@@ -31,6 +31,9 @@ func run():
 			game.story.zone=game.op.FORMS[zone]
 			game.room=3 if zone==29 else 1
 			game.expedition=game.Expedition.new()
+			game.op.team=game.op.Squad.new()
+			game.op.director=game.op.Events.new()
+			game.op.threat=game.op.Threat.new()
 			game.begin(120)
 		elif zone<12:
 			game.story.zone=zone

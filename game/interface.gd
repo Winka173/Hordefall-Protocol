@@ -2,6 +2,8 @@ extends RefCounted
 const C=preload("res://catalog.gd")
 const Ops=preload("res://operation.gd")
 const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas"]
+const Archive=preload("res://archive.gd")
+var favorites=false
 var weapon=0
 var page=0
 var filter=0
@@ -34,6 +36,7 @@ func choose(g,a):
 	var ac=g.account
 	var i=int(a.get_slice("_",1)) if "_" in a and a.get_slice("_",1).is_valid_int() else -1
 	if a in PANELS:
+		if a=="records18":favorites=false
 		open(g,a)
 		return true
 	if a=="retry" and o.enabled:
@@ -46,7 +49,7 @@ func choose(g,a):
 			else:open(g,"brief")
 		"return":back(g)
 		"deploy":
-			if g.state!="brief" or not g.job in ac.classes or not g.expedition_saved.is_empty():return true
+			if g.state!="brief" or not Ops.Rules.unlocked(ac,g.condition) or not g.job in ac.classes or not g.expedition_saved.is_empty():return true
 			g.launching=true
 			g.start(false,"expedition")
 		"prev","forward":
@@ -54,12 +57,35 @@ func choose(g,a):
 			weapon=0
 			message=""
 		"danger":g.danger=(g.danger+1)%(ac.danger+1)
-		"condition":g.condition=(g.condition+1)%Ops.CONDITIONS.size()
+		"condition":
+			g.condition=(g.condition+1)%Ops.CONDITIONS.size()
+			message=""
+		"filterruns":
+			favorites=not favorites
+			page=0
+		"favorite","replayseed":
+			var records=ac.history.filter(func(row):return row.get("favorite",false)) if favorites else ac.history
+			if not records:return true
+			var r=records[page%records.size()]
+			if a=="favorite":
+				r["favorite"]=not r.get("favorite",false)
+				if ac.history.filter(func(row):return row.get("favorite",false)).size()>10:
+					r.favorite=false
+					g.notify_player("10 FAVORITES MAX")
+				g.save_game()
+			elif g.expedition_saved.is_empty():
+				g.chosen_seed=r.seed
+				g.job=r.job
+				g.condition=r.get("rule",0)
+				g.danger=mini(r.danger,ac.danger)
+				weapon=0
+				open(g,"brief")
 		"rerun":g.chosen_seed=0 if g.chosen_seed else (ac.history[0].seed if ac.history else randi_range(10000,99999))
 		"loadout":
 			var options=[0,1,4,6]
+			if ac.mastery.get(g.job,0)>=40:options.append(Archive.ALT[g.job])
 			for k in ac.research:
-				if k>0:options.append([1,10,15,18,24,31][k])
+				if k>0 and not [1,10,15,18,24,31][k] in options:options.append([1,10,15,18,24,31][k])
 			weapon=options[(options.find(weapon)+1)%options.size()]
 		"unlock":
 			if ac.credits>=35 and not g.job in ac.classes:
@@ -76,7 +102,7 @@ func choose(g,a):
 		"nextpage":page+=1
 		"supporttype":o.s.support=(o.s.support+1)%C.SUPPORT.size()
 		"newgroup":
-			filter=(filter+1)%10
+			filter=(filter+1)%11
 			page=0
 		"refit":
 			if g.scrap>=6:
@@ -143,7 +169,7 @@ func draw(h,c):
 	match g.state:
 		"atlas":
 			preload("res://atlas.gd").render(h,c)
-			if o.s.calls:key(h,c+Vector2(238,248),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
+			if o.s.calls and o.s.condition!=o.Rules.ISOLATED:key(h,c+Vector2(238,248),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
 		"brief":
 			h.label("%02d / 16"%[g.job+1]+"    •    "+hero.name,c-Vector2(0,204),43,h.GOLD)
 			key(h,c+Vector2(-496,-230),149,"<","prev")
@@ -154,9 +180,13 @@ func draw(h,c):
 			key(h,c+Vector2(16,-42),467,"DANGER   %d   /   %d"%[g.danger,a.danger],"danger")
 			key(h,c+Vector2(-483,33),467,o.CONDITIONS[g.condition],"condition")
 			key(h,c+Vector2(16,33),467,"SEED    /    "+(str(g.chosen_seed) if g.chosen_seed else "RANDOM"),"rerun")
-			h.label(message if message else resources+"    /    MASTERY "+str(a.mastery.get(g.job,0)),c+Vector2(0,139),23,h.GOLD)
+			var rating=o.Rules.RATING[g.condition]
+			var eligible=o.Rules.unlocked(a,g.condition)
+			h.label(o.Rules.DETAILS[g.condition]+"    /    +%d%% CR"%(rating*10),c+Vector2(0,109),19)
+			h.label(message if message else resources+"    /    MASTERY "+str(a.mastery.get(g.job,0))+("    /    ALT WEAPON" if a.mastery.get(g.job,0)>=40 else "    /    ALT AT 40"),c+Vector2(0,149),21,h.GOLD)
 			var ready=g.job in a.classes
-			key(h,c+Vector2(-242,183),484,"DEPLOY" if ready else "UNLOCK    /    35 CR","deploy" if ready else "unlock",true)
+			if not eligible:key(h,c+Vector2(-242,183),484,"REQUIRES DANGER %d"%(rating-2),"condition")
+			else:key(h,c+Vector2(-242,183),484,"DEPLOY" if ready else "UNLOCK    /    35 CR","deploy" if ready else "unlock",true)
 		"skills":
 			h.label(hero.name+"    /    LV %d     •     %d SP     /     %d XP"%[b.s.level,b.s.points,b.s.xp],c-Vector2(0,234),28,h.GOLD)
 			for col in 2:
@@ -204,22 +234,21 @@ func draw(h,c):
 			h.label(resources,c-Vector2(0,218),27,h.LIME)
 			for i in 6:
 				key(h,c+Vector2(-349,-166+i*67),698,["ROUTE REROLL","LONGSHOT","GRENADE LAUNCHER","ARC RIFLE","BROOD GUN","LEECH CARBINE"][i]+("    /    READY" if i in a.research else "    /    3 SAMPLES"),"tech_"+str(i))
-		"records18","database":
+		"records18":Archive.render(h,c,self)
+		"database":
 			var rows=[]
-			if g.state=="records18":
-				for r in a.history:rows.append("%s    /    %s    /    %d KILLS    /    %ds    /    +%d CR    /    %s"%[C.CLASSES[r.job].name,g.GUNS[r.gun],r.kills,r.time,r.credits,"WIN" if r.win else "KIA"])
-			else:
-				var groups=["enemy","elite","boss","event","map","item","building","extraction","mutation","evolution"]
-				key(h,c+Vector2(-191,-243),382,groups[filter].to_upper()+"     >","newgroup")
-				for id in a.codex:
-					if id.get_slice(".",0)!=groups[filter]:continue
-					var k=int(id.get_slice(".",1))
-					if filter==5:rows.append(b.LOOT[k]+"   /   "+b.DETAILS[k])
-					elif filter==8:rows.append(g.PARTS[k]+"    /    "+g.TRAITS[k])
-					elif filter==9:rows.append(b.KIT[k]+"    /    "+b.EVOLVED[k])
-					elif filter==6:rows.append(C.BUILDINGS[k][0])
-					elif filter==7:rows.append("    /    ".join(C.EXTRACTIONS[k]))
-					else:rows.append("    /    ".join([C.ENEMIES,C.ELITES,C.BOSSES,C.EVENTS,C.MAPS][filter][k]))
+			var groups=["enemy","elite","boss","event","map","item","building","extraction","mutation","evolution","badges"]
+			key(h,c+Vector2(-191,-243),382,groups[filter].to_upper()+"     >","newgroup")
+			if filter==10:rows.assign(g.achievements)
+			for id in a.codex:
+				if id.get_slice(".",0)!=groups[filter]:continue
+				var k=int(id.get_slice(".",1))
+				if filter==5:rows.append(b.LOOT[k]+"   /   "+b.DETAILS[k])
+				elif filter==8:rows.append(g.PARTS[k]+"    /    "+g.TRAITS[k])
+				elif filter==9:rows.append(b.KIT[k]+"    /    "+b.EVOLVED[k])
+				elif filter==6:rows.append(C.BUILDINGS[k][0])
+				elif filter==7:rows.append("    /    ".join(C.EXTRACTIONS[k]))
+				else:rows.append("    /    ".join([C.ENEMIES,C.ELITES,C.BOSSES,C.EVENTS,C.MAPS][filter][k]))
 			if not rows:h.label("NO RECORDS",c,28)
 			else:
 				page=page%ceili(rows.size()/8.)
@@ -245,7 +274,9 @@ func combat(h):
 			var loc=g.screen(g.flat(u.node),2.4)
 			h.rect(loc-Vector2(18,2),36,4,"171614")
 			h.rect(loc-Vector2(18,2),36*maxf(u.hp,0.)/u.maxhp,4,"6ffad2")
-	if o.s.calls:key(h,Vector2(h.right-287,h.top+112),262,C.SUPPORT[o.s.support][0]+" x%d"%o.s.calls,"call")
+	if o.s.calls and o.s.condition!=o.Rules.ISOLATED:
+		var status="  %ds"%ceili(o.s.cool) if o.s.cool>0 else "  x%d"%o.s.calls
+		key(h,Vector2(h.right-307,h.top+112),284,C.SUPPORT[o.s.support][0]+status,"call")
 	var j=o.director.current()
 	if j:
 		var shift=65 if is_instance_valid(g.current_boss) and g.current_boss.health>0 else 0

@@ -252,6 +252,12 @@ func interact(game):
 			game.scrap+=12
 			say(game,"+12 SCRAP")
 		"weapon","cache":
+			if game.op.enabled and game.op.s.condition==game.op.Rules.SINGLE:
+				game.scrap+=12
+				say(game,"+12 SCRAP")
+				if not game.preview:game.checkpoint()
+				return
+			if game.op.enabled:game.op.s.switches+=1
 			game.primary=item.id if item.kind=="cache" else weapon_id()
 			game.ammo[game.primary]=game.CAPACITY[game.primary]
 			game.switch_gun(game.primary)
@@ -259,8 +265,9 @@ func interact(game):
 		"supplies":
 			game.player.health=minf(120,game.player.health+42)
 			game.scrap+=8
-			game.tools+=2
-			say(game,"FIELD SUPPLIES    +42 HP    +8 SCRAP    +2 TOOLS")
+			var added=1 if game.op.enabled and game.op.s.condition==4 else 2
+			game.tools+=added
+			say(game,"FIELD SUPPLIES    +42 HP    +8 SCRAP    +%d TOOLS"%added)
 		"survivor":
 			allies+=1
 			game.score+=420

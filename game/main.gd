@@ -394,6 +394,7 @@ func start(resume=false,kind="classic"):
 		tool=0
 		armor=int(job==4)
 		tools=1 if condition==4 else 3
+	op.Rules.setup(self)
 	begin(data.get("health",120))
 	if resume:
 		var old_ammo=data.get("ammo",[])
@@ -492,7 +493,7 @@ func load_level():
 		arena.layout_seed=run_seed+room*1301+op.s.map*13
 		if op.s.version>=2:
 			arena.region=op.s.map
-			arena.blackout=op.s.condition==3
+			arena.blackout=op.Rules.active(op.s,op.Rules.DARK)
 			arena.half_length=54. if op.s.map==29 else 42.
 			world_limit=arena.half_length+1.
 	arena.generate(room,map_id)
@@ -988,7 +989,11 @@ func chain(p,amount,jumps,exclude=null):
 func shot_limit(pos,dir,reach):
 	for wall in arena.walls:
 		if wall[2].length()>2.1 and wall[0].length()>world_limit+.1:continue
-		var delta=(wall[0]-pos).rotated(wall[1])
+		var offset=wall[0]-pos
+		if arena.region>=0:
+			var bound=wall[2].x+wall[2].y
+			if offset.length_squared()>(reach+bound)*(reach+bound) or absf(offset.cross(dir))>bound:continue
+		var delta=offset.rotated(wall[1])
 		var ray=dir.rotated(wall[1])
 		if absf(ray.x)<.00001:ray.x=.00001
 		if absf(ray.y)<.00001:ray.y=.00001
@@ -1318,6 +1323,7 @@ func injure(n,reason="IMPACT",source=null):
 	if controller and vibration:Input.start_joy_vibration(0,.45,.31,.153)
 	player.flinch=.26
 	player.hit_side=fx_field.injury.dot(aim.orthogonal())
+	if op.enabled:op.s.damage_taken+=n
 	player.health=maxf(0,player.health-n)
 	shake=.137
 	sound.play("hurt")
@@ -1512,7 +1518,9 @@ func attach(part):
 		ranks.append(2 if pilot==7 else 1)
 	if op.enabled:
 		op.discover(self,"mutation",part)
-		if fused:op.s.mutations+=1
+		if fused:
+			op.s.mutations+=1
+			if op.s.condition==op.Rules.UNSTABLE:op.s.risk=mini(6,op.s.risk+1)
 	if not recovered.has(part):recovered.append(part)
 	player.equip(gun,parts)
 	note=PARTS[part]+("   /   FUSED  x"+str(power(part)) if fused else "")

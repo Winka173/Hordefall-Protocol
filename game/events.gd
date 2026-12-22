@@ -103,7 +103,7 @@ func start_call(game):
 	game.story.say(game,Catalog.EVENTS[j.id][0].to_upper()+"    /    "+ACTIONS[j.kind])
 	if j.kind==CONTAIN:
 		game.fx_field.fire(game,j.pos+Vector2(1.8,0),18.)
-	if j.kind==REPAIR:game.dark_time=25.
+	if j.kind==REPAIR:game.dark_time=maxf(25.,game.dark_time)
 	if j.kind==HUNT:
 		if j.id in [26,27,32,33,41,75]:
 			j.need=2 if j.id in [33,41] else 1
@@ -132,14 +132,15 @@ func resolve_call(game,status):
 				op.s.rescued+=1
 				op.team.add(game,2,4 if j.id in [68,71] else 0,j.pos,-1.,"rescue")
 			SUPPLY:
-				game.tools+=2
+				game.tools+=1 if op.s.condition==op.Rules.LIMITED else 2
 				op.build.loot(game,j.id%8)
 				op.s.support={17:2,18:0,20:7,24:1,25:11,14:8,13:4,19:10,23:5}.get(j.id,3)
 				op.s.calls+=1
 				if j.id==52:
 					op.s.risk+=1
 					op.build.smart_loot(game)
-				if j.id in [43,53,77]:
+				if j.id in [43,53,77] and op.s.condition!=op.Rules.SINGLE:
+					op.s.switches+=1
 					var gun=game.op.loot_rng.randi_range(15,game.CAPACITY.size()-1)
 					game.primary=gun
 					game.ammo[gun]=game.CAPACITY[gun]
@@ -151,7 +152,7 @@ func resolve_call(game,status):
 				op.s.thinned=true
 				op.build.loot(game,5)
 			REPAIR,CONTAIN:
-				game.dark_time=0.
+				if not game.arena.blackout:game.dark_time=0.
 				game.fx_field.extinguish(j.pos,5.)
 				op.s.defense=true
 		game.story.say(game,"OBJECTIVE COMPLETE    /    +9 SCRAP")

@@ -43,7 +43,7 @@ func start(game,forced):
 	s.pos=sites[s.site]
 	kind=contracts[s.site]
 	if not kind:return
-	if kind==6:game.dark_time=48.
+	if kind==6:game.dark_time=maxf(game.dark_time,48.)
 	if kind==7:game.op.s.risk+=2
 	if kind==11 and game.room<3:game.op.s.boss=28
 	game.op.discover(game,"extraction",kind)
@@ -116,7 +116,7 @@ func settle(game,won):
 		game.scrap+=15
 		game.op.s.calls+=1
 		if kind==3:game.op.team.add(game,2,1,s.pos,60.,"rescue")
-		if kind==6:game.dark_time=0.
+		if kind==6 and not game.arena.blackout:game.dark_time=0.
 		if kind==4:game.op.s.support=0
 		game.story.say(game,"FIELD EVAC   /   +15 SCRAP   /   +1 SUPPORT")
 	else:

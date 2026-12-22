@@ -16,6 +16,7 @@ var anchor=Vector2.ZERO
 var target=null
 
 func add(game,family,id,p,life,owner):
+	if owner=="military" and game.op.s.condition==game.op.Rules.ISOLATED:return false
 	var role=ROLES[family][id]
 	if units.size()>=8 or units.filter(func(u):return u.family==family).size()>=[3,4,4,5][family]:return false
 	var node
@@ -145,6 +146,7 @@ func tick(game,dt):
 		if b.job==2 and b.s.active>0:u.wait*=.47
 		var base={"heavy":32,"rocket":33,"rail":48,"alpha":46,"rapid":9,"pounce":22,"close":38 if dist<4 else 9}.get(u.role,15)
 		var dmg=roundi(base*b.friend_power(u.family,INHERIT[u.family]))
+		if game.op.s.condition==game.op.Rules.MACHINE and u.family<=1:dmg=roundi(dmg*1.23)
 		if not melee:game.beam(n.position+Vector3.UP,foe.position+Vector3.UP,.027,COLORS[u.family],.075)
 		match u.role:
 			"shock":game.chain(game.flat(foe),8,2,foe)

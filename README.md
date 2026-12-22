@@ -2,11 +2,13 @@
 
 Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở `game/project.godot` trong Godot 4.7.2. Các tài liệu và mốc thử cũ giữ tên RotGun để tiện đối chiếu.
 
-## Bản chơi thử 1.8.0
+## Bản chơi thử 1.9.0
 
-[Gameplay và kết quả kiểm tra](docs/Hordefall-Protocol-1.8.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-18.png)
+[Gameplay và kết quả kiểm tra](docs/Hordefall-Protocol-1.9.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-19.png)
 
 Chọn **Viễn chinh → Xuất phát**. Sau cú rơi ở Black Pine, hãy mở **Bản đồ** để tìm hòm đồ, tín hiệu cứu hộ và ba điểm gọi rút quân. Trạm giữa đường mở sau 30 giây. Hai điểm ngoài rìa có nhiệm vụ kèm thưởng. Hạ boss, chọn tuyến tiếp theo và tiến đến Dawn Field. Sau khi thắng, có thể rút quân hoặc ở lại trên chính chiến trường đó.
+
+Trong trận Alpha, quan sát vạch giáp xanh, hai vạch vàng hai bên thanh máu và dấu báo đòn dưới đất. Lướt khỏi vùng nguy hiểm rồi phản công khi hiện **Sơ hở**. Ở tổng hành dinh, mở **Nghiên cứu** để đổi mẫu lấy lựa chọn mới và **Lịch sử lượt chơi** để xem sát thương theo nguồn.
 
 | Thao tác | Bàn phím và chuột |
 | --- | --- |
@@ -40,6 +42,7 @@ godot --path game --headless --export-release "iOS"
 
 ## Tài liệu
 
+- [Báo cáo triển khai 1.9.0](docs/Hordefall-Protocol-1.9.md)
 - [Báo cáo triển khai 1.8.0](docs/Hordefall-Protocol-1.8.md)
 - [Thiết kế Viễn chinh](docs/master_prompt_01.md), [lớp nhân vật](docs/master_prompt_02.md), [kẻ địch](docs/master_prompt_03.md), [tiến trình](docs/master_prompt_04.md) và [chiến trường](docs/master_prompt_05.md)
 - [300 đề xuất](RotGun-300.md) và [lịch sử thử nghiệm](RotGun-README.md)

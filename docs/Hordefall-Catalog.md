@@ -1,8 +1,8 @@
 # Hordefall Protocol • Đối chiếu danh mục
 
-Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.8.md).
+Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.9.md).
 
-Bảng ghi các nội dung có thể đối chiếu tự động. Các loại vật liệu, đạo cụ, địa điểm, quân và phương tiện còn chờ đối chiếu thủ công được liệt kê trong báo cáo.
+Bảng ghi các nội dung có thể đối chiếu tự động. Các loại vật liệu, đạo cụ và địa điểm còn chờ đối chiếu thủ công được liệt kê trong báo cáo.
 
 ## Kẻ địch
 
@@ -91,48 +91,48 @@ Bảng ghi các nội dung có thể đối chiếu tự động. Các loại v�
 
 ## Boss
 
-| Mã | Tên | Mục tiêu | Mẫu gốc |
+| Mã | Tên | Mục tiêu | Mẫu gốc và vòng đòn theo pha |
 | --- | --- | --- | --- |
-| 0 | The Behemoth | Destroys structures and opens Horde routes | THE GATOR |
-| 1 | The Warden | Directional armor and destructible shield | THE WARDEN |
-| 2 | The Butcher | Repeated sweeping melee and bleeding | THE BUTCHER |
-| 3 | The Colossus | Large body with multiple weak points | BELL RINGER |
-| 4 | Bone Titan | Regenerating biological armor | BELL RINGER |
-| 5 | The Crusher King | Prioritizes structures and defensive positions | THE GATOR |
-| 6 | The Juggernaut Alpha | Heavy charges and impact resistance | THE BUTCHER |
-| 7 | The Executioner | Powerful telegraphed close-range attacks | THE BUTCHER |
-| 8 | Fuel King | Ignition and fuel-related reactions | FUEL KING |
-| 9 | Storm Tyrant | Electrical fields and temporary disruption | THE CRANE |
-| 10 | Plague Lord | Toxic area control | PATIENT ZERO |
-| 11 | Frost Monarch | Cold zones and temporary freezing | PATIENT ZERO |
-| 12 | Corrosion Emperor | Acid hazards and armor corrosion | HIVE MOTHER |
-| 13 | Inferno Beast | Persistent fire zones | FUEL KING |
-| 14 | Thunder Colossus | Large electrical shockwaves | THE CRANE |
-| 15 | Volatile Alpha | Controlled explosive chain reactions | FUEL KING |
-| 16 | Hive Mother | Creates infected nests | HIVE MOTHER |
-| 17 | Parasite Queen | Releases biological parasites | HIVE MOTHER |
-| 18 | The Devourer | Consumes infected for limited recovery | PATIENT ZERO |
-| 19 | Flesh Architect | Creates biological obstacles and organisms | HIVE MOTHER |
-| 20 | Blood Matriarch | Bleeding and recovery interactions | PATIENT ZERO |
-| 21 | Spore Titan | Expanding spore hazards | HIVE MOTHER |
-| 22 | Symbiote Prime | Multiple connected biological components | BELL RINGER |
-| 23 | The Brood King | Coordinates limited infected offspring | HIVE MOTHER |
-| 24 | Apex Predator | Rapid pursuit and leap attacks | THE TWINS |
-| 25 | The Burrower | Telegraphed underground repositioning | PATIENT ZERO |
-| 26 | The Ripper | Aggressive repeated attack patterns | THE BUTCHER |
-| 27 | Night Stalker | Ambush and temporary concealment | THE TWINS |
-| 28 | Phantom Alpha | Short telegraphed repositioning | THE TWINS |
-| 29 | The Pursuer | Sustained pursuit and charge combinations | THE BUTCHER |
-| 30 | The Screamer King | Calls and strengthens Horde groups | THE CRANE |
-| 31 | The Hive Commander | Coordinates infected support units | HIVE MOTHER |
-| 32 | The Warbringer | Heavy battlefield pressure and shockwaves | THE CRANE |
-| 33 | The Siege Master | Directs infected toward defensive objectives | THE GATOR |
-| 34 | The Guardian Alpha | Protects nearby infected | THE WARDEN |
-| 35 | The Signal Eater | Temporarily interferes with extraction systems | THE CRANE |
-| 36 | Chimera Alpha | Changes biological ability sets between phases | THE MASS |
-| 37 | Patient Zero | Multiple advanced mutation phases | THE MASS |
-| 38 | The Origin | Controls interconnected infected organisms | HIVE MOTHER |
-| 39 | Apex Omega | Advanced modular boss with compatible mutation configurations | THE MASS |
+| 0 | The Behemoth | Destroys structures and opens Horde routes | THE GATOR · charge → slam → breach |
+| 1 | The Warden | Directional armor and destructible shield | THE WARDEN · bash → guard → charge |
+| 2 | The Butcher | Repeated sweeping melee and bleeding | THE BUTCHER · sweep → charge → bleed |
+| 3 | The Colossus | Large body with multiple weak points | BELL RINGER · slam → wave → crush |
+| 4 | Bone Titan | Regenerating biological armor | BELL RINGER · shell → slam → charge |
+| 5 | The Crusher King | Prioritizes structures and defensive positions | THE GATOR · siege → crush → breach |
+| 6 | The Juggernaut Alpha | Heavy charges and impact resistance | THE BUTCHER · charge → wave → rush |
+| 7 | The Executioner | Powerful telegraphed close-range attacks | THE BUTCHER · execute → rush → crush |
+| 8 | Fuel King | Ignition and fuel-related reactions | FUEL KING · fuel → ignite → inferno |
+| 9 | Storm Tyrant | Electrical fields and temporary disruption | THE CRANE · bolt → shock → emp |
+| 10 | Plague Lord | Toxic area control | PATIENT ZERO · acid → spore → plague |
+| 11 | Frost Monarch | Cold zones and temporary freezing | PATIENT ZERO · frost → hail → freeze |
+| 12 | Corrosion Emperor | Acid hazards and armor corrosion | HIVE MOTHER · corrode → acid → corrode |
+| 13 | Inferno Beast | Persistent fire zones | FUEL KING · inferno → ignite → fuel |
+| 14 | Thunder Colossus | Large electrical shockwaves | THE CRANE · shock → wave → emp |
+| 15 | Volatile Alpha | Controlled explosive chain reactions | FUEL KING · chain → crush → chain |
+| 16 | Hive Mother | Creates infected nests | HIVE MOTHER · nest → acid → brood |
+| 17 | Parasite Queen | Releases biological parasites | HIVE MOTHER · parasite → leap → nest |
+| 18 | The Devourer | Consumes infected for limited recovery | PATIENT ZERO · feed → sweep → charge |
+| 19 | Flesh Architect | Creates biological obstacles and organisms | HIVE MOTHER · wall → brood → nest |
+| 20 | Blood Matriarch | Bleeding and recovery interactions | PATIENT ZERO · bleed → drain → sweep |
+| 21 | Spore Titan | Expanding spore hazards | HIVE MOTHER · spore → plague → acid |
+| 22 | Symbiote Prime | Multiple connected biological components | BELL RINGER · link → drain → shell |
+| 23 | The Brood King | Coordinates limited infected offspring | HIVE MOTHER · brood → rally → parasite |
+| 24 | Apex Predator | Rapid pursuit and leap attacks | THE TWINS · leap → sweep → rush |
+| 25 | The Burrower | Telegraphed underground repositioning | PATIENT ZERO · burrow → breach → ambush |
+| 26 | The Ripper | Aggressive repeated attack patterns | THE BUTCHER · rush → bleed → leap |
+| 27 | Night Stalker | Ambush and temporary concealment | THE TWINS · cloak → ambush → sweep |
+| 28 | Phantom Alpha | Short telegraphed repositioning | THE TWINS · blink → shock → ambush |
+| 29 | The Pursuer | Sustained pursuit and charge combinations | THE BUTCHER · charge → rush → leap |
+| 30 | The Screamer King | Calls and strengthens Horde groups | THE CRANE · call → rally → surge |
+| 31 | The Hive Commander | Coordinates infected support units | HIVE MOTHER · reinforce → link → rally |
+| 32 | The Warbringer | Heavy battlefield pressure and shockwaves | THE CRANE · wave → crush → chain |
+| 33 | The Siege Master | Directs infected toward defensive objectives | THE GATOR · siege → reinforce → breach |
+| 34 | The Guardian Alpha | Protects nearby infected | THE WARDEN · guard → link → shell |
+| 35 | The Signal Eater | Temporarily interferes with extraction systems | THE CRANE · jam → bolt → emp |
+| 36 | Chimera Alpha | Changes biological ability sets between phases | THE MASS · sweep → leap / acid → spore → nest / blink → bleed → rush |
+| 37 | Patient Zero | Multiple advanced mutation phases | THE MASS · charge → wave / parasite → acid → brood / rush → parasite → wave |
+| 38 | The Origin | Controls interconnected infected organisms | HIVE MOTHER · link → nest / drain → brood → wall / reinforce → link → spore |
+| 39 | Apex Omega | Advanced modular boss with compatible mutation configurations | THE MASS · charge → crush / bolt → leap → wave / emp → breach → parasite |
 
 ## Bầy
 
@@ -246,38 +246,38 @@ Bảng ghi các nội dung có thể đối chiếu tự động. Các loại v�
 
 ## Khu vực
 
-| Mã | Tên | Mục tiêu | Bố cục trung tâm và số lô phụ |
+| Mã | Tên | Mục tiêu | Bố cục, số lô phụ và cảnh rút mặc định |
 | --- | --- | --- | --- |
-| 0 | Dead Suburb | Residential houses, garages, gardens, fences, narrow streets, civilian supplies, basic equipment. | TOLLWAY / 8 |
-| 1 | Ground Zero | Downtown streets, abandoned shops, intersections, vehicles, dense zombie populations, multiple attack directions. | TOLLWAY / 8 |
-| 2 | Mercy Clinic | Hospital rooms, pharmacies, quarantine areas, biological enemies, healing items, mutations. | MERCY CLINIC / 8 |
-| 3 | Dead Mall | Shopping areas, wide corridors, abandoned stores, supply caches, large interior combat spaces. | LAST FILL / 8 |
-| 4 | Silent Campus | School buildings, sports fields, classrooms, laboratories, survivor rescue opportunities. | MERCY CLINIC / 8 |
-| 5 | Lockdown | Prison cells, security gates, guard towers, prison yards, armored infected, defensive positions. | FORT 07 / 8 |
-| 6 | Iron Yard | Industrial machinery, workshops, metal objects, magnets, mechanical loot, electrical interactions. | IRON YARD / 8 |
-| 7 | Last Fill | Gas stations, fuel storage, fuel trucks, explosive objects, fire hazards. | LAST FILL / 8 |
-| 8 | Dry Dock | Shipping containers, cranes, warehouses, waterfront routes, narrow combat corridors. | DRY DOCK / 8 |
-| 9 | Line Nine | Railway tracks, trains, platforms, cargo storage, long combat lanes. | LINE NINE / 8 |
-| 10 | Tollway | Highways, toll booths, abandoned traffic, military roadblocks, vehicle destruction. | TOLLWAY / 8 |
-| 11 | Spillway | Water infrastructure, generators, floodgates, electrical hazards, water interactions. | SPILLWAY / 8 |
-| 12 | Black Pine | Forest, crashed helicopter, abandoned camps, introductory survival encounters. | BLACK PINE / 8 |
-| 13 | Silos | Farmland, grain storage, barns, fields, supply convoys. | THE SILOS / 8 |
-| 14 | Toxic Marsh | Swamp terrain, contaminated water, wooden structures, biological enemies. | SPILLWAY / 8 |
-| 15 | Stone Pit | Quarry, mining machinery, rock formations, open combat, armored enemies. | IRON YARD / 8 |
-| 16 | White Silence | Snow-covered terrain, frozen surfaces, abandoned facilities, Frost-related enemies. | RELAY 07 / 8 |
-| 17 | Ashland | Burned forest, damaged buildings, fire hazards, Fire-related enemies. | THE SILOS / 8 |
-| 18 | Relay 07 | Radar stations, communication towers, generators, military intelligence. | RELAY 07 / 8 |
-| 19 | Fort Bastion | Military base, defensive walls, barracks, armories, friendly forces. | FORT 07 / 8 |
-| 20 | Blacksite | Secret research facilities, experimental equipment, dangerous mutations. | FORT 07 / 8 |
-| 21 | Biohazard Lab | Biological laboratories, containment rooms, parasites, biological loot. | MERCY CLINIC / 8 |
-| 22 | Reactor Zero | Energy infrastructure, reactors, electrical hazards, experimental technology. | SPILLWAY / 8 |
-| 23 | Drone Factory | Mechanical production facilities, drone components, automated defenses. | IRON YARD / 8 |
-| 24 | Weapons Depot | Military warehouses, weapons, ammunition storage, explosive objects. | FORT 07 / 8 |
-| 25 | Underground Bunker | Enclosed single-level bunker layout, corridors, secure rooms, rare equipment. | LINE NINE / 8 |
-| 26 | Quarantine Zone | Failed containment areas, barricades, corrupted loot, mutated infected. | TOLLWAY / 8 |
-| 27 | Missile Complex | Large military infrastructure, advanced equipment, high-threat encounters. | FORT 07 / 8 |
-| 28 | Hive Territory | Organic structures, zombie nests, parasite colonies, Apex enemies. | DRY DOCK / 8 |
-| 29 | Dawn Field | Military evacuation airfield, final boss, large-scale warfare, continuous Endless progression. | DAWN AIRFIELD / 12 |
+| 0 | Dead Suburb | Residential houses, garages, gardens, fences, narrow streets, civilian supplies, basic equipment. | TOLLWAY / 8 / ROAD EXIT |
+| 1 | Ground Zero | Downtown streets, abandoned shops, intersections, vehicles, dense zombie populations, multiple attack directions. | TOLLWAY / 8 / EMERGENCY EVAC |
+| 2 | Mercy Clinic | Hospital rooms, pharmacies, quarantine areas, biological enemies, healing items, mutations. | MERCY CLINIC / 8 / EMERGENCY EVAC |
+| 3 | Dead Mall | Shopping areas, wide corridors, abandoned stores, supply caches, large interior combat spaces. | LAST FILL / 8 / ROAD EXIT |
+| 4 | Silent Campus | School buildings, sports fields, classrooms, laboratories, survivor rescue opportunities. | MERCY CLINIC / 8 / MILITARY TRUCK |
+| 5 | Lockdown | Prison cells, security gates, guard towers, prison yards, armored infected, defensive positions. | FORT 07 / 8 / APC |
+| 6 | Iron Yard | Industrial machinery, workshops, metal objects, magnets, mechanical loot, electrical interactions. | IRON YARD / 8 / RAIL EVAC |
+| 7 | Last Fill | Gas stations, fuel storage, fuel trucks, explosive objects, fire hazards. | LAST FILL / 8 / MILITARY TRUCK |
+| 8 | Dry Dock | Shipping containers, cranes, warehouses, waterfront routes, narrow combat corridors. | DRY DOCK / 8 / PATROL BOAT |
+| 9 | Line Nine | Railway tracks, trains, platforms, cargo storage, long combat lanes. | LINE NINE / 8 / RAIL EVAC |
+| 10 | Tollway | Highways, toll booths, abandoned traffic, military roadblocks, vehicle destruction. | TOLLWAY / 8 / ROAD EXIT |
+| 11 | Spillway | Water infrastructure, generators, floodgates, electrical hazards, water interactions. | SPILLWAY / 8 / BRIDGE |
+| 12 | Black Pine | Forest, crashed helicopter, abandoned camps, introductory survival encounters. | BLACK PINE / 8 / HELICOPTER |
+| 13 | Silos | Farmland, grain storage, barns, fields, supply convoys. | THE SILOS / 8 / MILITARY TRUCK |
+| 14 | Toxic Marsh | Swamp terrain, contaminated water, wooden structures, biological enemies. | SPILLWAY / 8 / PATROL BOAT |
+| 15 | Stone Pit | Quarry, mining machinery, rock formations, open combat, armored enemies. | IRON YARD / 8 / MILITARY TRUCK |
+| 16 | White Silence | Snow-covered terrain, frozen surfaces, abandoned facilities, Frost-related enemies. | RELAY 07 / 8 / CONVOY |
+| 17 | Ashland | Burned forest, damaged buildings, fire hazards, Fire-related enemies. | THE SILOS / 8 / EMERGENCY EVAC |
+| 18 | Relay 07 | Radar stations, communication towers, generators, military intelligence. | RELAY 07 / 8 / CONVOY |
+| 19 | Fort Bastion | Military base, defensive walls, barracks, armories, friendly forces. | FORT 07 / 8 / APC |
+| 20 | Blacksite | Secret research facilities, experimental equipment, dangerous mutations. | FORT 07 / 8 / BUNKER |
+| 21 | Biohazard Lab | Biological laboratories, containment rooms, parasites, biological loot. | MERCY CLINIC / 8 / BUNKER |
+| 22 | Reactor Zero | Energy infrastructure, reactors, electrical hazards, experimental technology. | SPILLWAY / 8 / BUNKER |
+| 23 | Drone Factory | Mechanical production facilities, drone components, automated defenses. | IRON YARD / 8 / RAIL EVAC |
+| 24 | Weapons Depot | Military warehouses, weapons, ammunition storage, explosive objects. | FORT 07 / 8 / CONVOY |
+| 25 | Underground Bunker | Enclosed single-level bunker layout, corridors, secure rooms, rare equipment. | LINE NINE / 8 / BUNKER |
+| 26 | Quarantine Zone | Failed containment areas, barricades, corrupted loot, mutated infected. | TOLLWAY / 8 / EMERGENCY EVAC |
+| 27 | Missile Complex | Large military infrastructure, advanced equipment, high-threat encounters. | FORT 07 / 8 / APC |
+| 28 | Hive Territory | Organic structures, zombie nests, parasite colonies, Apex enemies. | DRY DOCK / 8 / APC |
+| 29 | Dawn Field | Military evacuation airfield, final boss, large-scale warfare, continuous Endless progression. | DAWN AIRFIELD / 12 / HELICOPTER |
 
 ## Công trình
 
@@ -404,3 +404,73 @@ Bảng ghi các nội dung có thể đối chiếu tự động. Các loại v�
 | 9 | Armored Evacuation | Protect an armored extraction vehicle | ARMOR |
 | 10 | Emergency Relocation | Move between compromised extraction positions | FALLBACK |
 | 11 | Quarantine Breach | Open containment route and defeat infected guardian | UNSEAL |
+
+## Bộ binh tiếp viện
+
+| Mã | Tên | Vai trò | Vũ khí hiển thị |
+| --- | --- | --- | --- |
+| 0 | RIFLEMAN | auto | RIFLE |
+| 1 | ASSAULT SOLDIER | rapid | TWIN SMG |
+| 2 | HEAVY GUNNER | heavy | BELT FED LMG |
+| 3 | SHOTGUN TROOPER | close | SHOTGUN |
+| 4 | SNIPER | rail | LONGSHOT |
+| 5 | GRENADIER | grenadier | GRENADE LAUNCHER |
+| 6 | DEMOLITION SOLDIER | rocket | ROCKET TUBE |
+| 7 | FLAMETHROWER | fire | FLAMETHROWER |
+| 8 | SHIELD TROOPER | guard | REVOLVER |
+| 9 | COMBAT MEDIC | medic | BURST CARBINE |
+| 10 | COMBAT ENGINEER | repair | NAIL GUN |
+| 11 | RADIO OPERATOR | radio | RIFLE |
+| 12 | DRONE OPERATOR | pilot | ARC RIFLE |
+| 13 | TURRET SPECIALIST | turret | NAIL GUN |
+| 14 | RECON SOLDIER | scout | AIR RIFLE |
+| 15 | SQUAD LEADER | officer | BURST CARBINE |
+| 16 | SPECIAL FORCES | special | RAIL LANCE |
+| 17 | HEAVY EXOSUIT | exo | BELT FED LMG |
+
+## Phương tiện yểm trợ trong Endless
+
+Đi theo thứ tự điều động. Trực thăng đổ quân có thể thay xe khi đường bị chặn.
+
+| Mã | Loại | Phương tiện | Thời lượng dự kiến (giây) |
+| --- | --- | --- | --- |
+| 0 | Mặt đất | TRANSPORT TRUCK | 32 |
+| 9 | Trên không | RECON DRONE | 21 |
+| 1 | Mặt đất | APC | 38 |
+| 8 | Trên không | MEDICAL HELICOPTER | 23 |
+| 5 | Mặt đất | COMBAT UGV | 32 |
+| 6 | Trên không | TRANSPORT HELICOPTER | 12 |
+| 4 | Mặt đất | ARTILLERY VEHICLE | 34 |
+| 14 | Trên không | GUNSHIP AIRCRAFT | 24 |
+| 3 | Mặt đất | MEDICAL VEHICLE | 31 |
+| 11 | Trên không | HEAVY UAV | 22 |
+| 2 | Mặt đất | TANK | 32 |
+| 7 | Trên không | ATTACK HELICOPTER | 19 |
+| 12 | Trên không | CARGO AIRCRAFT | 9 |
+| 10 | Trên không | COMBAT DRONE | 23 |
+| 13 | Trên không | STRIKE AIRCRAFT | 3.1 |
+
+## Nghiên cứu
+
+Mỗi bậc yêu cầu mở bậc trước cùng nhánh. Mỗi phát hiện chỉ tính một lần trên tài khoản.
+
+| Mã | Nhánh | Lựa chọn | Phát hiện cần có | Mẫu |
+| --- | --- | --- | --- | --- |
+| 0 | INTELLIGENCE | ROUTE REROLL | — | 3 |
+| 1 | BALLISTICS | LONGSHOT | — | 3 |
+| 2 | ORDNANCE | GRENADE LAUNCHER | — | 3 |
+| 3 | ENGINEERING | ARC RIFLE | — | 3 |
+| 4 | BIOTECH | BROOD GUN | — | 3 |
+| 5 | FIELD MEDICINE | LEECH CARBINE | — | 3 |
+| 6 | INTELLIGENCE | DECOY | 1 BUILDINGS | 3 |
+| 7 | BALLISTICS | LEVER ACTION | 1 ELITES | 3 |
+| 8 | ORDNANCE | CLAYMORE | 1 EVENTS | 3 |
+| 9 | ENGINEERING | TURRET | 2 ITEMS | 3 |
+| 10 | BIOTECH | HARPOON | 1 MUTATIONS | 3 |
+| 11 | FIELD MEDICINE | EXTINGUISHER | 2 MAPS | 3 |
+| 12 | INTELLIGENCE | FLARE | 1 FIELD EVACS | 5 |
+| 13 | BALLISTICS | RAIL LANCE | 2 ALPHAS | 5 |
+| 14 | ORDNANCE | CLUSTER MORTAR | 3 EVENTS | 5 |
+| 15 | ENGINEERING | FORK COIL | 1 EVOLUTIONS | 5 |
+| 16 | BIOTECH | SHARD FAN | 4 MUTATIONS | 5 |
+| 17 | FIELD MEDICINE | CRYO GUN | 6 ITEMS | 5 |

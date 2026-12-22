@@ -863,9 +863,20 @@ func waypoint(goal,title,tint,offscreen=false):
 	if at.x>right-370:lower_bound=bottom-261
 	elif at.x>view.x*.5-220 and at.x<view.x*.5+220:lower_bound=bottom-294
 	var edge=at.clamp(Vector2(left+94,top+235 if is_instance_valid(game.current_boss) else top+206),Vector2(right-94,lower_bound))
-	if game.op.enabled and edge.x<left+286 and edge.y<top+290:edge.x=left+315
-	if game.op.enabled and edge.x>right-301 and edge.y<top+212:edge.y=top+228
 	if offscreen and edge.distance_to(at)<40:return
+	if game.op.enabled:
+		# Leave room for the caption as well as the marker. The ability
+		# button and stick centers are both inside the original edge clamp.
+		if edge.x<left+346 and edge.y<top+302:edge.y=top+308
+		if edge.x>right-336 and edge.y<top+228:edge.y=top+228
+		if edge.x<left+367 and edge.y>bottom-270:edge.y=bottom-276
+		if game.mobile:
+			for side in 2:
+				var stick=stick_pos(side)
+				if edge.distance_to(stick)<105.*game.stick_scale+49.:
+					edge.x=clampf(stick.x+(165. if stick.x<view.x*.5 else -165.),left+120.,right-120.)
+					if edge.x<left+380:edge.y=minf(edge.y,bottom-276.)
+		if absf(edge.x-view.x*.5)<237. and edge.y<top+264:edge.y=top+264
 	var dir=game.screen(game.flat(game.player),1.36).direction_to(at)
 	var mark=edge+dir*sin(game.story.clock*4)*4
 	draw_circle(mark,23,Color("211d1be6"))

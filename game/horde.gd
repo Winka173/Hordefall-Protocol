@@ -70,6 +70,11 @@ func ambient(game,dt,pressure):
 			return
 
 func deploy(game,p,pressure,assault):
+	if game.op.enabled:
+		if game.op.threat.spawn(game,p,pressure,assault):
+			cursor=(cursor+3)%10
+			if assault:issued+=1
+		return
 	var pool=[[1,1,2,3,4],[1,2,3,4,5,8],[1,2,3,3,4,5,6,8]][pressure]
 	var kind=pool[rng.randi_range(0,pool.size()-1)]
 	var outfit=[1,3,4,5][rng.randi_range(0,3)] if kind!=8 and rng.randf()<.4 else 0
@@ -94,19 +99,28 @@ func approach(game,dt):
 	return null
 
 func wave(game,dt,late,boss_due):
-	if game.enemies.size()>=CAP:return false
+	if game.enemies.size()>=(game.op.threat.cap if game.op.enabled else CAP):return false
 	if not boss_due and issued>=(TOTAL if late else FIRST):return false
 	var p=approach(game,dt)
 	if p==null:return false
 	if boss_due:
+		if game.op.enabled:
+			game.op.threat.boss(game,p,game.op.s.boss)
+			return true
 		game.spawn(7,p,0,true)
 		game.current_boss.health=ALPHA_HP
 		game.current_boss.vitality=ALPHA_HP
 		return true
+	if game.op.enabled and game.op.threat.second>=0 and game.op.threat.alert<=0 and issued%3==1:
+		var flank=point(game,game.op.threat.second)
+		if flank!=null:p=flank
 	deploy(game,p,2 if late else 1,true)
 	# Send a compact group, then leave time to reload before the next one.
 	var tier=int(late)
 	var within=issued-FIRST if late else issued
 	cooldown=INTERVALS[tier]*PACKS[tier]-STAGGER*(PACKS[tier]-1) if within%PACKS[tier]==0 else STAGGER
+	if game.op.enabled:
+		var s=game.op.s
+		cooldown*=clampf(1.+.14*int(s.thinned)-.05*s.risk-.025*s.danger-.09*int(s.condition==1),.65,1.18)
 	if issued in [FIRST,TOTAL]:cooldown=0.
 	return false

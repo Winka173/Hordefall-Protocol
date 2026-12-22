@@ -10,9 +10,10 @@ var rng=RandomNumberGenerator.new()
 var barrels=[]
 var night=false
 var station=false
+var layout_seed=0
 
 func generate(index,zone=-1):
-	rng.seed=1972+index
+	rng.seed=1972+index+layout_seed
 	night=index in [4,5,7]
 	station=index in [1,3,4,7]
 	if zone>=0:

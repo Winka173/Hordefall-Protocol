@@ -174,7 +174,7 @@ func objective():
 func action_name():
 	if not near:return ""
 	match near.kind:
-		"signal":return near.label
+		"signal","op_event":return near.label
 		"salvage":return "SALVAGE SCRAP"
 		"relic":return Relics.NAMES[near.id]
 		"cache":return "TAKE "+preload("res://weapons.gd").NAMES[near.id]
@@ -193,6 +193,9 @@ func interact(game):
 	if not near or game.state!="play":return
 	var item=near
 	near=null
+	if item.kind=="op_event":
+		game.op.director.interact(game)
+		return
 	if item.kind=="signal":
 		game.expedition.interact(game)
 		return
@@ -214,6 +217,7 @@ func interact(game):
 	item.done=true
 	collected.append(spots.find(item))
 	item.node.scale.y=.33
+	if game.op.enabled:game.op.build.loot(game,(game.story.spots.find(item)+game.op.s.map)%8)
 	game.sound.play("pickup")
 	match item.kind:
 		"objective":

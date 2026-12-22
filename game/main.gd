@@ -203,6 +203,15 @@ var flash_light=OmniLight3D.new()
 var run_time=0.0
 var saved={}
 var expedition_saved={}
+const Operation=preload("res://operation.gd")
+const Interface=preload("res://interface.gd")
+var op=Operation.new()
+var desk=Interface.new()
+var account=Operation.account()
+var job=0
+var danger=0
+var condition=0
+var launching=false
 const Expedition=preload("res://expedition.gd")
 var expedition=Expedition.new()
 var setting_fx=true
@@ -256,6 +265,10 @@ func change_profile():
 	best=0
 	saved={}
 	expedition_saved={}
+	account=Operation.account()
+	job=0
+	danger=0
+	condition=0
 	var clean=defaults.duplicate(true)
 	for key in clean:set(key,clean[key])
 	chosen_seed=0
@@ -273,6 +286,7 @@ func read_save():
 	best=cfg.get_value("profile","best",0)
 	setting_fx=cfg.get_value("profile","effects",true)
 	setting_music=cfg.get_value("profile","music",true)
+	account.merge(cfg.get_value("profile","account",{}),true)
 	expedition_saved=cfg.get_value("profile","expedition",{})
 	saved=cfg.get_value("profile","run",{})
 	for key in OPTIONS:
@@ -290,6 +304,7 @@ func save_game():
 	cfg.set_value("profile","best",best)
 	cfg.set_value("profile","run",saved)
 	cfg.set_value("profile","expedition",expedition_saved)
+	cfg.set_value("profile","account",account)
 	for key in OPTIONS:cfg.set_value("options",key,get(key))
 	if cfg.save("user://"+file_for("pending"))!=OK:return
 	var folder=DirAccess.open("user://")
@@ -311,11 +326,14 @@ func checkpoint():
 		snapshot["terrain"]=arena.terrain.pack()
 	if mode=="expedition":
 		expedition.save_into(self,snapshot)
+		if op.enabled:op.save_into(self,snapshot)
 		expedition_saved=snapshot
 	else:saved=snapshot
 	save_game()
 
 func menu():
+	op=Operation.new()
+	launching=false
 	state="menu"
 	story_mode=false
 	mode="classic"
@@ -337,6 +355,7 @@ func menu():
 
 func start(resume=false,kind="classic"):
 	practice=-2
+	op=Operation.new()
 	var data=(expedition_saved if kind=="expedition" else saved) if resume else {}
 	expedition=Expedition.new()
 	expedition.restoring=resume and kind=="expedition"
@@ -347,10 +366,12 @@ func start(resume=false,kind="classic"):
 	story_mode=mode in ["story","expedition"]
 	story_entry=story_mode and not resume
 	run_seed=data.get("seed",int(Time.get_unix_time_from_system()/86400) if mode=="daily" else randi_range(10000,99999))
-	if chosen_seed and not resume and mode=="classic":run_seed=chosen_seed
+	if chosen_seed and not resume and mode in ["classic","expedition"]:run_seed=chosen_seed
 	seed(run_seed)
 	story.reset(data)
 	pilot=data.get("pilot",pilot)
+	if mode=="expedition":op.setup(self,data)
+	launching=false
 	tools=data.get("tools",6 if pilot==1 else 3)
 	tool=data.get("tool",7 if pilot==1 else tool)
 	gear=data.get("gear",-1)
@@ -366,6 +387,12 @@ func start(resume=false,kind="classic"):
 	scrap=data.get("scrap",0)
 	score=data.get("score",0)
 	kills=data.get("kills",0)
+	if op.enabled and not resume:
+		primary=op.build.START[job]
+		if desk.weapon>0:primary=desk.weapon
+		tool=0
+		armor=int(job==4)
+		tools=1 if condition==4 else 3
 	begin(data.get("health",120))
 	if resume:
 		var old_ammo=data.get("ammo",[])
@@ -378,6 +405,7 @@ func start(resume=false,kind="classic"):
 			story.restore(self,data)
 			fx_field.unpack(self,data.get("hazards",{}))
 			if mode=="expedition":expedition.restore(self,data)
+			if op.enabled:op.restore(self,data)
 			track(0)
 	if mode not in ["range","expedition"] and not preview:checkpoint()
 
@@ -459,6 +487,7 @@ func load_level():
 	level.add_child(arena)
 	var map_id=story.zone if story_mode else (practice if mode=="range" else -1)
 	world_limit=23.6 if map_id in [4,11] else 16.9
+	if op.enabled:arena.layout_seed=run_seed+room*1301+op.s.map*13
 	arena.generate(room,map_id)
 	convoy=Convoy.new()
 	convoy.setup(self,map_id)
@@ -491,7 +520,7 @@ func spawn(kind,p,variant=-1,directed=false):
 	elif kind==7:
 		current_boss=enemy
 		var archetype=mini(9,story.zone-1) if story_mode else (room if mode=="boss" else 0)
-		enemy.alpha(maxi(0,archetype))
+		enemy.alpha(op.threat.SKINS[op.s.boss] if op.enabled else maxi(0,archetype))
 		if story_mode:enemy.health=1980 if room==7 else 298+room*122
 		elif mode=="boss":enemy.health=600+room*180
 	elif kind!=8 and state=="play" and mode!="range":
@@ -524,6 +553,7 @@ func release_controls():
 	firing=false
 
 func pause():
+	if desk.back(self):return
 	if state=="relic":
 		story.relics.select(self,-1)
 		return
@@ -553,6 +583,7 @@ func _notification(what):
 
 func choice(action):
 	sound.play("click")
+	if desk.choose(self,action):return
 	if state=="relic":
 		if action.begins_with("digit_"):story.relics.change_digit(int(action.right(1)))
 		elif action.begins_with("take_"):story.relics.select(self,int(action.right(1)))
@@ -627,9 +658,15 @@ func _input(e):
 			elif key in ([JOY_BUTTON_A] if pad else [KEY_ENTER,KEY_SPACE]):
 				choice(actions[focus%actions.size()][1])
 			return
+		if op.enabled:
+			if key==(JOY_BUTTON_LEFT_STICK if pad else KEY_C):op.build.activate(self)
+			if key==(JOY_BUTTON_DPAD_DOWN if pad else KEY_T):op.team.order(self)
+			if key==(JOY_BUTTON_RIGHT_STICK if pad else KEY_B):desk.open(self,"skills")
 		if key==(JOY_BUTTON_X if pad else binds[4]):reload()
 		if key==(JOY_BUTTON_A if pad else binds[5]):interact()
-		if key==(JOY_BUTTON_DPAD_UP if pad else KEY_V):convoy.request(self)
+		if key==(JOY_BUTTON_DPAD_UP if pad else KEY_V):
+			if op.enabled:op.request_support(self)
+			else:convoy.request(self)
 		if key==(JOY_BUTTON_LEFT_SHOULDER if pad else binds[6]):dash()
 		if key==(JOY_BUTTON_B if pad else binds[7]):use_tool()
 		if key==(JOY_BUTTON_BACK if pad else binds[8]):journal()
@@ -709,7 +746,7 @@ func power(part):
 	return ranks[i] if i>=0 else 0
 
 func reload_duration():
-	return Arms.RELOAD[gun]/(1+.23*power(0))
+	return Arms.RELOAD[gun]/(1+.23*power(0))/(op.build.reload_rate() if op.enabled else 1.)
 
 func reload():
 	if state=="play" and reload_time<=0 and ammo[gun]<CAPACITY[gun]:
@@ -773,6 +810,7 @@ func tick(dt):
 		reload_time-=dt
 		if reload_time<=0:
 			ammo[gun]=CAPACITY[gun]
+			if op.enabled and op.build.perk("reload_power"):op.build.s.burst=2.4
 			if power(9):
 				blast(flat(player),4.5,26+(44 if power(1) else 0))
 				if power(3):detonate(flat(player)+aim*2.4,3,57)
@@ -836,6 +874,9 @@ func finish(won):
 	if mode=="range":
 		menu()
 		return
+	if op.enabled:
+		op.finish(self,won)
+		if op.s.won:state="victory"
 	if mode=="expedition":expedition_saved={}
 	elif mode!="hardcore":saved={}
 	if not won and supply.policy>0:insured=supply.policy
@@ -867,6 +908,7 @@ func handle_player(dt):
 	if convoy.driving:
 		convoy.drive(self,dt)
 		return
+	if op.enabled:walking*=op.build.movement()*(.62 if op.s.slow>0 else 1.)
 	var before=flat(player)
 	var p=resolve(before+(dash_dir*14 if dash_time>0 else walking*(6.12 if pilot==6 else 5.16)*(1.29 if story_mode and story.relics.energy>0 else 1.))*dt,.34)
 	player.position=surface(p)
@@ -954,6 +996,7 @@ func shoot():
 		if burst_left<=0:burst_left=3
 		burst_left-=1
 	var delay=.055 if burst_left>0 else (.211 if gun==7 else RATE[gun])
+	if op.enabled:delay/=op.build.fire_rate()
 	if gun==9:heat=minf(1.,heat+.31)
 	shot_time=maxf(-.034,shot_time)+delay/(1+.145*power(0)+heat*.59+(.24 if pilot==10 else 0.))
 	if pilot==10:player.health=maxf(1.,player.health-.105)
@@ -985,7 +1028,7 @@ func shoot():
 		return
 	var grouped={}
 	var pellets=7 if shotgun else 1
-	var penetration=power(1)+(5 if gun in [10,21] else (2 if gun==5 or (gun==7 and burst_left==0) else 0))
+	var penetration=power(1)+(op.build.perk("pierce") if op.enabled else 0)+(5 if gun in [10,21] else (2 if gun==5 or (gun==7 and burst_left==0) else 0))
 	if gun==25:penetration+=7
 	var fan=shot_spread() if shotgun else (.013 if gun in [10,12,20,25] else .035)
 	if gun==6:fan=.078+walking.length()*.064
@@ -1047,13 +1090,15 @@ func shoot():
 					grouped[bounce]=1
 	for z in grouped:
 		if z.health<=0:continue
-		var crit=randf()<.108+.084*power(5)+(.126 if pilot==4 else 0.)
+		var crit=randf()<.108+(op.build.crit_bonus() if op.enabled else 0.)+.084*power(5)+(.126 if pilot==4 else 0.)
 		var amount=roundi(DAMAGE[gun]*grouped[z]*(1+.26*power(2)+.15*int(supply.infection)+.06*supply.bonus)*(1.78 if crit else 1.))
+		if op.enabled:amount=roundi(amount*op.build.damage(self,z,crit)*(1.4 if op.s.condition==2 else 1.))
 		if z.frozen>0 and shotgun:amount*=2
 		if z.health<=amount and mode!="range" and z.shield<=0:
 			mastery[gun]=mastery.get(gun,0)+1
 			if mastery[gun]==50:unlock(GUNS[gun]+" MASTER")
 		damage(z,amount,aim,crit,gun in [10,11,14,21,23,25,29] or (shotgun and grouped[z]>=4))
+		if op.enabled:op.build.hit(self,z,crit)
 		var element=ammo[gun]%3 if gun==13 else -1
 		if gun==3 or gun==27 or element==0:z.burning=2.4
 		if gun==26:z.frozen=.89
@@ -1238,6 +1283,10 @@ func injure(n,reason="IMPACT",source=null):
 		hurt=.56
 		sound.play("metal")
 		return
+	if op.enabled:
+		n=op.build.defense(self,n,reason)
+		if n<=0:return
+		if op.s.condition==2:n=roundi(n*1.37)
 	if armor>0:
 		armor-=1
 		hurt=.55
@@ -1278,6 +1327,7 @@ func update_enemies(dt):
 			z.bleed-=dt
 			z.poison-=dt
 		z.frozen=maxf(0,z.frozen-dt)
+		if op.enabled and op.team.intercept(self,z,p,p.distance_to(dest)):continue
 		var dir=p.direction_to(dest)
 		var dist=p.distance_to(dest)
 		z.cooldown-=dt
@@ -1303,6 +1353,7 @@ func update_enemies(dt):
 			if field.kind==6 and offset.length()<field.radius:
 				walk=-offset.normalized()
 				speed=.41
+		if op.enabled and op.s.smoke>0:speed*=.53
 		if z.crippled:speed*=.63
 		if z.injured_arm:speed*=.91
 		if z.mutation or z.kind==7:
@@ -1900,6 +1951,9 @@ func dash():
 	dash_dir=walking.normalized() if walking.length()>.15 else aim
 	player.start_roll(dash_dir)
 	dash_wait=1.39 if gear==8 else 2.18
+	if op.enabled:
+		dash_wait*=maxf(.43,1.-.09*(op.build.s.gear[2]-1)-.22*op.build.perk("dash"))
+		if op.build.s.gear[2]==4:hurt=maxf(hurt,.88)
 	if pilot==8:blast(flat(player)+dash_dir*1.4,2.38,49)
 	sound.play("click")
 
@@ -1943,6 +1997,9 @@ func stain(p,r,tint,life):
 	sparks.append([tint,Vector3.ZERO,life,false,life,size,surface(p,.03),Basis(Vector3.UP,randf()*TAU)])
 
 func detonate(p,r,amount,risky=false):
+	if op.enabled and not risky:
+		r*=1.+op.build.perk("radius")*.14
+		amount=roundi(amount*(1.+op.build.perk("breach")*.25+(.22 if op.build.job==7 else 0.)))
 	fx_field.stats.explosions+=1
 	fx_field.ignite(self,p,r)
 	fx_field.smoke.append([p,1.78,.93])
@@ -2020,6 +2077,7 @@ func place_tool(kind,dest,radius,tint,heading,life,wait):
 	traps.append({"kind":kind,"pos":dest,"radius":radius,"model":root,"life":life,"wait":wait,"tint":tint,"heading":heading})
 
 func lob(start,dest,dmg,life):
+	if op.enabled and incidents.size()>42:return
 	var shell=object("e5a742")
 	shell.scale=Vector3.ONE*.245
 	shell.position=world(start,1.12)

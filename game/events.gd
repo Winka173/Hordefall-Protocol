@@ -1,0 +1,217 @@
+extends RefCounted
+const Catalog=preload("res://catalog.gd")
+const Road=preload("res://district.gd")
+# One major radio call at a time. Every objective has a terminal outcome,
+# including a call abandoned by starting extraction.
+enum {DEFEND,RESCUE,SUPPLY,HUNT,REPAIR,ESCORT,CONTAIN}
+const ACTIONS=["SECURE OUTPOST","RESCUE","OPEN DROP","HUNT","RESTORE POWER","ESCORT","SHUT DOWN"]
+const GROUPS=[
+	[0,5,6,7,9,10,11,15,22,39,69,76,79],
+	[1,2,4,12,21,66,68,71,72,73],
+	[3,13,14,16,17,18,19,20,23,24,25,42,43,44,45,46,47,48,49,50,51,52,53,70,77],
+	[26,27,28,29,30,31,32,33,34,35,36,37,38,40,41,74,75,78],
+	[54,55,60,64,65],[8,67],[56,57,58,59,61,62,63]]
+var jobs=[]
+var index=0
+var gap=0.
+var marker
+var prop
+var pressure=0.
+var recovery=0.
+var stage=0
+var has_call=false
+
+func make(game,ids):
+	jobs=[]
+	index=0
+	gap=0.
+	for i in ids.size():
+		var id=ids[i]
+		var kind=0
+		for k in GROUPS.size():
+			if id in GROUPS[k]:kind=k
+		var p=Road.street([8.,-9.,4.][i],[-1.,2.,-3.][i])
+		if kind==RESCUE:p=game.story.spots[5].pos
+		if kind==REPAIR:p=game.story.spots[2].pos
+		game.refresh_flow(game.flat(game.player))
+		var found=null
+		for j in 40:
+			var point=game.resolve(p+Vector2.from_angle(j*2.4)*(.13*j),.56)
+			if not game.flow.has(game.nav_cell(point)) or point.length()<3.:continue
+			if game.arena.barrels.any(func(b):return b[0].distance_to(point)<1.45):continue
+			found=point
+			break
+		if found==null:found=game.story.spots[6+i%2].pos
+		jobs.append({"id":id,"kind":kind,"pos":found,"status":"waiting","left":65.,"work":0.,"health":100.,"need":[16.,1.,1.,7.,4.,7.,5.][kind],"reinforce":0.})
+	start_call(game)
+
+func current():
+	return jobs[index] if index<jobs.size() and gap<=0. else null
+
+func pack():
+	return [jobs.duplicate(true),index,gap,pressure,recovery,stage]
+
+func restore(game,data):
+	jobs=data[0].duplicate(true)
+	index=data[1]
+	gap=data[2]
+	pressure=data[3]
+	recovery=data[4]
+	stage=data[5]
+	if current():show_call(game)
+
+func clear_call():
+	for node in [marker,prop]:
+		if is_instance_valid(node):node.queue_free()
+	prop=null
+	marker=null
+
+func show_call(game):
+	clear_call()
+	var j=current()
+	if not j:return
+	marker=game.disc(j.pos,1.38,"79e9f9",.19)
+	if j.kind in [RESCUE,ESCORT]:
+		prop=game.make_actor(0,j.pos)
+		prop.equip(0,[])
+		prop.scale=Vector3.ONE*.88
+		prop.rotation.y=-1.68
+	elif j.kind==SUPPLY:
+		prop=game.story.stash(game,j.pos,1,true)
+	elif j.kind==HUNT:
+		marker.visible=false
+	else:
+		var g=preload("res://geometry.gd").new()
+		g.solid(Vector3(0,.42,0),Vector3(.92,.84,.58),"495642")
+		for y in [.13,.64]:g.box(Vector3(0,y,0),Vector3(1.,.053,.65),"292929")
+		for i in 4:g.box(Vector3(-.24+.15*i,.46,.3),Vector3(.08,.17,.04),"f3b93b" if i else "aaff81")
+		g.rod(Vector3(.31,.8,0),Vector3(.31,2.12,0),.034,"676960")
+		g.box(Vector3(.32,2.,0),Vector3(.15,.09,.15),"89ecff")
+		prop=g.build(game.level)
+		prop.position=game.surface(j.pos)
+
+func start_call(game):
+	var j=current()
+	if not j:return
+	j.status="active"
+	show_call(game)
+	game.story.say(game,Catalog.EVENTS[j.id][0].to_upper()+"    /    "+ACTIONS[j.kind])
+	if j.kind==CONTAIN:
+		game.fx_field.fire(game,j.pos+Vector2(1.8,0),18.)
+	if j.kind==REPAIR:game.dark_time=25.
+
+func resolve_call(game,status):
+	var j=current()
+	if not j or j.status not in ["active","engaged"]:return
+	j.status=status
+	var op=game.op
+	if status=="success":
+		op.s.events+=1
+		game.scrap+=9
+		op.build.gain(game,35)
+		op.discover(game,"event",j.id)
+		match j.kind:
+			DEFEND:
+				op.s.defense=true
+				op.s.support=0
+				op.s.calls+=1
+			RESCUE,ESCORT:
+				op.s.rescued+=1
+				op.team.add(game,2,4 if j.id in [68,71] else 0,j.pos,-1.,"rescue")
+			SUPPLY:
+				game.tools+=2
+				op.build.loot(game,j.id%8)
+				op.s.support={17:2,18:0,20:7,24:1,25:11,14:8,13:4,19:10,23:5}.get(j.id,3)
+				op.s.calls+=1
+				if j.id==52:op.s.risk+=1
+			HUNT:
+				op.s.thinned=true
+				op.build.loot(game,5)
+			REPAIR,CONTAIN:
+				game.dark_time=0.
+				game.fx_field.extinguish(j.pos,5.)
+				op.s.defense=true
+		game.story.say(game,"OBJECTIVE COMPLETE    /    +9 SCRAP")
+	elif status=="partial":
+		game.scrap+=3
+		game.story.say(game,"PARTIAL    /    +3 SCRAP")
+	elif status=="failed":
+		op.s.risk+=1
+		game.story.say(game,"SIGNAL LOST")
+	clear_call()
+	index+=1
+	gap=9.
+	game.expedition.dirty=true
+
+func withdraw(game):
+	if current():resolve_call(game,"partial" if current().work>0 else "skipped")
+	for j in jobs:
+		if j.status=="waiting":j.status="skipped"
+	index=jobs.size()
+	clear_call()
+
+func kill(game):
+	var j=current()
+	if j and j.kind==HUNT:
+		j.work+=1
+		if j.work>=j.need:resolve_call(game,"success")
+
+func interact(game):
+	var j=current()
+	if not j or game.convoy.driving or game.flat(game.player).distance_to(j.pos)>2.:return
+	match j.kind:
+		RESCUE,SUPPLY:resolve_call(game,"success")
+		_:j.status="engaged"
+
+func tick(game,dt):
+	var ex=game.expedition
+	var danger=game.op.s.danger
+	pressure=lerpf(pressure,clampf(game.enemies.size()/12.+(120.-game.player.health)/220.,0.,1.),1.-exp(-dt*.35))
+	if recovery>0:
+		recovery-=dt
+		stage=3
+	elif pressure>.84:
+		stage=2
+		recovery=6.
+	elif pressure>.32:stage=1
+	else:stage=0
+	if gap>0:
+		gap-=dt
+		if gap<=0:start_call(game)
+	var j=current()
+	if not j:return
+	var p=game.flat(game.player)
+	var distance=p.distance_to(j.pos)
+	var hostile=game.enemies.filter(func(z):return game.flat(z).distance_to(j.pos)<3.3).size()
+	j.left-=dt
+	if j.left<=0 or j.health<=0:
+		resolve_call(game,"partial" if j.work>=j.need*.5 else ("failed" if j.status=="engaged" else "skipped"))
+		return
+	if j.kind==SUPPLY and j.left>62.:
+		prop.position.y=game.arena.terrain.height(j.pos)+.07+pow((j.left-62.)/3.,2)*8.
+		return
+	if j.kind==ESCORT and j.status=="engaged":
+		var goal=Vector2.ZERO
+		var dir=j.pos.direction_to(goal)
+		if distance<5. and hostile==0:
+			game.refresh_flow(goal)
+			var cell=game.nav_cell(j.pos)
+			if game.flow.has(cell) and game.flow[cell]!=cell:dir=j.pos.direction_to(game.nav_point(game.flow[cell]))
+			j.pos=game.resolve(j.pos+dir*dt*2.3,.32)
+			prop.position=game.surface(j.pos)
+			prop.rotation.y=dir.angle_to(Vector2.DOWN)
+			prop.animate(dt,2.3,0.)
+			marker.position=game.surface(j.pos,.04)
+			j.work=j.need if j.pos.length()<2.2 else minf(j.need-.1,j.work+dt)
+	elif j.kind==DEFEND and j.status=="engaged":
+		if hostile<3:j.work+=dt
+	elif j.kind in [REPAIR,CONTAIN] and distance<2.5 and j.status=="engaged":j.work+=dt
+	if j.status=="engaged":
+		j.health-=hostile*dt*(2.5+danger*.17)
+		j.reinforce-=dt
+		if j.reinforce<=0 and game.enemies.size()<12:
+			j.reinforce=2.2
+			game.op.threat.send(game,0)
+	elif j.kind!=HUNT and distance<1.95 and not game.convoy.driving:
+		game.story.near={"kind":"op_event","label":ACTIONS[j.kind]}
+	if j.work>=j.need:resolve_call(game,"success")

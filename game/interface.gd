@@ -1,0 +1,249 @@
+extends RefCounted
+const C=preload("res://catalog.gd")
+const Ops=preload("res://operation.gd")
+const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database"]
+var weapon=0
+var page=0
+var filter=0
+var message=""
+var parent="play"
+
+func open(g,which):
+	message=""
+	page=0
+	if which in ["skills","forge"] and g.state in ["play","paths"]:parent=g.state
+	g.op.panel(g,which)
+
+func back(g):
+	if not g.state in PANELS:return false
+	match g.state:
+		"brief","archive":g.menu()
+		"records18","database","research":open(g,"archive")
+		"skills","forge":
+			if not g.preview:g.checkpoint()
+			g.op.panel(g,parent)
+		"decision","paths":
+			g.op.s.stage=""
+			g.op.panel(g,"play")
+	return true
+
+func choose(g,a):
+	var o=g.op
+	var b=o.build
+	var ac=g.account
+	var i=int(a.get_slice("_",1)) if "_" in a and a.get_slice("_",1).is_valid_int() else -1
+	if a in PANELS:
+		open(g,a)
+		return true
+	if a=="retry" and o.enabled:
+		g.menu()
+		open(g,"brief")
+		return true
+	match a:
+		"hq":
+			if not g.expedition_saved.is_empty():g.start(true,"expedition")
+			else:open(g,"brief")
+		"return":back(g)
+		"deploy":
+			if g.state!="brief" or not g.job in ac.classes or not g.expedition_saved.is_empty():return true
+			g.launching=true
+			g.start(false,"expedition")
+		"prev","forward":
+			g.job=wrapi(g.job+(-1 if a=="prev" else 1),0,16)
+			weapon=0
+			message=""
+		"danger":g.danger=(g.danger+1)%(ac.danger+1)
+		"condition":g.condition=(g.condition+1)%Ops.CONDITIONS.size()
+		"rerun":g.chosen_seed=0 if g.chosen_seed else (ac.history[0].seed if ac.history else randi_range(10000,99999))
+		"loadout":
+			var options=[0,1,4,6]
+			for k in ac.research:
+				if k>0:options.append([1,10,15,18,24,31][k])
+			weapon=options[(options.find(weapon)+1)%options.size()]
+		"unlock":
+			if ac.credits>=35 and not g.job in ac.classes:
+				ac.credits-=35
+				ac.classes.append(g.job)
+				g.save_game()
+			else:message="35 CREDITS REQUIRED"
+		"cast":b.activate(g)
+		"order":o.team.order(g)
+		"call":o.request_support(g)
+		"stay":o.stay(g)
+		"evacuate":
+			if g.state=="decision":g.finish(true)
+		"nextpage":page+=1
+		"newgroup":
+			filter=(filter+1)%6
+			page=0
+		"refit":
+			if g.scrap>=6:
+				g.scrap-=6
+				b.s.mod=(b.s.mod+1)%4
+		"heal18":
+			if g.scrap>=12 and g.player.health<120:
+				g.scrap-=12
+				g.player.health=minf(120.,g.player.health+45.)
+		"recycle":
+			if b.s.mod or b.s.gear[0]>1:
+				b.s.mod=0
+				b.s.gear[0]=1
+				g.scrap+=5
+		"subtype":
+			b.s.subtype=(b.s.subtype+1)%o.team.NAMES[b.s.family].size()
+		"swaproute":
+			if o.s.rerolls>0 and o.s.route.size()>1:
+				o.s.rerolls-=1
+				var n=o.rng.randi_range(0,28)
+				while n in o.s.route or n in o.s.zones:n=(n+1)%29
+				o.s.route[1]=n
+		_:
+			if a.begins_with("node_") and g.state=="skills":b.learn(g,i)
+			elif a.begins_with("gear_") and g.state=="forge":b.upgrade(g,i)
+			elif a.begins_with("travel_") and g.state=="paths":o.travel(g,i)
+			elif a.begins_with("tech_") and g.state=="research":
+				if not i in ac.research and ac.samples>=3:
+					ac.samples-=3
+					ac.research.append(i)
+					g.save_game()
+			else:return false
+	return true
+
+func key(h,p,w,title,action,highlight=false):
+	var selected=h.game.focus==h.actions.size()
+	h.small(p,w,title,action,selected or highlight)
+	if selected:h.rect(p+Vector2(6,9),5,36,"9b341d")
+
+func draw(h,c):
+	var g=h.game
+	var o=g.op
+	var a=g.account
+	var b=o.build
+	var report=o.enabled and g.state in ["death","victory"]
+	if not report and not g.state in PANELS:return false
+	h.rect(Vector2.ZERO,h.view.x,h.view.y,"100e11cc")
+	h.panel(c-Vector2(566,327),1132,655,11)
+	var titles=["EXPEDITION","HEADQUARTERS","SPECIALIZATION","WORKSHOP","NEXT SECTOR","DAWN FIELD","RESEARCH","RUN HISTORY","CODEX"]
+	var title=("OPERATION CLEAR" if o.s.won else "OVERRUN") if report else titles[PANELS.find(g.state)]
+	h.banner(title,c-Vector2(0,302),45)
+	var hero=C.CLASSES[b.job if o.enabled else g.job]
+	var resources="%d CR    /    %d SAMPLES"%[a.credits,a.samples]
+	if report:
+		h.label(hero.name+"    /    "+g.GUNS[g.primary],c-Vector2(0,200),35,h.GOLD)
+		h.label("%d ZONES     /     %d KILLS     /     %d ALPHAS     /     %d EVENTS"%[o.s.cleared,g.kills,o.s.bosses,o.s.events],c-Vector2(0,136),27)
+		h.label("%d s    /    ENDLESS %d s    /    SEED %d"%[int(g.run_time_total),int(o.s.overtime),g.run_seed],c-Vector2(0,79),24)
+		h.label("+"+str(o.s.reward)+" CR      /      "+resources,c-Vector2(0,10),28,h.LIME)
+		if g.death_reason:h.label("FINAL HIT    /    "+g.death_reason,c+Vector2(0,44),22)
+		key(h,c+Vector2(-255,108),510,"NEW RUN","retry")
+		key(h,c+Vector2(-255,185),510,"MAIN MENU","menu")
+		return true
+	match g.state:
+		"brief":
+			h.label("%02d / 16"%[g.job+1]+"    •    "+hero.name,c-Vector2(0,204),43,h.GOLD)
+			key(h,c+Vector2(-496,-230),149,"<","prev")
+			key(h,c+Vector2(347,-230),149,">","forward")
+			h.label(hero.summary,c-Vector2(0,145),24)
+			h.label(hero.passive+"     /     "+hero.active+"    >    "+hero.ultimate,c-Vector2(0,96),27,h.LIME)
+			key(h,c+Vector2(-483,-42),467,"WEAPON   /   "+g.GUNS[weapon if weapon>0 else b.START[g.job]],"loadout")
+			key(h,c+Vector2(16,-42),467,"DANGER   %d   /   %d"%[g.danger,a.danger],"danger")
+			key(h,c+Vector2(-483,33),467,o.CONDITIONS[g.condition],"condition")
+			key(h,c+Vector2(16,33),467,"SEED    /    "+(str(g.chosen_seed) if g.chosen_seed else "RANDOM"),"rerun")
+			h.label(message if message else resources+"    /    MASTERY "+str(a.mastery.get(g.job,0)),c+Vector2(0,139),23,h.GOLD)
+			var ready=g.job in a.classes
+			key(h,c+Vector2(-242,183),484,"DEPLOY" if ready else "UNLOCK    /    35 CR","deploy" if ready else "unlock",true)
+		"skills":
+			h.label(hero.name+"    /    LV %d     •     %d SP     /     %d XP"%[b.s.level,b.s.points,b.s.xp],c-Vector2(0,234),28,h.GOLD)
+			for col in 2:
+				var x=-516+col*532
+				h.label(hero.branch[col],c+Vector2(x+251,-187),25,h.LIME)
+				for j in 6:
+					var i=col*6+j
+					var p=c+Vector2(x,-155+j*62)
+					if j:h.rect(p+Vector2(249,-6),4,8,h.GOLD)
+					key(h,p,500,("✓  " if b.has_skill(i) else ("+  " if b.eligible(i) else ""))+hero.skill[i]+"    /    "+b.PERKS[b.job].split(" ")[i].to_upper(),"node_"+str(i),b.has_skill(i))
+			key(h,c+Vector2(170,253),337,"WORKSHOP","forge")
+			h.label(hero.ultimate if b.s.ultimate else "ULT   /   7 SP + 1 BRANCH",c+Vector2(0,278),20,h.GOLD)
+		"forge":
+			h.label(str(g.scrap)+" SCRAP",c-Vector2(0,225),28,h.GOLD)
+			for i in 5:
+				var label=b.KIT[i]+"    /    "+("LV %d     +    %d SCRAP"%[b.s.gear[i],b.cost(i)] if b.s.gear[i]<4 else b.EVOLVED[i])
+				key(h,c+Vector2(-516,-177+i*70),474,label,"gear_"+str(i))
+			for i in 8:
+				h.label(b.LOOT[i]+"   x%d    /    "%b.s.loot[i]+b.DETAILS[i],c+Vector2(245,-163+i*36),19,h.LIME if b.s.loot[i]>0 else "a89f93")
+			key(h,c+Vector2(4,109),492,"MOD    /    "+["NONE","TOXIN","FROST","FIRE"][b.s.mod]+"    >    6 SCRAP","refit")
+			key(h,c+Vector2(-516,178),474,"HEAL  +45    /    12","heal18")
+			key(h,c+Vector2(4,178),492,o.team.NAMES[b.s.family][b.s.subtype][0]+"    >","subtype")
+			key(h,c+Vector2(168,252),334,"RECYCLE MOD   /   +5","recycle")
+		"paths":
+			h.label("SALVAGE SECURED    /    "+str(g.scrap)+" SCRAP",c-Vector2(0,214),28,h.LIME)
+			for i in o.s.route.size():
+				var id=o.s.route[i]
+				var y=-163+i*151
+				key(h,c+Vector2(-374,y),748,C.MAPS[id][0].to_upper()+"    /    "+b.LOOT[id%8],"travel_"+str(i))
+				h.label(C.MAPS[id][1],c+Vector2(0,y+87),19)
+			key(h,c+Vector2(-362,165),350,"SKILLS    /    %d SP"%b.s.points,"skills")
+			key(h,c+Vector2(12,165),350,"WORKSHOP","forge")
+			if o.s.rerolls and o.s.route.size()>1:key(h,c+Vector2(144,250),360,"REROLL ROUTE","swaproute")
+		"decision":
+			h.label("VICTORY SECURED",c-Vector2(0,166),45,h.LIME)
+			h.label("Keep fighting here or return with your rewards.",c-Vector2(0,89),25)
+			key(h,c+Vector2(-282,-4),564,"EXTRACT","evacuate")
+			key(h,c+Vector2(-282,80),564,"STAY & FIGHT","stay")
+			h.label("Endless continues on this battlefield. Your victory is permanent.",c+Vector2(0,194),23,h.GOLD)
+		"archive":
+			h.label(resources,c-Vector2(0,204),32,h.GOLD)
+			h.label("%d WINS     /     %d CLASSES     /     %d DISCOVERIES     /     BEST %ds"%[a.wins,a.classes.size(),a.codex.size(),a.best],c-Vector2(0,137),23)
+			for i in 3:key(h,c+Vector2(-252,-60+i*80),504,["RESEARCH","RUN HISTORY","CODEX"][i],["research","records18","database"][i])
+		"research":
+			h.label(resources,c-Vector2(0,218),27,h.LIME)
+			for i in 6:
+				key(h,c+Vector2(-349,-166+i*67),698,["ROUTE REROLL","LONGSHOT","GRENADE LAUNCHER","ARC RIFLE","BROOD GUN","LEECH CARBINE"][i]+("    /    READY" if i in a.research else "    /    3 SAMPLES"),"tech_"+str(i))
+		"records18","database":
+			var rows=[]
+			if g.state=="records18":
+				for r in a.history:rows.append("%s    /    %s    /    %d KILLS    /    %ds    /    +%d CR    /    %s"%[C.CLASSES[r.job].name,g.GUNS[r.gun],r.kills,r.time,r.credits,"WIN" if r.win else "KIA"])
+			else:
+				var groups=["enemy","elite","boss","event","map","item"]
+				key(h,c+Vector2(-191,-243),382,groups[filter].to_upper()+"     >","newgroup")
+				for id in a.codex:
+					if id.get_slice(".",0)!=groups[filter]:continue
+					var k=int(id.get_slice(".",1))
+					if filter==5:rows.append(b.LOOT[k]+"   /   "+b.DETAILS[k])
+					else:rows.append("    /    ".join([C.ENEMIES,C.ELITES,C.BOSSES,C.EVENTS,C.MAPS][filter][k]))
+			if not rows:h.label("NO RECORDS",c,28)
+			else:
+				page=page%ceili(rows.size()/8.)
+				for i in mini(8,rows.size()-page*8):h.label(rows[page*8+i],c+Vector2(0,-148+i*48),20)
+				if rows.size()>8:key(h,c+Vector2(168,252),333,"NEXT PAGE","nextpage")
+	key(h,c+Vector2(-510,252),285,"BACK","return")
+	return true
+
+func combat(h):
+	var g=h.game
+	var o=g.op
+	var b=o.build
+	var hero=C.CLASSES[b.job]
+	var p=Vector2(h.left+20,h.top+113)
+	h.rect(p,234,6,"201c19")
+	h.rect(p,234*minf(1.,float(b.s.xp)/b.need()),6,h.LIME)
+	key(h,p+Vector2(0,13),236,"LV %d    /    %d SP    [B]"%[b.s.level,b.s.points],"skills",b.s.points>0)
+	if not g.convoy.driving:
+		key(h,Vector2(h.left+19,h.bottom-227),292,(hero.ultimate if b.s.ultimate else hero.active)+("    %.1f"%b.s.cool if b.s.cool>0 else "   [C]"),"cast",b.s.cool<=0)
+	if o.team.units:
+		key(h,p+Vector2(0,82),236,o.team.ORDERS[o.team.command]+"    [T]","order")
+		for u in o.team.units:
+			var loc=g.screen(g.flat(u.node),2.4)
+			h.rect(loc-Vector2(18,2),36,4,"171614")
+			h.rect(loc-Vector2(18,2),36*maxf(u.hp,0.)/u.maxhp,4,"6ffad2")
+	if o.s.calls:key(h,Vector2(h.right-287,h.top+112),262,C.SUPPORT[o.s.support][0]+" x%d"%o.s.calls,"call")
+	var j=o.director.current()
+	if j:
+		var label=C.EVENTS[j.id][0].to_upper()+"    /    %ds"%ceili(j.left)
+		h.label(label,Vector2(h.view.x*.5,h.top+181),21,"88efff")
+		if j.status=="engaged" or j.kind==3:
+			h.label(o.director.ACTIONS[j.kind]+"  %d%%    /   %d HP"%[roundi(100*j.work/j.need),int(j.health)],Vector2(h.view.x*.5,h.top+207),19)
+		if j.kind!=3 and j.pos.distance_to(g.flat(g.player))>2.:
+			h.waypoint(j.pos,o.director.ACTIONS[j.kind],"88efff")
+	for z in g.enemies:
+		if z.has_meta("elite"):h.label(C.ELITES[z.get_meta("elite")][0],g.screen(g.flat(z),2.85),18,"ffba69")
+		elif o.s.scan>0 and z.kind!=7:h.label("+",g.screen(g.flat(z),2.5),17,h.LIME)

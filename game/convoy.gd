@@ -263,11 +263,12 @@ func update(game,dt):
 	for spot in beams:spot.visible=driving
 
 func save_into(data):
+	if run!=null:data.air_run=[run.target,run.axis,run.time]
 	if not vehicle:return
 	data.transport=[vehicle.pos,vehicle.yaw,driving,wear,last_safe,charges]
-	if run!=null:data.air_run=[run.target,run.axis,run.time]
-
+	
 func restore(game,data):
+	if data.has("air_run"):launch(game,data.air_run[0],data.air_run[1],data.air_run[2])
 	if not data.has("transport") or not vehicle:return
 	var v=data.transport
 	pose(game,v[0],v[1])
@@ -278,4 +279,3 @@ func restore(game,data):
 		game.player.visible=false
 		for w in vehicle.bounds:game.arena.walls.erase(w)
 		last_safe=v[4]
-	if data.has("air_run"):launch(game,data.air_run[0],data.air_run[1],data.air_run[2])

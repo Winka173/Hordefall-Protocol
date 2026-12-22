@@ -1,0 +1,192 @@
+extends RefCounted
+const C=preload("res://catalog.gd")
+# Base body and animation set, then enemy-specific health, movement and attacks.
+const BODIES=[
+	[1,0],[2,0],[1,21],[4,0],[2,17],[2,3],[4,18],[3,0],[1,9],[3,22],
+	[3,0],[3,0],[3,5],[3,12],[3,25],[3,16],[4,27],[3,19],[3,28],[3,25],
+	[6,0],[6,3],[6,18],[6,26],[6,5],[6,17],[6,10],[6,26],[6,8],[6,10],
+	[5,0],[4,6],[4,23],[5,24],[5,20],[4,12],[4,2],[5,0],[5,8],[4,23],
+	[2,14],[1,7],[1,8],[5,14],[1,1],[4,14],[1,20],[2,19],[4,7],[6,14],
+	[4,2],[4,13],[2,3],[2,11],[6,7],[4,12],[4,13],[2,10],[4,11],[6,7],
+	[4,27],[2,9],[3,18],[3,19],[6,10],[4,6],[4,6],[3,16],[2,7],[6,28],
+	[5,20],[4,19],[5,8],[5,24],[3,23],[4,11],[6,17],[6,3],[3,28],[6,26]]
+const POOLS=[
+	[0,1,2,3,4,5,6,7,8,9],[10,11,12,13,14,17],[23,27,28,24],[21,22,25,5,6],
+	[30,33,40,41,43,49],[10,13,15,16,17],[36,50,55],[60,61,62,63,64,65,66,67,68,69],
+	[19,20,35,56],[1,11,30,18,39],[1,9,10,2],[38,42,44,72],[34,46,70,76],[37,47,71],
+	[45,48,54,58,59,75],[26,39,57,64],[15,16,67],[51,52,53,56,57],[19,29,73,74,77,78,79],[24,31,32,35,40,54,60,70,79]]
+const SKINS=[5,2,0,4,4,5,0,0,1,8,7,7,3,1,8,1,3,3,7,3,7,3,4,3,6,7,0,6,6,0,8,3,8,5,2,8,9,9,3,9]
+const COST=[1,2,4,3,2,3,4,5]
+var pending=[]
+var second=-1
+var alert=0.
+var retry=0.
+var wave=0
+var cap=16
+var budget=32
+var next_special=0.
+var pressure=0.
+
+func configure(game):
+	var s=game.op.s
+	wave=s.horde
+	second=-1
+	alert=0.
+	pending=[]
+	cap=mini(26,16+game.room*2+s.danger/2+s.tier)
+	budget=27+game.room*6+s.danger*2+s.tier*2
+
+func count(game):
+	var total=0
+	for z in game.enemies:total+=z.get_meta("weight",1)
+	return total
+
+func choose(game,intensity):
+	var rng=game.op.rng
+	var s=game.op.s
+	var pool=POOLS[wave]
+	if intensity==0 or rng.randf()>(.23+.07*game.room+.07*intensity+.025*s.danger):pool=POOLS[0]
+	if intensity>=2 and rng.randf()<.21:pool=POOLS[1+((s.map+game.room)%18)]
+	var id=pool[rng.randi_range(0,pool.size()-1)]
+	if count(game)+COST[id/10]>budget:id=rng.randi_range(0,3)
+	return id
+
+func spawn(game,p,intensity,assault,forced=-1):
+	if game.enemies.size()>=cap or count(game)>=budget:return false
+	var op=game.op
+	var id=forced if forced>=0 else choose(game,intensity)
+	var elite=-1
+	if intensity>0 and (wave==8 or op.rng.randf()<.045+.016*op.s.danger+.035*game.room):
+		elite=op.rng.randi_range(0,31)
+	var body=BODIES[id]
+	game.spawn(body[0],p,body[1],true)
+	var z=game.enemies.back()
+	var scale=1.+game.room*.09+.035*op.s.danger+minf(2.,op.s.tier*.12)
+	if id in [1,4,5,19,22,29,59,64,77,79]:scale*=1.36
+	if elite>=0:scale*=1.6
+	z.stride*=1.24 if id in [9,10,11,17,18,19,24,62,78] else (.71 if id in [1,20,22,59] else 1.)
+	z.health=roundi(z.health*scale)
+	z.vitality=z.health
+	z.set_meta("type_id",id)
+	z.set_meta("weight",COST[id/10]+int(elite>=0))
+	z.set_meta("ability",op.rng.randf_range(2.8,5.9))
+	if elite>=0:
+		z.set_meta("elite",elite)
+		if elite in [8,9,12,14,31]:z.shield+=80
+		if elite in [16,21,22,31]:z.stride*=1.22
+	if assault:z.set_meta("assault",true)
+	op.discover(game,"enemy",id)
+	return true
+
+func send(game,intensity,forced=-1):
+	var h=game.expedition.horde
+	var first=game.op.rng.randi_range(0,3)
+	for i in 4:
+		var p=h.point(game,(first+i)%4)
+		if p!=null:return spawn(game,p,intensity,false,forced)
+	return false
+
+func boss(game,p,id):
+	game.spawn(7,p,0,true)
+	var z=game.current_boss
+	z.set_meta("boss",id)
+	z.set_meta("ability",3.8)
+	z.set_meta("weight",7)
+	z.health=roundi((870+game.room*470+game.op.s.tier*215)*(1.+game.op.s.danger*.058))
+	z.vitality=z.health
+	if id in [1,4,34]:z.shield=260.
+	game.op.discover(game,"boss",id)
+
+func flank(game,dt):
+	var h=game.expedition.horde
+	if second<0 and (game.room>0 or wave in [5,10,19] or game.op.s.danger>=4):
+		for side in [1,0,3,2]:
+			if side!=h.lane and h.point(game,side)!=null:
+				second=side
+				alert=5.
+				game.story.say(game,"FLANK    /    "+h.HEADINGS[side])
+				break
+	alert=maxf(0.,alert-dt)
+	if second==h.lane:second=-1
+
+func add_alert(game,p,effect,radius,delay,power):
+	if pending.size()>=6:return
+	var ring=game.disc(p,radius,"ff5024",.28)
+	pending.append([delay,p,effect,radius,power,ring])
+	game.sound.warning("alarm" if game.sound.samples.has("alarm") else "howl",p-game.flat(game.player),-14.)
+
+func resolve_alert(game,a):
+	var p=a[1]
+	var nearby=game.flat(game.player).distance_to(p)<a[3]
+	a[5].queue_free()
+	match a[2]:
+		"fire":game.fx_field.fire(game,p,4.)
+		"acid":
+			if game.pools.size()<5:game.pools.append([p,p,game.disc(p,1.96,"bcf945",.31),game.object("abef38"),.08])
+		"breach":game.detonate(p,a[3],89,true)
+		"shock":
+			game.burst(p,.42)
+			if nearby:game.op.build.s.cool+=1.
+		"frost":
+			game.burst(p,.4)
+			if nearby:game.op.s.slow=1.8
+		"pull":
+			if nearby:game.player.position=game.surface(game.resolve(game.flat(game.player).move_toward(p,1.2),.34))
+		_:game.burst(p,.54)
+	if nearby:game.injure(a[4],"ALPHA" if a[4]>12 else "INFECTED",p)
+
+func pulse(game,z,id,elite):
+	var p=game.flat(z)
+	var target=game.flat(game.player)
+	var dir=p.direction_to(target)
+	var heavy=z.kind==7
+	var effect=""
+	var phase=2 if z.health<z.vitality*.33 else int(z.health<z.vitality*.67)
+	if heavy:
+		var skill=z.get_meta("boss",2)
+		if skill>=36:skill=(skill*7+phase*13+game.kills)%36
+		if skill in [4,34]:z.shield=minf(z.shield+60,125.)
+		if skill in [16,17,19,23,30,31,32] and game.op.s.boss_adds>0:
+			game.op.s.boss_adds-=1
+			send(game,1,48 if skill in [17,23] else 10)
+		if skill in [18,20,22] and p.distance_to(target)<5.:z.health=minf(z.vitality,z.health+21.)
+		if skill in [6,24,25,26,27,28,29]:
+			z.focus_point=target
+			z.primed=true
+		effect=["breach","impact","impact","impact","impact","breach","impact","impact","fire","shock","acid","frost","acid","fire","shock","breach","acid","pull","pull","breach","impact","acid","frost","impact","impact","breach","impact","frost","shock","impact","shock","impact","fire","breach","shock","shock"][skill]
+	else:
+		if id in [23,28]:effect="breach"
+		elif id in [37,47,71] or elite==3:effect="frost"
+		elif id in [42,38,72] or elite==0:effect="fire"
+		elif id in [43,45,73] or elite in [2,4,7]:effect="acid"
+		elif id in [34,46,70,76] or elite in [1,28]:effect="shock"
+		elif id in [31,66] or elite==25:effect="pull"
+		elif id in [39,74,79] or elite in [20,23,31]:effect="impact"
+		if id in [50,51,52,53,54,55,56,57,58,59,75] or elite in [10,26,27,30]:
+			for ally in game.enemies:
+				if ally.kind==7 or game.flat(ally).distance_to(p)>5.:continue
+				if id in [52,57]:ally.shield=maxf(ally.shield,18.)
+				elif id in [50,51,56] or elite==26:ally.cooldown=0.
+				else:ally.health=minf(ally.vitality,ally.health+9.)
+		if elite in [17,18,6] or id==65:
+			if p.distance_to(target)<3.:z.health=minf(z.health+12.,z.vitality)
+	if effect!="":
+		if effect=="breach":target=p+dir*minf(3.,p.distance_to(target))
+		add_alert(game,target,effect,2.15 if heavy else 1.56,1.42 if heavy else 1.27,17 if heavy else 8)
+		if heavy and phase>0:
+			for side in [-1,1]:add_alert(game,target+dir.orthogonal()*side*3.4,effect,1.82,1.87,15)
+
+func tick(game,dt):
+	for a in pending.duplicate():
+		a[0]-=dt
+		if a[0]<=0:
+			pending.erase(a)
+			resolve_alert(game,a)
+	for z in game.enemies.duplicate():
+		var id=z.get_meta("type_id",-1)
+		if id<0 and not z.has_meta("boss"):continue
+		var wait=z.get_meta("ability",3.)-dt
+		if wait<=0 and game.flat(game.player).distance_to(game.flat(z))<11.:
+			pulse(game,z,id,z.get_meta("elite",-1))
+			wait=3.3+z.health/z.vitality*2.2 if z.kind==7 else 6.
+		z.set_meta("ability",wait)

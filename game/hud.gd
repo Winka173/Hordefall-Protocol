@@ -119,7 +119,7 @@ func route():
 	line(Vector2(-10,4),Vector2(4,-9),"e3b98e",3)
 	draw_set_transform(Vector2.ZERO)
 	label(game.scrap,start+Vector2(32,-1),43,PAPER,0,5)
-	for i in (2 if game.mode=="expedition" else 8):
+	for i in (4 if game.op.enabled else (2 if game.mode=="expedition" else 8)):
 		var p=start+Vector2(34*i-12,49)
 		var col="8c8283" if i<game.room else (LIME if i==game.room else PAPER)
 		if i in [1,5]:
@@ -291,6 +291,7 @@ func options(p):
 
 func overlay():
 	var c=view*.5
+	if game.desk.draw(self,c):return
 	rect(Vector2.ZERO,view.x,view.y,"100e1128" if game.state=="menu" else "100e11bd")
 	if game.state=="menu":
 		title_screen()
@@ -339,7 +340,7 @@ func overlay():
 	if not paused:
 		var stats=game.fx_field.stats
 		label(str(stats.damage)+" DAMAGE    /    "+str(stats.crits)+" CRITS    /    "+str(stats.explosions)+" BLASTS    /    SEED "+str(game.run_seed),c+Vector2(0,320),21,GOLD)
-	banner("PAUSED" if paused else (("LAST FILL REACHED" if game.mode=="expedition" else "YOU SURVIVED") if game.state=="victory" else "OVERRUN"),c-Vector2(0,225))
+	banner("PAUSED" if paused else (("LAST FILL REACHED" if game.mode=="expedition" and not game.op.enabled else "YOU SURVIVED") if game.state=="victory" else "OVERRUN"),c-Vector2(0,225))
 	label("ROOM "+str(game.room+1)+"     /     "+str(game.kills)+" KILLS     /     "+str(game.score)+" PTS",c-Vector2(0,108),28)
 	button(c+Vector2(-201,-45),402,"RESUME" if paused else "NEW RUN","pause" if paused else "retry",true)
 	button(c+Vector2(-201,38),402,"MAIN MENU","menu")
@@ -358,15 +359,16 @@ func title_screen():
 	stripe(Vector2(-194,88),426)
 	draw_set_transform(Vector2.ZERO)
 	var p=Vector2(x-188,c.y-130)
-	if not game.saved.is_empty():
-		button(p,402,"CONTINUE   /   "+str(game.saved.room+1),"continue",true)
-		p.y+=77
-	button(p,402,"STORY   /   FLIGHT 07","start",game.saved.is_empty())
+	button(p,402,"EXPEDITION" if game.expedition_saved.is_empty() else "RESUME EXPEDITION","hq",true)
 	p.y+=77
-	button(p,402,"EXPEDITION" if game.expedition_saved.is_empty() else "RESUME EXPEDITION","expedition")
-	button(p+Vector2(0,77),402,"MODES  +  LOADOUT","modes")
-	button(p+Vector2(0,154),402,"SETTINGS","options")
-	if not game.mobile:small(p+Vector2(0,230),402,"QUIT","quit",game.focus==actions.size())
+	button(p,402,"HEADQUARTERS","archive")
+	p.y+=77
+	if not game.saved.is_empty():
+		button(p,402,"CONTINUE   /   "+str(game.saved.room+1),"continue")
+		p.y+=77
+	button(p,402,"FIRING RANGE","mode_range")
+	button(p+Vector2(0,77),402,"SETTINGS","options")
+	if not game.mobile:small(p+Vector2(0,154),402,"QUIT","quit",game.focus==actions.size())
 	if game.best:label("BEST   "+str(game.best),Vector2(x,c.y+359),22,GOLD)
 
 func _draw():
@@ -612,7 +614,7 @@ func transport():
 		small(Vector2(x-147,bottom-251),294,key+verb,"interact",true)
 	if fleet.driving:
 		label("%d HP     /     %d km/h"%[maxi(0,100-fleet.wear),roundi(absf(fleet.speed)*3.6)],Vector2(x,bottom-274),23,GOLD)
-	if fleet.charges>0 or fleet.run!=null:
+	if not game.op.enabled and (fleet.charges>0 or fleet.run!=null):
 		var title="AIR SUPPORT"
 		if game.language:title=Locale.vi(title)
 		var key="" if game.mobile else ("↑  " if game.controller else "V  ")
@@ -661,7 +663,7 @@ func accessory_bar():
 		rect(Vector2(x-210,y),420,14,"191316")
 		rect(Vector2(x-208,y+2),416*boss.health/boss.vitality,10,"c63824")
 		for i in [1,2]:rect(Vector2(x-210+i*140,y),3,14,INK)
-		label(game.BOSSES[boss.boss_type],Vector2(x,y+30),21)
+		label(game.op.C.BOSSES[boss.get_meta("boss",2)][0].to_upper() if game.op.enabled else game.BOSSES[boss.boss_type],Vector2(x,y+30),21)
 
 func extra_panel(c):
 	match game.state:
@@ -800,6 +802,7 @@ func expedition_panel():
 	var ph=ex.Phase
 	var x=view.x*.5
 	var line1=game.story.District.TITLES[game.story.zone]
+	if game.op.enabled:line1=game.op.C.MAPS[game.op.s.map][0].to_upper()
 	var line2=ex.objective()
 	var tint=GOLD
 	var timer=0.
@@ -820,6 +823,11 @@ func expedition_panel():
 			line2="NEW APPROACH"
 		elif timer<=0.:line2="CLEAR THE HORDE"
 	elif ex.rewarded:tint=LIME
+	if game.op.enabled:
+		game.desk.combat(self)
+		if game.op.s.endless:line2="ENDLESS    /    %d    /    %ds"%[game.op.s.tier,int(game.op.s.overtime)]
+		if game.op.threat.second>=0 and ex.phase==ph.HORDE_ASSAULT:
+			waypoint(wave.entry(game.op.threat.second),wave.HEADINGS[game.op.threat.second],"ff9865")
 	panel(Vector2(x-246,top+11),492,90,8)
 	label(line1,Vector2(x,top+34),18,tint)
 	if timer>0.:line2+="    /    %d s"%ceili(timer)

@@ -30,6 +30,7 @@ func enter(game):
 	game.pending=0
 	if game.story.allies>0:game.story.companion(game)
 	if restoring:return
+	if game.op.enabled:game.op.enter(game)
 	if phase==Phase.ZONE_TRANSITION:
 		game.story.say(game,"Last Fill reached. Your loadout made it through.")
 		return
@@ -38,7 +39,7 @@ func enter(game):
 	game.drop(Vector2(3.5,-1.6),0)
 	game.drop(Vector2(5.34,-2.91),5)
 	for i in 4:horde.ambient(game,4.,0)
-	if not game.preview:game.checkpoint()
+	if not game.preview and game.room==0:game.checkpoint()
 
 func available():
 	return phase<=Phase.EXTRACTION_WARNING and explored>=OPEN
@@ -48,12 +49,14 @@ func interact(game):
 	if available():
 		prepare(game,false)
 	elif phase==Phase.EXTRACTION_READY:
-		transition(game)
+		if game.op.enabled:game.op.leave(game)
+		else:transition(game)
 	elif phase==Phase.ZONE_TRANSITION and arrival>=2.:
 		game.finish(true)
 
 func prepare(game,forced):
 	if phase>Phase.EXTRACTION_WARNING:return
+	if game.op.enabled:game.op.prepare(game)
 	automatic=forced
 	phase=Phase.EXTRACTION_PREPARATION
 	game.story.near=null
@@ -82,7 +85,7 @@ func explore(game,dt):
 		horde.choose(game)
 		game.story.say(game,"More infected on the road. Watch the red arrow.")
 		dirty=true
-	horde.ambient(game,dt,phase)
+	if not game.op.enabled or game.op.director.stage!=3:horde.ambient(game,dt,phase)
 
 func fight(game,dt):
 	battle+=dt
@@ -107,6 +110,7 @@ func fight(game,dt):
 
 func defeated(game,z):
 	if z.has_meta("assault"):horde.cleared+=1
+	if game.op.enabled:game.op.fallen(game,z)
 	if phase!=Phase.BOSS_ENCOUNTER or z!=game.current_boss or rewarded:return
 	rewarded=true
 	phase=Phase.EXTRACTION_READY
@@ -118,6 +122,7 @@ func defeated(game,z):
 
 func update(game,dt):
 	if game.story.near and game.story.near.kind=="signal":game.story.near=null
+	if game.op.enabled:game.op.update(game,dt)
 	if phase<=Phase.EXTRACTION_WARNING:explore(game,dt)
 	elif phase<=Phase.HORDE_ASSAULT:fight(game,dt)
 	elif phase==Phase.BOSS_ENCOUNTER:battle+=dt
@@ -125,14 +130,16 @@ func update(game,dt):
 	if not game.convoy.driving and game.flat(game.player).distance_to(STATION)<=RANGE:
 		var action=""
 		if available():action="CALL EXTRACTION"
-		elif phase==Phase.EXTRACTION_READY:action="TRAVEL TO LAST FILL"
+		elif phase==Phase.EXTRACTION_READY:
+			action="TRAVEL TO LAST FILL"
+			if game.op.enabled:action="EXTRACT" if game.op.s.endless else ("DECIDE" if game.room==3 else "CHOOSE ROUTE")
 		elif phase==Phase.ZONE_TRANSITION and arrival>=2.:action="FINISH PREVIEW"
 		if action:game.story.near={"kind":"signal","label":action}
 	next_save-=dt
 	if dirty or next_save<=0.:
 		dirty=false
 		next_save=15.
-		if not game.preview:game.checkpoint()
+		if not game.preview and game.player.health>0:game.checkpoint()
 
 func transition(game):
 	phase=Phase.ZONE_TRANSITION

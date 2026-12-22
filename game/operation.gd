@@ -1,0 +1,280 @@
+extends RefCounted
+const C=preload("res://catalog.gd")
+const Events=preload("res://events.gd")
+const Squad=preload("res://squad.gd")
+const Threat=preload("res://threat.gd")
+const Skills=preload("res://skills.gd")
+const FORMS=[2,2,3,1,3,4,6,1,7,8,2,9,0,5,9,6,10,5,10,4,4,3,9,6,4,8,2,4,7,11]
+const REWARDS=["JACKETED ROUNDS","FAST MAG","OPTICS","MED GEL","KEVLAR","CAPACITOR","LIGHT FRAME","RECOVERY CHIP"]
+const CONDITIONS=["STANDARD","BLOOD MOON","GLASS CANNON","BLACKOUT","SUPPLY CRISIS"]
+var enabled=false
+var build=Skills.new()
+var team=Squad.new()
+var director=Events.new()
+var threat=Threat.new()
+var rng=RandomNumberGenerator.new()
+var dt=0.
+var transfer=[]
+var s={"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
+static func account():
+	return {"credits":0,"samples":0,"classes":[0,1,2,3,4,5],"danger":0,"mastery":{},"research":[],"codex":[],"history":[],"wins":0,"best":0,"marks":[]}
+
+func setup(game,data):
+	enabled=data.has("protocol") or game.launching
+	if not enabled:return
+	if data.has("protocol"):
+		var record=data.protocol
+		s.merge(record.s.duplicate(true),true)
+		build.s.merge(record.skills.duplicate(true),true)
+		build.job=s.job
+		rng.state=record.rng
+	else:
+		s.job=game.job
+		build.job=s.job
+		s.danger=game.danger
+		s.condition=game.condition
+		s.seeded=game.run_seed
+		rng.seed=game.run_seed+527
+		build.s.family=[0,0,1,2,0,3,2,0,2,3,3,1,1,1,2,0][s.job]
+		s.rerolls+=int(0 in game.account.research)
+	game.pilot=0
+	threat.configure(game)
+
+func discover(game,group,id):
+	var label=group+"."+str(id)
+	if not label in s.seen:s.seen.append(label)
+	if not label in game.account.codex:game.account.codex.append(label)
+
+func enter(game):
+	threat.configure(game)
+	if game.expedition.restoring:return
+	if transfer:team.restore(game,transfer,true)
+	transfer=[]
+	if build.job==2 and team.units.is_empty():team.add(game,1,build.s.subtype,Vector2(1,0),-1.,"class")
+	if s.condition==3:game.dark_time=180.
+	discover(game,"map",s.map)
+	if s.map==12:
+		director.make(game,[0,1,16])
+	else:
+		var combat=[5,6,7,9,11,22,28,29,35,39,55,63,64,65,69]
+		var aid=[2,4,8,12,13,17,18,20,23,24,42,47,49,52,66,67,68,71,72,73]
+		director.make(game,[combat[rng.randi_range(0,combat.size()-1)],aid[rng.randi_range(0,aid.size()-1)],16])
+	# Keep all three existing ground-floor sites accessible, randomize loot separately.
+	var loot_rng=RandomNumberGenerator.new()
+	loot_rng.seed=game.run_seed+game.room*317+s.map*29
+	game.story.route_seed=loot_rng.randi_range(10000,99999)
+	for i in 3:
+		var j=loot_rng.randi_range(i,2)
+		var temp=game.story.spots[2*i].kind
+		game.story.spots[2*i].kind=game.story.spots[2*j].kind
+		game.story.spots[2*j].kind=temp
+	if game.room>0:build.loot(game,s.map%8)
+
+func save_into(game,data):
+	var enemies=[]
+	for z in game.enemies:
+		var meta={}
+		for key in ["type_id","boss","elite","ability","weight"]:
+			if z.has_meta(key):meta[key]=z.get_meta(key)
+		enemies.append([meta,z.stride])
+	data.protocol={"s":s.duplicate(true),"skills":build.s.duplicate(true),"team":team.pack(game),"jobs":director.pack(),"rng":rng.state,"types":enemies,"flank":[threat.second,threat.alert],"alerts":threat.pending.map(func(a):return a.slice(0,5)),"spots":game.story.spots.map(func(item):return item.kind),"dark":game.dark_time}
+
+func restore(game,data):
+	var r=data.protocol
+	for i in game.story.spots.size():game.story.spots[i].kind=r.spots[i]
+	for i in r.types.size():
+		var z=game.enemies[i]
+		z.stride=r.types[i][1]
+		for key in r.types[i][0]:z.set_meta(key,r.types[i][0][key])
+	team.restore(game,r.team)
+	director.restore(game,r.jobs)
+	threat.second=r.flank[0]
+	threat.alert=r.flank[1]
+	for a in r.alerts:threat.add_alert(game,a[1],a[2],a[3],a[0],a[4])
+	game.dark_time=r.dark
+	if s.stage:panel(game,s.stage)
+
+func panel(game,which):
+	game.release_controls()
+	game.focus=0
+	game.state=which
+	game.hud.actions.clear()
+
+func support(game,id):
+	var p=game.flat(game.player)
+	match id:
+		0,2,11:
+			if not game.convoy.run:
+				game.convoy.launch(game,(p+game.aim*7.).limit_length(game.world_limit-4.),game.aim.orthogonal(),0.)
+				if game.convoy.bombing and game.sound.effects:game.convoy.bombing.play()
+			if id==11:team.add(game,2,1,p+Vector2.ONE,30.,"military")
+			if id==2:team.add(game,1,7,p,18.,"military")
+		1:
+			for i in 4:game.lob(p,p+game.aim*6.+game.aim.orthogonal()*(i-1.5)*2.,145,.76+i*.33)
+		3:
+			game.tools+=2
+			build.loot(game,rng.randi_range(0,7))
+		4:
+			for i in 2:team.add(game,2,i,p+Vector2.from_angle(i*PI),30.,"military")
+		5:game.player.health=minf(120.,game.player.health+65)
+		6:team.add(game,0,build.s.subtype%12,p+game.aim*2.,25.,"military")
+		7:s.scan=27.
+		8:game.armor+=3
+		9:s.smoke=9.
+		10:
+			s.thinned=true
+			game.blast(p,6.,87)
+	game.sound.play("radio")
+	game.notify_player(C.SUPPORT[id][0].to_upper())
+
+func request_support(game):
+	if s.calls<=0 or s.cool>0 or game.state!="play" or game.convoy.run:return
+	s.calls-=1
+	s.cool=9.
+	support(game,s.support)
+
+func prepare(game):
+	director.withdraw(game)
+	s.boss_adds=2+game.room
+	if s.defense:team.add(game,0,0,Vector2(-1.4,1.3),85.,"military")
+	if game.room==3:s.calls+=1
+
+func fallen(game,z):
+	director.kill(game)
+	build.on_kill(game,z)
+	if z.has_meta("elite"):
+		s.elite+=1
+		discover(game,"elite",z.get_meta("elite"))
+		if z.get_meta("elite") in [5,19]:threat.add_alert(game,game.flat(z),"breach",2.45,1.6,12)
+	if z.kind==7:
+		s.bosses+=1
+		discover(game,"boss",z.get_meta("boss",s.boss))
+		build.loot(game,(s.map+s.bosses)%8)
+		if not s.endless:s.cleared+=1
+		if game.room==3 and not s.won:
+			s.won=true
+			game.account.wins+=1
+			game.account.danger=maxi(game.account.danger,mini(10,s.danger+1))
+			if not s.job in game.account.marks:game.account.marks.append(s.job)
+			game.unlock("DAWN FIELD")
+		if s.endless:s.calls+=1
+
+func leave(game):
+	if s.endless:
+		game.finish(true)
+		return
+	if game.room==3:
+		s.stage="decision"
+	else:
+		s.stage="paths"
+		s.route=[]
+		if game.room==2:s.route=[29]
+		else:
+			var choices=[7,2,10,0,3,4,5,13,14,15,16,17] if game.room==0 else [6,8,9,11,18,19,20,21,22,23,24,25,26,27,28]
+			while s.route.size()<2:
+				var id=choices.pop_at(rng.randi_range(0,choices.size()-1))
+				if s.route and FORMS[s.route[0]]==FORMS[id]:continue
+				s.route.append(id)
+	panel(game,s.stage)
+	if not game.preview:game.checkpoint()
+
+func travel(game,i):
+	if s.stage!="paths" or i<0 or i>=s.route.size():return
+	transfer=team.pack(game,true)
+	s.stage=""
+	s.map=s.route[i]
+	s.zones.append(s.map)
+	s.route=[]
+	s.risk=0
+	s.defense=false
+	s.thinned=false
+	s.horde=18 if s.map==29 else (s.map*7+rng.randi_range(0,6))%18
+	s.boss=39 if s.map==29 else (s.map*5+rng.randi_range(0,4))%39
+	build.s.cool=0.
+	var keep=[game.ammo.duplicate(),game.armor,game.gun]
+	game.room+=1
+	game.story.zone=FORMS[s.map]
+	game.expedition=game.Expedition.new()
+	team=Squad.new()
+	director=Events.new()
+	threat=Threat.new()
+	game.begin(game.player.health)
+	game.ammo=keep[0]
+	game.armor=keep[1]
+	game.gun=keep[2]
+	game.player.equip(game.gun,game.parts)
+	if not game.preview:game.checkpoint()
+
+func stay(game):
+	if not s.won or s.stage!="decision":return
+	s.stage=""
+	s.endless=true
+	s.horde=19
+	s.tier=1
+	s.boss_adds=5
+	threat.configure(game)
+	game.story.near=null
+	game.expedition.horde.cooldown=3.
+	game.expedition.horde.choose(game)
+	game.story.say(game,"ENDLESS   /   RETURN TO RELAY TO EXTRACT")
+	panel(game,"play")
+	if not game.preview:game.checkpoint()
+
+func endless(game,delta):
+	s.overtime+=delta
+	var h=game.expedition.horde
+	if s.overtime>=s.tier*75.:
+		s.tier+=1
+		s.horde=rng.randi_range(1,19)
+		threat.wave=s.horde
+		threat.cap=mini(26,22+s.tier)
+		threat.budget=mini(72,45+s.tier*2)
+		h.choose(game)
+		h.warning=4.
+		game.story.say(game,C.HORDES[s.horde][0].to_upper())
+		game.expedition.dirty=true
+	if s.overtime>=s.next_event and not director.current():
+		s.next_event=s.overtime+82.
+		director.make(game,[[0,16,39,65,73][rng.randi_range(0,4)]])
+	director.tick(game,delta)
+	if s.overtime>=s.next_supply:
+		s.next_supply+=42.
+		game.drop(game.resolve(game.flat(game.player)+game.aim*3.,.42),4)
+		game.tools+=1
+	if game.enemies.size()>=threat.cap:return
+	var p=h.approach(game,delta)
+	if p==null:return
+	if s.overtime>=s.next_alpha and (not is_instance_valid(game.current_boss) or game.current_boss.health<=0):
+		s.next_alpha+=maxf(35.,76.-s.tier*4.)
+		s.boss=rng.randi_range(0,39)
+		threat.boss(game,p,s.boss)
+		s.boss_adds=4
+		game.story.say(game,C.BOSSES[s.boss][0].to_upper())
+	else:threat.spawn(game,p,2,false)
+	h.cooldown=maxf(.32,.93-s.tier*.064)
+
+func update(game,delta):
+	dt=delta
+	for key in ["slow","smoke","scan","cool"]:s[key]=maxf(0.,s[key]-delta)
+	team.tick(game,delta)
+	build.tick(game,delta)
+	threat.tick(game,delta)
+	if s.endless:endless(game,delta)
+	elif game.expedition.phase<=2:director.tick(game,delta)
+	elif game.expedition.phase==4 and game.expedition.surge:threat.flank(game,delta)
+	if game.story.near and game.story.near.kind=="salvage" and not game.convoy.driving:
+		game.story.interact(game)
+	if s.stage and game.state=="play":panel(game,s.stage)
+
+func finish(game,extracted):
+	if s.paid:return
+	s.paid=true
+	var a=game.account
+	var credits=roundi((s.cleared*14+mini(s.events,10)*4+mini(s.elite,30)+int(s.won)*35+int(extracted)*12+mini(50,s.tier*6))*(1.+s.danger*.1+.1*int(s.condition>0)))
+	s.reward=credits
+	a.credits+=credits
+	a.samples+=s.bosses+mini(4,s.elite/3)
+	a.mastery[s.job]=a.mastery.get(s.job,0)+s.cleared*10+s.events
+	a.best=maxi(a.best,int(s.overtime))
+	a.history.push_front({"job":s.job,"gun":game.primary,"seed":game.run_seed,"time":int(game.run_time_total),"kills":game.kills,"danger":s.danger,"score":game.score,"zones":s.zones.duplicate(),"endless":int(s.overtime),"win":s.won,"extract":extracted,"credits":credits,"nodes":build.s.nodes.duplicate(),"stacks":build.s.loot.duplicate(),"gear":build.s.gear.duplicate(),"parts":game.parts.duplicate()})
+	if a.history.size()>30:a.history.pop_back()

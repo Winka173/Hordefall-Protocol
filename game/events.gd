@@ -33,6 +33,11 @@ func make(game,ids):
 		var p=Road.street([8.,-9.,4.][i],[-1.,2.,-3.][i])
 		if kind==RESCUE:p=game.story.spots[5].pos
 		if kind==REPAIR:p=game.story.spots[2].pos
+		if game.arena.region>=0 and game.room>0:
+			var extra=game.story.spots.filter(func(item):return item.has("address"))
+			var k=(i*3+game.story.zone+game.run_seed)%extra.size()
+			var loc=extra[k].pos
+			p=loc if kind in [RESCUE,REPAIR] else Road.street(loc.dot(Road.FORWARD.normalized()),-2.+i*2.)
 		game.refresh_flow(game.flat(game.player))
 		var found=null
 		for j in 40:
@@ -99,6 +104,14 @@ func start_call(game):
 	if j.kind==CONTAIN:
 		game.fx_field.fire(game,j.pos+Vector2(1.8,0),18.)
 	if j.kind==REPAIR:game.dark_time=25.
+	if j.kind==HUNT:
+		if j.id in [26,27,32,33,41,75]:
+			j.need=2 if j.id in [33,41] else 1
+			j["alpha"]=true
+		else:j.need=10 if j.id in [29,39,40,79] else 7
+		j["sent"]=0
+	if j.id in [5,6,7,11,76]:
+		game.op.team.add(game,2,{5:4,6:5,7:2,11:6,76:9}[j.id],j.pos,44.,"military")
 
 func resolve_call(game,status):
 	var j=current()
@@ -123,7 +136,17 @@ func resolve_call(game,status):
 				op.build.loot(game,j.id%8)
 				op.s.support={17:2,18:0,20:7,24:1,25:11,14:8,13:4,19:10,23:5}.get(j.id,3)
 				op.s.calls+=1
-				if j.id==52:op.s.risk+=1
+				if j.id==52:
+					op.s.risk+=1
+					op.build.smart_loot(game)
+				if j.id in [43,53,77]:
+					var gun=game.op.loot_rng.randi_range(15,game.CAPACITY.size()-1)
+					game.primary=gun
+					game.ammo[gun]=game.CAPACITY[gun]
+					game.switch_gun(gun)
+				if j.id in [47,48]:game.scrap+=18
+				if j.id==49:game.drop(j.pos,game.random_part())
+				if j.id in [50,51]:op.build.gain(game,75)
 			HUNT:
 				op.s.thinned=true
 				op.build.loot(game,5)
@@ -150,9 +173,10 @@ func withdraw(game):
 	index=jobs.size()
 	clear_call()
 
-func kill(game):
+func kill(game,z):
 	var j=current()
 	if j and j.kind==HUNT:
+		if j.get("alpha",false) and z.get_meta("incursion",-1)!=j.id:return
 		j.work+=1
 		if j.work>=j.need:resolve_call(game,"success")
 
@@ -160,7 +184,9 @@ func interact(game):
 	var j=current()
 	if not j or game.convoy.driving or game.flat(game.player).distance_to(j.pos)>2.:return
 	match j.kind:
-		RESCUE,SUPPLY:resolve_call(game,"success")
+		HUNT:return
+		RESCUE,SUPPLY:
+			if j.kind!=SUPPLY or j.left<=62.:resolve_call(game,"success")
 		_:j.status="engaged"
 
 func tick(game,dt):
@@ -190,6 +216,24 @@ func tick(game,dt):
 	if j.kind==SUPPLY and j.left>62.:
 		prop.position.y=game.arena.terrain.height(j.pos)+.07+pow((j.left-62.)/3.,2)*8.
 		return
+	if j.kind==HUNT:
+		j.reinforce-=dt
+		if j.reinforce<=0:
+			j.reinforce=4.5
+			if j.get("alpha",false):
+				if j.sent<j.need and game.enemies.size()<game.op.threat.cap:
+					var h=ex.horde
+					var entry=null
+					for i in 8:
+						entry=h.point(game,(j.id+j.sent+i)%8)
+						if entry!=null:break
+					if entry!=null:
+						var id=(game.op.s.map+j.sent+j.id)%36
+						game.op.threat.boss(game,entry,id,j.id)
+						j.sent+=1
+			elif j.get("sent",0)<j.need:
+				var variant={28:29,29:11,30:49,31:69,34:17,35:20,36:50,37:43,38:48,39:23,40:10,74:34,78:45}.get(j.id,3)
+				if game.op.threat.send(game,1,variant):j.sent+=1
 	if j.kind==ESCORT and j.status=="engaged":
 		var goal=Vector2.ZERO
 		var dir=j.pos.direction_to(goal)
@@ -204,7 +248,7 @@ func tick(game,dt):
 			marker.position=game.surface(j.pos,.04)
 			j.work=j.need if j.pos.length()<2.2 else minf(j.need-.1,j.work+dt)
 	elif j.kind==DEFEND and j.status=="engaged":
-		if hostile<3:j.work+=dt
+		if hostile<3 and distance<=6.:j.work+=dt
 	elif j.kind in [REPAIR,CONTAIN] and distance<2.5 and j.status=="engaged":j.work+=dt
 	if j.status=="engaged":
 		j.health-=hostile*dt*(2.5+danger*.17)

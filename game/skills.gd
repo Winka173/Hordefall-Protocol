@@ -62,6 +62,18 @@ func loot(game,id):
 	game.notify_player(LOOT[id]+"    x"+str(s.loot[id]))
 	game.op.discover(game,"item",id)
 
+# Bias drops toward the current class or an immediate need without locking the pool.
+func smart_loot(game):
+	var rng=game.op.loot_rng
+	var roll=rng.randf()
+	var item=rng.randi_range(0,7)
+	if roll<.35:item=[1,7,0,4,4,3,2,0,3,3,7,5,6,5,1,2][job]
+	elif roll<.57:
+		if game.player.health<60:item=3
+		elif not game.armor:item=4
+		else:item=s.loot.find(s.loot.min())
+	loot(game,item)
+
 func cost(i):
 	return maxi(5,8*s.gear[i]-perk("craft")*2-(3 if job in [1,14] else 0))
 
@@ -120,12 +132,12 @@ func on_kill(game,z):
 		if s.active>0 and s.ultimate:s.active=minf(9.,s.active+.18)
 	if job==10 and game.kills%9==0:game.op.team.add(game,3,s.subtype%8,game.flat(z),15.,"raised")
 	if job==14 or (perk("supply") and game.kills%4==0):game.scrap+=1
-	if job==15 and game.kills%8==0:loot(game,game.op.rng.randi_range(0,7))
+	if job==15 and game.kills%8==0:smart_loot(game)
 	if game.kills%4==0:
 		game.player.health=minf(120.,game.player.health+mini(8,s.loot[3]+perk("heal")+(2 if job==8 else 0)))
 		if perk("ammo"):game.ammo[game.gun]=mini(game.CAPACITY[game.gun],game.ammo[game.gun]+4)
 	if z.has_meta("elite"):
-		loot(game,game.op.rng.randi_range(0,7))
+		smart_loot(game)
 		game.drop(game.flat(z),game.random_part())
 	if perk("spread") and z.poison>0:
 		for enemy in game.enemies:
@@ -138,7 +150,7 @@ func defense(game,n,reason):
 	if reason in ["BLAST","FIRE","ACID"]:resist+=.16*perk("blast")+(.26 if job in [7,11] else 0.)
 	if job==12 and game.dash_wait>.57:resist+=.21
 	n=maxi(1,roundi(n*(1.-minf(.73,resist))))
-	if n>=game.player.health and not s.revived and (perk("revive") or (job==8 and s.ultimate)):
+	if game.armor<=0 and n>=game.player.health and not s.revived and (perk("revive") or (job==8 and s.ultimate)):
 		s.revived=true
 		game.player.health=55.
 		game.hurt=2.
@@ -211,7 +223,7 @@ func activate(game):
 		14:
 			game.scrap+=5
 			game.tools+=1
-			if ult:loot(game,game.op.rng.randi_range(0,7))
+			if ult:smart_loot(game)
 		15:
 			if ult or game.op.rng.randf()<.6:game.scrap+=12
 			else:game.scrap=maxi(0,game.scrap-6)

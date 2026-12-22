@@ -23,7 +23,7 @@ var spin=0.
 var rescue=false
 var engine
 
-func construct(game,evac=false):
+func construct(game,evac=false,armed=false):
 	rescue=evac
 	var g=Geo.new()
 	var skin="decfb0" if evac else PAINT
@@ -88,8 +88,15 @@ func construct(game,evac=false):
 	for i in 8:
 		g.box(Vector3(0,1.65,-1.97+i*.137),Vector3(.964,.069,.062),"596356")
 	g.rod(Vector3(0,1.423,-.2),Vector3(0,1.725,-.2),.24,"8f876e",.81,10)
+	if armed:
+		for side in [-1,1]:
+			g.box(Vector3(1.41*side,-.33,.15),Vector3(1.22,.15,1.32),PAINT)
+			for j in 3:
+				var x=(1.32+j*.28)*side
+				g.rod(Vector3(x,-.52,-.59),Vector3(x,-.52,1.03),.134,STEEL)
+				g.rod(Vector3(x,-.52,1.03),Vector3(x,-.52,1.09),.09,TRIM)
 	hull=g.build(self)
-	build_wreck()
+	if not armed:build_wreck()
 	var marking=Label3D.new()
 	hull.add_child(marking)
 	marking.position=Vector3(-1.214,-.419,-.566)

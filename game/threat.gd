@@ -33,8 +33,12 @@ func configure(game):
 	second=-1
 	alert=0.
 	pending=[]
+	set_limits(game)
+
+func set_limits(game):
+	var s=game.op.s
 	cap=mini(26,16+game.room*2+s.danger/2+s.tier)
-	budget=27+game.room*6+s.danger*2+s.tier*2
+	budget=mini(72,27+game.room*6+s.danger*2+s.tier*2)
 
 func count(game):
 	var total=0
@@ -86,14 +90,18 @@ func send(game,intensity,forced=-1):
 		if p!=null:return spawn(game,p,intensity,false,forced)
 	return false
 
-func boss(game,p,id):
-	game.spawn(7,p,0,true)
+func boss(game,p,id,incursion=-1):
+	game.spawn(7,p,0,true,id)
 	var z=game.current_boss
 	z.set_meta("boss",id)
 	z.set_meta("ability",3.8)
 	z.set_meta("weight",7)
 	z.health=roundi((870+game.room*470+game.op.s.tier*215)*(1.+game.op.s.danger*.058))
 	z.vitality=z.health
+	if incursion>=0:
+		z.set_meta("incursion",incursion)
+		z.health=roundi(z.health*.37)
+		z.vitality=z.health
 	if id in [1,4,34]:z.shield=260.
 	game.op.discover(game,"boss",id)
 
@@ -135,6 +143,25 @@ func resolve_alert(game,a):
 		_:game.burst(p,.54)
 	if nearby:game.injure(a[4],"ALPHA" if a[4]>12 else "INFECTED",p)
 
+func resist(game,z,amount,critical,shatter):
+	match z.get_meta("elite"):
+		11:
+			if not critical and amount>12 and z.get_meta("mirror",0.)<=0.:
+				z.set_meta("mirror",3.)
+				add_alert(game,game.flat(game.player),"impact",1.25,1.32,6)
+		13:
+			if z.get_meta("guard_gun",-1)==game.gun and not critical:amount*=.7
+			z.set_meta("guard_gun",game.gun)
+		15:
+			z.frozen=0.
+			z.poison=0.
+			if not shatter:amount*=.82
+		17:
+			if z.health-amount<z.vitality*.5:z.stride=maxf(z.stride,1.65)
+		29:
+			if not critical and game.flat(game.player).distance_to(game.flat(z))>6.:amount*=.6
+	return maxi(1,roundi(amount))
+
 func pulse(game,z,id,elite):
 	var p=game.flat(z)
 	var target=game.flat(game.player)
@@ -155,6 +182,8 @@ func pulse(game,z,id,elite):
 			z.primed=true
 		effect=["breach","impact","impact","impact","impact","breach","impact","impact","fire","shock","acid","frost","acid","fire","shock","breach","acid","pull","pull","breach","impact","acid","frost","impact","impact","breach","impact","frost","shock","impact","shock","impact","fire","breach","shock","shock"][skill]
 	else:
+		if elite==27 and z.get_meta("summons",2)>0:
+			if send(game,0,9):z.set_meta("summons",z.get_meta("summons",2)-1)
 		if id in [23,28]:effect="breach"
 		elif id in [37,47,71] or elite==3:effect="frost"
 		elif id in [42,38,72] or elite==0:effect="fire"
@@ -185,6 +214,7 @@ func tick(game,dt):
 	for z in game.enemies.duplicate():
 		var id=z.get_meta("type_id",-1)
 		if id<0 and not z.has_meta("boss"):continue
+		if z.has_meta("mirror"):z.set_meta("mirror",maxf(0.,z.get_meta("mirror")-dt))
 		var wait=z.get_meta("ability",3.)-dt
 		if wait<=0 and game.flat(game.player).distance_to(game.flat(z))<11.:
 			pulse(game,z,id,z.get_meta("elite",-1))

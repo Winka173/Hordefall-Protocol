@@ -132,6 +132,7 @@ func render(arena,zone):
 	for i in 380:
 		var p=Vector2.from_angle(i*2.4)*rng.randf_range(18.9,72)
 		if absf(p.dot(FORWARD.orthogonal()))<7.9:continue
+		if arena.region>=0 and absf(p.dot(FORWARD.orthogonal()))<28. and absf(p.dot(FORWARD))<arena.half_length+8.:continue
 		if zone in [4,11] and p.length()<31.:continue
 		if preload("res://outposts.gd").LOT[zone]>=0 and p.distance_to(street(10.46,11.99))<11.4:continue
 		if zone not in [0,3,5,9,10,11]:
@@ -183,7 +184,7 @@ func dimensions(i):
 	if i==2 and size.x>1.:size=Vector3(1.09,1.,1.)
 	return size
 
-func structure(arena,p,index,title,color,yaw):
+func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 	var g=Geo.new()
 	var sign=1
 	g.at(Vector3(p.x,0,p.y),yaw)
@@ -214,7 +215,8 @@ func structure(arena,p,index,title,color,yaw):
 		cover.box(Vector3(0,3.17,2.951),Vector3(4.41,.933,.183),"362f29")
 		cover.box(Vector3(0,2.713,3.021),Vector3(4.52,.097,.189),"e2ba55")
 		preload("res://outposts.gd").dress(g,upper,cover,preload("res://outposts.gd").LOT[location])
-	var size=dimensions(index)
+	if address>=0:preload("res://region.gd").interiors(g,upper,cover,address)
+	var size=custom if custom!=null else dimensions(index)
 	var footprint=Vector2(size.x,size.z)
 	if location in [4,11] and index<3:cover=Base.roof(location,index,cover)
 	var roof=cover.build(arena)

@@ -1,0 +1,62 @@
+extends "operation.gd"
+
+# Accelerate the Director, destroy ordinary reinforcements and keep each
+# pair of alphas alive until both are present. This is not an FPS benchmark.
+func run():
+	g.sound.settings(false,false)
+	g.setting_music=false
+	g.setting_fx=false
+	g.blood=0
+	g.reduced=true
+	g.chosen_seed=34268
+	g.launching=true
+	g.start(false,"expedition")
+	g.choice("skip")
+	g.room=2
+	g.op.leave(g)
+	g.choice("travel_0")
+	await process_frame
+	var ex=g.expedition
+	var op=g.op
+	ex.phase=5
+	op.threat.boss(g,Vector2(0,6),39)
+	kill()
+	ex.update(g,.1)
+	g.interact()
+	g.choice("stay")
+	check(g.op.s.won and g.op.s.endless,"enter")
+	var peak=0
+	var duo=false
+	var max_nodes=0
+	var min_nodes=999999
+	for i in 7200:
+		ex.update(g,.25)
+		var n=g.enemies.size()
+		peak=maxi(peak,n)
+		check(n<=26,"enemy cap")
+		if i%16==0:
+			var multiple=g.enemies.filter(func(z):return z.kind==7).size()>1
+			duo=duo or multiple
+			for z in g.enemies.duplicate():
+				if z.kind!=7 or multiple or op.s.tier<4:g.damage(z,200000,Vector2.UP,true)
+		g.update_fallen(.25)
+		g.update_effects(.25)
+		if i%32==0:
+			await process_frame
+			if i>500:
+				min_nodes=mini(min_nodes,get_node_count())
+				max_nodes=maxi(max_nodes,get_node_count())
+		if i==3599:
+			resume()
+			await process_frame
+			op=g.op
+			ex=g.expedition
+			check(op.s.overtime>=899. and op.s.endless and op.s.won,"load after 15 min")
+			check(op.threat.budget<=72,"budget after resume")
+	print("overtime=",op.s.overtime," bosses=",op.s.bosses," tier=",op.s.tier," peak=",peak," duo=",duo," nodes=",min_nodes,"..",max_nodes)
+	check(duo and op.s.bosses>20 and op.s.tier>=24,"escalation")
+	g.player.position=g.surface(ex.evac.s.pos)
+	ex.update(g,.02)
+	g.interact()
+	check(g.state=="victory" and g.account.history[0].extract and g.account.wins==1,"voluntary exit")
+	await done()

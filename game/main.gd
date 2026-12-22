@@ -266,6 +266,7 @@ func change_profile():
 	saved={}
 	expedition_saved={}
 	account=Operation.account()
+	desk=Interface.new()
 	job=0
 	danger=0
 	condition=0
@@ -487,7 +488,13 @@ func load_level():
 	level.add_child(arena)
 	var map_id=story.zone if story_mode else (practice if mode=="range" else -1)
 	world_limit=23.6 if map_id in [4,11] else 16.9
-	if op.enabled:arena.layout_seed=run_seed+room*1301+op.s.map*13
+	if op.enabled:
+		arena.layout_seed=run_seed+room*1301+op.s.map*13
+		if op.s.version>=2:
+			arena.region=op.s.map
+			arena.blackout=op.s.condition==3
+			arena.half_length=54. if op.s.map==29 else 42.
+			world_limit=arena.half_length+1.
 	arena.generate(room,map_id)
 	convoy=Convoy.new()
 	convoy.setup(self,map_id)
@@ -502,7 +509,7 @@ func load_level():
 	camera.look_at(Vector3(0,.85,0))
 	track(0)
 
-func spawn(kind,p,variant=-1,directed=false):
+func spawn(kind,p,variant=-1,directed=false,boss_id=-1):
 	# Expedition owns every reinforcement, including summons and scripted events.
 	if mode=="expedition" and not directed:return
 	if variant<0 and state=="play" and mode!="range" and kind in [1,2,3,4,5,6] and room>=1 and randf()<(.21 if story_mode else .13):
@@ -520,7 +527,7 @@ func spawn(kind,p,variant=-1,directed=false):
 	elif kind==7:
 		current_boss=enemy
 		var archetype=mini(9,story.zone-1) if story_mode else (room if mode=="boss" else 0)
-		enemy.alpha(op.threat.SKINS[op.s.boss] if op.enabled else maxi(0,archetype))
+		enemy.alpha(op.threat.SKINS[boss_id if boss_id>=0 else op.s.boss] if op.enabled else maxi(0,archetype))
 		if story_mode:enemy.health=1980 if room==7 else 298+room*122
 		elif mode=="boss":enemy.health=600+room*180
 	elif kind!=8 and state=="play" and mode!="range":
@@ -765,8 +772,14 @@ func surface(p,h=0.):
 func screen(p,height=0.0):
 	return camera.unproject_position(world(p,height))
 
+func within_map(p):
+	if arena.region<0:return p.limit_length(world_limit)
+	var axis=Vector2.from_angle(ROAD_ANGLE)
+	var center=axis*clampf(p.dot(axis),20.-world_limit,world_limit-20.)
+	return center+(p-center).limit_length(20.)
+
 func resolve(p,r):
-	p=p.limit_length(world_limit)
+	p=within_map(p)
 	for wall in arena.walls:
 		if p.distance_squared_to(wall[0])>85:continue
 		var local=(p-wall[0]).rotated(wall[1])
@@ -779,6 +792,7 @@ func resolve(p,r):
 	return p
 
 func _process(dt):
+	if op.enabled and is_instance_valid(op.gunship.chopper):op.gunship.chopper.engine.stream_paused=state!="play" or not setting_fx
 	hud.queue_redraw()
 	if preview:return
 	last_frame=dt
@@ -1137,6 +1151,7 @@ func explode(barrel):
 
 func damage(z,amount,dir,critical=false,shatter=false):
 	if z.health<=0:return
+	if op.enabled and z.has_meta("elite"):amount=op.threat.resist(self,z,amount,critical,shatter)
 	if z.shield>0 and not (critical or gun in [5,10,16,25]):
 		z.shield-=amount
 		amount=maxi(1,roundi(amount*.24))
@@ -1284,9 +1299,9 @@ func injure(n,reason="IMPACT",source=null):
 		sound.play("metal")
 		return
 	if op.enabled:
+		if op.s.condition==2:n=roundi(n*1.37)
 		n=op.build.defense(self,n,reason)
 		if n<=0:return
-		if op.s.condition==2:n=roundi(n*1.37)
 	if armor>0:
 		armor-=1
 		hurt=.55
@@ -1435,10 +1450,11 @@ func adjacent_cells(pos):
 func rebuild_navigation():
 	var extent=floori(world_limit/(.8 if story_mode else 1.))
 	for x in range(-extent,extent+1):
-		for y in range(-extent,extent+1):
+		var across=25 if arena.region>=0 else extent
+		for y in range(-across,across+1):
 			var key=Vector2i(x,y)
 			var p=nav_point(key)
-			if p.limit_length(world_limit).is_equal_approx(p):walkable[key]=null
+			if within_map(p).is_equal_approx(p):walkable[key]=null
 	for wall in arena.walls:
 		var span=wall[2]+Vector2.ONE*.415
 		var center=nav_cell(wall[0])
@@ -1494,6 +1510,9 @@ func attach(part):
 			ranks.pop_front()
 		parts.append(part)
 		ranks.append(2 if pilot==7 else 1)
+	if op.enabled:
+		op.discover(self,"mutation",part)
+		if fused:op.s.mutations+=1
 	if not recovered.has(part):recovered.append(part)
 	player.equip(gun,parts)
 	note=PARTS[part]+("   /   FUSED  x"+str(power(part)) if fused else "")
@@ -1794,6 +1813,9 @@ func open_panel(target):
 	focus=0
 
 func journal():
+	if op.enabled:
+		desk.open(self,"atlas")
+		return
 	open_panel("journal")
 
 func armory():

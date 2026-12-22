@@ -1,7 +1,7 @@
 extends RefCounted
 const C=preload("res://catalog.gd")
 const Ops=preload("res://operation.gd")
-const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database"]
+const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas"]
 var weapon=0
 var page=0
 var filter=0
@@ -17,6 +17,7 @@ func open(g,which):
 func back(g):
 	if not g.state in PANELS:return false
 	match g.state:
+		"atlas":g.op.panel(g,"play")
 		"brief","archive":g.menu()
 		"records18","database","research":open(g,"archive")
 		"skills","forge":
@@ -73,8 +74,9 @@ func choose(g,a):
 		"evacuate":
 			if g.state=="decision":g.finish(true)
 		"nextpage":page+=1
+		"supporttype":o.s.support=(o.s.support+1)%C.SUPPORT.size()
 		"newgroup":
-			filter=(filter+1)%6
+			filter=(filter+1)%10
 			page=0
 		"refit":
 			if g.scrap>=6:
@@ -97,6 +99,7 @@ func choose(g,a):
 				var n=o.rng.randi_range(0,28)
 				while n in o.s.route or n in o.s.zones:n=(n+1)%29
 				o.s.route[1]=n
+				if not g.preview:g.checkpoint()
 		_:
 			if a.begins_with("node_") and g.state=="skills":b.learn(g,i)
 			elif a.begins_with("gear_") and g.state=="forge":b.upgrade(g,i)
@@ -110,7 +113,7 @@ func choose(g,a):
 	return true
 
 func key(h,p,w,title,action,highlight=false):
-	var selected=h.game.focus==h.actions.size()
+	var selected=h.game.state!="play" and h.game.focus==h.actions.size()
 	h.small(p,w,title,action,selected or highlight)
 	if selected:h.rect(p+Vector2(6,9),5,36,"9b341d")
 
@@ -123,7 +126,7 @@ func draw(h,c):
 	if not report and not g.state in PANELS:return false
 	h.rect(Vector2.ZERO,h.view.x,h.view.y,"100e11cc")
 	h.panel(c-Vector2(566,327),1132,655,11)
-	var titles=["EXPEDITION","HEADQUARTERS","SPECIALIZATION","WORKSHOP","NEXT SECTOR","DAWN FIELD","RESEARCH","RUN HISTORY","CODEX"]
+	var titles=["EXPEDITION","HEADQUARTERS","SPECIALIZATION","WORKSHOP","NEXT SECTOR","DAWN FIELD","RESEARCH","RUN HISTORY","CODEX","FIELD MAP"]
 	var title=("OPERATION CLEAR" if o.s.won else "OVERRUN") if report else titles[PANELS.find(g.state)]
 	h.banner(title,c-Vector2(0,302),45)
 	var hero=C.CLASSES[b.job if o.enabled else g.job]
@@ -138,6 +141,9 @@ func draw(h,c):
 		key(h,c+Vector2(-255,185),510,"MAIN MENU","menu")
 		return true
 	match g.state:
+		"atlas":
+			preload("res://atlas.gd").render(h,c)
+			if o.s.calls:key(h,c+Vector2(238,248),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
 		"brief":
 			h.label("%02d / 16"%[g.job+1]+"    •    "+hero.name,c-Vector2(0,204),43,h.GOLD)
 			key(h,c+Vector2(-496,-230),149,"<","prev")
@@ -203,12 +209,16 @@ func draw(h,c):
 			if g.state=="records18":
 				for r in a.history:rows.append("%s    /    %s    /    %d KILLS    /    %ds    /    +%d CR    /    %s"%[C.CLASSES[r.job].name,g.GUNS[r.gun],r.kills,r.time,r.credits,"WIN" if r.win else "KIA"])
 			else:
-				var groups=["enemy","elite","boss","event","map","item"]
+				var groups=["enemy","elite","boss","event","map","item","building","extraction","mutation","evolution"]
 				key(h,c+Vector2(-191,-243),382,groups[filter].to_upper()+"     >","newgroup")
 				for id in a.codex:
 					if id.get_slice(".",0)!=groups[filter]:continue
 					var k=int(id.get_slice(".",1))
 					if filter==5:rows.append(b.LOOT[k]+"   /   "+b.DETAILS[k])
+					elif filter==8:rows.append(g.PARTS[k]+"    /    "+g.TRAITS[k])
+					elif filter==9:rows.append(b.KIT[k]+"    /    "+b.EVOLVED[k])
+					elif filter==6:rows.append(C.BUILDINGS[k][0])
+					elif filter==7:rows.append("    /    ".join(C.EXTRACTIONS[k]))
 					else:rows.append("    /    ".join([C.ENEMIES,C.ELITES,C.BOSSES,C.EVENTS,C.MAPS][filter][k]))
 			if not rows:h.label("NO RECORDS",c,28)
 			else:
@@ -226,11 +236,11 @@ func combat(h):
 	var p=Vector2(h.left+20,h.top+113)
 	h.rect(p,234,6,"201c19")
 	h.rect(p,234*minf(1.,float(b.s.xp)/b.need()),6,h.LIME)
-	key(h,p+Vector2(0,13),236,"LV %d    /    %d SP    [B]"%[b.s.level,b.s.points],"skills",b.s.points>0)
+	key(h,p+Vector2(0,13),236,"LV %d    /    %d SP"%[b.s.level,b.s.points]+("" if g.mobile or g.controller else "   [B]"),"skills",b.s.points>0)
 	if not g.convoy.driving:
-		key(h,Vector2(h.left+19,h.bottom-227),292,(hero.ultimate if b.s.ultimate else hero.active)+("    %.1f"%b.s.cool if b.s.cool>0 else "   [C]"),"cast",b.s.cool<=0)
+		key(h,Vector2(h.left+19,h.bottom-227),292,(hero.ultimate if b.s.ultimate else hero.active)+("    %.1f"%b.s.cool if b.s.cool>0 else ("" if g.mobile or g.controller else "   [C]")),"cast",b.s.cool<=0)
 	if o.team.units:
-		key(h,p+Vector2(0,82),236,o.team.ORDERS[o.team.command]+"    [T]","order")
+		key(h,p+Vector2(0,82),236,o.team.ORDERS[o.team.command]+("" if g.mobile or g.controller else "    [T]"),"order")
 		for u in o.team.units:
 			var loc=g.screen(g.flat(u.node),2.4)
 			h.rect(loc-Vector2(18,2),36,4,"171614")
@@ -238,10 +248,11 @@ func combat(h):
 	if o.s.calls:key(h,Vector2(h.right-287,h.top+112),262,C.SUPPORT[o.s.support][0]+" x%d"%o.s.calls,"call")
 	var j=o.director.current()
 	if j:
+		var shift=65 if is_instance_valid(g.current_boss) and g.current_boss.health>0 else 0
 		var label=C.EVENTS[j.id][0].to_upper()+"    /    %ds"%ceili(j.left)
-		h.label(label,Vector2(h.view.x*.5,h.top+181),21,"88efff")
+		h.label(label,Vector2(h.view.x*.5,h.top+181+shift),21,"88efff")
 		if j.status=="engaged" or j.kind==3:
-			h.label(o.director.ACTIONS[j.kind]+"  %d%%    /   %d HP"%[roundi(100*j.work/j.need),int(j.health)],Vector2(h.view.x*.5,h.top+207),19)
+			h.label(o.director.ACTIONS[j.kind]+"  %d%%    /   %d HP"%[roundi(100*j.work/j.need),int(j.health)],Vector2(h.view.x*.5,h.top+207+shift),19)
 		if j.kind!=3 and j.pos.distance_to(g.flat(g.player))>2.:
 			h.waypoint(j.pos,o.director.ACTIONS[j.kind],"88efff")
 	for z in g.enemies:

@@ -100,9 +100,14 @@ func setup(game,entry):
 	if game.mode=="expedition":
 		for i in 3:spots[i*2].kind=["salvage","part","supplies"][i]
 	else:relics.place(game,self)
-	if district.buildings.size()>3:
+	if preload("res://outposts.gd").LOT[zone]>=0:
 		var cache=District.street(10.46,11.78)
 		spots.append({"pos":cache,"node":stash(game,cache,0,false),"kind":"cache","id":preload("res://outposts.gd").WEAPON[zone],"done":false})
+	for i in district.buildings.size():
+		var lot=district.buildings[i][4]
+		if not lot.has("address"):continue
+		var p=district.sites[i]
+		spots.append({"pos":p,"node":stash(game,p,i%3,false),"kind":lot.loot,"id":lot.weapon,"done":false,"address":lot.address})
 	target=spots[0].pos
 	if zone==0:
 		craft=Flight.new()
@@ -216,8 +221,9 @@ func interact(game):
 		return
 	item.done=true
 	collected.append(spots.find(item))
+	if item.has("address"):game.op.discover(game,"building",item.address)
 	item.node.scale.y=.33
-	if game.op.enabled:game.op.build.loot(game,(game.story.spots.find(item)+game.op.s.map)%8)
+	if game.op.enabled:game.op.build.smart_loot(game)
 	game.sound.play("pickup")
 	match item.kind:
 		"objective":
@@ -261,11 +267,11 @@ func interact(game):
 			companion(game)
 			say(game,"I'll cover you. The others will meet us at the airfield.")
 		"gear":
-			game.gear=(zone+route_seed)%10
-			game.armor=1
+			game.gear=(zone+route_seed+item.get("address",0))%10
+			game.armor=maxi(game.armor,1)
 			say(game,game.KIT[game.gear]+"   /   "+game.KIT_INFO[game.gear])
 		"part":
-			game.attach(5+(zone+route_seed)%7)
+			game.attach(5+(zone+route_seed+item.get("address",0))%7)
 	if item.kind=="objective" and stage==3:
 		spots.append({"kind":"exit","pos":Vector2.ZERO,"id":-1,"done":false})
 	if item.kind=="objective":game.fx_field.stage_change(game)

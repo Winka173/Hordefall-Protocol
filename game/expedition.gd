@@ -22,12 +22,16 @@ var rewarded=false
 var surge=false
 var arrival=0.
 var horde=Horde.new()
+var evac=preload("res://evac.gd").new()
 var restoring=false
+var deadline=FORCED
 var dirty=false
 var next_save=15.
 
 func enter(game):
 	game.pending=0
+	evac.setup(game)
+	if game.arena.region>=0:deadline=[195.,245.,285.,330.][game.room]
 	if game.story.allies>0:game.story.companion(game)
 	if restoring:return
 	if game.op.enabled:game.op.enter(game)
@@ -45,7 +49,7 @@ func available():
 	return phase<=Phase.EXTRACTION_WARNING and explored>=OPEN
 
 func interact(game):
-	if game.convoy.driving or game.flat(game.player).distance_to(STATION)>RANGE:return
+	if game.convoy.driving or game.flat(game.player).distance_to(evac.destination(game))>RANGE:return
 	if available():
 		prepare(game,false)
 	elif phase==Phase.EXTRACTION_READY:
@@ -56,11 +60,12 @@ func interact(game):
 
 func prepare(game,forced):
 	if phase>Phase.EXTRACTION_WARNING:return
+	evac.start(game,forced)
 	if game.op.enabled:game.op.prepare(game)
 	automatic=forced
 	phase=Phase.EXTRACTION_PREPARATION
 	game.story.near=null
-	if horde.lane<0 or horde.point(game,horde.lane)==null:horde.choose(game)
+	if game.arena.region>=0 or horde.lane<0 or horde.point(game,horde.lane)==null:horde.choose(game)
 	horde.cooldown=0.
 	game.story.say(game,"Time's up! Fight from anywhere." if forced else "Signal sent. Choose your ground.")
 	if horde.lane>=0:game.sound.warning("howl",horde.entry(horde.lane)-game.flat(game.player))
@@ -68,19 +73,19 @@ func prepare(game,forced):
 
 func explore(game,dt):
 	var prev=explored
-	explored=minf(FORCED,explored+dt)
-	if explored>=FORCED:
+	explored=minf(deadline,explored+dt)
+	if explored>=deadline:
 		prepare(game,true)
 		return
 	if phase>Phase.EXPLORATION and horde.lane<0 and horde.cooldown<=0.:horde.choose(game)
 	if prev<OPEN and explored>=OPEN:
 		game.story.say(game,"Relay online. Return to call for extraction.")
 		dirty=true
-	if explored>=WARNING and phase<Phase.EXTRACTION_WARNING:
+	if explored>=deadline-(FORCED-WARNING) and phase<Phase.EXTRACTION_WARNING:
 		phase=Phase.EXTRACTION_WARNING
 		game.story.say(game,"Forced extraction in 30 seconds!")
 		dirty=true
-	elif explored>=PRESSURE and phase<Phase.THREAT_ESCALATION:
+	elif explored>=deadline*PRESSURE/FORCED and phase<Phase.THREAT_ESCALATION:
 		phase=Phase.THREAT_ESCALATION
 		horde.choose(game)
 		game.story.say(game,"More infected on the road. Watch the red arrow.")
@@ -127,9 +132,12 @@ func update(game,dt):
 	elif phase<=Phase.HORDE_ASSAULT:fight(game,dt)
 	elif phase==Phase.BOSS_ENCOUNTER:battle+=dt
 	elif phase==Phase.ZONE_TRANSITION:arrival+=dt
-	if not game.convoy.driving and game.flat(game.player).distance_to(STATION)<=RANGE:
+	evac.advance(game,dt)
+	if not game.convoy.driving and game.flat(game.player).distance_to(evac.destination(game))<=RANGE:
 		var action=""
-		if available():action="CALL EXTRACTION"
+		if available():
+			var kind=evac.contracts[evac.nearest(game.flat(game.player))]
+			action="FIELD EVAC   /   "+evac.NAMES[kind] if kind else "CALL EXTRACTION"
 		elif phase==Phase.EXTRACTION_READY:
 			action="TRAVEL TO LAST FILL"
 			if game.op.enabled:action="EXTRACT" if game.op.s.endless else ("DECIDE" if game.room==3 else "CHOOSE ROUTE")
@@ -163,7 +171,7 @@ func save_into(game,data):
 	for key in ["gun","reload_time","shot_time","dash_wait","tool_wait","heat","run_time","aim","hurt","previous_weapon","stowed","selected","pending_part"]:
 		record.combat[key]=game.get(key)
 	for z in game.enemies:
-		var foe={"kind":z.kind,"variant":z.mutation,"pos":game.flat(z),"wave":z.has_meta("assault"),"stats":{}}
+		var foe={"kind":z.kind,"variant":z.mutation,"pos":game.flat(z),"wave":z.has_meta("assault"),"skin":z.get_meta("boss",-1),"stats":{}}
 		for key in ["health","vitality","cooldown","variant_timer","crippled","injured_arm","lost_leg","shield","poison","frozen","burning","bleed","primed","focus_point","rush"]:
 			foe.stats[key]=z.get(key)
 		foe.arms=z.arms.map(func(arm):return arm.visible)
@@ -184,17 +192,21 @@ func save_into(game,data):
 			"echo":
 				var index=game.enemies.find(event[2])
 				if index>=0:record.delayed.append([event[0],"echo",index,event[3]])
+	if game.arena.region>=0:record.evac=evac.s.duplicate(true)
 	data.expedition=record
 
 func restore(game,data):
 	var record=data.expedition
 	for key in KEYS:set(key,record[key])
 	horde.unpack(record.horde)
+	if record.has("evac"):
+		evac.s=record.evac.duplicate(true)
+		evac.visual(game)
 	game.armor=data.armor
 	for key in record.combat:game.set(key,record.combat[key])
 	game.player.equip(game.gun,game.parts)
 	for foe in record.foes:
-		game.spawn(foe.kind,foe.pos,foe.variant,true)
+		game.spawn(foe.kind,foe.pos,foe.variant,true,foe.get("skin",-1))
 		var z=game.enemies.back()
 		for key in foe.stats:z.set(key,foe.stats[key])
 		if z.plate and z.shield<=0:z.plate.visible=false

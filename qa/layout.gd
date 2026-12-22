@@ -2,6 +2,8 @@ extends SceneTree
 const District=preload("res://district.gd")
 var game
 var errors=[]
+var regions=false
+var map_id=-1
 func _initialize():
 	game=preload("res://main.tscn").instantiate()
 	game.preview=true
@@ -9,18 +11,28 @@ func _initialize():
 	run.call_deferred()
 
 func check(value,desc):
-	if not value:errors.append(str(game.story.zone," ",desc))
+	if not value:errors.append(str(map_id, "/", game.story.zone," ",desc))
 
 func run():
 	game.sound.settings(false,false)
 	game.setting_fx=false
-	game.start(false,"story")
+	if regions:
+		game.launching=true
+		game.chosen_seed=int(OS.get_environment("QA_MAP_SEED")) if OS.has_environment("QA_MAP_SEED") else 53808
+	game.start(false,"expedition" if regions else "story")
 	game.choice("skip")
 	var normal=District.street(0,1)
 	var total=0
 	var interactions=0
-	for zone in 17:
-		if zone<12:
+	for zone in (30 if regions else 17):
+		if regions:
+			map_id=zone
+			game.op.s.map=zone
+			game.story.zone=game.op.FORMS[zone]
+			game.room=3 if zone==29 else 1
+			game.expedition=game.Expedition.new()
+			game.begin(120)
+		elif zone<12:
 			game.story.zone=zone
 			game.begin(120)
 		elif zone<16:
@@ -31,6 +43,10 @@ func run():
 		else:game.start(false,"range")
 		var sites=game.arena.get_meta("district")
 		game.refresh_flow(Vector2.ZERO)
+		if regions:
+			check(sites.buildings.size()>=10,"lot count")
+			for p in game.expedition.evac.sites:check(game.flow.has(game.nav_cell(p)),"evacuation access")
+			for event in game.op.director.jobs:check(game.flow.has(game.nav_cell(event.pos)),"radio objective")
 		for house in sites.buildings:
 			total+=1
 			var p=house[0]
@@ -56,7 +72,7 @@ func run():
 				check(door.distance_to(game.resolve(door,.41))<.001,"blocked entrance "+str(door))
 				for drum in game.arena.barrels:
 					check(door.distance_to(drum[0])>1.12,"drum at entrance "+str(drum[0]))
-		if zone>=12:
+		if not regions and zone>=12:
 			await process_frame
 			continue
 		for spot in game.story.spots:
@@ -65,10 +81,12 @@ func run():
 			check(game.resolve(p,.36).distance_to(p)<.01,"blocked loot "+str(p))
 			var access=false
 			for key in game.flow:
-				if game.nav_point(key).distance_to(p)<1.33:access=true
+				if game.nav_point(key).distance_to(p)<1.33:
+					access=true
+					break
 			check(access,"no route to "+str(p))
 		await process_frame
-	print("Checked 12 story sectors, 4 arcade stations, range, ",total," facades, ",interactions," points. Issues ",errors)
+	print("Checked 30 region configurations, " if regions else "Checked 12 story sectors, 4 arcade stations, range, ",total," facades, ",interactions," points. Issues ",errors)
 	game.sound.settings(false,false)
 	await create_timer(.4).timeout
 	quit(0 if errors.is_empty() else 1)

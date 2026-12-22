@@ -47,7 +47,8 @@ func run():
 	var prev=-1
 	var peak=0
 	var kills=0
-	for f in 30000:
+	var patient=OS.has_environment("QA_EXPLORE")
+	for f in (57000 if patient else 30000):
 		var ex=g.expedition
 		if g.state=="paths":
 			g.choice("forge")
@@ -65,7 +66,7 @@ func run():
 		if ex.phase!=prev:
 			print("room=",g.room," phase=",ex.phase," time=",roundi(g.run_time_total)," kills=",g.kills," hp=",g.player.health," units=",o.team.units.size())
 			prev=ex.phase
-		if ex.available() or ex.phase==6:g.interact()
+		if (not patient and ex.available()) or ex.phase==6:g.interact()
 		if g.state!="play":continue
 		if g.enemies.size()>2 and o.build.s.cool<=0:g.choice("cast")
 		var target=g.nearest(g.flat(g.player),14.)

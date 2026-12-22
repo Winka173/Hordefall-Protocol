@@ -11,7 +11,11 @@ var map
 var dirty=false
 var changed=false
 
-func bind(ground,mat):
+var step=STEP
+func bind(ground,mat,expanded=false):
+	if expanded:
+		step=STEP*2.5
+		ground.scale=Vector3(2.5,1.,2.5)
 	if grid==null:
 		grid=PlaneMesh.new()
 		grid.size=Vector2.ONE*(2*HALF*STEP)
@@ -51,8 +55,8 @@ func sample_at(i):
 
 func height(p):
 	if not changed:return 0.
-	var x=p.x/STEP+HALF
-	var z=p.y/STEP+HALF
+	var x=p.x/step+HALF
+	var z=p.y/step+HALF
 	if x<1. or z<1. or x>=SIDE-2 or z>=SIDE-2:return 0.
 	var idx=(int(z)*SIDE+int(x))*2
 	return lerpf(lerpf(sample_at(idx),sample_at(idx+2),x-int(x)),lerpf(sample_at(idx+2*SIDE),sample_at(idx+2*SIDE+2),x-int(x)),z-int(z))
@@ -60,12 +64,12 @@ func height(p):
 func impact(p,scale):
 	var radius=clampf(2.13*scale,.97,3.36)
 	var depth=clampf(.262*radius,.25,.68)
-	var center=p/STEP+Vector2.ONE*HALF
-	var reach=ceili(radius*1.51/STEP)+1
+	var center=p/step+Vector2.ONE*HALF
+	var reach=ceili(radius*1.51/step)+1
 	var phase=p.dot(Vector2(.37,1.77))
 	for z in range(maxi(2,int(center.y)-reach),mini(SIDE-2,int(center.y)+reach+1)):
 		for x in range(maxi(2,int(center.x)-reach),mini(SIDE-2,int(center.x)+reach+1)):
-			var v=(Vector2(x,z)-center)*STEP/radius
+			var v=(Vector2(x,z)-center)*step/radius
 			var a=v.angle()
 			var grit=fposmod(sin(x*17.348+z*59.37)*339.417,1.)
 			var r=v.length()*(1.+.087*sin(a*5.+phase)+.061*cos(a*9.-phase)+.112*(grit-.5))

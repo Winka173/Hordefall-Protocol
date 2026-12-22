@@ -12,10 +12,18 @@ var build=Skills.new()
 var team=Squad.new()
 var director=Events.new()
 var threat=Threat.new()
+var gunship=preload("res://gunship.gd").new()
 var rng=RandomNumberGenerator.new()
 var dt=0.
+var loot_rng=RandomNumberGenerator.new()
+
+func stream(game,salt):
+	var channel=RandomNumberGenerator.new()
+	channel.seed=game.run_seed*9973+game.room*137+s.map*37+salt
+	return channel
+
 var transfer=[]
-var s={"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
+var s={"version":1,"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
 static func account():
 	return {"credits":0,"samples":0,"classes":[0,1,2,3,4,5],"danger":0,"mastery":{},"research":[],"codex":[],"history":[],"wins":0,"best":0,"marks":[]}
 
@@ -29,6 +37,7 @@ func setup(game,data):
 		build.job=s.job
 		rng.state=record.rng
 	else:
+		s.version=preload("res://region.gd").VERSION
 		s.job=game.job
 		build.job=s.job
 		s.danger=game.danger
@@ -51,17 +60,20 @@ func enter(game):
 	if transfer:team.restore(game,transfer,true)
 	transfer=[]
 	if build.job==2 and team.units.is_empty():team.add(game,1,build.s.subtype,Vector2(1,0),-1.,"class")
-	if s.condition==3:game.dark_time=180.
+	if s.condition==3:game.dark_time=game.expedition.deadline+180.
 	discover(game,"map",s.map)
 	if s.map==12:
 		director.make(game,[0,1,16])
 	else:
-		var combat=[5,6,7,9,11,22,28,29,35,39,55,63,64,65,69]
-		var aid=[2,4,8,12,13,17,18,20,23,24,42,47,49,52,66,67,68,71,72,73]
-		director.make(game,[combat[rng.randi_range(0,combat.size()-1)],aid[rng.randi_range(0,aid.size()-1)],16])
+		var radio=stream(game,527)
+		var combat=director.GROUPS[0]+director.GROUPS[3]+director.GROUPS[4]+director.GROUPS[6]
+		var aid=director.GROUPS[1]+director.GROUPS[5]
+		var supply=director.GROUPS[2]
+		var jobs=[]
+		for group in [combat,aid,supply]:jobs.append(group[radio.randi_range(0,group.size()-1)])
+		director.make(game,jobs)
 	# Keep all three existing ground-floor sites accessible, randomize loot separately.
-	var loot_rng=RandomNumberGenerator.new()
-	loot_rng.seed=game.run_seed+game.room*317+s.map*29
+	loot_rng=stream(game,811)
 	game.story.route_seed=loot_rng.randi_range(10000,99999)
 	for i in 3:
 		var j=loot_rng.randi_range(i,2)
@@ -74,13 +86,18 @@ func save_into(game,data):
 	var enemies=[]
 	for z in game.enemies:
 		var meta={}
-		for key in ["type_id","boss","elite","ability","weight"]:
+		for key in ["type_id","boss","elite","ability","weight","incursion","guard_gun","mirror","summons"]:
 			if z.has_meta(key):meta[key]=z.get_meta(key)
 		enemies.append([meta,z.stride])
-	data.protocol={"s":s.duplicate(true),"skills":build.s.duplicate(true),"team":team.pack(game),"jobs":director.pack(),"rng":rng.state,"types":enemies,"flank":[threat.second,threat.alert],"alerts":threat.pending.map(func(a):return a.slice(0,5)),"spots":game.story.spots.map(func(item):return item.kind),"dark":game.dark_time}
+	data.protocol={"s":s.duplicate(true),"skills":build.s.duplicate(true),"team":team.pack(game),"jobs":director.pack(),"loot_rng":loot_rng.state,"rng":rng.state,"types":enemies,"flank":[threat.second,threat.alert],"alerts":threat.pending.map(func(a):return a.slice(0,5)),"spots":game.story.spots.map(func(item):return item.kind),"dark":game.dark_time}
+
+	if is_instance_valid(gunship.chopper):data.protocol.gunship=gunship.s.duplicate(true)
 
 func restore(game,data):
+	threat.configure(game)
 	var r=data.protocol
+	loot_rng.state=r.get("loot_rng",r.rng)
+	if r.has("gunship"):gunship.launch(game,r.gunship)
 	for i in game.story.spots.size():game.story.spots[i].kind=r.spots[i]
 	for i in r.types.size():
 		var z=game.enemies[i]
@@ -103,12 +120,13 @@ func panel(game,which):
 func support(game,id):
 	var p=game.flat(game.player)
 	match id:
-		0,2,11:
+		0,11:
 			if not game.convoy.run:
 				game.convoy.launch(game,(p+game.aim*7.).limit_length(game.world_limit-4.),game.aim.orthogonal(),0.)
 				if game.convoy.bombing and game.sound.effects:game.convoy.bombing.play()
 			if id==11:team.add(game,2,1,p+Vector2.ONE,30.,"military")
-			if id==2:team.add(game,1,7,p,18.,"military")
+
+		2:gunship.launch(game)
 		1:
 			for i in 4:game.lob(p,p+game.aim*6.+game.aim.orthogonal()*(i-1.5)*2.,145,.76+i*.33)
 		3:
@@ -128,7 +146,7 @@ func support(game,id):
 	game.notify_player(C.SUPPORT[id][0].to_upper())
 
 func request_support(game):
-	if s.calls<=0 or s.cool>0 or game.state!="play" or game.convoy.run:return
+	if s.calls<=0 or s.cool>0 or game.state!="play" or game.convoy.run or is_instance_valid(gunship.chopper):return
 	s.calls-=1
 	s.cool=9.
 	support(game,s.support)
@@ -136,17 +154,25 @@ func request_support(game):
 func prepare(game):
 	director.withdraw(game)
 	s.boss_adds=2+game.room
-	if s.defense:team.add(game,0,0,Vector2(-1.4,1.3),85.,"military")
+	if s.defense:team.add(game,0,0,game.expedition.evac.s.pos+Vector2(-1.4,1.3),85.,"military")
 	if game.room==3:s.calls+=1
 
 func fallen(game,z):
-	director.kill(game)
+	director.kill(game,z)
 	build.on_kill(game,z)
 	if z.has_meta("elite"):
 		s.elite+=1
 		discover(game,"elite",z.get_meta("elite"))
+		if z.get_meta("elite")==24:
+			for side in [-1,1]:threat.spawn(game,game.flat(z)+Vector2(.62*side,0.),0,false,9)
 		if z.get_meta("elite") in [5,19]:threat.add_alert(game,game.flat(z),"breach",2.45,1.6,12)
-	if z.kind==7:
+	if z.has_meta("incursion"):
+		discover(game,"boss",z.get_meta("boss"))
+		if game.current_boss==z:
+			game.current_boss=null
+			for foe in game.enemies:
+				if foe.kind==7:game.current_boss=foe
+	if z.kind==7 and not z.has_meta("incursion"):
 		s.bosses+=1
 		discover(game,"boss",z.get_meta("boss",s.boss))
 		build.loot(game,(s.map+s.bosses)%8)
@@ -157,7 +183,11 @@ func fallen(game,z):
 			game.account.danger=maxi(game.account.danger,mini(10,s.danger+1))
 			if not s.job in game.account.marks:game.account.marks.append(s.job)
 			game.unlock("DAWN FIELD")
-		if s.endless:s.calls+=1
+		if s.endless:
+			s.calls+=1
+			if z==game.current_boss:
+				for other in game.enemies:
+					if other.kind==7:game.current_boss=other
 
 func leave(game):
 	if s.endless:
@@ -167,12 +197,12 @@ func leave(game):
 		s.stage="decision"
 	else:
 		s.stage="paths"
-		s.route=[]
 		if game.room==2:s.route=[29]
-		else:
+		elif not s.route:
+			var route_rng=stream(game,1337)
 			var choices=[7,2,10,0,3,4,5,13,14,15,16,17] if game.room==0 else [6,8,9,11,18,19,20,21,22,23,24,25,26,27,28]
 			while s.route.size()<2:
-				var id=choices.pop_at(rng.randi_range(0,choices.size()-1))
+				var id=choices.pop_at(route_rng.randi_range(0,choices.size()-1))
 				if s.route and FORMS[s.route[0]]==FORMS[id]:continue
 				s.route.append(id)
 	panel(game,s.stage)
@@ -188,14 +218,16 @@ func travel(game,i):
 	s.risk=0
 	s.defense=false
 	s.thinned=false
-	s.horde=18 if s.map==29 else (s.map*7+rng.randi_range(0,6))%18
-	s.boss=39 if s.map==29 else (s.map*5+rng.randi_range(0,4))%39
+	var wave_rng=stream(game,5274)
+	s.horde=18 if s.map==29 else (s.map*7+wave_rng.randi_range(0,6))%18
+	s.boss=39 if s.map==29 else (s.map*5+wave_rng.randi_range(0,4))%39
 	build.s.cool=0.
 	var keep=[game.ammo.duplicate(),game.armor,game.gun]
 	game.room+=1
 	game.story.zone=FORMS[s.map]
 	game.expedition=game.Expedition.new()
 	team=Squad.new()
+	gunship=preload("res://gunship.gd").new()
 	director=Events.new()
 	threat=Threat.new()
 	game.begin(game.player.health)
@@ -227,15 +259,14 @@ func endless(game,delta):
 		s.tier+=1
 		s.horde=rng.randi_range(1,19)
 		threat.wave=s.horde
-		threat.cap=mini(26,22+s.tier)
-		threat.budget=mini(72,45+s.tier*2)
+		threat.set_limits(game)
 		h.choose(game)
 		h.warning=4.
 		game.story.say(game,C.HORDES[s.horde][0].to_upper())
 		game.expedition.dirty=true
 	if s.overtime>=s.next_event and not director.current():
 		s.next_event=s.overtime+82.
-		director.make(game,[[0,16,39,65,73][rng.randi_range(0,4)]])
+		director.make(game,[[0,16,39,65,73,11,17,22,28,67][rng.randi_range(0,9)]])
 	director.tick(game,delta)
 	if s.overtime>=s.next_supply:
 		s.next_supply+=42.
@@ -244,22 +275,30 @@ func endless(game,delta):
 	if game.enemies.size()>=threat.cap:return
 	var p=h.approach(game,delta)
 	if p==null:return
-	if s.overtime>=s.next_alpha and (not is_instance_valid(game.current_boss) or game.current_boss.health<=0):
-		s.next_alpha+=maxf(35.,76.-s.tier*4.)
+	var live=game.enemies.filter(func(z):return z.kind==7).size()
+	if s.overtime>=s.next_alpha and live<(2 if s.tier>=4 else 1):
+		s.next_alpha=s.overtime+maxf(35.,76.-s.tier*4.)
 		s.boss=rng.randi_range(0,39)
 		threat.boss(game,p,s.boss)
 		s.boss_adds=4
 		game.story.say(game,C.BOSSES[s.boss][0].to_upper())
-	else:threat.spawn(game,p,2,false)
+	else:
+		if threat.second>=0 and threat.alert<=0 and rng.randf()<.36:
+			var other=h.point(game,threat.second)
+			if other!=null:p=other
+		threat.spawn(game,p,2,false)
 	h.cooldown=maxf(.32,.93-s.tier*.064)
 
 func update(game,delta):
 	dt=delta
 	for key in ["slow","smoke","scan","cool"]:s[key]=maxf(0.,s[key]-delta)
+	gunship.tick(game,delta)
 	team.tick(game,delta)
 	build.tick(game,delta)
 	threat.tick(game,delta)
-	if s.endless:endless(game,delta)
+	if s.endless:
+		threat.flank(game,delta)
+		endless(game,delta)
 	elif game.expedition.phase<=2:director.tick(game,delta)
 	elif game.expedition.phase==4 and game.expedition.surge:threat.flank(game,delta)
 	if game.story.near and game.story.near.kind=="salvage" and not game.convoy.driving:

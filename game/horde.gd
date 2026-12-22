@@ -2,7 +2,7 @@ extends RefCounted
 
 # Lanes use the road's coordinate system. The two shoulders are fallbacks.
 const District=preload("res://district.gd")
-const HEADINGS=["SOUTHEAST","NORTHWEST","SOUTHWEST","NORTHEAST"]
+const HEADINGS=["SOUTHEAST","NORTHWEST","SOUTHWEST","NORTHEAST","EAST","WEST","SOUTH","NORTH"]
 const LANES=[Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN,Vector2.UP]
 const SWITCH_TIME=4.
 const CAP=16
@@ -21,20 +21,22 @@ var cooldown=0.
 var issued=0
 var cleared=0
 var cursor=0
+var offset=0.
 
 func pack():
-	var data={"rng":rng.state}
+	var data={"rng":rng.state,"offset":offset}
 	for key in KEYS:data[key]=get(key)
 	return data
 
 func unpack(data):
 	for key in KEYS:set(key,data[key])
 	rng.state=data.rng
+	offset=data.get("offset",0.)
 
 func entry(side,index=0):
-	var along=LANES[side]
+	var along=LANES[side] if side<4 else [Vector2(1,-1),Vector2(-1,1),Vector2(1,1),Vector2(-1,-1)][side-4].normalized()
 	var local=along*(15.9 if index<5 else 14.5)+along.orthogonal()*[0.,1.6,-1.6,3.2,-3.2][index%5]
-	return District.street(local.x,local.y)
+	return District.street(local.x+offset,local.y)
 
 func point(game,side):
 	var player=game.flat(game.player)
@@ -49,9 +51,20 @@ func point(game,side):
 		return p
 	return null
 
+func align_sector(game):
+	if game.arena.region<0:return
+	var x=game.flat(game.player).dot(District.FORWARD.normalized())
+	var extent=game.arena.half_length-16.
+	offset=clampf(snappedf(x,12.),-extent,extent)
+
 func choose(game):
+	align_sector(game)
 	var first=rng.randi_range(0,1)
-	for side in [first,1-first,2,3]:
+	var sides=[first,1-first,2,3]
+	if game.arena.region>=0:
+		sides.append_array([4,5,6,7])
+		if absf(offset)>0.:sides.reverse()
+	for side in sides:
 		if side!=lane and point(game,side)!=null:
 			lane=side
 			return true
@@ -62,9 +75,11 @@ func ambient(game,dt,pressure):
 	cooldown-=dt
 	if cooldown>0 or game.enemies.size()>=[6,9,11][pressure]:return
 	cooldown=[3.6,2.1,1.55][pressure]
-	var first=lane if pressure and lane>=0 else rng.randi_range(0,3)
-	for i in 4:
-		var p=point(game,(first+i)%4)
+	if not pressure:align_sector(game)
+	var count=8 if game.arena.region>=0 else 4
+	var first=lane if pressure and lane>=0 else rng.randi_range(0,count-1)
+	for i in count:
+		var p=point(game,(first+i)%count)
 		if p!=null:
 			deploy(game,p,pressure,false)
 			return
@@ -89,7 +104,7 @@ func approach(game,dt):
 	cooldown-=dt
 	if warning>0 or cooldown>0:return null
 	var p=point(game,lane) if lane>=0 else null
-	if p!=null:return p
+	if p!=null and (game.arena.region<0 or game.flat(game.player).distance_to(p)<34.):return p
 	if choose(game):
 		warning=SWITCH_TIME
 		game.story.say(game,"New approach! Watch the red arrow.")

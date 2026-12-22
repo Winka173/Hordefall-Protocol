@@ -34,6 +34,8 @@ func kill():
 
 func run():
 	g.sound.settings(false,false)
+	g.setting_fx=false
+	g.setting_music=false
 	g.launching=true
 	g.start(false,"expedition")
 	g.choice("skip")

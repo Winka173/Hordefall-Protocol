@@ -585,7 +585,13 @@ func sector():
 func sector_items(data,player,x):
 	for item in data.spots:
 		if item.done or item.kind in ["exit","objective"] or player.distance_to(item.pos)>5.6:continue
-		label("+" if item!=data.near else "",game.screen(item.pos,1.46),30,LIME)
+		if game.op.enabled:
+			var spot=game.screen(item.pos,1.48)
+			var color={"cache":GOLD,"weapon":GOLD,"gear":"88efff","survivor":"88efff","part":"e79aff"}.get(item.kind,LIME)
+			draw_circle(spot,14.+sin(game.run_time*4.)*2.,Color(color,.24))
+			draw_arc(spot,12.,0,TAU,24,Color(color),2.)
+			label("+" if item.kind=="supplies" else "!",spot,22,color)
+		else:label("+" if item!=data.near else "",game.screen(item.pos,1.46),30,LIME)
 	if data.near:
 		var key="" if game.mobile else ("A   /   " if game.controller else OS.get_keycode_string(game.binds[5])+"   /   ")
 		var verb=data.action_name()
@@ -632,14 +638,14 @@ func transport():
 func accessory_bar():
 	var p=Vector2(left+19,bottom-155)
 	if game.convoy.driving:
-		small(Vector2(right-204,top+23),104,"LOG","journal")
+		small(Vector2(right-204,top+23),104,"MAP" if game.op.enabled else "LOG","journal")
 		return
 	small(p,197,game.TOOL_NAMES[game.tool]+"  x"+str(game.tools),"tool")
 	small(p+Vector2(209,0),131,"DASH" if game.dash_wait<=0 else "%.1f s"%game.dash_wait,"dash",game.dash_wait<=0)
 	if not game.mobile:
 		label(OS.get_keycode_string(game.binds[7]) if not game.controller else "B",p+Vector2(98,-16),18)
 		label(OS.get_keycode_string(game.binds[6]) if not game.controller else "LB",p+Vector2(274,-16),18)
-	small(Vector2(right-204,top+23),104,"LOG","journal")
+	small(Vector2(right-204,top+23),104,"MAP" if game.op.enabled else "LOG","journal")
 	if game.mode=="range":
 		small(Vector2(left+18,top+132),162,"WEAPONS","armory")
 		small(Vector2(left+18,top+195),162,"GRAFT","graft")
@@ -808,7 +814,7 @@ func expedition_panel():
 	var timer=0.
 	var approaching=ex.phase in [ph.THREAT_ESCALATION,ph.EXTRACTION_WARNING,ph.EXTRACTION_PREPARATION,ph.HORDE_ASSAULT]
 	if ex.phase<=ph.EXTRACTION_WARNING:
-		timer=(ex.FORCED if ex.available() else ex.OPEN)-ex.explored
+		timer=(ex.deadline if ex.available() else ex.OPEN)-ex.explored
 		if ex.phase==ph.EXPLORATION:line2="FORCED EXTRACTION" if ex.available() else "RELAY OPENS"
 		if ex.phase==ph.EXTRACTION_WARNING:tint="ff9268"
 		if ex.available():line1+="    /    RELAY ONLINE"
@@ -826,7 +832,7 @@ func expedition_panel():
 	if game.op.enabled:
 		game.desk.combat(self)
 		if game.op.s.endless:line2="ENDLESS    /    %d    /    %ds"%[game.op.s.tier,int(game.op.s.overtime)]
-		if game.op.threat.second>=0 and ex.phase==ph.HORDE_ASSAULT:
+		if game.op.threat.second>=0 and (ex.phase==ph.HORDE_ASSAULT or game.op.s.endless):
 			waypoint(wave.entry(game.op.threat.second),wave.HEADINGS[game.op.threat.second],"ff9865")
 	panel(Vector2(x-246,top+11),492,90,8)
 	label(line1,Vector2(x,top+34),18,tint)
@@ -834,9 +840,14 @@ func expedition_panel():
 	label(line2,Vector2(x,top+66),29,PAPER)
 	if ex.phase==ph.HORDE_ASSAULT:rect(Vector2(x-229,top+89),458*minf(1.,float(wave.cleared)/wave.QUOTA),6,tint)
 	if ex.available() or ex.rewarded:
-		if game.flat(game.player).distance_to(ex.STATION)>ex.RANGE:
-			waypoint(ex.STATION,"RELAY",GOLD)
-	if approaching and wave.lane>=0 and (wave.issued<wave.TOTAL or wave.cleared>=wave.QUOTA):
+		var goal=ex.evac.destination(game)
+		if game.flat(game.player).distance_to(goal)>ex.RANGE:
+			waypoint(goal,"RELAY" if goal==Vector2.ZERO else "FIELD EVAC",GOLD)
+	elif ex.evac.kind and not ex.evac.s.settled:
+		var e=ex.evac
+		waypoint(e.s.pos,e.NAMES[e.kind],"fdc254",true)
+		label("%s    /    %d%%    /    %d HP"%[e.NAMES[e.kind],int(e.s.work*100),int(e.s.hp)],Vector2(x,top+(243 if ex.phase==ph.BOSS_ENCOUNTER else 182)),22,GOLD)
+	if wave.lane>=0 and ((approaching and (wave.issued<wave.TOTAL or wave.cleared>=wave.QUOTA)) or game.op.s.endless):
 		waypoint(wave.entry(wave.lane),wave.HEADINGS[wave.lane],"ff7750")
 	elif ex.phase==ph.BOSS_ENCOUNTER:
 		waypoint(game.flat(game.current_boss),"ALPHA","ff7750",true)
@@ -852,6 +863,8 @@ func waypoint(goal,title,tint,offscreen=false):
 	if at.x>right-370:lower_bound=bottom-261
 	elif at.x>view.x*.5-220 and at.x<view.x*.5+220:lower_bound=bottom-294
 	var edge=at.clamp(Vector2(left+94,top+235 if is_instance_valid(game.current_boss) else top+206),Vector2(right-94,lower_bound))
+	if game.op.enabled and edge.x<left+286 and edge.y<top+290:edge.x=left+315
+	if game.op.enabled and edge.x>right-301 and edge.y<top+212:edge.y=top+228
 	if offscreen and edge.distance_to(at)<40:return
 	var dir=game.screen(game.flat(game.player),1.36).direction_to(at)
 	var mark=edge+dir*sin(game.story.clock*4)*4

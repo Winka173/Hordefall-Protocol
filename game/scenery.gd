@@ -11,13 +11,16 @@ var barrels=[]
 var night=false
 var station=false
 var layout_seed=0
+var region=-1
+var half_length=0.
+var blackout=false
 
 func generate(index,zone=-1):
 	rng.seed=1972+index+layout_seed
 	night=index in [4,5,7]
 	station=index in [1,3,4,7]
 	if zone>=0:
-		night=zone in [4,6,7,8,9,10]
+		night=blackout or zone in [4,6,7,8,9,10]
 		station=zone in [1,2,4,6,8,10,11]
 	var ground=MeshInstance3D.new()
 	var mat=ShaderMaterial.new()
@@ -33,7 +36,7 @@ func generate(index,zone=-1):
 	mat.set_shader_parameter("runway",zone==11)
 	mat.set_shader_parameter("fort",zone==4)
 	mat.set_shader_parameter("night",night)
-	terrain.bind(ground,mat)
+	terrain.bind(ground,mat,region>=0)
 	wreckage.terrain=terrain
 	ground.material_override=mat
 	add_child(ground)
@@ -55,7 +58,7 @@ func generate(index,zone=-1):
 	if zone>=0 or station or zone==-2:
 		var road=preload("res://district.gd")
 		for side in [-1,1]:
-			for j in range(-17,18):
+			for j in range(-int(half_length),int(half_length)+1) if region>=0 else range(-17,18):
 				var kerb=road.street(j,side*5.13)
 				stock.at(Vector3(kerb.x,0,kerb.y),-road.FORWARD.angle())
 				stock.box(Vector3(0,.044,0),Vector3(.966,.115,.194),"b1a083" if j%4 else "81735f")
@@ -97,7 +100,7 @@ func generate(index,zone=-1):
 	for i in 1120:
 		var p=Vector2(rng.randf_range(-30,30),rng.randf_range(-30,30))
 		if zone in [4,11] and p.length()<27.:continue
-		if (zone>=0 or zone==-2 or station) and p.length()<18 and absf(p.dot(Vector2(-.65,.76)))>7.2:continue
+		if (zone>=0 or zone==-2 or station) and (p.length()<18 or region>=0) and absf(p.dot(Vector2(-.65,.76)))>7.2:continue
 		var verge=absf(p.dot(Vector2(-.65,.76)))
 		if station and verge<5.65 and absf(p.dot(Vector2(.76,.65)))<16.4: continue
 		if verge>5.4:
@@ -106,7 +109,7 @@ func generate(index,zone=-1):
 		elif i%6==0:
 			stock.at(Vector3(p.x,0,p.y),rng.randf()*TAU)
 			stock.solid(Vector3.ZERO,Vector3(.12,.09,.22),["544748","b19a73","84776a"][i%5%3],.67)
-	for i in (0 if zone in [4,11] else 40):
+	for i in (0 if zone in [4,11] or region>=0 else 40):
 		if zone>=0 and (i%10==0 or zone==0 and i in [22,23,24,25,26]):continue
 		var a=TAU*i/40
 		var p=Vector2.from_angle(a)*((21. if zone>=0 else 18.4)+rng.randf_range(0,1))
@@ -123,6 +126,7 @@ func generate(index,zone=-1):
 				for k in 2:stock.box(Vector3(0,.38+1.11*k,0),Vector3(3.91,.089,.081),"524f4b")
 				stock.box(Vector3(-1.95,1.,0),Vector3(.12,2.05,.134),"5f5b4e")
 				for k in 14:stock.box(Vector3(k*.28-1.78,.91,0),Vector3(.045,1.43,.044),"686559")
+	if region>=0:preload("res://region.gd").populate(self)
 	stock.build(self)
 	stock=null
 
@@ -138,7 +142,7 @@ func grass(g,k):
 func car(p,yaw,paint,wagon=false,medical=false,mobile_body=false):
 	var previous=stock
 	var first=walls.size()
-	if p.length()<17:stock=Geo.new()
+	if region>=0 or p.length()<17:stock=Geo.new()
 	if mobile_body:stock.at()
 	else:place(p,yaw,2.28,5.05)
 	var g=stock
@@ -235,7 +239,7 @@ func car(p,yaw,paint,wagon=false,medical=false,mobile_body=false):
 func bags(p,yaw):
 	var previous=stock
 	var first=walls.size()
-	if p.length()<17:stock=Geo.new()
+	if region>=0 or p.length()<17:stock=Geo.new()
 	place(p,yaw,5.1,.72)
 	for j in 4:
 		for i in 3:
@@ -250,7 +254,7 @@ func bags(p,yaw):
 func fence(p,yaw):
 	var previous=stock
 	var first=walls.size()
-	if p.length()<17:stock=Geo.new()
+	if region>=0 or p.length()<17:stock=Geo.new()
 	place(p,yaw,3.4,.32)
 	for x in [-1.47,1.47]:
 		stock.box(Vector3(x,.69,0),Vector3(.12,1.42,.13),STEEL)
@@ -267,7 +271,7 @@ func fence(p,yaw):
 func lamp(p):
 	var previous=stock
 	var first=walls.size()
-	if p.length()<17:stock=Geo.new()
+	if region>=0 or p.length()<17:stock=Geo.new()
 	place(p,0,.25,.25)
 	stock.rod(Vector3.ZERO,Vector3(0,4.6,0),.116,STEEL,.7)
 	stock.rod(Vector3(0,4.58,0),Vector3(1.3,4.78,0),.082,STEEL)
@@ -292,7 +296,7 @@ func drum(p):
 func pumps(p):
 	var previous=stock
 	var first=walls.size()
-	if p.length()<17:stock=Geo.new()
+	if region>=0 or p.length()<17:stock=Geo.new()
 	place(p,-.73,5.14,1.32)
 	var g=stock
 	g.solid(Vector3(0,.127,0),Vector3(5.47,.25,1.49),"968575")
@@ -327,7 +331,7 @@ func shop():
 func truck(p=Vector2(-5,-6),yaw=-.97):
 	var previous=stock
 	var first=walls.size()
-	if p.length()<17:stock=Geo.new()
+	if region>=0 or p.length()<17:stock=Geo.new()
 	place(p,yaw,2.96,8.96)
 	stock.solid(Vector3(0,1.89,0),Vector3(2.96,2.72,8.96),"34484e")
 	for s in [-1,1]:

@@ -233,6 +233,7 @@ func _ready():
 	defaults=defaults.duplicate(true)
 	Input.joy_connection_changed.connect(pad_changed)
 	if not preview:
+		import_legacy_profiles()
 		var selector=ConfigFile.new()
 		if selector.load("user://active.cfg")==OK:profile=clampi(selector.get_value("slot","index",0),0,2)
 	read_save()
@@ -2208,3 +2209,15 @@ func special_attack(z,p,dir,dist,dt):
 			if type==22:detonate(p,2.81,8)
 	return multiplier
 
+
+# A renamed desktop project has a new user:// directory. Never modify the old saves.
+func import_legacy_profiles():
+	if not OS.has_feature("pc"):return
+	var folder=OS.get_user_data_dir().get_base_dir().path_join("RotGun")
+	if not DirAccess.dir_exists_absolute(folder):return
+	for name in ["active","player","backup","player2","backup2","player3","backup3"]:
+		var src=folder.path_join(name+".cfg")
+		var dst="user://"+name+".cfg"
+		if FileAccess.file_exists(dst) or not FileAccess.file_exists(src):continue
+		if ConfigFile.new().load(src)==OK:
+			if DirAccess.copy_absolute(src,ProjectSettings.globalize_path(dst))!=OK:push_warning("Profile import failed: "+name)

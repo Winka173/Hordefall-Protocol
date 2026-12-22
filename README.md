@@ -1,6 +1,10 @@
-# RotGun 1.7.0 • Flight 07
+# Hordefall Protocol
 
-**[Chơi thử Viễn chinh](docs/RotGun-Phase-1.md)** · [Ảnh trong trận](qa/e18-real.png) · [Đến Last Fill](qa/e18-arrival.png) · [Windows](build/RotGun.exe) · [Android](build/RotGun.apk)
+Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở `game/project.godot` trong Godot 4.7.2. Các tài liệu và mốc thử cũ giữ tên RotGun để tiện đối chiếu.
+
+## Mốc 1.7.0 • Flight 07
+
+**[Chơi thử Viễn chinh](docs/RotGun-Phase-1.md)** · [Ảnh trong trận](qa/e18-real.png) · [Đến Last Fill](qa/e18-arrival.png) · [Windows](build/HordefallProtocol.exe) · [Android](build/HordefallProtocol.apk)
 
 Chọn **Viễn chinh** ở menu chính. Sau cú rơi, tìm đồ trong nhà hoặc chiến đấu ngay trên đường. Trạm rút quân mở sau 30 giây ở vị trí xuất phát. Bấm **E**, nút **A** trên tay cầm hoặc **Gọi rút quân** trên điện thoại. Sau 3 phút, trận đánh sẽ tự bắt đầu ở vị trí hiện tại. Hạ Alpha rồi quay về trạm để đến Last Fill.
 
@@ -62,7 +66,7 @@ godot --path game --fixed-fps 30 --write-movie ../qa/fire-preview.avi --script .
 
 ## Chơi thử
 
-Mở [RotGun.exe](build/RotGun.exe) trên Windows hoặc cài [RotGun.apk](build/RotGun.apk) trên Android. Muốn sửa game, mở [project.godot](game/project.godot) bằng Godot.
+Mở [HordefallProtocol.exe](build/HordefallProtocol.exe) trên Windows hoặc cài [HordefallProtocol.apk](build/HordefallProtocol.apk) trên Android. Muốn sửa game, mở [project.godot](game/project.godot) bằng Godot.
 
 - **Story / Flight 07** mở cảnh trực thăng rơi. Sau khi thoát khỏi xác máy bay, đến Dispatch lấy radio, tìm bản đồ và mở gara. Mỗi lượt qua 8 chặng, với 4 lần chọn nhánh. Bản đồ có tổng cộng 12 khu. Dùng Continue để tiếp tục lượt đã lưu. Chọn Story sẽ bắt đầu lượt mới.
 - **Modes + Loadout → Firing Range** có sẵn rocket. Bắn góc nhà ở bên phải, thử bắn từng phần chiếc xe đỏ bên trái và thử sát thương lên nhóm zombie. Chọn Reset để dựng lại trường bắn. Chọn Weapons để đổi súng.
@@ -138,7 +142,7 @@ try {
 
 [Danh sách 300 đề xuất](RotGun-300.md) vẫn còn hạng mục chưa hoàn thành. Bản này chưa qua quy trình nghiệm thu để phát hành lên cửa hàng. Mỹ thuật được dựng lại từ ảnh nên còn khác biệt về chi tiết và màu sắc. Chưa kiểm tra hết công thức, cân bằng từng vũ khí, thời gian chơi dài, bản địa hóa và yêu cầu phát hành.
 
-- Android có APK thử nghiệm và [AAB arm64 chưa ký](build/RotGun-unsigned.aab). Cần khóa ký phát hành của chủ game.
-- iOS có [dự án Xcode](build/ios/RotGun.xcodeproj/). Thay YOURTEAMID trong cấu hình xuất bằng Apple Team ID thực, kiểm tra ký ứng dụng và chạy trên macOS cùng thiết bị iOS.
+- Android có APK thử nghiệm và [AAB arm64 chưa ký](build/HordefallProtocol-unsigned.aab). Cần khóa ký phát hành của chủ game.
+- iOS có [dự án Xcode](build/ios/HordefallProtocol.xcodeproj/). Thay YOURTEAMID trong cấu hình xuất bằng Apple Team ID thực, kiểm tra ký ứng dụng và chạy trên macOS cùng thiết bị iOS.
 - Windows có bản chạy độc lập. Chưa tích hợp Steamworks hoặc đưa lên Steam.
 

@@ -353,8 +353,8 @@ func title_screen():
 	for i in 40:
 		rect(Vector2(0,0),x+70+i*11,view.y,"15121412")
 	draw_set_transform(Vector2(x,c.y-246),-.048)
-	label("ROT",Vector2(-77,0),151,GOLD,.5,12)
-	label("GUN",Vector2(131,0),151,PAPER,.5,12)
+	label("HORDEFALL",Vector2(10,-42),98,GOLD,.5,10)
+	label("PROTOCOL",Vector2(10,35),74,PAPER,.5,9)
 	stripe(Vector2(-194,88),426)
 	draw_set_transform(Vector2.ZERO)
 	var p=Vector2(x-188,c.y-130)
@@ -786,9 +786,9 @@ func more_settings(c):
 			rows.append([game.KEY_NAMES[i]+"   /   "+("..." if game.binding==i else OS.get_keycode_string(game.binds[i])),"key_"+str(i)])
 		rows.append(["RESET CONTROLS","defaults"])
 	else:
-		banner("ROT GUN",c-Vector2(0,267),62)
+		banner("HORDEFALL PROTOCOL",c-Vector2(0,267),55)
 		for i in 6:
-			label(["FLIGHT 07    /    1.7.0","ORIGINAL GAME    /    ROTGUN","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
+			label(["FLIGHT 07    /    1.8.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
 	for i in rows.size():
 		small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
 	button(c+Vector2(-144,273),288,"BACK","settings")

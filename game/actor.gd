@@ -67,6 +67,9 @@ var pulse=0.
 var injured_arm=false
 var hidden_time=0.
 var boss_type=0
+var marker
+var guard
+var sockets=[]
 
 func piece(parent,key,fn):
 	var id=str(kind)+key

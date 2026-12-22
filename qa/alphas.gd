@@ -1,0 +1,91 @@
+extends "persistence.gd"
+
+func run():
+	if not "profile-exp19" in OS.get_user_data_dir():
+		quit(1)
+		return
+	g.sound.settings(false,false)
+	g.setting_music=false
+	g.setting_fx=false
+	g.mobile=true
+	g.chosen_seed=5247
+	g.choice("hq")
+	g.choice("deploy")
+	g.choice("skip")
+	g.tick(.02)
+	g.op.director.withdraw(g)
+	g.player.position=g.surface(Vector2.ZERO)
+	g.camera.position=Vector3(0,23,27)
+	kill()
+	var place=Vector2(3.,-1.)
+	g.op.threat.boss(g,place,1)
+	var w=g.current_boss
+	w.rotation.y=0.
+	var original=w.health
+	g.damage(w,50,Vector2.UP,false,false,"RIFLE")
+	check(w.shield==210 and original-w.health<16,"shield frontal")
+	g.damage(w,50,Vector2.DOWN,false,false,"RIFLE")
+	check(w.shield==210 and original-w.health>65,"shield flank")
+	g.damage(w,140,Vector2.UP,false,true,"RIFLE")
+	check(w.shield==0. and not w.guard.visible,"shield shatter")
+	g.damage(w,122,Vector2.LEFT,true,false,"RIFLE")
+	check(g.op.s.breaks==2,"first break")
+	w.set_meta("ability",0.)
+	g.op.threat.tick(g,.02)
+	g.op.threat.tick(g,.41)
+	var saved=w.get_meta("alpha_state").duplicate(true)
+	check(saved.cast!="","windup")
+	await disk()
+	w=g.current_boss
+	var resumed=w.get_meta("alpha_state")
+	check(resumed.cast==saved.cast and is_equal_approx(resumed.time,saved.time),"windup restore")
+	check(w.sockets.filter(func(n):return not n.visible).size()==1 and not w.guard.visible,"broken side restore")
+	check(g.op.s.sources.RIFLE[2]==1,"crit attribution")
+	g.op.threat.tick(g,.01)
+	await snap("shield")
+	var attack=w.marker
+	kill()
+	check(attack.is_queued_for_deletion(),"cancel on death")
+	g.player.health=100000
+	g.blood=0
+	var seen=[]
+	for id in 40:
+		g.op.threat.boss(g,place,id)
+		var z=g.current_boss
+		var alpha=g.op.threat.alpha
+		var a=z.get_meta("alpha_state")
+		for phase in 3:
+			z.health=z.vitality*[1.,.58,.23][phase]
+			for cycle in (2 if not phase else 3):
+				z.position=g.surface(Vector2(1.94,-.61))
+				z.set_meta("ability",0.)
+				a.rest=0.
+				if id==18 and cycle==0:g.op.threat.spawn(g,Vector2(3,0),0,false,0)
+				alpha.shared=0.
+				g.op.s.boss_adds=4
+				alpha.tick(g,z,.03)
+				check(a.phase==phase and not a.cast.is_empty(),"schedule %d/%d/%d"%[id,phase,cycle])
+				if a.cast not in seen:seen.append(a.cast)
+				for i in 9:
+					alpha.tick(g,z,.14)
+					z.animate(.14,0.,0.)
+					alpha.pose(z)
+					if i==5 and phase==0 and cycle==0 and id in [0,1,8,9,16,24,30,37,39]:
+						g.camera.size=7.9
+						await snap("alpha"+str(id))
+				alpha.tick(g,z,.45)
+				check(a.cast=="" and a.rest>0 and not is_instance_valid(z.marker),"recover "+str(id))
+				for alarm in g.op.threat.pending:alarm[5].queue_free()
+				g.op.threat.pending=[]
+				g.advance(.045)
+				g.player.health=100000
+		kill()
+		await process_frame
+	check(seen.size()==44,"missing attacks")
+	print("40 Alphas x 3 phases, 320 attacks, unique actions ",seen.size()," ",seen)
+	g.op.finish(g,false)
+	g.desk.open(g,"records18")
+	g.choice("breakdown")
+	await snap("chart")
+	check(g.account.history[0].sources.has("RIFLE"),"history")
+	await done()

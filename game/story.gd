@@ -336,7 +336,7 @@ func update(game,dt):
 				if escort_fire<=0:
 					escort_fire=maxf(.31,1.13-allies*.092)
 					game.beam(field_medic.position+Vector3.UP*1.22,enemy.position+Vector3.UP,.024,"faffaa",.089)
-					game.damage(enemy,18,dir)
+					game.damage(enemy,18,dir,false,false,"SURVIVOR")
 		field_medic.rotation.y=lerp_angle(field_medic.rotation.y,facing,1.-exp(-dt*19.))
 		field_medic.animate(dt,minf(4,offset.length()*6),travel-field_medic.rotation.y if offset.length()>.1 else 0.)
 	if game.mode=="expedition":

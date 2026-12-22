@@ -98,11 +98,15 @@ func run():
 	g.op.leave(g)
 	check(route==g.op.s.route and g.op.s.rerolls==0,"route rerolled on resume")
 	g.choice("travel_0")
+	check(g.state=="departure","missing travel animation")
+	g.choice("skip")
 	await disk()
 	check(g.room==1 and g.op.s.map==route[0],"room lost")
 	g.op.leave(g)
 	g.op.s.route=[19]
 	g.choice("travel_0")
+	check(g.state=="departure","missing travel animation")
+	g.choice("skip")
 	await process_frame
 	g.player.position=g.surface(g.story.District.street(26.,-4.))
 	for i in 6:g.tick(.022)

@@ -184,7 +184,7 @@ func drive(game,dt):
 		if absf(offset.x)>1.47 or absf(offset.y)>2.81:continue
 		if absf(speed)>3.3 and offset.y*speed>0 and bumps.get(z.get_instance_id(),0.)<game.run_time:
 			bumps[z.get_instance_id()]=game.run_time+.69
-			game.damage(z,roundi(absf(speed)*12),heading*signf(speed),false,true)
+			game.damage(z,roundi(absf(speed)*12),heading*signf(speed),false,true,"VEHICLE")
 			game.sound.play("crush")
 			speed*=.88
 		if z.health>0:
@@ -247,7 +247,7 @@ func update_strike(game,dt):
 			item[2].queue_free()
 			item[3].queue_free()
 			run.payload.erase(item)
-			game.detonate(item[0],3.17,211,true)
+			game.detonate(item[0],3.17,211,true,"BOMBER")
 	if t>3.1:
 		run.node.queue_free()
 		run=null

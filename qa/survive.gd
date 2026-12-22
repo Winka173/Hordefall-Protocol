@@ -57,10 +57,14 @@ func run():
 			g.choice("return")
 			for j in 12:o.build.learn(g,j)
 			g.choice("travel_0")
+			check(g.state=="departure","missing travel animation")
+			g.choice("skip")
 			await process_frame
 			continue
 		if g.state=="decision":
 			g.choice("evacuate")
+			check(g.state=="departure","missing travel animation")
+			g.choice("skip")
 			break
 		if g.state!="play":break
 		if ex.phase!=prev:

@@ -111,6 +111,8 @@ func run():
 			check(g.state=="paths","resume routes")
 		if room<3:
 			g.choice("travel_0")
+			check(g.state=="departure","missing travel animation")
+			g.choice("skip")
 			await process_frame
 			check(g.room==room+1 and g.state=="play" and g.op.build.job==1,"next")
 	check(g.op.s.won,"final win")

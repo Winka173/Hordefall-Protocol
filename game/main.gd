@@ -390,11 +390,12 @@ func start(resume=false,kind="classic"):
 	kills=data.get("kills",0)
 	if op.enabled and not resume:
 		primary=op.build.START[job]
-		if desk.weapon>0:primary=desk.weapon
-		tool=0
+		if desk.weapon>0 and desk.weapon in desk.Research.options(account,job,false):primary=desk.weapon
+		tool=desk.utility if desk.utility in desk.Research.options(account,job,true) else 0
+		op.s.utility=tool
 		armor=int(job==4)
 		tools=1 if condition==4 else 3
-	op.Rules.setup(self)
+	if op.enabled and not resume:op.Rules.setup(self)
 	begin(data.get("health",120))
 	if resume:
 		var old_ammo=data.get("ammo",[])
@@ -529,6 +530,7 @@ func spawn(kind,p,variant=-1,directed=false,boss_id=-1):
 		current_boss=enemy
 		var archetype=mini(9,story.zone-1) if story_mode else (room if mode=="boss" else 0)
 		enemy.alpha(op.threat.SKINS[boss_id if boss_id>=0 else op.s.boss] if op.enabled else maxi(0,archetype))
+		if op.enabled:preload("res://alpha_rig.gd").attach(enemy,boss_id if boss_id>=0 else op.s.boss)
 		if story_mode:enemy.health=1980 if room==7 else 298+room*122
 		elif mode=="boss":enemy.health=600+room*180
 	elif kind!=8 and state=="play" and mode!="range":
@@ -561,6 +563,9 @@ func release_controls():
 	firing=false
 
 func pause():
+	if state=="departure":
+		op.departure.finish(self)
+		return
 	if desk.back(self):return
 	if state=="relic":
 		story.relics.select(self,-1)
@@ -645,7 +650,7 @@ func _input(e):
 			save_game()
 		binding=-1
 		return
-	if state in ["flight","evac"] and ((e is InputEventKey and e.keycode in [KEY_ENTER,KEY_ESCAPE,KEY_SPACE]) or (e is InputEventJoypadButton and e.button_index in [JOY_BUTTON_A,JOY_BUTTON_START])):
+	if state in ["flight","evac","departure"] and ((e is InputEventKey and e.keycode in [KEY_ENTER,KEY_ESCAPE,KEY_SPACE]) or (e is InputEventJoypadButton and e.button_index in [JOY_BUTTON_A,JOY_BUTTON_START])):
 		if e.pressed:choice("skip")
 		return
 	if e is InputEventKey or e is InputEventJoypadButton:
@@ -793,6 +798,7 @@ func resolve(p,r):
 	return p
 
 func _process(dt):
+	if op.enabled and is_instance_valid(op.military.audio):op.military.audio.stream_paused=state!="play" or not setting_fx
 	if op.enabled and is_instance_valid(op.gunship.chopper):op.gunship.chopper.engine.stream_paused=state!="play" or not setting_fx
 	hud.queue_redraw()
 	if preview:return
@@ -810,6 +816,7 @@ func _process(dt):
 		story.craft.fly(self,dt)
 		update_effects(dt)
 	elif state=="evac":story.craft.lift(self,dt)
+	elif state=="departure":op.departure.step(self,dt)
 
 func tick(dt):
 	hud_arrival=maxf(0.,hud_arrival-dt)
@@ -926,6 +933,11 @@ func handle_player(dt):
 	if op.enabled:walking*=op.build.movement()*(.62 if op.s.slow>0 else 1.)
 	var before=flat(player)
 	var p=resolve(before+(dash_dir*14 if dash_time>0 else walking*(6.12 if pilot==6 else 5.16)*(1.29 if story_mode and story.relics.energy>0 else 1.))*dt,.34)
+	if op.enabled:
+		for foe in enemies:
+			if foe.has_meta("nest") and p.distance_squared_to(flat(foe))<.81:
+				var away=flat(foe).direction_to(before)
+				p=resolve(flat(foe)+away*.91,.34)
 	player.position=surface(p)
 	if right.length()>pad_dead:
 		controller=true
@@ -983,7 +995,7 @@ func chain(p,amount,jumps,exclude=null):
 		beam(world(p,1.15),mid,.085,"73daff",.133)
 		beam(mid,world(dest,1.17),.056,"bcf9ff",.133)
 		visited.append(closest)
-		damage(closest,amount,p.direction_to(dest))
+		damage(closest,amount,p.direction_to(dest),false,false,"ARC")
 		p=dest
 
 func shot_limit(pos,dir,reach):
@@ -1041,8 +1053,8 @@ func shoot():
 		var near=nearest(dest,3.8)
 		if near:dest=flat(near)
 		if gun==30:
-			for j in 3:lob(start,dest+aim.orthogonal()*(j-1)*1.67,DAMAGE[gun],.57+.154*j)
-		else:lob(start,dest,DAMAGE[gun],.69)
+			for j in 3:lob(start,dest+aim.orthogonal()*(j-1)*1.67,DAMAGE[gun],.57+.154*j,GUNS[gun])
+		else:lob(start,dest,DAMAGE[gun],.69,GUNS[gun])
 		if ammo[gun]<=0:reload()
 		return
 	var grouped={}
@@ -1090,7 +1102,7 @@ func shoot():
 			surface_hit=arena.wreckage.shot(self,end,dir,DAMAGE[gun]*(1.3 if gun in [10,11,14,23,25,29] else 1.))
 		if gun==16:
 			gun_fx.trail(self,muzzle,surface(end,1.2),gun,false)
-			detonate(end,4.2,DAMAGE[gun],true)
+			detonate(end,4.2,DAMAGE[gun],true,GUNS[gun])
 		elif gun==3:
 			for j in (5 if reduced else 8):
 				var ratio=float(j)/(5. if reduced else 8.)
@@ -1113,10 +1125,10 @@ func shoot():
 		var amount=roundi(DAMAGE[gun]*grouped[z]*(1+.26*power(2)+.15*int(supply.infection)+.06*supply.bonus)*(1.78 if crit else 1.))
 		if op.enabled:amount=roundi(amount*op.build.damage(self,z,crit)*(1.4 if op.s.condition==2 else 1.))
 		if z.frozen>0 and shotgun:amount*=2
-		if z.health<=amount and mode!="range" and z.shield<=0:
+		damage(z,amount,aim,crit,gun in [10,11,14,21,23,25,29] or (shotgun and grouped[z]>=4),GUNS[gun])
+		if z.health<=0 and mode!="range":
 			mastery[gun]=mastery.get(gun,0)+1
 			if mastery[gun]==50:unlock(GUNS[gun]+" MASTER")
-		damage(z,amount,aim,crit,gun in [10,11,14,21,23,25,29] or (shotgun and grouped[z]>=4))
 		if op.enabled:op.build.hit(self,z,crit)
 		var element=ammo[gun]%3 if gun==13 else -1
 		if gun==3 or gun==27 or element==0:z.burning=2.4
@@ -1142,9 +1154,9 @@ func shoot():
 		if z.health>0 and gun!=3:sound.play("crush")
 	if ammo[gun]<=0:reload()
 
-func blast(p,r,amount,skip=null):
+func blast(p,r,amount,skip=null,source="BLAST"):
 	for z in enemies.duplicate():
-		if z!=skip and p.distance_to(flat(z))<r:damage(z,amount,p.direction_to(flat(z)),false,amount>=76)
+		if z!=skip and p.distance_to(flat(z))<r:damage(z,amount,p.direction_to(flat(z)),false,amount>=76,source)
 
 func explode(barrel):
 	if not arena.barrels.has(barrel):return
@@ -1154,14 +1166,24 @@ func explode(barrel):
 	barrel[1].queue_free()
 	detonate(barrel[0],4.8,165,true)
 
-func damage(z,amount,dir,critical=false,shatter=false):
+func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	if z.health<=0:return
 	if op.enabled and z.has_meta("elite"):amount=op.threat.resist(self,z,amount,critical,shatter)
-	if z.shield>0 and not (critical or gun in [5,10,16,25]):
+	var warden=false
+	if op.enabled and z.has_meta("alpha_state"):
+		warden=z.get_meta("boss")==1
+		amount=op.threat.alpha.resist(self,z,amount,dir,critical,shatter)
+	if z.shield>0 and not warden and not (critical or gun in [5,10,16,25]):
 		z.shield-=amount
 		amount=maxi(1,roundi(amount*.24))
 		sound.play("metal")
 		if z.shield<=0 and z.plate:z.plate.visible=false
+	if op.enabled and source!="DEVOUR":
+		var entry=op.s.sources.get(source,[0,0,0])
+		entry[0]+=mini(ceili(z.health),amount)
+		entry[1]+=int(amount>=z.health)
+		entry[2]+=int(critical)
+		op.s.sources[source]=entry
 	z.health-=amount
 	fx_field.hit_time=.108
 	fx_field.stats.hits+=1
@@ -1231,7 +1253,10 @@ func damage(z,amount,dir,critical=false,shatter=false):
 	z.rotation.y=atan2(-dir.x,-dir.y)
 	if z.airborne>0.:z.pivot.position.y=-.52 if z.mutation==27 else 0.
 	z.knock=dir*clampf(amount*.135,3.6,12.1)
-	if shatter and blood==2:
+	if z.has_meta("nest"):
+		z.visible=false
+		arena.wreckage.scatter(self,z.position+Vector3.UP*.61,dir,"drum","744036",7)
+	elif shatter and blood==2:
 		shatter_enemy(z,p,dir)
 	elif blood==2 and (critical or absf(dir.cross(p_hit-flat(player)))>.21):
 		var limb=z.head if critical or z.injured_arm else z.arms[int(dir.cross(p_hit-flat(player))<0)]
@@ -1342,13 +1367,15 @@ func update_enemies(dt):
 			if z.pulse<=0:
 				z.pulse=.48
 				particle(z.position+Vector3.UP,Vector3.UP*1.8,.29,"ff9b36" if z.burning>0 else ("a8d351" if z.poison>0 else "923022"),.37,false)
-				damage(z,7*int(z.burning>0)+6*int(z.bleed>0)+8*int(z.poison>0),Vector2.ZERO)
+				damage(z,7*int(z.burning>0)+6*int(z.bleed>0)+8*int(z.poison>0),Vector2.ZERO,false,false,"STATUS")
 				if z.health<=0:continue
 			z.burning-=dt
 			z.bleed-=dt
 			z.poison-=dt
 		z.frozen=maxf(0,z.frozen-dt)
+		if op.enabled and z.has_meta("nest"):continue
 		if op.enabled and op.team.intercept(self,z,p,p.distance_to(dest)):continue
+		var alpha=op.enabled and z.has_meta("alpha_state")
 		var dir=p.direction_to(dest)
 		var dist=p.distance_to(dest)
 		z.cooldown-=dt
@@ -1377,7 +1404,10 @@ func update_enemies(dt):
 		if op.enabled and op.s.smoke>0:speed*=.53
 		if z.crippled:speed*=.63
 		if z.injured_arm:speed*=.91
-		if z.mutation or z.kind==7:
+		if z.get_meta("haste",0.)>0:speed*=1.43
+		if alpha:
+			speed*=op.threat.alpha.speed(z)
+		elif z.mutation or z.kind==7:
 			speed*=special_attack(z,p,dir,dist,dt)
 			if z.health<=0:continue
 			if not z.visible:continue
@@ -1390,7 +1420,7 @@ func update_enemies(dt):
 			speed*=.17
 			z.cooldown+=dt
 		var close=dist<.64+.28*z.scale.x and shot_limit(p,dir,dist)>=dist-.06
-		if close and not distracted and z.airborne<=0. and z.windup<=0.:
+		if close and not alpha and not distracted and z.airborne<=0. and z.windup<=0.:
 			speed=0
 			if z.cooldown<=0:
 				z.swipe=.35
@@ -1402,7 +1432,7 @@ func update_enemies(dt):
 					selected=0
 					player.equip(gun,parts)
 				z.cooldown=.92
-		elif z.mutation<21 and z.kind in [5,7] and pools.size()<2 and z.cooldown<=0 and dist<10:
+		elif not alpha and z.mutation<21 and z.kind in [5,7] and pools.size()<2 and z.cooldown<=0 and dist<10:
 			z.cooldown=randf_range(3.4,5.37)
 			var goal=dest+walking*1.41+Vector2.from_angle(randf()*TAU)*.64
 			pools.append([p,goal,disc(goal,1.96,"bcf945",.31),object("abef38"),1.34])
@@ -1415,11 +1445,13 @@ func update_enemies(dt):
 			if between.length_squared()<spacing*spacing:
 				push+=between.normalized()*(spacing-between.length())*7.7
 		var velocity=walk*speed+push+z.knock
+		if alpha and speed==0:velocity=Vector2.ZERO
 		z.knock=z.knock.move_toward(Vector2.ZERO,dt*17)
 		z.position=surface(resolve(p+velocity*dt,.31*z.scale.x))
-		z.rotation.y=lerp_angle(z.rotation.y,atan2(dir.x,dir.y),1.-exp(-dt*9.))
+		if not alpha or speed>0:z.rotation.y=lerp_angle(z.rotation.y,atan2(dir.x,dir.y),1.-exp(-dt*9.))
 		z.reach_weight=lerpf(z.reach_weight,float(dist<1.31),1.-exp(-dt*14.))
 		z.animate(dt,minf(speed,p.distance_to(flat(z))/maxf(.0001,dt)),0)
+		if alpha:op.threat.alpha.pose(z)
 		if z.mutation==9 and not z.primed:z.torso.rotation.x=1.42
 	
 func update_fallen(dt):
@@ -1543,7 +1575,7 @@ func throw_part():
 		var delta=flat(z)-flat(player)
 		if delta.dot(aim)>0 and absf(aim.cross(delta))<1.87 and delta.length()<7:goal=flat(z)
 	beam(player.position+Vector3.UP,world(goal,.68),.135,TINT[part],.16)
-	blast(goal,4.66 if part==1 else 3.63,(134 if part==2 else 99)*rank)
+	blast(goal,4.66 if part==1 else 3.63,(134 if part==2 else 99)*rank,null,"MUTATION")
 	if part==0:
 		for z in enemies:
 			if flat(z).distance_to(goal)<4.4:z.knock=goal.direction_to(flat(z))*16
@@ -1870,7 +1902,8 @@ func extra_choice(action):
 		return
 	match action:
 		"skip":
-			if state=="flight":
+			if state=="departure":op.departure.finish(self)
+			elif state=="flight":
 				story.craft.park()
 				pyro.reset()
 				sparks.clear()
@@ -2026,7 +2059,7 @@ func stain(p,r,tint,life):
 	var size=Vector3(r,.028,r*randf_range(.56,1.06))
 	sparks.append([tint,Vector3.ZERO,life,false,life,size,surface(p,.03),Basis(Vector3.UP,randf()*TAU)])
 
-func detonate(p,r,amount,risky=false):
+func detonate(p,r,amount,risky=false,source="BLAST"):
 	if op.enabled and not risky:
 		r*=1.+op.build.perk("radius")*.14
 		amount=roundi(amount*(1.+op.build.perk("breach")*.25+(.22 if op.build.job==7 else 0.)))
@@ -2039,7 +2072,7 @@ func detonate(p,r,amount,risky=false):
 	sound.play("boom")
 	var before=kills
 	arena.wreckage.pressure(self,p,r,amount)
-	blast(p,r,amount)
+	blast(p,r,amount,null,source)
 	if kills-before>=10:unlock("CHAIN REACTION")
 	if pilot==5:scrap+=kills-before
 	if risky and flat(player).distance_to(p)<r*.55:injure(19,"BLAST",p)
@@ -2078,7 +2111,7 @@ func use_tool():
 	if tool==1:fx_field.ignite(self,dest,2.64)
 	if tool in [2,6,7]:dest=resolve(p+aim*1.56,.31)
 	if tool==0:
-		lob(p,dest,167,.86)
+		lob(p,dest,167,.86,"GRENADE")
 		return
 	var radius=[0.,2.64,1.57,3.2,2.,0.,1.37,1.12][tool]
 	var tint=["","f65829","ffb246","ffd986","96dade","","bb9d77","ffde6b"][tool]
@@ -2106,12 +2139,12 @@ func place_tool(kind,dest,radius,tint,heading,life,wait):
 	g.build(root)
 	traps.append({"kind":kind,"pos":dest,"radius":radius,"model":root,"life":life,"wait":wait,"tint":tint,"heading":heading})
 
-func lob(start,dest,dmg,life):
+func lob(start,dest,dmg,life,source="BLAST"):
 	if op.enabled and incidents.size()>42:return
 	var shell=object("e5a742")
 	shell.scale=Vector3.ONE*.245
 	shell.position=world(start,1.12)
-	incidents.append([life,"shell",shell,start,dest,dmg,life,disc(dest,2.96,"ffb748",.123)])
+	incidents.append([life,"shell",shell,start,dest,dmg,life,disc(dest,2.96,"ffb748",.123),source])
 
 func advance(dt):
 	fx_field.track(self,dt)
@@ -2158,7 +2191,7 @@ func advance(dt):
 			"shell":
 				event[2].queue_free()
 				event[7].queue_free()
-				detonate(event[4],3.32,event[5])
+				detonate(event[4],3.32,event[5],false,event[8])
 			"echo":
 				if is_instance_valid(event[2]) and event[2].health>0:
 					beam(event[2].position+Vector3.UP,player.position+Vector3.UP,.045,"d4ecff",.124)
@@ -2199,7 +2232,7 @@ func advance(dt):
 			var dir=field.pos.direction_to(flat(victim))
 			field.model.rotation.y=atan2(dir.x,dir.y)
 			beam(world(field.pos,1),victim.position+Vector3.UP,.023,"f3c478",.071)
-			damage(victim,26,dir)
+			damage(victim,26,dir,false,false,"TURRET")
 		if field.life<=0:
 			field.model.queue_free()
 			traps.erase(field)

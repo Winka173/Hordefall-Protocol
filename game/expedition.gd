@@ -188,7 +188,7 @@ func save_into(game,data):
 		match event[1]:
 			"blast","fuel":record.delayed.append(event.duplicate())
 			"barrel":record.delayed.append([event[0],"barrel",event[2][0]])
-			"shell":record.delayed.append([event[0],"shell",event[3],event[4],event[5],event[6]])
+			"shell":record.delayed.append([event[0],"shell",event[3],event[4],event[5],event[6],event[8]])
 			"echo":
 				var index=game.enemies.find(event[2])
 				if index>=0:record.delayed.append([event[0],"echo",index,event[3]])
@@ -235,7 +235,7 @@ func restore(game,data):
 						game.incidents.append([event[0],"barrel",barrel])
 						break
 			"shell":
-				game.lob(event[2],event[3],event[4],event[5])
+				game.lob(event[2],event[3],event[4],event[5],event[6] if event.size()>6 else "BLAST")
 				game.incidents.back()[0]=event[0]
 			"echo":game.incidents.append([event[0],"echo",game.enemies[event[2]],event[3]])
 	if game.pending_part>=0:

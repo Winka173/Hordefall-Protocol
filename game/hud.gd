@@ -389,6 +389,17 @@ func _draw():
 			right=minf(right,safe.end.x*scale_factor.x)
 			top=safe.position.y*scale_factor.y
 			bottom=minf(bottom,safe.end.y*scale_factor.y)
+	if game.state=="departure":
+		var d=game.op.departure
+		rect(Vector2.ZERO,view.x,72,"100f12")
+		rect(Vector2(0,view.y-72),view.x,72,"100f12")
+		label(game.op.C.MAPS[game.op.s.map][0].to_upper()+"    /    "+d.Names[d.kind],Vector2(left+36,36),24,GOLD,0)
+		var skip=Vector2(right-111,36)
+		label("SKIP   >>",skip,22)
+		actions.append([Rect2(skip-Vector2(99,34),Vector2(196,69)),"skip"])
+		var dest=game.op.C.MAPS[game.op.s.route[d.route]][0].to_upper() if d.route>=0 else "HEADQUARTERS"
+		label("NEXT SECTOR    /    "+dest,Vector2(view.x*.5,view.y-35),28)
+		return
 	if game.state in ["flight","evac"]:
 		film()
 		return
@@ -669,7 +680,18 @@ func accessory_bar():
 		rect(Vector2(x-210,y),420,14,"191316")
 		rect(Vector2(x-208,y+2),416*boss.health/boss.vitality,10,"c63824")
 		for i in [1,2]:rect(Vector2(x-210+i*140,y),3,14,INK)
-		label(game.op.C.BOSSES[boss.get_meta("boss",2)][0].to_upper() if game.op.enabled else game.BOSSES[boss.boss_type],Vector2(x,y+30),21)
+		var title=game.op.C.BOSSES[boss.get_meta("boss",2)][0].to_upper() if game.op.enabled else game.BOSSES[boss.boss_type]
+		if boss.has_meta("alpha_state"):
+			var a=boss.get_meta("alpha_state")
+			for i in 2:
+				var cx=x+(-233 if i==0 else 233)
+				rect(Vector2(cx-15,y),30,14,"322627")
+				rect(Vector2(cx-14,y+2),28*clampf(a.organs[i]/(boss.vitality*.125),0.,1.),10,GOLD)
+			if boss.shield>0:rect(Vector2(x-208,y-5),416*minf(1.,boss.shield/260.),4,"8be6ef")
+			title+="    /    "+["I","II","III"][a.phase]
+			if a.cast:title+="    /    "+a.cast.to_upper()
+			elif a.rest>0:title+="    /    "+("SƠ HỞ" if game.language else "EXPOSED")
+		label(title,Vector2(x,y+30),21)
 
 func extra_panel(c):
 	match game.state:
@@ -796,7 +818,7 @@ func more_settings(c):
 	else:
 		banner("HORDEFALL PROTOCOL",c-Vector2(0,267),55)
 		for i in 6:
-			label(["FLIGHT 07    /    1.8.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
+			label(["FLIGHT 07    /    1.9.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
 	for i in rows.size():
 		small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
 	button(c+Vector2(-144,273),288,"BACK","settings")

@@ -15,6 +15,8 @@ func run():
 	g.room=2
 	g.op.leave(g)
 	g.choice("travel_0")
+	check(g.state=="departure","missing travel animation")
+	g.choice("skip")
 	await process_frame
 	var ex=g.expedition
 	var op=g.op
@@ -30,6 +32,8 @@ func run():
 	var max_nodes=0
 	var min_nodes=999999
 	for i in 7200:
+		g.advance(.25)
+		g.convoy.update(g,.25)
 		ex.update(g,.25)
 		var n=g.enemies.size()
 		peak=maxi(peak,n)
@@ -53,10 +57,13 @@ func run():
 			ex=g.expedition
 			check(op.s.overtime>=899. and op.s.endless and op.s.won,"load after 15 min")
 			check(op.threat.budget<=72,"budget after resume")
+	print("temporary deployments=",op.s.interventions)
+	check(op.s.interventions>=25 and g.convoy.run==null,"missing reinforcements")
 	print("overtime=",op.s.overtime," bosses=",op.s.bosses," tier=",op.s.tier," peak=",peak," duo=",duo," nodes=",min_nodes,"..",max_nodes)
 	check(duo and op.s.bosses>20 and op.s.tier>=24,"escalation")
 	g.player.position=g.surface(ex.evac.s.pos)
 	ex.update(g,.02)
 	g.interact()
+	g.choice("skip")
 	check(g.state=="victory" and g.account.history[0].extract and g.account.wins==1,"voluntary exit")
 	await done()

@@ -33,6 +33,40 @@ static func render(h,c,desk):
 	h.label("SEED %d   /   DANGER %d   /   %s   /   %ds   /   ENDLESS %ds"%[r.seed,r.danger,g.op.CONDITIONS[r.get("rule",0)],r.time,r.endless],c+Vector2(0,-112),22)
 	h.label("%d KILLS    /    %d ELITES    /    %d BOSSES    /    %d EVENTS    /    %d RESCUES    /    +%d CR"%[r.kills,r.get("elite",0),r.get("bosses",0),r.get("events",0),r.get("rescued",0),r.credits],c+Vector2(0,-75),21)
 	h.label(g.GUNS[r.get("start",r.gun)]+"   >   "+g.GUNS[r.gun]+"     /     "+r.get("cause",""),c+Vector2(0,-33),24,h.GOLD)
+	desk.key(h,c+Vector2(312,-57),194,"BUILD" if desk.breakdown else "DAMAGE","breakdown")
+	if desk.breakdown:
+		damage_chart(h,c,r)
+	else:loadout(h,c,b,g,r)
+	if g.expedition_saved.is_empty():desk.key(h,c+Vector2(-188,252),376,"REPLAY SEED","replayseed")
+	else:h.label("RUN IN PROGRESS",c+Vector2(0,277),20,h.GOLD)
+	if records.size()>1:desk.key(h,c+Vector2(216,252),282,"NEXT PAGE","nextpage")
+
+static func damage_chart(h,c,r):
+	var sources=r.get("sources",{})
+	if not sources:
+		h.label("NO DAMAGE DATA",c+Vector2(0,104),23)
+		return
+	var rows=sources.keys()
+	rows.sort_custom(func(a,b):return sources[a][0]>sources[b][0])
+	var total=0
+	for key in rows:total+=sources[key][0]
+	h.label("%d DMG     /     %d BREAKS"%[total,r.get("breaks",0)],c+Vector2(0,9),20,h.LIME)
+	for i in mini(6,rows.size()):
+		var label=rows[i]
+		var data=sources[label]
+		if i==5 and rows.size()>6:
+			data=[0,0,0]
+			label="OTHER"
+			for key in rows.slice(i):
+				for j in 3:data[j]+=sources[key][j]
+		var p=c+Vector2(0,46+33*i)
+		var ratio=float(data[0])/maxi(total,1)
+		h.label(label,p-Vector2(480,0),19,h.PAPER,0)
+		h.rect(p-Vector2(242,5),342,10,"433835")
+		h.rect(p-Vector2(242,5),342*ratio,10,h.GOLD)
+		h.label("%d%%     %d DMG    /    %d KILLS    /    %d CRIT"%[roundi(ratio*100.),data[0],data[1],data[2]],p+Vector2(117,0),19,h.PAPER,0)
+
+static func loadout(h,c,b,g,r):
 	var kit=PackedStringArray()
 	for i in r.gear.size():kit.append(b.KIT[i]+" "+str(r.gear[i]) if r.gear[i]<4 else b.EVOLVED[i])
 	h.label("    /    ".join(kit),c+Vector2(0,12),21)
@@ -45,6 +79,3 @@ static func render(h,c,desk):
 		h.label("    /    ".join(stacks),c+Vector2(0,89+row*32),20)
 	var nodes=r.nodes.map(func(i):return C.CLASSES[r.job].skill[i])
 	for row in 3:h.label("   •   ".join(nodes.slice(row*4,row*4+4)),c+Vector2(0,159+row*29),18,h.LIME)
-	if g.expedition_saved.is_empty():desk.key(h,c+Vector2(-188,252),376,"REPLAY SEED","replayseed")
-	else:h.label("RUN IN PROGRESS",c+Vector2(0,277),20,h.GOLD)
-	if records.size()>1:desk.key(h,c+Vector2(216,252),282,"NEXT PAGE","nextpage")

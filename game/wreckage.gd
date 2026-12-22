@@ -400,6 +400,9 @@ func actor_mesh(id):
 		temp.create(int(id.left(1)))
 		var key=id.substr(1)
 		if key.begins_with("boss"):temp.alpha(key.to_int())
+		elif key.begins_with("mantle") or key.begins_with("socket") or key=="riot":
+			var alpha_id=1 if key=="riot" else key.get_slice("/",0).to_int()
+			if alpha_id in range(40):preload("res://alpha_rig.gd").attach(temp,alpha_id)
 		elif key.begins_with("hat") or key.begins_with("armor") or key.begins_with("gear"):temp.costume(key.to_int())
 		temp.free()
 	return Actor.models.get(id)

@@ -118,7 +118,9 @@ func hit(game,z,critical):
 		if perk("freeze") or s.mod==2:z.frozen=.23
 		if perk("burn") or s.mod==3:z.burning=1.45
 		if perk("push"):z.knock+=game.aim*2.1
-		if perk("acid"):z.shield=maxf(0.,z.shield-7)
+		if perk("acid"):
+			z.shield=maxf(0.,z.shield-7)
+			if z.guard and z.shield==0:z.guard.visible=false
 	var point=game.flat(z)
 	if critical and (s.loot[5] or job==13 or perk("shock")) or s.gear[0]==4 and game.ammo[game.gun]%4==0:
 		game.chain(point,10+mini(s.loot[5],5)*3,2+perk("pierce"),z)
@@ -198,16 +200,16 @@ func activate(game):
 			if job==3 and ult:game.op.support(game,11)
 		4:
 			game.armor+=2
-			game.blast(p,radius,46)
+			game.blast(p,radius,46,null,"SKILL")
 		5:
 			for z in game.enemies:z.poison=4.
 			game.player.health=minf(120.,game.player.health+15.)
 		6:game.op.s.scan=s.active
 		7:
 			for i in range(7 if ult else 4):
-				game.lob(p,p+game.aim*5.5+Vector2.from_angle(i*2.4)*(1.+i*.34),150,.52+i*.18)
+				game.lob(p,p+game.aim*5.5+Vector2.from_angle(i*2.4)*(1.+i*.34),150,.52+i*.18,"SKILL")
 		8:game.player.health=minf(120.,game.player.health+30.)
-		9:game.blast(p,radius,95)
+		9:game.blast(p,radius,95,null,"SKILL")
 		11:
 			for z in game.enemies:
 				if p.distance_to(game.flat(z))<radius+1.:z.poison=6.
@@ -220,6 +222,7 @@ func activate(game):
 				if p.distance_to(game.flat(z))<radius:
 					z.frozen=2.
 					z.shield=0.
+					if z.guard:z.guard.visible=false
 		14:
 			game.scrap+=5
 			game.tools+=1

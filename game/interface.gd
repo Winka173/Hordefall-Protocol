@@ -4,6 +4,9 @@ const Ops=preload("res://operation.gd")
 const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas"]
 const Archive=preload("res://archive.gd")
 var favorites=false
+var breakdown=false
+const Research=preload("res://research.gd")
+var utility=0
 var weapon=0
 var page=0
 var filter=0
@@ -36,7 +39,9 @@ func choose(g,a):
 	var ac=g.account
 	var i=int(a.get_slice("_",1)) if "_" in a and a.get_slice("_",1).is_valid_int() else -1
 	if a in PANELS:
-		if a=="records18":favorites=false
+		if a=="records18":
+			favorites=false
+			breakdown=false
 		open(g,a)
 		return true
 	if a=="retry" and o.enabled:
@@ -55,11 +60,13 @@ func choose(g,a):
 		"prev","forward":
 			g.job=wrapi(g.job+(-1 if a=="prev" else 1),0,16)
 			weapon=0
+			utility=0
 			message=""
 		"danger":g.danger=(g.danger+1)%(ac.danger+1)
 		"condition":
 			g.condition=(g.condition+1)%Ops.CONDITIONS.size()
 			message=""
+		"breakdown":breakdown=not breakdown
 		"filterruns":
 			favorites=not favorites
 			page=0
@@ -78,15 +85,16 @@ func choose(g,a):
 				g.job=r.job
 				g.condition=r.get("rule",0)
 				g.danger=mini(r.danger,ac.danger)
-				weapon=0
+				var gun=r.get("start",0)
+				weapon=gun if gun in Research.options(ac,g.job,false) else 0
+				var kit=r.get("utility",0)
+				utility=kit if kit in Research.options(ac,g.job,true) else 0
 				open(g,"brief")
 		"rerun":g.chosen_seed=0 if g.chosen_seed else (ac.history[0].seed if ac.history else randi_range(10000,99999))
-		"loadout":
-			var options=[0,1,4,6]
-			if ac.mastery.get(g.job,0)>=40:options.append(Archive.ALT[g.job])
-			for k in ac.research:
-				if k>0 and not [1,10,15,18,24,31][k] in options:options.append([1,10,15,18,24,31][k])
-			weapon=options[(options.find(weapon)+1)%options.size()]
+		"loadout","utility":
+			var options=Research.options(ac,g.job,a=="utility")
+			if a=="loadout":weapon=options[(options.find(weapon)+1)%options.size()]
+			else:utility=options[(options.find(utility)+1)%options.size()]
 		"unlock":
 			if ac.credits>=35 and not g.job in ac.classes:
 				ac.credits-=35
@@ -98,7 +106,7 @@ func choose(g,a):
 		"call":o.request_support(g)
 		"stay":o.stay(g)
 		"evacuate":
-			if g.state=="decision":g.finish(true)
+			if g.state=="decision":o.departure.start(g,-1)
 		"nextpage":page+=1
 		"supporttype":o.s.support=(o.s.support+1)%C.SUPPORT.size()
 		"newgroup":
@@ -129,12 +137,9 @@ func choose(g,a):
 		_:
 			if a.begins_with("node_") and g.state=="skills":b.learn(g,i)
 			elif a.begins_with("gear_") and g.state=="forge":b.upgrade(g,i)
-			elif a.begins_with("travel_") and g.state=="paths":o.travel(g,i)
+			elif a.begins_with("travel_") and g.state=="paths":o.departure.start(g,i)
 			elif a.begins_with("tech_") and g.state=="research":
-				if not i in ac.research and ac.samples>=3:
-					ac.samples-=3
-					ac.research.append(i)
-					g.save_game()
+				Research.buy(g,i)
 			else:return false
 	return true
 
@@ -183,7 +188,11 @@ func draw(h,c):
 			var rating=o.Rules.RATING[g.condition]
 			var eligible=o.Rules.unlocked(a,g.condition)
 			h.label(o.Rules.DETAILS[g.condition]+"    /    +%d%% CR"%(rating*10),c+Vector2(0,109),19)
-			h.label(message if message else resources+"    /    MASTERY "+str(a.mastery.get(g.job,0))+("    /    ALT WEAPON" if a.mastery.get(g.job,0)>=40 else "    /    ALT AT 40"),c+Vector2(0,149),21,h.GOLD)
+			var rank=Research.level(a,g.job)
+			var progress=("MASTER" if rank==30 else "LV %d   /   %d XP"%[rank,a.mastery.get(g.job,0)])
+			var next="ALT AT 40" if rank<3 else ("UTILITY AT 80" if rank<5 else ("BARRICADE AT 180" if rank<10 else "FIELD KIT"))
+			h.label(message if message else resources+"    /    "+progress+"    /    "+next,c+Vector2(0,149),21,h.GOLD)
+			key(h,c+Vector2(264,183),243,g.TOOL_NAMES[utility]+"  >","utility")
 			var ready=g.job in a.classes
 			if not eligible:key(h,c+Vector2(-242,183),484,"REQUIRES DANGER %d"%(rating-2),"condition")
 			else:key(h,c+Vector2(-242,183),484,"DEPLOY" if ready else "UNLOCK    /    35 CR","deploy" if ready else "unlock",true)
@@ -230,10 +239,7 @@ func draw(h,c):
 			h.label(resources,c-Vector2(0,204),32,h.GOLD)
 			h.label("%d WINS     /     %d CLASSES     /     %d DISCOVERIES     /     BEST %ds"%[a.wins,a.classes.size(),a.codex.size(),a.best],c-Vector2(0,137),23)
 			for i in 3:key(h,c+Vector2(-252,-60+i*80),504,["RESEARCH","RUN HISTORY","CODEX"][i],["research","records18","database"][i])
-		"research":
-			h.label(resources,c-Vector2(0,218),27,h.LIME)
-			for i in 6:
-				key(h,c+Vector2(-349,-166+i*67),698,["ROUTE REROLL","LONGSHOT","GRENADE LAUNCHER","ARC RIFLE","BROOD GUN","LEECH CARBINE"][i]+("    /    READY" if i in a.research else "    /    3 SAMPLES"),"tech_"+str(i))
+		"research":Research.render(h,c,self)
 		"records18":Archive.render(h,c,self)
 		"database":
 			var rows=[]
@@ -287,5 +293,6 @@ func combat(h):
 		if j.kind!=3 and j.pos.distance_to(g.flat(g.player))>2.:
 			h.waypoint(j.pos,o.director.ACTIONS[j.kind],"88efff")
 	for z in g.enemies:
-		if z.has_meta("elite"):h.label(C.ELITES[z.get_meta("elite")][0],g.screen(g.flat(z),2.85),18,"ffba69")
+		if z.has_meta("nest"):h.label("NEST",g.screen(g.flat(z),1.77),17,h.LIME)
+		elif z.has_meta("elite"):h.label(C.ELITES[z.get_meta("elite")][0],g.screen(g.flat(z),2.85),18,"ffba69")
 		elif o.s.scan>0 and z.kind!=7:h.label("+",g.screen(g.flat(z),2.5),17,h.LIME)

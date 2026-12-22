@@ -17,6 +17,7 @@ const POOLS=[
 	[45,48,54,58,59,75],[26,39,57,64],[15,16,67],[51,52,53,56,57],[19,29,73,74,77,78,79],[24,31,32,35,40,54,60,70,79]]
 const SKINS=[5,2,0,4,4,5,0,0,1,8,7,7,3,1,8,1,3,3,7,3,7,3,4,3,6,7,0,6,6,0,8,3,8,5,2,8,9,9,3,9]
 const COST=[1,2,4,3,2,3,4,5]
+var alpha=preload("res://alpha.gd").new()
 var pending=[]
 var second=-1
 var alert=0.
@@ -29,6 +30,7 @@ var pressure=0.
 
 func configure(game):
 	var s=game.op.s
+	alpha.shared=0.
 	wave=s.horde
 	second=-1
 	alert=0.
@@ -65,6 +67,8 @@ func spawn(game,p,intensity,assault,forced=-1):
 	if intensity>0 and (wave==8 or op.rng.randf()<.045+.016*op.s.danger+.035*game.room):
 		elite=op.rng.randi_range(0,31)
 	if op.Rules.active(op.s,op.Rules.ELITES) and op.rng.randf()<.14:elite=op.rng.randi_range(0,31)
+	if forced>=0 and intensity==0:elite=-1 # A split or a nest cannot start another elite family.
+	if count(game)+COST[id/10]+int(elite>=0)>budget:return false
 	var body=BODIES[id]
 	game.spawn(body[0],p,body[1],true)
 	var z=game.enemies.back()
@@ -108,6 +112,7 @@ func boss(game,p,id,incursion=-1):
 		z.health=roundi(z.health*.37)
 		z.vitality=z.health
 	if id in [1,4,34]:z.shield=260.
+	alpha.bind(z)
 	game.op.discover(game,"boss",id)
 
 func flank(game,dt):
@@ -171,46 +176,30 @@ func pulse(game,z,id,elite):
 	var p=game.flat(z)
 	var target=game.flat(game.player)
 	var dir=p.direction_to(target)
-	var heavy=z.kind==7
 	var effect=""
-	var phase=2 if z.health<z.vitality*.33 else int(z.health<z.vitality*.67)
-	if heavy:
-		var skill=z.get_meta("boss",2)
-		if skill>=36:skill=(skill*7+phase*13+game.kills)%36
-		if skill in [4,34]:z.shield=minf(z.shield+60,125.)
-		if skill in [16,17,19,23,30,31,32] and game.op.s.boss_adds>0:
-			game.op.s.boss_adds-=1
-			send(game,1,48 if skill in [17,23] else 10)
-		if skill in [18,20,22] and p.distance_to(target)<5.:z.health=minf(z.vitality,z.health+21.)
-		if skill in [6,24,25,26,27,28,29]:
-			z.focus_point=target
-			z.primed=true
-		effect=["breach","impact","impact","impact","impact","breach","impact","impact","fire","shock","acid","frost","acid","fire","shock","breach","acid","pull","pull","breach","impact","acid","frost","impact","impact","breach","impact","frost","shock","impact","shock","impact","fire","breach","shock","shock"][skill]
-	else:
-		if elite==27 and z.get_meta("summons",2)>0:
-			if send(game,0,9):z.set_meta("summons",z.get_meta("summons",2)-1)
-		if id in [23,28]:effect="breach"
-		elif id in [37,47,71] or elite==3:effect="frost"
-		elif id in [42,38,72] or elite==0:effect="fire"
-		elif id in [43,45,73] or elite in [2,4,7]:effect="acid"
-		elif id in [34,46,70,76] or elite in [1,28]:effect="shock"
-		elif id in [31,66] or elite==25:effect="pull"
-		elif id in [39,74,79] or elite in [20,23,31]:effect="impact"
-		if id in [50,51,52,53,54,55,56,57,58,59,75] or elite in [10,26,27,30]:
-			for ally in game.enemies:
-				if ally.kind==7 or game.flat(ally).distance_to(p)>5.:continue
-				if id in [52,57]:ally.shield=maxf(ally.shield,18.)
-				elif id in [50,51,56] or elite==26:ally.cooldown=0.
-				else:ally.health=minf(ally.vitality,ally.health+9.)
-		if elite in [17,18,6] or id==65:
-			if p.distance_to(target)<3.:z.health=minf(z.health+12.,z.vitality)
+	if elite==27 and z.get_meta("summons",2)>0:
+		if send(game,0,9):z.set_meta("summons",z.get_meta("summons",2)-1)
+	if id in [23,28]:effect="breach"
+	elif id in [37,47,71] or elite==3:effect="frost"
+	elif id in [42,38,72] or elite==0:effect="fire"
+	elif id in [43,45,73] or elite in [2,4,7]:effect="acid"
+	elif id in [34,46,70,76] or elite in [1,28]:effect="shock"
+	elif id in [31,66] or elite==25:effect="pull"
+	elif id in [39,74,79] or elite in [20,23,31]:effect="impact"
+	if id in [50,51,52,53,54,55,56,57,58,59,75] or elite in [10,26,27,30]:
+		for ally in game.enemies:
+			if ally.kind==7 or game.flat(ally).distance_to(p)>5.:continue
+			if id in [52,57]:ally.shield=maxf(ally.shield,18.)
+			elif id in [50,51,56] or elite==26:ally.cooldown=0.
+			else:ally.health=minf(ally.vitality,ally.health+9.)
+	if elite in [17,18,6] or id==65:
+		if p.distance_to(target)<3.:z.health=minf(z.health+12.,z.vitality)
 	if effect!="":
 		if effect=="breach":target=p+dir*minf(3.,p.distance_to(target))
-		add_alert(game,target,effect,2.15 if heavy else 1.56,1.42 if heavy else 1.27,17 if heavy else 8)
-		if heavy and phase>0:
-			for side in [-1,1]:add_alert(game,target+dir.orthogonal()*side*3.4,effect,1.82,1.87,15)
+		add_alert(game,target,effect,1.56,1.27,8)
 
 func tick(game,dt):
+	alpha.shared=maxf(0.,alpha.shared-dt)
 	for a in pending.duplicate():
 		a[0]-=dt
 		if a[0]<=0:
@@ -218,10 +207,18 @@ func tick(game,dt):
 			resolve_alert(game,a)
 	for z in game.enemies.duplicate():
 		var id=z.get_meta("type_id",-1)
-		if id<0 and not z.has_meta("boss"):continue
+		if z.health<=0:continue
+		if z.has_meta("alpha_state"):
+			alpha.tick(game,z,dt)
+			continue
+		if z.has_meta("nest"):
+			alpha.tick_nest(game,z,dt)
+			continue
+		if id<0:continue
+		if z.has_meta("haste"):z.set_meta("haste",maxf(0.,z.get_meta("haste")-dt))
 		if z.has_meta("mirror"):z.set_meta("mirror",maxf(0.,z.get_meta("mirror")-dt))
 		var wait=z.get_meta("ability",3.)-dt
 		if wait<=0 and game.flat(game.player).distance_to(game.flat(z))<11.:
 			pulse(game,z,id,z.get_meta("elite",-1))
-			wait=3.3+z.health/z.vitality*2.2 if z.kind==7 else 6.
+			wait=6.
 		z.set_meta("ability",wait)

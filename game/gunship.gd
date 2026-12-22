@@ -39,6 +39,6 @@ func tick(game,dt):
 	var end=game.flat(z)
 	var muzzle=chopper.to_global(Vector3(-1.2,.32,.81))
 	game.beam(muzzle,z.position+Vector3.UP,.049,"ffdf89",.091)
-	game.damage(z,26,at.direction_to(end),false)
+	game.damage(z,26,at.direction_to(end),false,false,"GUNSHIP")
 	s.burst+=1
-	if s.burst%10==0:game.lob(at,end,89,.78)
+	if s.burst%10==0:game.lob(at,end,89,.78,"GUNSHIP")

@@ -40,10 +40,10 @@ try {
     }
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { throw "Godot import failed ($LASTEXITCODE)" }
-    foreach ($name in "contracts","roster","regions","endless","survive") {
+    foreach ($name in "contracts","consequences","roster","regions","endless","survive") {
         Invoke-HordefallTest $name
     }
-    foreach ($name in "layout","sections","destruction","expedition","expedition_save","operation","persistence","protocols") {
+    foreach ($name in "layout","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","alpha_art","lab","departure","military") {
         Invoke-HordefallTest $name -Window
     }
     if ($Extended) {

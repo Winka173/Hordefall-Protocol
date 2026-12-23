@@ -76,7 +76,7 @@ func resist(g,z,damage,dir,crit,heavy):
 					cleanup(z)
 					a.cast=""
 					a.rest=1.36
-				if id==8:g.fx_field.fire(g,g.flat(z),3.4)
+				if id==8:g.fx_field.fire(g,g.flat(z),3.4,g.attack_id(z))
 	return maxi(1,roundi(damage))
 
 func speed(z):
@@ -230,6 +230,7 @@ func strike(g,z,a):
 	var p=a.to
 	var t=g.flat(g.player)
 	var th=g.op.threat
+	var attacker=g.attack_id(z)
 	if move in AURA:
 		aura(g,z,a)
 		return
@@ -257,30 +258,32 @@ func strike(g,z,a):
 		if a.phase and intact:
 			for wet in g.fx_field.wet:
 				if wet.distance_to(p)<3.4:
-					th.add_alert(g,wet,"shock",1.7,1.36,10)
+					th.add_alert(g,wet,"shock",1.7,1.36,10,attacker)
 					break
 	elif move in FIRE:
-		g.fx_field.ignite(g,p,r)
-		g.fx_field.fire(g,p,7. if move=="inferno" else 4.)
-		if move=="chain":g.detonate(p,2.4,57,true)
+		g.fx_field.ignite(g,p,r,attacker)
+		g.fx_field.fire(g,p,7. if move=="inferno" else 4.,attacker)
+		if move=="chain":g.detonate(p,2.4,57,true,"BLAST",attacker)
 		for j in intact:
 			var d=(t-a.from).normalized().orthogonal()*(1 if j else -1)
-			th.add_alert(g,p+d*3.13,"breach" if move=="chain" else "fire",1.46,1.47+j*.41,11)
+			th.add_alert(g,p+d*3.13,"breach" if move=="chain" else "fire",1.46,1.47+j*.41,11,attacker)
 	elif move in BIO:
 		if hit and move=="corrode":g.armor=maxi(0,g.armor-1)
-		if g.pools.size()<5:g.pools.append([a.from,p,g.disc(p,1.96,"bcf945",.31),g.object("abef38"),.53])
-		if move in ["spore","plague"]:th.add_alert(g,p,"acid",r+.94,2.,10)
+		if g.pools.size()<5:g.pools.append([a.from,p,g.disc(p,1.96,"bcf945",.31),g.object("abef38"),.53,attacker])
+		if move in ["spore","plague"]:th.add_alert(g,p,"acid",r+.94,2.,10,attacker)
 	elif move in ["frost","hail","freeze"]:
 		if hit:g.op.s.slow=1.72
-		for j in [-1,1]:th.add_alert(g,p+Vector2(2.95*j,0),"frost",1.48,1.45,9)
+		for j in [-1,1]:th.add_alert(g,p+Vector2(2.95*j,0),"frost",1.48,1.45,9,attacker)
 	else:
 		g.burst(p,.47)
-		if move in ["sweep","bleed","rush"]:th.add_alert(g,p,"impact",r*.88,.99,10)
+		if move in ["sweep","bleed","rush"]:th.add_alert(g,p,"impact",r*.88,.99,10,attacker)
 		if move=="drain" and hit:z.health=minf(z.vitality,z.health+34.)
 	if hit:
 		var before=g.player.health
-		g.injure(power,"ALPHA",p)
-		if before>g.player.health and move in ["bleed","sweep"]:g.op.s.wound=2.9
+		g.injure(power,"ALPHA",p,attacker)
+		if before>g.player.health and move in ["bleed","sweep"]:
+			g.op.s.wound=2.9
+			g.op.s.wound_owner=attacker
 
 func tick(g,z,dt):
 	var a=z.get_meta("alpha_state")
@@ -306,7 +309,7 @@ func tick(g,z,dt):
 			z.position=g.surface(now)
 			if a.cast in ["charge","bash","rush"]:
 				var body=Geometry2D.get_closest_point_to_segment(g.flat(g.player),before,now) if before!=now else now
-				if body.distance_to(g.flat(g.player))<.91:g.injure(DAMAGE.get(a.cast,16),"ALPHA",before)
+				if body.distance_to(g.flat(g.player))<.91:g.injure(DAMAGE.get(a.cast,16),"ALPHA",before,g.attack_id(z))
 		if a.time<=0:
 			cleanup(z)
 			strike(g,z,a)

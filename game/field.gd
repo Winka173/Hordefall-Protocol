@@ -102,10 +102,10 @@ func track(game,dt):
 		if f[2]<=0:
 			f[2]=.26
 			game.blast(f[0],1.16,17)
-			if game.pilot!=3 and pos.distance_to(f[0])<FIRE_RADIUS:game.injure(6,"FIRE",f[0])
-			ignite(game,f[0],1.42)
+			if game.pilot!=3 and pos.distance_to(f[0])<FIRE_RADIUS:game.injure(6,"FIRE",f[0],f[3])
+			ignite(game,f[0],1.42,f[3])
 			for barrel in game.arena.barrels.duplicate():
-				if barrel[0].distance_to(f[0])<1.13:game.explode(barrel)
+				if barrel[0].distance_to(f[0])<1.13:game.explode(barrel,f[3])
 		if f[1]<=0:fires.erase(f)
 	for w in warnings.duplicate():
 		w[0]-=dt
@@ -149,19 +149,19 @@ func kindle(game,p,size,life):
 		burning_debris.remove_at(dying)
 	burning_debris.append([p,life,size])
 
-func fire(game,p,life):
+func fire(game,p,life,attacker="",tick_left=.15):
 	if wet.any(func(s):return p.distance_to(s)<3.5):return
 	if fires.any(func(s):return p.distance_to(s[0])<.7):return
-	fires.append([p,life,.15])
+	fires.append([p,life,tick_left,attacker])
 	smoke.append([p,life,.59])
 	game.stain(p,1.63,"362b23",29.)
 
-func ignite(game,p,r):
+func ignite(game,p,r,attacker=""):
 	for s in oil.duplicate():
 		if s[0].distance_to(p)<r:
 			oil.erase(s)
 			s[1].queue_free()
-			fire(game,s[0],4.6)
+			fire(game,s[0],4.6,attacker)
 
 func extinguish(p,r):
 	for list in [smoke,fires,burning_debris]:
@@ -420,7 +420,7 @@ func unpack(game,data):
 	stats=data.stats
 	for p in data.oil:add_oil(game,p)
 	burning_debris=data.get("burning_debris",[]).duplicate(true)
-	for source in data.fires:fire(game,source[0],source[1])
+	for source in data.fires:fire(game,source[0],source[1],source[3] if source.size()>3 else "",source[2])
 	for source in data.warnings:
 		warnings.append(source.duplicate())
 		smoke.append([source[2],source[0],1.05])

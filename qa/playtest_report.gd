@@ -9,7 +9,7 @@ static func percent(n,total):
 static func summarize(history):
 	var stats={"runs":0,"logged":0,"victories":0,"extracted":0,"deaths":{},"seconds":0,"endless_seconds":0,
 		"peak_hostile":0,"peak_friendly":0,"frames":0,"slow":0,"max_dt":0.,"sectors":{},
-		"seen":{},"kills":{},"contact":{},"sources":{},"outcomes":{}}
+		"incoming":{},"injuries":{},"untracked_hp":0,"seen":{},"kills":{},"contact":{},"sources":{},"outcomes":{}}
 	for row in history:
 		if not row.has("extract"):continue
 		stats.runs+=1
@@ -21,10 +21,16 @@ static func summarize(history):
 			var cause=row.get("cause","")
 			if not cause:cause="UNKNOWN"
 			stats.deaths[cause]=stats.deaths.get(cause,0)+1
-		if not row.has("review"):continue
+		if not row.has("review"):
+			stats.untracked_hp+=row.get("damage_taken",0)
+			continue
 		var d=row.review
 		stats.logged+=1
-		for field in ["seen","kills","contact","sources","outcomes"]:merge_counts(stats[field],d[field])
+		var tracked=0.
+		for amount in d.get("incoming",{}).values():tracked+=amount
+		stats.untracked_hp+=maxf(0.,row.get("damage_taken",0)-tracked)
+		for field in ["seen","kills","contact","sources","outcomes","incoming","injuries"]:
+			merge_counts(stats[field],d.get(field,{}))
 		stats.peak_hostile=maxi(stats.peak_hostile,d.pop[0])
 		stats.peak_friendly=maxi(stats.peak_friendly,d.pop[1])
 		stats.frames+=d.frames

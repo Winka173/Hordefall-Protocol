@@ -1175,13 +1175,13 @@ func blast(p,r,amount,skip=null,source="BLAST"):
 	for z in enemies.duplicate():
 		if z!=skip and p.distance_to(flat(z))<r:damage(z,amount,p.direction_to(flat(z)),false,amount>=76,source)
 
-func explode(barrel):
+func explode(barrel,attacker=""):
 	if not arena.barrels.has(barrel):return
 	arena.barrels.erase(barrel)
 	arena.wreckage.broken_drums.append(barrel[0])
 	arena.wreckage.scatter(self,world(barrel[0],.53),Vector2.ZERO,"drum","a93c2a",12)
 	barrel[1].queue_free()
-	detonate(barrel[0],4.8,165,true)
+	detonate(barrel[0],4.8,165,true,"BLAST",attacker)
 
 func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	if z.health<=0:return
@@ -1299,7 +1299,7 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	if power(6) and (combo%3==0 or power(8)):
 		if player.health>=120 and power(2):armor=1
 		player.health=minf(120,player.health+power(6)*2)
-	if z.mutation in [1,8,14]:incidents.append([.41,"blast",p,z.mutation])
+	if z.mutation in [1,8,14]:incidents.append([.41,"blast",p,z.mutation,attack_id(z)])
 	if z.mutation==7 and run_time<90 and enemies.size()<23:incidents.append([.12,"nest",p])
 	if z.mutation==15:drop(p,random_part())
 	if z.kind==7:
@@ -1348,7 +1348,13 @@ func add_float(p,txt,col,size):
 		if clearance>49.:break
 	numbers.append([point,txt,col,size,.61,shift])
 
-func injure(n,reason="IMPACT",source=null):
+# Capture the codex key at launch. Delayed effects can outlive the attacker.
+func attack_id(z):
+	if z.has_meta("boss"):return "boss."+str(z.get_meta("boss"))
+	if z.has_meta("type_id"):return "enemy."+str(z.get_meta("type_id"))
+	return ""
+
+func injure(n,reason="IMPACT",source=null,attacker=""):
 	if hurt>0 or dash_time>0 or mode=="range":return
 	if convoy.driving:
 		convoy.wear+=int(n)
@@ -1375,8 +1381,13 @@ func injure(n,reason="IMPACT",source=null):
 	if controller and vibration:Input.start_joy_vibration(0,.45,.31,.153)
 	player.flinch=.26
 	player.hit_side=fx_field.injury.dot(aim.orthogonal())
-	if op.enabled:op.s.damage_taken+=mini(ceili(player.health),n)
-	player.health=maxf(0,player.health-n)
+	var previous=player.health
+	player.health=maxf(0,previous-n)
+	if op.enabled and previous>player.health:
+		var lost=previous-player.health
+		op.s.damage_taken+=lost
+		op.review.add("incoming",attacker if attacker else "other."+reason,lost)
+		op.review.add("injuries",reason,lost)
 	shake=.137
 	sound.play("hurt")
 	add_float(flat(player),str(n),"f26c4c",38)
@@ -1460,7 +1471,7 @@ func update_enemies(dt):
 			if z.cooldown<=0:
 				z.swipe=.35
 				var before_bite=player.health
-				injure(19 if z.kind in [6,7] else (6 if z.injured_arm else 10),"BITE" if z.kind==8 else "INFECTED",p)
+				injure(19 if z.kind in [6,7] else (6 if z.injured_arm else 10),"BITE" if z.kind==8 else "INFECTED",p,attack_id(z))
 				if op.enabled and z.has_meta("type_id") and before_bite>player.health:op.review.add("contact",z.get_meta("type_id"),before_bite-player.health)
 				if op.enabled and z.has_meta("elite"):op.threat.Strains.strike(self,z,p,before_bite)
 				if z.mutation==15 and not parts.is_empty():
@@ -1473,7 +1484,7 @@ func update_enemies(dt):
 		elif not alpha and z.mutation<21 and z.kind in [5,7] and pools.size()<2 and z.cooldown<=0 and dist<10:
 			z.cooldown=randf_range(3.4,5.37)
 			var goal=dest+walking*1.41+Vector2.from_angle(randf()*TAU)*.64
-			pools.append([p,goal,disc(goal,1.96,"bcf945",.31),object("abef38"),1.34])
+			pools.append([p,goal,disc(goal,1.96,"bcf945",.31),object("abef38"),1.34,attack_id(z)])
 			sound.play("spit")
 		var push=Vector2.ZERO
 		for other in enemies:
@@ -1878,7 +1889,7 @@ func update_effects(dt):
 		if t<1:particle(pool[3].position,Vector3.ZERO,.111,"bcf45d",.329,false)
 		else:
 			pool[3].visible=false
-			if pool[4]>-1.29 and gear!=4 and flat(player).distance_to(pool[1])<1.96:injure(9,"ACID",pool[1])
+			if pool[4]>-1.29 and gear!=4 and flat(player).distance_to(pool[1])<1.96:injure(9,"ACID",pool[1],pool[5] if pool.size()>5 else "")
 		if pool[4]<-1.29:
 			pool[2].queue_free()
 			pool[3].queue_free()
@@ -2189,13 +2200,13 @@ func stain(p,r,tint,life):
 	var size=Vector3(r,.028,r*randf_range(.56,1.06))
 	sparks.append([tint,Vector3.ZERO,life,false,life,size,surface(p,.03),Basis(Vector3.UP,randf()*TAU)])
 
-func detonate(p,r,amount,risky=false,source="BLAST"):
+func detonate(p,r,amount,risky=false,source="BLAST",attacker=""):
 	if op.enabled and not risky:
 		r*=1.+op.build.perk("radius")*.14
 		amount=roundi(amount*(1.+op.build.perk("breach")*.25+(.22 if op.build.job==7 else 0.)))
 	if op.enabled:op.threat.noise(p,"blast",18.,3.5,1.5)
 	fx_field.stats.explosions+=1
-	fx_field.ignite(self,p,r)
+	fx_field.ignite(self,p,r,attacker)
 	fx_field.smoke.append([p,1.78,.93])
 	fx_field.warnings.append([.21,"glass",p])
 	var intensity=clampf(r*.204,.48,1.29)
@@ -2207,12 +2218,12 @@ func detonate(p,r,amount,risky=false,source="BLAST"):
 	blast(p,r,amount,null,source)
 	if kills-before>=10:unlock("CHAIN REACTION")
 	if pilot==5:scrap+=kills-before
-	if risky and flat(player).distance_to(p)<r*.55:injure(19,"BLAST",p)
+	if risky and flat(player).distance_to(p)<r*.55:injure(19,"BLAST",p,attacker)
 	for barrel in arena.barrels:
 		if barrel.size()==2 and p.distance_to(barrel[0])<=r:
 			barrel.append(true)
 			var arrival=Pyro.Shock.arrival(p.distance_to(barrel[0])/(intensity*Pyro.Shock.SIZE))
-			incidents.append([arrival+.092,"barrel",barrel])
+			incidents.append([arrival+.092,"barrel",barrel,attacker])
 
 func use_tool():
 	if convoy.driving:return
@@ -2319,7 +2330,7 @@ func advance(dt):
 				blast(event[2],3.44,117)
 				sound.play("boom")
 			"barrel":
-				if arena.barrels.has(event[2]):explode(event[2])
+				if arena.barrels.has(event[2]):explode(event[2],event[3] if event.size()>3 else "")
 			"shell":
 				event[2].queue_free()
 				event[7].queue_free()
@@ -2329,15 +2340,16 @@ func advance(dt):
 					beam(event[2].position+Vector3.UP,player.position+Vector3.UP,.045,"d4ecff",.124)
 					damage(event[2],event[3],-aim)
 			"blast":
-				if event[3]==14:pools.append([event[2],event[2],disc(event[2],1.96,"bcf945",.31),object("abef38"),.21])
-				else:detonate(event[2],3.4,119,pilot!=3 or event[3]==1)
+				var attacker=event[4] if event.size()>4 else ""
+				if event[3]==14:pools.append([event[2],event[2],disc(event[2],1.96,"bcf945",.31),object("abef38"),.21,attacker])
+				else:detonate(event[2],3.4,119,pilot!=3 or event[3]==1,"BLAST",attacker)
 			"smash":Feral.smash(self,event)
 			"strike":
 				event[3].queue_free()
 				if is_instance_valid(event[4]) and event[4].health>0:
 					burst(event[2],.58)
 					sound.play("shock")
-					if flat(player).distance_to(event[2])<event[5]:injure(event[6],"SPECIAL ATTACK",event[2])
+					if flat(player).distance_to(event[2])<event[5]:injure(event[6],"SPECIAL ATTACK",event[2],attack_id(event[4]))
 			"tunnel":
 				if is_instance_valid(event[2]) and event[2].health>0:
 					event[2].position=world(event[3])
@@ -2439,7 +2451,7 @@ func special_attack(z,p,dir,dist,dt):
 			if boss:
 				for j in 2:
 					var goal=target+dir.orthogonal()*(j-.5)*2.73
-					pools.append([p,goal,disc(goal,1.96,"bcf945",.31),object("abef38"),1.34])
+					pools.append([p,goal,disc(goal,1.96,"bcf945",.31),object("abef38"),1.34,attack_id(z)])
 		12,25:
 			dark_time=1.74
 			sound.play("alarm")

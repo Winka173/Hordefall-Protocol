@@ -1,6 +1,6 @@
 extends RefCounted
 # Bounded local counters. No per-shot history, files or network requests.
-var data={"zones":[0.,0.,0.,0.],"waves":[0.,0.,0.,0.],"boss":[0.,0.,0.,0.],"pop":[0,0],"seen":{},"kills":{},"outcomes":{},"contact":{},"sources":{},"frames":0,"slow":0,"longest":0.}
+var data={"zones":[0.,0.,0.,0.],"waves":[0.,0.,0.,0.],"boss":[0.,0.,0.,0.],"pop":[0,0],"seen":{},"kills":{},"outcomes":{},"incoming":{},"injuries":{},"contact":{},"sources":{},"frames":0,"slow":0,"longest":0.}
 
 func restore(record):
 	data.merge(record.get("review",{}).duplicate(true),true)

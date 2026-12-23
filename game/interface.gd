@@ -7,6 +7,7 @@ const Mastery=preload("res://mastery.gd")
 var favorites=false
 var details=false
 var breakdown=false
+var incoming_page=-1
 const Research=preload("res://research.gd")
 var utility=0
 var preference=0
@@ -81,13 +82,18 @@ func choose(g,a):
 		"condition":
 			g.condition=(g.condition+1)%Ops.CONDITIONS.size()
 			message=""
+		"losses":incoming_page=0
+		"morelosses":incoming_page+=1
+		"dealt":incoming_page=-1
 		"breakdown":
+			incoming_page=-1
 			details=false
 			breakdown=not breakdown
 		"details":
 			breakdown=false
 			details=not details
 		"filterruns":
+			incoming_page=mini(0,incoming_page)
 			favorites=not favorites
 			page=0
 		"favorite","replayseed":
@@ -133,7 +139,9 @@ func choose(g,a):
 		"stay":o.stay(g)
 		"evacuate":
 			if g.state=="decision":o.departure.start(g,-1)
-		"nextpage":page+=1
+		"nextpage":
+			incoming_page=mini(0,incoming_page)
+			page+=1
 		"prevpage":page-=1
 		"prevgroup":
 			filter=wrapi(filter-1,0,13)

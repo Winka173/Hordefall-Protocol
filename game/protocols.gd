@@ -60,5 +60,5 @@ static func tick(game,dt):
 static func on_kill(game,z):
 	var s=game.op.s
 	if game.kills%5!=3:return
-	if active(s,FIRE):game.op.threat.add_alert(game,game.flat(z),"fire",1.6,1.3,7)
-	if active(s,TOXIC):game.op.threat.add_alert(game,game.flat(z),"acid",1.9,1.3,7)
+	if active(s,FIRE):game.op.threat.add_alert(game,game.flat(z),"fire",1.6,1.3,7,game.attack_id(z))
+	if active(s,TOXIC):game.op.threat.add_alert(game,game.flat(z),"acid",1.9,1.3,7,game.attack_id(z))

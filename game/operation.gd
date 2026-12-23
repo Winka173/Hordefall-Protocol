@@ -28,7 +28,7 @@ func stream(game,salt):
 	return channel
 
 var transfer=[]
-var s={"preference":0,"blueprint":0,"order":false,"rolls":0,"caches":0,"interventions":0,"next_patrol":22.,"utility":0,"wound":0.,"sources":{},"breaks":0,"version":1,"air_calls":0,"start_gun":1,"invaded":false,"retry":0.,"shuffle_at":28.,"switches":0,"support_count":0,"won_at":0,"damage_taken":0,"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
+var s={"preference":0,"blueprint":0,"order":false,"rolls":0,"caches":0,"interventions":0,"next_patrol":22.,"utility":0,"wound":0.,"wound_owner":"","sources":{},"breaks":0,"version":1,"air_calls":0,"start_gun":1,"invaded":false,"retry":0.,"shuffle_at":28.,"switches":0,"support_count":0,"won_at":0,"damage_taken":0,"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
 static func account():
 	return {"encounters":{},"credits":0,"samples":0,"classes":[0,1,2,3,4,5],"danger":0,"mastery":{},"service":{},"uniforms":{},"research":[],"codex":[],"history":[],"wins":0,"best":0,"marks":[]}
 
@@ -105,7 +105,7 @@ func save_into(game,data):
 		for key in ["type_id","core_hp","boss","elite","ability","weight","incursion","guard_gun","mirror","summons","alpha_state","haste","nest","objective","strains","heal_left","veil","phase_step","adapt_time","sleep"]:
 			if z.has_meta(key):meta[key]=z.get_meta(key)
 		enemies.append([meta.duplicate(true),z.stride])
-	data.protocol={"review":review.data.duplicate(true),"sounds":threat.sounds.duplicate(true),"field_sites":front.pack(),"patrol":military.s.duplicate(true),"shared":threat.alpha.shared,"s":s.duplicate(true),"skills":build.s.duplicate(true),"team":team.pack(game),"jobs":director.pack(),"loot_rng":loot_rng.state,"rng":rng.state,"types":enemies,"flank":[threat.second,threat.alert],"alerts":threat.pending.map(func(a):return a.slice(0,5)),"spots":game.story.spots.map(func(item):return item.kind),"dark":game.dark_time}
+	data.protocol={"review":review.data.duplicate(true),"sounds":threat.sounds.duplicate(true),"field_sites":front.pack(),"patrol":military.s.duplicate(true),"shared":threat.alpha.shared,"s":s.duplicate(true),"skills":build.s.duplicate(true),"team":team.pack(game),"jobs":director.pack(),"loot_rng":loot_rng.state,"rng":rng.state,"types":enemies,"flank":[threat.second,threat.alert],"alerts":threat.pending.map(func(a):return a.slice(0,5)+[a[6]]),"spots":game.story.spots.map(func(item):return item.kind),"dark":game.dark_time}
 
 	if is_instance_valid(gunship.chopper):data.protocol.gunship=gunship.s.duplicate(true)
 
@@ -133,7 +133,7 @@ func restore(game,data):
 	director.restore(game,r.jobs)
 	threat.second=r.flank[0]
 	threat.alert=r.flank[1]
-	for a in r.alerts:threat.add_alert(game,a[1],a[2],a[3],a[0],a[4])
+	for a in r.alerts:threat.add_alert(game,a[1],a[2],a[3],a[0],a[4],a[5] if a.size()>5 else "")
 	game.dark_time=r.dark
 	if s.stage:panel(game,s.stage)
 
@@ -200,7 +200,7 @@ func fallen(game,z):
 		for mod in threat.Strains.list(z):discover(game,"elite",mod)
 		if z.get_meta("elite")==24:
 			for side in [-1,1]:threat.spawn(game,game.flat(z)+Vector2(.62*side,0.),0,false,9)
-		if z.get_meta("elite") in [5,19]:threat.add_alert(game,game.flat(z),"breach",2.45,1.6,12)
+		if z.get_meta("elite") in [5,19]:threat.add_alert(game,game.flat(z),"breach",2.45,1.6,12,game.attack_id(z))
 	if z.has_meta("incursion"):
 		discover(game,"boss",z.get_meta("boss"))
 		if game.current_boss==z:
@@ -249,6 +249,7 @@ func travel(game,i):
 	transfer=team.pack(game,true)
 	s.stage=""
 	s.wound=0.
+	s.wound_owner=""
 	s.map=s.route[i]
 	s.zones.append(s.map)
 	s.route=[]
@@ -346,7 +347,7 @@ func update(game,delta):
 	if s.wound>0:
 		var before=ceili(s.wound)
 		s.wound=maxf(0.,s.wound-delta)
-		if ceili(s.wound)<before:game.injure(3,"BLEED")
+		if ceili(s.wound)<before:game.injure(3,"BLEED",null,s.wound_owner)
 	if s.condition==Rules.ISOLATED:s.calls=0
 	for key in ["slow","smoke","scan","cool"]:s[key]=maxf(0.,s[key]-delta)
 	gunship.tick(game,delta)

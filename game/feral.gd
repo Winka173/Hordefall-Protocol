@@ -145,7 +145,7 @@ static func attack(game,z,p,dir,dist,dt):
 		if z.airborne<=0.:
 			game.sound.warning("crush",p-game.flat(game.player),-11.,.79)
 			game.pyro.debris_hit(game,z.position,5.7,false)
-			if dist<1.41 and game.shot_limit(p,dir,dist)>=dist-.06:game.injure(13,"POUNCE",p)
+			if dist<1.41 and game.shot_limit(p,dir,dist)>=dist-.06:game.injure(13,"POUNCE",p,game.attack_id(z))
 		return 0.
 	if z.frozen>0. and z.windup<=0.:return 1.
 	if z.windup>0.:
@@ -161,11 +161,11 @@ static func attack(game,z,p,dir,dist,dt):
 				var reach=game.shot_limit(p,axis,length)
 				var goal=p+axis*maxf(0.,reach-.09)
 				if id==24:
-					game.pools.append([p,goal,game.disc(goal,1.96,"bcf945",.24),game.object("abef38"),1.34])
+					game.pools.append([p,goal,game.disc(goal,1.96,"bcf945",.24),game.object("abef38"),1.34,game.attack_id(z)])
 				else:
 					var tint="ca3224" if game.blood else "efa849"
 					var time=.28+reach*.062
-					game.incidents.append([time,"volley",game.object(tint),p,goal,time,game.disc(goal,.94,tint,.29),tint])
+					launch_volley(game,p,goal,time,time,tint,game.attack_id(z))
 		elif id in [26,28]:
 			game.sound.warning("boom",p-game.flat(game.player),-15.,.74)
 		else:
@@ -222,11 +222,19 @@ static func landing(event):
 	var ring=event[2].get_child(0)
 	ring.scale=Vector3.ONE*lerpf(.08,1.,event[0]/event[4])
 
-static func volley(game,event):
+static func launch_volley(game,p,goal,duration,remaining,tint,attacker):
+	var event=[remaining,"volley",game.object(tint),p,goal,duration,game.disc(goal,.94,tint,.29),tint,attacker]
+	position_volley(game,event)
+	game.incidents.append(event)
+
+static func position_volley(game,event):
 	var t=clampf(1.-event[0]/event[5],0.,1.)
+	event[2].position=game.world(event[3].lerp(event[4],t),1.68*(1.-t)+.68*sin(PI*t))
+	event[2].scale=Vector3.ONE*.27
+
+static func volley(game,event):
+	position_volley(game,event)
 	var tip=event[2]
-	tip.position=game.world(event[3].lerp(event[4],t),1.68*(1.-t)+.68*sin(PI*t))
-	tip.scale=Vector3.ONE*.27
 	if event[0]>0.:
 		game.particle(tip.position,Vector3.ZERO,.107,event[7],.17,false)
 		return
@@ -235,7 +243,7 @@ static func volley(game,event):
 	var point=event[4]
 	var offset=game.flat(game.player)-point
 	if offset.length()<.94 and game.shot_limit(point,offset.normalized(),.94)>=offset.length()-.04:
-		game.injure(11,"HEMLOCK",point)
+		game.injure(11,"HEMLOCK",point,event[8] if event.size()>8 else "")
 	for i in 9:
 		game.particle(game.world(point,.16),game.world(Vector2.from_angle(i*2.4)*1.7,.78+.37*(i%4)),.115,event[7],.37,true)
 	if game.blood:game.stain(point,.67,"912322",2.6)
@@ -257,4 +265,4 @@ static func smash(game,event):
 	game.shake=maxf(.057,game.shake)
 	var line=game.flat(game.player)-source
 	if delta.length()<radius and game.shot_limit(source,line.normalized(),line.length())>=line.length()-.04:
-		game.injure(event[6],"GROUND SLAM",source)
+		game.injure(event[6],"GROUND SLAM",source,game.attack_id(z))

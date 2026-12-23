@@ -137,21 +137,22 @@ func flank(game,dt):
 	alert=maxf(0.,alert-dt)
 	if second==h.lane:second=-1
 
-func add_alert(game,p,effect,radius,delay,power):
+func add_alert(game,p,effect,radius,delay,power,attacker=""):
 	if pending.size()>=6:return
 	var ring=game.disc(p,radius,"ff5024",.28)
-	pending.append([delay,p,effect,radius,power,ring])
+	pending.append([delay,p,effect,radius,power,ring,attacker])
 	game.sound.warning("alarm" if game.sound.samples.has("alarm") else "howl",p-game.flat(game.player),-14.)
 
 func resolve_alert(game,a):
 	var p=a[1]
+	var attacker=a[6]
 	var nearby=game.flat(game.player).distance_to(p)<a[3]
 	a[5].queue_free()
 	match a[2]:
-		"fire":game.fx_field.fire(game,p,4.)
+		"fire":game.fx_field.fire(game,p,4.,attacker)
 		"acid":
-			if game.pools.size()<5:game.pools.append([p,p,game.disc(p,1.96,"bcf945",.31),game.object("abef38"),.08])
-		"breach":game.detonate(p,a[3],89,true)
+			if game.pools.size()<5:game.pools.append([p,p,game.disc(p,1.96,"bcf945",.31),game.object("abef38"),.08,attacker])
+		"breach":game.detonate(p,a[3],89,true,"BLAST",attacker)
 		"phase":
 			game.burst(p,.31)
 			return
@@ -164,7 +165,7 @@ func resolve_alert(game,a):
 		"spores":
 			if nearby:game.op.s.slow=1.7
 		"rupture":
-			add_alert(game,p+Vector2(1.55,0),"impact",1.26,.94,6)
+			add_alert(game,p+Vector2(1.55,0),"impact",1.26,.94,6,attacker)
 		"shock":
 			game.burst(p,.42)
 			if nearby:game.op.build.s.cool+=1.
@@ -174,7 +175,7 @@ func resolve_alert(game,a):
 		"pull":
 			if nearby:game.player.position=game.surface(game.resolve(game.flat(game.player).move_toward(p,1.2),.34))
 		_:game.burst(p,.54)
-	if nearby:game.injure(a[4],"ALPHA" if a[4]>12 else "INFECTED",p)
+	if nearby:game.injure(a[4],"ALPHA" if a[4]>12 else "INFECTED",p,attacker)
 
 func resist(game,z,amount,critical,shatter):
 	return Strains.resistance(game,z,amount,critical,shatter)
@@ -237,7 +238,7 @@ func pulse(game,z,id,elite):
 		if effect=="phase":
 			target=game.resolve(target-dir*2.4,.48)
 			if pending.size()<6:z.set_meta("phase_step",[1.27,target])
-		add_alert(game,target,effect,1.56,1.27,0 if effect=="phase" else 8)
+		add_alert(game,target,effect,1.56,1.27,0 if effect=="phase" else 8,game.attack_id(z))
 
 func tick(game,dt):
 	for a in sounds.duplicate():

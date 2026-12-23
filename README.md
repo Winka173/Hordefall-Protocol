@@ -2,6 +2,10 @@
 
 Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở `game/project.godot` trong Godot 4.7.2. Các tài liệu và mốc thử cũ giữ tên RotGun để tiện đối chiếu.
 
+## Thay đổi sau bản 1.12.3
+
+Mở **Sở chỉ huy → Lịch sử → Sát thương → HP đã mất** để xem loại địch nào gây nhiều sát thương nhất trong lượt Viễn chinh. Chọn **Xem thêm** để chuyển trang hoặc **Đã gây ra** để quay về bảng vũ khí. [Ảnh trên Android và cách đọc báo cáo](docs/Combat-log.md).
+
 ## Bản chơi thử 1.12.3
 
 [Điều khiển điện thoại](docs/Hordefall-Protocol-1.12.3.md) · [Hiệu năng Android](docs/Hordefall-Protocol-1.12.2.md) · [Ảnh trong trận](qa/hordefall-1122-android.png) · [Gameplay 1.12](docs/Hordefall-Protocol-1.12.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-112.png)

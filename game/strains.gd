@@ -85,7 +85,9 @@ static func strike(g,z,p,hp):
 	if 21 in ids:z.cooldown*=.74
 	if hp<=g.player.health:return
 	if 18 in ids:recover(z,12.)
-	if 6 in ids:g.op.s.wound=maxf(g.op.s.wound,2.8)
+	if 6 in ids:
+		g.op.s.wound=maxf(g.op.s.wound,2.8)
+		g.op.s.wound_owner=g.attack_id(z)
 	if 30 in ids:g.op.s.slow=maxf(g.op.s.slow,1.6)
 	if 20 in ids:g.player.position=g.surface(g.resolve(g.flat(g.player)+p.direction_to(g.flat(g.player))*.76,.34))
 
@@ -95,7 +97,7 @@ static func resistance(g,z,amount,critical,shatter):
 			11:
 				if not critical and amount>12 and z.get_meta("mirror",0.)<=0.:
 					z.set_meta("mirror",3.)
-					g.op.threat.add_alert(g,g.flat(g.player),"impact",1.25,1.32,6)
+					g.op.threat.add_alert(g,g.flat(g.player),"impact",1.25,1.32,6,g.attack_id(z))
 			13:
 				if z.get_meta("guard_gun",-1)==g.gun and not critical:amount*=.7
 				z.set_meta("guard_gun",g.gun)

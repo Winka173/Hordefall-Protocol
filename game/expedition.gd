@@ -183,12 +183,13 @@ func save_into(game,data):
 		var values=field.duplicate()
 		values.erase("model")
 		record.traps.append(values)
-	record.acid=game.pools.map(func(p):return [p[0],p[1],p[4]])
+	record.acid=game.pools.map(func(p):return [p[0],p[1],p[4],p[5] if p.size()>5 else ""])
 	record.delayed=[]
 	for event in game.incidents:
 		match event[1]:
 			"blast","fuel":record.delayed.append(event.duplicate())
-			"barrel":record.delayed.append([event[0],"barrel",event[2][0]])
+			"volley":record.delayed.append([event[0],"volley",event[3],event[4],event[5],event[7],event[8] if event.size()>8 else ""])
+			"barrel":record.delayed.append([event[0],"barrel",event[2][0],event[3] if event.size()>3 else ""])
 			"shell":record.delayed.append([event[0],"shell",event[3],event[4],event[5],event[6],event[8]])
 			"echo":
 				var index=game.enemies.find(event[2])
@@ -225,15 +226,18 @@ func restore(game,data):
 			fire.model=game.disc(fire.pos,fire.radius,"aee63c",.21)
 			game.traps.append(fire)
 	for p in record.acid:
-		game.pools.append([p[0],p[1],game.disc(p[1],1.96,"bcf945",.31),game.object("abef38"),p[2]])
+		game.pools.append([p[0],p[1],game.disc(p[1],1.96,"bcf945",.31),game.object("abef38"),p[2],p[3] if p.size()>3 else ""])
 	for event in record.delayed:
 		match event[1]:
 			"blast","fuel":game.incidents.append(event.duplicate())
+			"volley":
+				var tint=event[5] if game.blood else "efa849"
+				game.Feral.launch_volley(game,event[2],event[3],event[4],event[0],tint,event[6])
 			"barrel":
 				for barrel in game.arena.barrels:
 					if barrel[0].distance_to(event[2])<.001:
 						barrel.append(true)
-						game.incidents.append([event[0],"barrel",barrel])
+						game.incidents.append([event[0],"barrel",barrel,event[3] if event.size()>3 else ""])
 						break
 			"shell":
 				game.lob(event[2],event[3],event[4],event[5],event[6] if event.size()>6 else "BLAST")

@@ -40,11 +40,53 @@ static func render(h,c,desk):
 	if desk.details:
 		preload("res://battle_log.gd").render(h,c,r)
 	elif desk.breakdown:
-		damage_chart(h,c,r)
+		if desk.incoming_page>=0:
+			desk.key(h,c+Vector2(-506,6),194,"DEALT","dealt")
+			incoming_chart(h,c,r,desk)
+		else:
+			desk.key(h,c+Vector2(-506,6),194,"HP LOST","losses")
+			damage_chart(h,c,r)
 	else:loadout(h,c,b,g,r)
 	if g.expedition_saved.is_empty():desk.key(h,c+Vector2(-188,252),376,"REPLAY SEED","replayseed")
 	else:h.label("RUN IN PROGRESS",c+Vector2(0,277),20,h.GOLD)
 	if records.size()>1:desk.key(h,c+Vector2(216,252),282,"NEXT PAGE","nextpage")
+
+static func hp_text(value):
+	return str(roundi(value)) if is_equal_approx(float(value),roundf(value)) else String.num(value,1)
+
+static func incoming_chart(h,c,r,desk):
+	var totals=r.get("review",{}).get("incoming",{}).duplicate()
+	var total=r.get("damage_taken",0)
+	var missing=total
+	for hp in totals.values():missing-=hp
+	if missing>.001:totals["other.UNTRACKED"]=missing
+	if not totals:
+		h.label("NO HP LOST" if r.has("damage_taken") else "NO DAMAGE DATA",c+Vector2(0,104),23)
+		return
+	var rows=totals.keys()
+	rows.sort_custom(func(a,b):return totals[a]>totals[b] if totals[a]!=totals[b] else a<b)
+	var pages=ceili(rows.size()/5.)
+	var page=desk.incoming_page%pages
+	var header="MẤT %s HP" if h.game.language==1 else "%s HP LOST"
+	h.label(header%hp_text(total)+("    •    %d / %d"%[page+1,pages] if pages>1 else ""),c+Vector2(0,31),21,h.GOLD)
+	if pages>1:desk.key(h,c+Vector2(312,6),194,"NEXT SOURCE","morelosses")
+	for i in mini(5,rows.size()-page*5):
+		var key=rows[page*5+i]
+		var title=key.get_slice(".",1)
+		var group=key.get_slice(".",0)
+		var tint=h.GOLD
+		if group=="enemy":title=C.ENEMIES[int(title)][0]
+		elif group=="boss":
+			title=C.BOSSES[int(title)][0]
+			tint="ff8058"
+		else:tint="b4ada1"
+		var p=c+Vector2(0,80+34*i)
+		var ratio=float(totals[key])/maxf(.001,total)
+		h.label(title,p-Vector2(480,0),20,tint,0)
+		h.rect(p-Vector2(146,5),370,10,"433835")
+		h.rect(p-Vector2(146,5),370*ratio,10,tint)
+		h.label("%d%%"%roundi(ratio*100.),p+Vector2(322,0),20,h.PAPER,1)
+		h.label(hp_text(totals[key])+" HP",p+Vector2(480,0),20,h.PAPER,1)
 
 static func damage_chart(h,c,r):
 	var sources=r.get("sources",{})
@@ -55,7 +97,8 @@ static func damage_chart(h,c,r):
 	rows.sort_custom(func(a,b):return sources[a][0]>sources[b][0])
 	var total=0
 	for key in rows:total+=sources[key][0]
-	h.label("%d DMG     /     %d BREAKS"%[total,r.get("breaks",0)],c+Vector2(0,9),20,h.LIME)
+	var summary="GÂY %d SÁT THƯƠNG     /     PHÁ %d BỘ PHẬN" if h.game.language==1 else "%d DMG     /     %d BREAKS"
+	h.label(summary%[total,r.get("breaks",0)],c+Vector2(0,31),20,h.LIME)
 	for i in mini(6,rows.size()):
 		var label=rows[i]
 		var data=sources[label]
@@ -64,12 +107,13 @@ static func damage_chart(h,c,r):
 			label="OTHER"
 			for key in rows.slice(i):
 				for j in 3:data[j]+=sources[key][j]
-		var p=c+Vector2(0,46+33*i)
+		var p=c+Vector2(0,76+29*i)
 		var ratio=float(data[0])/maxi(total,1)
 		h.label(label,p-Vector2(480,0),19,h.PAPER,0)
 		h.rect(p-Vector2(242,5),342,10,"433835")
 		h.rect(p-Vector2(242,5),342*ratio,10,h.GOLD)
-		h.label("%d%%     %d DMG    /    %d KILLS    /    %d CRIT"%[roundi(ratio*100.),data[0],data[1],data[2]],p+Vector2(117,0),19,h.PAPER,0)
+		var values="%d%%     %d ST    /    HẠ %d    /    %d CHÍ MẠNG" if h.game.language==1 else "%d%%     %d DMG    /    %d KILLS    /    %d CRIT"
+		h.label(values%[roundi(ratio*100.),data[0],data[1],data[2]],p+Vector2(117,0),19,h.PAPER,0)
 
 static func loadout(h,c,b,g,r):
 	var kit=PackedStringArray()

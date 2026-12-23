@@ -330,6 +330,11 @@ func overlay():
 				if stock.policy>=0:label(game.GUNS[stock.policy]+"   INSURED",start+Vector2(141,319),18)
 		if stock.notice:label(stock.notice,c+Vector2(0,233),21,GOLD)
 		return
+	if game.state=="death" and game.last_hits.fatal:
+		panel(c-Vector2(566,327),1132,655,11)
+		banner("OVERRUN",c-Vector2(0,302),45)
+		game.LastHits.results(self,c)
+		return
 	var paused=game.state=="pause"
 	if game.state=="death":label("FINAL HIT    /    "+game.death_reason,c+Vector2(0,-69),19,"ff9073")
 	if not paused:

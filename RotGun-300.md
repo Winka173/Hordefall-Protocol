@@ -281,7 +281,7 @@ Các con số về thời gian, góc giật và hiệu năng là mục tiêu th�
 - [ ] **206 · P1 · Bài tập mở màn** — Bắn một bia, hạ một zombie, nhặt tay, ghép cấp rồi ném. Cho phép bỏ qua hoặc tập lại.
 - [ ] **207 · P1 · So sánh ba ô gắn súng** — Giữ ô để xem tác dụng, cấp, hiệu ứng khi ném và công thức có thể ghép.
 - [ ] **208 · P1 · Thanh máu boss cố định** — Luôn hiện ở mép trên khi boss khuất màn hình. Vạch chia pha trùng mốc đổi chiêu.
-- [ ] **209 · P1 · Tóm tắt nguyên nhân chết** — Hiện đòn kết liễu, sát thương gần nhất, súng và bộ phận đã dùng.
+- [x] **209 · P1 · Tóm tắt nguyên nhân chết** — Hiện đòn kết liễu, sát thương gần nhất, súng và bộ phận đã dùng. [Màn hình tử trận và lịch sử](docs/Combat-log.md#đòn-kết-liễu).
 - [ ] **210 · P1 · Tuỳ chọn chữ** — Ba cỡ chữ, viền đậm cho nền sáng, biểu tượng đi kèm màu độ hiếm.
 
 ## Điều khiển điện thoại

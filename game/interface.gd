@@ -8,6 +8,7 @@ var favorites=false
 var details=false
 var breakdown=false
 var incoming_page=-1
+var show_hits=false
 const Research=preload("res://research.gd")
 var utility=0
 var preference=0
@@ -41,6 +42,7 @@ func back(g):
 	return true
 
 func choose(g,a):
+	if a in ["records18","breakdown","details","losses","dealt","filterruns","nextpage","favorite"]:show_hits=false
 	var o=g.op
 	var b=o.build
 	var ac=g.account
@@ -82,6 +84,7 @@ func choose(g,a):
 		"condition":
 			g.condition=(g.condition+1)%Ops.CONDITIONS.size()
 			message=""
+		"lasthits":show_hits=true
 		"losses":incoming_page=0
 		"morelosses":incoming_page+=1
 		"dealt":incoming_page=-1
@@ -207,12 +210,15 @@ func draw(h,c):
 	var hero=C.CLASSES[b.job if o.enabled else g.job]
 	var resources="%d CR    /    %d SAMPLES"%[a.credits,a.samples]
 	if report:
+		if g.last_hits.fatal:
+			g.LastHits.results(h,c)
+			return true
 		h.label(hero.name+"    /    "+g.GUNS[g.primary],c-Vector2(0,200),35,h.GOLD)
 		h.label("%d ZONES     /     %d KILLS     /     %d ALPHAS     /     %d EVENTS"%[o.s.cleared,g.kills,o.s.bosses,o.s.events],c-Vector2(0,136),27)
 		h.label("%d s    /    ENDLESS %d s    /    SEED %d"%[int(g.run_time_total),int(o.s.overtime),g.run_seed],c-Vector2(0,79),24)
 		h.label("+"+str(o.s.reward)+" CR      /      "+resources,c-Vector2(0,10),28,h.LIME)
 		if o.s.order:h.label("FIELD CROSS   /   +3 SAMPLES",c+Vector2(0,78),21,h.GOLD)
-		if g.death_reason:h.label("FINAL HIT    /    "+g.death_reason,c+Vector2(0,44),22)
+		if g.state=="death" and g.death_reason:h.label("FINAL HIT    /    "+g.death_reason,c+Vector2(0,44),22)
 		key(h,c+Vector2(-255,108),510,"NEW RUN","retry")
 		key(h,c+Vector2(-255,185),510,"MAIN MENU","menu")
 		return true

@@ -4,6 +4,8 @@ Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở 
 
 ## Thay đổi sau bản 1.12.3
 
+Khi nhân vật gục ngã, màn hình kết quả hiện đòn kết liễu, tối đa bốn đòn gần nhất trong 12 giây cuối, súng đang cầm và các bộ phận gắn trên súng. Với Viễn chinh, mở **Sở chỉ huy → Lịch sử → Sát thương → Đòn cuối** để xem lại.
+
 Mở **Sở chỉ huy → Lịch sử → Sát thương → HP đã mất** để xem loại địch nào gây nhiều sát thương nhất trong lượt Viễn chinh. Chọn **Xem thêm** để chuyển trang hoặc **Đã gây ra** để quay về bảng vũ khí. [Ảnh trên Android và cách đọc báo cáo](docs/Combat-log.md).
 
 ## Bản chơi thử 1.12.3

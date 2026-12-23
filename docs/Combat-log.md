@@ -28,4 +28,16 @@ godot --headless --path game --script ../qa/playtest_report.gd -- "C:\QA\player.
 
 Bổ sung [bài thử lưu và tải lại](../qa/incoming.gd) vào [bộ kiểm tra](../qa/check.ps1) cho [mục 61 của master prompt 03](master_prompt_03.md). Đã chạy bộ mở rộng, thử riêng đòn của các biến thể, nổ dây chuyền, lưu cũ, sát thương sau khi địch chết và đòn kết liễu. Đã mở bản Windows và dùng hồ sơ thử trên giả lập Android để chạm chuyển trang, quay vòng và trở lại bảng vũ khí. Chưa thử trên điện thoại thật hay iOS.
 
-Bảng này tổng hợp cả lượt. Mục 209 trong [RotGun-300](../RotGun-300.md) còn cần phần tóm tắt các đòn gần nhất khi chết.
+## Đòn kết liễu
+
+Khi HP về 0, dòng đỏ cho biết địch hoặc hiệu ứng đã hạ nhân vật và lượng HP thực mất. Các dòng dưới ghi những đòn trước đó trong cùng khu. Thời gian âm tính ngược từ đòn kết liễu. Bảng giữ tối đa bốn đòn trong 12 giây cuối, kể cả đòn kết liễu. Thời gian tạm dừng và thời gian đóng game không tính vào khoảng này.
+
+![Màn hình tử trận trong bản thử Windows](../qa/hordefall-last-hits.png)
+
+Trong tình huống thử có kiểm soát, The Butcher quét trúng khi nhân vật chỉ còn 5 HP. Bốn đòn trên màn hình lấy đi 31 HP. Bảy đòn cũ hơn mỗi đòn 1 HP chỉ xuất hiện trong tổng 38 HP của cả lượt. Nhân vật mang súng trường nhưng đang cầm súng lục. Cột bên phải ghi lại khẩu đang cầm, ba bộ phận và cấp ghép ngay trước khi zombie có thể giật đồ.
+
+Vào **Sở chỉ huy → Lịch sử → Sát thương → Đòn cuối** để xem lại lượt Viễn chinh. Chọn **Đã gây ra** để về bảng vũ khí. Lượt cũ thiếu dữ liệu và lượt rút quân thành công không có nút **Đòn cuối**. Nếu gục ngã khi chơi tiếp Vô tận, game vẫn giữ thành tích hoàn thành chiến dịch. Các chế độ ngoài Viễn chinh hiển thị bảng lúc tử trận, không thêm bản ghi vào lịch sử Viễn chinh.
+
+![Xem lại trong lịch sử trên Android](../qa/hordefall-last-hits-android.png)
+
+[Bài thử mục 209](../qa/last_hits.gd) kiểm tra giáp, lướt, giới hạn số đòn, thời gian, lưu và tải lại, chuyển súng, đòn quét của boss, mất đồ, rút quân và chơi lại. Đã mở bản Windows, kiểm tra tiếng Việt và tiếng Anh trong Godot, đồng thời dùng hồ sơ thử để mở lịch sử trên giả lập Android 1920 × 864. Chưa kiểm tra trên máy Android thật hay iOS.

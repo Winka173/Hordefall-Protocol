@@ -243,7 +243,7 @@ static func volley(game,event):
 	var point=event[4]
 	var offset=game.flat(game.player)-point
 	if offset.length()<.94 and game.shot_limit(point,offset.normalized(),.94)>=offset.length()-.04:
-		game.injure(11,"HEMLOCK",point,event[8] if event.size()>8 else "")
+		game.injure(11,"HEMLOCK",point,event[8] if event.size()>8 else "","volley")
 	for i in 9:
 		game.particle(game.world(point,.16),game.world(Vector2.from_angle(i*2.4)*1.7,.78+.37*(i%4)),.115,event[7],.37,true)
 	if game.blood:game.stain(point,.67,"912322",2.6)

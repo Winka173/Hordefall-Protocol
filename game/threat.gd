@@ -175,7 +175,7 @@ func resolve_alert(game,a):
 		"pull":
 			if nearby:game.player.position=game.surface(game.resolve(game.flat(game.player).move_toward(p,1.2),.34))
 		_:game.burst(p,.54)
-	if nearby:game.injure(a[4],"ALPHA" if a[4]>12 else "INFECTED",p,attacker)
+	if nearby:game.injure(a[4],"ALPHA" if a[4]>12 else "INFECTED",p,attacker,a[2])
 
 func resist(game,z,amount,critical,shatter):
 	return Strains.resistance(game,z,amount,critical,shatter)

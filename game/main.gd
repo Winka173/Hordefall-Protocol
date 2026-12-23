@@ -211,6 +211,8 @@ var expedition_saved={}
 const Operation=preload("res://operation.gd")
 const Interface=preload("res://interface.gd")
 var op=Operation.new()
+const LastHits=preload("res://last_hits.gd")
+var last_hits=LastHits.new()
 var desk=Interface.new()
 var account=Operation.account()
 var job=0
@@ -332,6 +334,7 @@ func checkpoint():
 		save_game()
 		return
 	var snapshot={"room":room,"health":player.health,"primary":primary,"parts":parts.duplicate(),"ranks":ranks.duplicate(),"kills":kills,"scrap":scrap,"score":score,"mode":mode,"tools":tools,"pilot":pilot,"gear":gear,"armor":armor,"tool":tool,"seed":run_seed,"cycle":endless_cycle,"position":flat(player),"ammo":ammo.duplicate(),"supply":supply.record(),"elapsed":run_time_total}
+	snapshot.recent_hits=last_hits.hits.duplicate(true)
 	if story_mode:
 		story.save_into(snapshot)
 		convoy.save_into(snapshot)
@@ -412,6 +415,7 @@ func start(resume=false,kind="classic"):
 	if op.enabled and not resume:op.Rules.setup(self)
 	begin(data.get("health",120))
 	if resume:
+		last_hits.reset(data.get("recent_hits",[]))
 		var old_ammo=data.get("ammo",[])
 		for i in mini(old_ammo.size(),CAPACITY.size()):ammo[i]=clampi(old_ammo[i],0,CAPACITY[i])
 		if story_mode:
@@ -428,6 +432,7 @@ func start(resume=false,kind="classic"):
 	if mode not in ["range","expedition"] and not preview:checkpoint()
 
 func begin(hp):
+	last_hits.reset()
 	training_pack=false
 	selected=0
 	dash_wait=0
@@ -902,6 +907,7 @@ func shop():
 	sound.play("start")
 
 func finish(won):
+	if won or drill.profile:last_hits.reset()
 	if drill.profile:
 		player.health=120.
 		hurt=2.
@@ -1352,9 +1358,13 @@ func add_float(p,txt,col,size):
 func attack_id(z):
 	if z.has_meta("boss"):return "boss."+str(z.get_meta("boss"))
 	if z.has_meta("type_id"):return "enemy."+str(z.get_meta("type_id"))
+	if not op.enabled:
+		if z.kind==8:return "mutant.HOUND"
+		if z.kind==7:return "mutant."+BOSSES[z.boss_type]
+		if z.mutation>=0 and z.mutation<MUTANTS.size():return "mutant."+MUTANTS[z.mutation]
 	return ""
 
-func injure(n,reason="IMPACT",source=null,attacker=""):
+func injure(n,reason="IMPACT",source=null,attacker="",move=""):
 	if hurt>0 or dash_time>0 or mode=="range":return
 	if convoy.driving:
 		convoy.wear+=int(n)
@@ -1383,8 +1393,9 @@ func injure(n,reason="IMPACT",source=null,attacker=""):
 	player.hit_side=fx_field.injury.dot(aim.orthogonal())
 	var previous=player.health
 	player.health=maxf(0,previous-n)
-	if op.enabled and previous>player.health:
-		var lost=previous-player.health
+	var lost=previous-player.health
+	if lost>0 and not drill.profile:last_hits.record(self,lost,reason,attacker,move)
+	if op.enabled and lost>0:
 		op.s.damage_taken+=lost
 		op.review.add("incoming",attacker if attacker else "other."+reason,lost)
 		op.review.add("injuries",reason,lost)
@@ -1471,7 +1482,7 @@ func update_enemies(dt):
 			if z.cooldown<=0:
 				z.swipe=.35
 				var before_bite=player.health
-				injure(19 if z.kind in [6,7] else (6 if z.injured_arm else 10),"BITE" if z.kind==8 else "INFECTED",p,attack_id(z))
+				injure(19 if z.kind in [6,7] else (6 if z.injured_arm else 10),"BITE" if z.kind==8 else "INFECTED",p,attack_id(z),"" if z.kind==8 else "melee")
 				if op.enabled and z.has_meta("type_id") and before_bite>player.health:op.review.add("contact",z.get_meta("type_id"),before_bite-player.health)
 				if op.enabled and z.has_meta("elite"):op.threat.Strains.strike(self,z,p,before_bite)
 				if z.mutation==15 and not parts.is_empty():

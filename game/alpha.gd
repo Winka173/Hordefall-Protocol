@@ -280,7 +280,7 @@ func strike(g,z,a):
 		if move=="drain" and hit:z.health=minf(z.vitality,z.health+34.)
 	if hit:
 		var before=g.player.health
-		g.injure(power,"ALPHA",p,attacker)
+		g.injure(power,"ALPHA",p,attacker,move)
 		if before>g.player.health and move in ["bleed","sweep"]:
 			g.op.s.wound=2.9
 			g.op.s.wound_owner=attacker
@@ -309,7 +309,7 @@ func tick(g,z,dt):
 			z.position=g.surface(now)
 			if a.cast in ["charge","bash","rush"]:
 				var body=Geometry2D.get_closest_point_to_segment(g.flat(g.player),before,now) if before!=now else now
-				if body.distance_to(g.flat(g.player))<.91:g.injure(DAMAGE.get(a.cast,16),"ALPHA",before,g.attack_id(z))
+				if body.distance_to(g.flat(g.player))<.91:g.injure(DAMAGE.get(a.cast,16),"ALPHA",before,g.attack_id(z),a.cast)
 		if a.time<=0:
 			cleanup(z)
 			strike(g,z,a)

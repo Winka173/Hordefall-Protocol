@@ -8,6 +8,8 @@ $ErrorActionPreference = "Stop"
 $originalProfile = $env:APPDATA
 $oldExplore = $env:QA_EXPLORE
 $oldSeed = $env:QA_MAP_SEED
+$oldDodge = $env:QA_DODGE
+$oldBattleSeed = $env:QA_BATTLE_SEED
 Push-Location (Split-Path -Parent $PSScriptRoot)
 function Invoke-HordefallTest([string]$Name, [switch]$Window) {
     $folder = if ($Name -eq "expedition_save") { "profile-exp18" } else { "profile-exp19" }
@@ -29,6 +31,8 @@ function Invoke-HordefallTest([string]$Name, [switch]$Window) {
 try {
     $env:QA_EXPLORE = $null
     $env:QA_MAP_SEED = $null
+    $env:QA_DODGE = $null
+    $env:QA_BATTLE_SEED = $null
     $env:APPDATA = (New-Item -ItemType Directory -Force -Path "qa/profile-exp19").FullName
     # A fresh Windows import can stop during font conversion. Leave the
     # first log intact and retry once with Godot's detailed import log.
@@ -43,7 +47,7 @@ try {
     foreach ($name in "contracts","consequences","roster","regions","endless","survive") {
         Invoke-HordefallTest $name
     }
-    foreach ($name in "layout","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","alpha_art","lab","departure","military","front","service","drill","builds","bypass","rooms","reactions","preferences","incoming","last_hits","specimens","encounters","specialists","mobile","phone","startup") {
+    foreach ($name in "layout","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","alpha_art","lab","departure","military","front","service","outfits","companions","dusk","drill","builds","bypass","rooms","reactions","preferences","incoming","last_hits","specimens","encounters","specialists","mobile","phone","startup") {
         Invoke-HordefallTest $name -Window
     }
     if ($Extended) {
@@ -58,5 +62,7 @@ try {
     $env:APPDATA = $originalProfile
     $env:QA_EXPLORE = $oldExplore
     $env:QA_MAP_SEED = $oldSeed
+    $env:QA_DODGE = $oldDodge
+    $env:QA_BATTLE_SEED = $oldBattleSeed
     Pop-Location
 }

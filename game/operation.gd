@@ -102,10 +102,10 @@ func save_into(game,data):
 	var enemies=[]
 	for z in game.enemies:
 		var meta={}
-		for key in ["type_id","core_hp","boss","elite","ability","weight","incursion","guard_gun","mirror","summons","alpha_state","haste","nest","objective","strains","heal_left","veil","phase_step","adapt_time","sleep"]:
+		for key in ["type_id","core_hp","boss","elite","ability","weight","incursion","guard_gun","mirror","summons","alpha_state","haste","nest","objective","strains","heal_left","veil","phase_step","adapt_time","sleep","salvo"]:
 			if z.has_meta(key):meta[key]=z.get_meta(key)
 		enemies.append([meta.duplicate(true),z.stride])
-	data.protocol={"review":review.data.duplicate(true),"sounds":threat.sounds.duplicate(true),"field_sites":front.pack(),"patrol":military.s.duplicate(true),"shared":threat.alpha.shared,"s":s.duplicate(true),"skills":build.s.duplicate(true),"team":team.pack(game),"jobs":director.pack(),"loot_rng":loot_rng.state,"rng":rng.state,"types":enemies,"flank":[threat.second,threat.alert],"alerts":threat.pending.map(func(a):return a.slice(0,5)+[a[6]]),"spots":game.story.spots.map(func(item):return item.kind),"dark":game.dark_time}
+	data.protocol={"review":review.data.duplicate(true),"sounds":threat.sounds.duplicate(true),"field_sites":front.pack(),"patrol":military.s.duplicate(true),"shared":threat.alpha.shared,"s":s.duplicate(true),"skills":build.s.duplicate(true),"team":team.pack(game),"jobs":director.pack(),"loot_rng":loot_rng.state,"rng":rng.state,"types":enemies,"flank":[threat.second,threat.alert,threat.ambush.duplicate(true)],"alerts":threat.pending.map(func(a):return a.slice(0,5)+[a[6]]),"spots":game.story.spots.map(func(item):return item.kind),"dark":game.dark_time}
 
 	if is_instance_valid(gunship.chopper):data.protocol.gunship=gunship.s.duplicate(true)
 
@@ -133,6 +133,7 @@ func restore(game,data):
 	director.restore(game,r.jobs)
 	threat.second=r.flank[0]
 	threat.alert=r.flank[1]
+	if r.flank.size()>2:threat.ambush=r.flank[2].duplicate(true)
 	for a in r.alerts:threat.add_alert(game,a[1],a[2],a[3],a[0],a[4],a[5] if a.size()>5 else "")
 	game.dark_time=r.dark
 	if s.stage:panel(game,s.stage)
@@ -360,7 +361,7 @@ func update(game,delta):
 		threat.flank(game,delta)
 		endless(game,delta)
 	elif game.expedition.phase<=2:director.tick(game,delta)
-	elif game.expedition.phase==4 and game.expedition.surge:threat.flank(game,delta)
+	elif game.expedition.phase in [4,5] and game.expedition.battle>=23.:threat.flank(game,delta)
 	if game.story.near and game.story.near.kind=="salvage" and not game.convoy.driving:
 		game.story.interact(game)
 	if s.stage and game.state=="play":panel(game,s.stage)

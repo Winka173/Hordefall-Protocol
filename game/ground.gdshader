@@ -10,6 +10,7 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D scars : repeat_disable, filter_nearest;
 varying vec2 damage;
 varying vec2 world;
+varying float cloud;
 void vertex(){
 	vec2 uv=VERTEX.xz/48.0;
 	vec2 data=textureLod(scars,(uv*256.+128.5)/257.,0.).rg;
@@ -92,7 +93,11 @@ void fragment(){
 		color=mix(tar,color,smoothstep(1.65,1.82,cut));
 	}
 	color += (flecks-.5)*.014+(grit-.5)*.012;
-	ALBEDO = night && edge > 0. ? mix(color,vec3(.33,.405,.50),.87) : color;
+	float shadow=n(p*.104+vec2(TIME*.027,0.))*.74+.26*n(p*.23);
+	cloud=smoothstep(.25,.78,shadow);
+	float value=dot(color,vec3(.30,.59,.11));
+	color=mix(color,vec3(value),night?.58:.36);
+	ALBEDO=night && edge>0. ? mix(color,vec3(.30,.355,.41),.73) : color;
 	vec3 wp=vec3(world.x,damage.x,world.y);
 	vec3 slope=normalize(cross(dFdx(wp),dFdy(wp)));
 	if(slope.y<0.)slope=-slope;
@@ -109,7 +114,8 @@ void fragment(){
 }
 void light(){
 	if(LIGHT_IS_DIRECTIONAL){
-		vec3 lit = night ? (station ? vec3(.084,.213,.83) : vec3(.042,.074,.191)) : vec3(1.);
+		vec3 lit=night ? vec3(.064,.108,.222) : mix(vec3(.275,.324,.377),vec3(.545,.537,.477),cloud);
+		lit*=1.-.32*smoothstep(.17,.64,length((SCREEN_UV-.5)*vec2(1.17,1.)));
 		DIFFUSE_LIGHT += lit * mix(vec3(.12,.22,.41),vec3(1.),ATTENUATION);
 	}else{
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * .24;

@@ -125,6 +125,7 @@ var pending_part=-1
 var pending_drop=[]
 var previous_state="play"
 var buddy
+var hound
 var bite_wait=0.
 var last_hurt=0.
 var player_target=Vector2.ZERO
@@ -236,7 +237,7 @@ func _ready():
 	hud.game=self
 	for light in [lamp,lamp_fill,flash_light]:add_child(light)
 	lamp.spot_range=14
-	lamp.spot_angle=21
+	lamp.spot_angle=23
 	lamp.spot_attenuation=.65
 	lamp.light_color=Color("ffe7ba")
 	lamp.light_energy=2.15
@@ -471,7 +472,10 @@ func begin(hp):
 	run_time=0
 	focus=0
 	release_controls()
-	if pilot==9:buddy=make_actor(8,Vector2(-1,1))
+	if pilot==9:
+		buddy=make_actor(8,Vector2(-1,1))
+		hound=preload("res://companion.gd").new(3)
+		bite_wait=0.
 	if story_mode:
 		banner=0
 		story.setup(self,story_entry)
@@ -491,6 +495,10 @@ func begin(hp):
 	if room<4 or room==6:pending-=enemies.size()
 	if room==5: disc(Vector2.ZERO,4.65,"b6ff45",.24)
 	sound.play("start")
+
+func refresh_outfit():
+	preload("res://mastery.gd").equip(self)
+	player.equip(gun,parts)
 
 func load_level():
 	hud_arrival=0.
@@ -526,8 +534,8 @@ func load_level():
 	preload("res://mastery.gd").equip(self)
 	aim=Vector2(.787,-.617)
 	player.rotation.y=atan2(aim.x,aim.y)
-	lamp.visible=arena.night
-	lamp_fill.visible=arena.night
+	lamp.visible=state!="menu"
+	lamp_fill.visible=lamp.visible
 	flash_light.light_energy=0
 	camera.position=Vector3(0,23,27)
 	camera.size=14.3
@@ -992,8 +1000,15 @@ func track(_dt):
 	camera.position=world(flat(player))+Vector3(0,23,27)
 	if shake_setting>0:camera.position+=world(pyro.shock.camera_offset()*minf(1.65,shake_setting))
 	if shake>0 and shake_setting>0:camera.position+=world(Vector2(sin(run_time*61),cos(run_time*46))*shake*.18*shake_setting)
-	lamp.light_energy=.23 if dark_time>0 else (3.93 if gear==5 else 2.15)
-	lamp.spot_range=18. if gear==5 else 14.
+	var night=arena.night or (story_mode and story.zone==2 and story.stage==2)
+	lamp.visible=true
+	lamp_fill.visible=true
+	lamp_fill.light_energy=.52 if night else .29
+	lamp.light_energy=.23 if dark_time>0 else (3.93 if gear==5 else (2.43 if night else 1.12))
+	var reach=18. if gear==5 else (14. if night else 10.5)
+	var stop=shot_limit(flat(player),aim,reach)
+	# Keep the floor beyond solid cover dark. A breached wall immediately opens the beam.
+	lamp.spot_range=minf(reach,stop+.76)
 	lamp.position=player.position+world(aim*.41,1.55)
 	lamp.look_at(player.position+world(aim*6,.13))
 	lamp_fill.position=player.position+Vector3(0,1.7,0)
@@ -1296,13 +1311,13 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	if op.enabled and (z.has_meta("elite") or z.kind==7 or z.get_meta("core_hp",-1)==0):
 		drop(p,Adapt.organ(self,z))
 	elif kills%5==1 or randf()<.056:drop(p,Adapt.organ(self,z) if op.enabled else random_part())
-	elif kills%11==0:drop(p,4)
+	elif kills%(17 if op.enabled else 11)==0:drop(p,4)
 	for j in (blood*3):stain(p+dir*randf()+Vector2.from_angle(j)*randf()*.56,randf_range(.16,.56),"6b221e",10.)
 	combo=combo+1 if run_time-last_kill<2.7 else 1
 	last_kill=run_time
 	high_combo=maxi(combo,high_combo)
 	if combo==15:unlock("UNBROKEN")
-	if power(6) and (combo%3==0 or power(8)):
+	if power(6) and (combo%3==0 or power(8)) and (not op.enabled or (hurt<=0 and player.health>0)):
 		if player.health>=120 and power(2):armor=1
 		player.health=minf(120,player.health+power(6)*2)
 	if z.mutation in [1,8,14]:incidents.append([.41,"blast",p,z.mutation,attack_id(z)])
@@ -1423,11 +1438,11 @@ func update_enemies(dt):
 			z.poison-=dt
 		z.frozen=maxf(0,z.frozen-dt)
 		if op.enabled and z.has_meta("nest"):continue
+		z.cooldown-=dt
 		if op.enabled and op.team.intercept(self,z,p,p.distance_to(dest)):continue
 		var alpha=op.enabled and z.has_meta("alpha_state")
 		var dir=p.direction_to(dest)
 		var dist=p.distance_to(dest)
-		z.cooldown-=dt
 		var walk=dir
 		var cell=nav_cell(p)
 		if dist>2 and flow.has(cell):
@@ -2316,15 +2331,10 @@ func advance(dt):
 			var side=dash_dir.orthogonal()*sin(dash_time*72.)
 			pyro.emit(Pyro.DUST,player.position+world(side*.17,.09),world(-dash_dir*.61+side*.52,.33),.58,.37,.04,.39)
 	if buddy:
-		var victim=nearest(flat(player),5.73)
-		var goal=flat(victim) if victim else flat(player)+Vector2(1,.6)
-		var dir=flat(buddy).direction_to(goal)
-		buddy.position=surface(flat(buddy).move_toward(goal,dt*6.35))
-		if dir!=Vector2.ZERO:buddy.rotation.y=lerp_angle(buddy.rotation.y,atan2(dir.x,dir.y),1.-exp(-dt*16.))
-		buddy.animate(dt,minf(4.,flat(buddy).distance_to(goal)*7.),0)
+		var victim=hound.step(self,buddy,dt,"hound",true,0,Vector2.ZERO,null)
 		bite_wait-=dt
-		if victim and goal.distance_to(flat(buddy))<.95 and bite_wait<=0:
-			damage(victim,32,dir)
+		if victim and flat(victim).distance_to(flat(buddy))<.95 and bite_wait<=0 and hound.clear(self,flat(buddy),flat(victim)):
+			damage(victim,32,flat(buddy).direction_to(flat(victim)))
 			bite_wait=.62
 	for event in incidents.duplicate():
 		event[0]-=dt

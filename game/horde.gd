@@ -75,6 +75,7 @@ func ambient(game,dt,pressure):
 	cooldown-=dt
 	if cooldown>0 or game.enemies.size()>=[6,9,11][pressure]:return
 	cooldown=[3.6,2.1,1.55][pressure]
+	if game.op.enabled:cooldown*=.76-.04*game.room
 	if game.op.enabled and game.op.s.condition==game.op.Rules.PURSUIT:cooldown*=.62
 	if not pressure:align_sector(game)
 	var count=8 if game.arena.region>=0 else 4
@@ -137,6 +138,6 @@ func wave(game,dt,late,boss_due):
 	cooldown=INTERVALS[tier]*PACKS[tier]-STAGGER*(PACKS[tier]-1) if within%PACKS[tier]==0 else STAGGER
 	if game.op.enabled:
 		var s=game.op.s
-		cooldown*=clampf(1.+.14*int(s.thinned)-.05*s.risk-.025*s.danger-.09*int(s.condition==1),.65,1.18)
+		cooldown*=clampf(.86+.14*int(s.thinned)-.05*s.risk-.025*s.danger-.09*int(s.condition==1),.65,1.18)
 	if issued in [FIRST,TOTAL]:cooldown=0.
 	return false

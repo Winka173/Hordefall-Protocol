@@ -314,8 +314,8 @@ func tick(g,z,dt):
 			cleanup(z)
 			strike(g,z,a)
 			a.cast=""
-			a.rest=1.31-.16*a.phase
-			z.set_meta("ability",2.29-.37*a.phase)
+			a.rest=1.08-.16*a.phase
+			z.set_meta("ability",1.84-.34*a.phase)
 		return
 	if a.rest>0:
 		a.rest=maxf(0.,a.rest-dt)

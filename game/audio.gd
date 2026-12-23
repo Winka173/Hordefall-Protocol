@@ -10,7 +10,7 @@ var rng=RandomNumberGenerator.new()
 
 func _ready():
 	rng.seed=873
-	for key in ["pistol","rifle","shotgun","boom","flame","click","reload","hit","hurt","pickup","spit","start","death","wreck","alarm","metal","radio","crush","howl","shock","ice"]:
+	for key in ["pistol","rifle","shotgun","boom","flame","click","reload","hit","hurt","pickup","spit","start","death","wreck","alarm","metal","radio","crush","howl","shock","ice","heartbeat","rasp0","rasp1"]:
 		samples[key]=load("res://sounds/"+key+".wav")
 	for i in 20:
 		var voice=AudioStreamPlayer.new()
@@ -79,13 +79,17 @@ func warning(key,offset,db=-8.,pitch=1.):
 	src.pitch_scale=pitch
 	src.play()
 
-func mix_threat(dt,count,boss):
+func mix_threat(dt,count,boss,health=120.,night=false):
 	duck=maxf(0,duck-dt)
 	var pressure=1. if boss else clampf((count-4)*.052,0,1)
 	music.volume_db=move_toward(music.volume_db,-14+4*pressure-(7 if duck>0 else 0),dt*23)
-	music.pitch_scale=move_toward(music.pitch_scale,1.+.072*pressure,.031*dt)
+	music.pitch_scale=move_toward(music.pitch_scale,(.84 if night else .93)+.072*pressure,.048*dt)
 	pulse-=dt
-	if music.playing and pressure>.47 and pulse<=0:
+	if health<=40. and pulse<=0.:
+		var urgency=clampf((40.-health)/40.,0.,1.)
+		pulse=.88-.37*urgency
+		warning("heartbeat",Vector2.ZERO,-18.+urgency*6.,1.+urgency*.1)
+	elif music.playing and pressure>.47 and pulse<=0:
 		pulse=.78-.31*pressure
 		warning("boom",Vector2.ZERO,-32+pressure*5,.55)
 

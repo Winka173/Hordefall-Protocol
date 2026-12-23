@@ -15,6 +15,9 @@ var arms=[]
 var thighs=[]
 var calves=[]
 var weapon
+var clothing=[]
+var gun_tier=1
+var gun_mod=0
 var muzzle_length=0.
 var wrist_kick=.36
 var pullback=.481
@@ -218,10 +221,11 @@ func shin_mesh(g):
 	for j in 3:g.box(Vector3(0,-.287-j*.055,.098),Vector3(.127,.018,.029),"73634b")
 	g.solid(Vector3(0,-.485,.064),Vector3(.187,.038,.328),"211d19")
 
-func arm_mesh(g,s):
+func arm_mesh(g,s,compact=false):
 	if kind==0:
 		var elbow=Vector3(.105*s,-.266,.14)
 		var hand=Vector3(-.26*s,-.136,.64 if s<0 else .31)
+		if s<0 and compact:hand=Vector3(.204,-.15,.378)
 		g.rod(Vector3.ZERO,elbow,.134,SHIRT[0],.799)
 		g.rod(elbow,hand,.088,SKIN[0],.672)
 		g.solid(hand,Vector3(.156,.171,.171),BOOT)
@@ -240,31 +244,42 @@ func equip(index,mods):
 	if weapon:
 		weapon.visible=false
 		weapon.queue_free()
+	var arms_catalog=preload("res://weapons.gd")
+	var length=arms_catalog.LENGTH[index]
+	weapon=MeshInstance3D.new()
+	weapon.mesh=arms_catalog.mesh(index)
+	if kind==0:
+		var short_grip=index in [0,5,27]
+		var key="0short" if short_grip else "0arm-1"
+		if not models.has(key):
+			var arm_geo=Geo.new()
+			arm_mesh(arm_geo,-1,true)
+			models[key]=arm_geo.mesh()
+		arms[0].mesh=models[key]
+		arms[0].set_meta("salvage",["body",key])
+	torso.add_child(weapon)
 	var g=Geo.new()
-	var length=preload("res://weapons.gd").model(g,index)
 	wrist_kick=.86 if index in [0,5] else (.23 if index in [2,4,11,14] else .36)
 	pullback=.26 if index in [0,5] else (.57 if index in [2,4,11,14] else .481)
-	muzzle_length=1.29 if index in [20,22] else length+.045
-	g.box(Vector3(0,0,.31),Vector3(.14,.179,.36),METAL)
-	g.box(Vector3(0,-.112,.28),Vector3(.112,.22,.114),BOOT,Vector3(.19,0,0))
-	g.rod(Vector3(0,0,.398),Vector3(0,0,length),.047,METAL)
-	g.rod(Vector3(0,0,length-.093),Vector3(0,0,length+.034),.064,"212125")
-	if index not in [0,5,6]:
-		g.solid(Vector3(0,0,.078),Vector3(.14,.181,.33),"885234")
-		g.box(Vector3(0,-.146,.448),Vector3(.113,.274,.161),"28282d",Vector3(-.25,0,0))
-		g.box(Vector3(0,.094,.312),Vector3(.088,.075,.14),"232226")
-		g.box(Vector3(0,0,.618),Vector3(.135,.117,.283),"8f5633" if index<3 else "655851")
-		for j in 5:g.box(Vector3(0,.034,.53+j*.042),Vector3(.147,.09,.014),"422e29")
-	if index==4:
-		g.rod(Vector3(0,-.073,.611),Vector3(0,-.073,1.077),.051,"686362")
-		g.box(Vector3(0,-.072,.708),Vector3(.173,.118,.264),"834228")
-	if index==3:g.rod(Vector3(0,-.157,.485),Vector3(0,-.157,.781),.118,"c54a29")
+	muzzle_length=length if index in [20,22] else length+.045
 	for j in mods.size():
 		var x=(j-1)*.135
 		g.rod(Vector3(x,.06,.46),Vector3(x,.145,.713),.066,["9b61ad","aa3026","caaa36","89bd39","ef5233","7dbce9","ba2523","ddc39b","f0e2d4","bc8098","e3dbb9","5ccace","bb9b72","c0ad43","ff763c","e15232","8bd5df","adcd8a","e19562","bf83b6"][mods[j]])
 		if mods[j]>=12:
 			for k in 2:g.solid(Vector3(x,.078+.061*k,.52+.145*k),Vector3(.148,.145,.079),"4c4239",1.,Vector3(1.23,0,0))
-	weapon=g.build(torso)
+	if gun_tier>1 or gun_mod:
+		var color=["c7a353","a3cf3b","70ceff","ff5822"][gun_mod]
+		var mount=minf(.47,length-.197)
+		g.box(Vector3(-.097,.063,mount),Vector3(.074,.118,.258),"292c2e")
+		for j in gun_tier:g.box(Vector3(-.107,.128,mount-.09+.054*j),Vector3(.073,.03,.033),color)
+		if gun_tier>=3:
+			g.rod(Vector3(-.119,.061,mount+.117),Vector3(-.119,.061,mount+.172),.051,"797773")
+			g.rod(Vector3(-.119,.061,mount+.172),Vector3(-.119,.061,mount+.18),.033,color)
+		if gun_tier==4:
+			for s in [-1,1]:
+				g.rod(Vector3(s*.131,0,.279),Vector3(s*.131,.117,.375),.034,color)
+				g.rod(Vector3(s*.131,.117,.375),Vector3(s*.088,.144,.451),.026,"82dbe8")
+	if mods or gun_tier>1 or gun_mod:g.build(weapon)
 	weapon.position=Vector3(.035,.425,.035)
 
 # Keep the lower body in world space while the gun follows input immediately.

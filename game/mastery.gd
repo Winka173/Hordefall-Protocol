@@ -42,17 +42,31 @@ static func finish(g):
 	if s.won and s.won_at>0:r.fastest=mini(r.get("fastest",s.won_at),s.won_at)
 	a.service[s.job]=r
 
+const Outfit=preload("res://outfit.gd")
+
 static func equip(g):
-	if not g.op.enabled:return
+	var a=g.player
+	Outfit.clear(a)
+	if not g.op.enabled:
+		Outfit.kit(a,g.gear)
+		return
 	var job=g.op.s.job
 	var skin=g.account.uniforms.get(job,0)
-	if skin<=0 or skin>=LOOKS.size() or level(g.account,job)<MINIMUM[skin]:return
-	var actor=g.player
+	if skin<0 or skin>=LOOKS.size() or level(g.account,job)<MINIMUM[skin]:skin=0
+	dress(a,job,skin,g.account.service.get(job,{}).get("cross",false))
+	var build=g.op.build.s
+	Outfit.armor(a,build.gear[1],build.gear[2])
+	Outfit.pack(a,build.gear[3],build.gear[4])
+	a.gun_tier=build.gear[0]
+	a.gun_mod=build.mod
+
+static func dress(actor,job,skin,medal):
 	var c=COLORS[job]
-	var medal=g.account.service.get(job,{}).get("cross",false)
+	Outfit.jacket(actor,c,skin)
+	if not skin:return
 	var gold="e7b84c" if skin==3 else "a99369"
 	var key="badge-%d-%d-%d"%[job,skin,int(medal)]
-	actor.piece(actor.torso,key,func(m):
+	Outfit.layer(actor,actor.torso,key,func(m):
 		m.box(Vector3(0,.418,-.59),Vector3(.416,.342,.073),c,Vector3(-.05,0,0))
 		for side in [-1,1]:
 			m.rod(Vector3(.19*side,.65,.134),Vector3(.19*side,.683,-.234),.052,c)
@@ -62,7 +76,7 @@ static func equip(g):
 			for axis in 2:m.box(Vector3(0,.47,-.659),Vector3(.049,.182,.035),"f3df96",Vector3(0,0,axis*PI*.5))
 		m.rod(Vector3(-.142,.664,-.404),Vector3(.142,.664,-.404),.095,c))
 	if skin<2:return
-	actor.piece(actor.head,key+"-helm",func(m):
+	Outfit.layer(actor,actor.head,key+"-helm",func(m):
 		m.loft([[.108,.47,.493,0],[.187,.454,.472,-.016],[.285,.324,.388,-.023],[.322,.215,.25,-.057]],c,10)
 		m.solid(Vector3(0,.145,0),Vector3(.481,.048,.508),"363635",.99,Vector3.ZERO,10)
 		m.box(Vector3(0,.144,.233),Vector3(.328,.042,.15),"433d32",Vector3(.124,0,0))
@@ -72,6 +86,44 @@ static func equip(g):
 			m.solid(Vector3(.234*side,.212,.031),Vector3(.041,.039,.044),gold)
 			m.rod(Vector3(.187*side,.177,-.152),Vector3(.064*side,.295,-.167),.013,"3c4139")
 			m.box(Vector3(.145*side,.207,-.168),Vector3(.065,.051,.033),gold,Vector3(-.37,-side*.46,.31)))
+
+# One transparent render for the four uniforms. Released when leaving Service.
+static func preview(g):
+	var view=SubViewport.new()
+	view.size=Vector2i(1524,228)
+	view.transparent_bg=true
+	view.own_world_3d=true
+	view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	view.msaa_3d=Viewport.MSAA_2X
+	g.add_child(view)
+	var camera=Camera3D.new()
+	view.add_child(camera)
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=2.37
+	camera.position=Vector3(0,3.16,8.)
+	camera.look_at(Vector3(0,1.03,0))
+	var env=Environment.new()
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("ccd8e6")
+	env.ambient_light_energy=.73
+	camera.environment=env
+	for s in [-1,1]:
+		var light=DirectionalLight3D.new()
+		view.add_child(light)
+		light.rotation_degrees=Vector3(-38,32 if s<0 else -139,0)
+		light.light_color=Color("ffe1b2" if s<0 else "85abba")
+		light.light_energy=1.29
+	for rank in 4:
+		var a=preload("res://actor.gd").new()
+		view.add_child(a)
+		a.create(0)
+		a.equip(LOADOUT[g.job],[])
+		dress(a,g.job,rank,g.account.service.get(g.job,{}).get("cross",false))
+		a.position.x=(rank-1.5)*camera.size*view.size.x/view.size.y/4.-.16
+		a.rotation.y=.84
+		a.draw_motion=.61
+		a.animate(0.,0.,0.)
+	return view
 
 static func render(h,c,desk):
 	var g=h.game
@@ -84,10 +136,16 @@ static func render(h,c,desk):
 	var stats=["RUNS","WINS","BEST SCORE","MOST KILLS","FASTEST WIN","BEST ENDLESS"]
 	var values=[r.get("runs",0),r.get("wins",0),r.get("score",0),r.get("kills",0),("%ds"%r.fastest) if r.has("fastest") else "—","%ds"%r.get("time",0)]
 	for i in 6:
-		var p=c+Vector2(-325+(i%3)*325,-134+(i/3)*83)
+		var p=c+Vector2(-425+i*170,-146)
 		h.label(stats[i],p,18)
 		h.label(str(values[i]),p+Vector2(0,32),28,h.LIME)
-	h.label("UNIFORM",c+Vector2(0,44),21,h.GOLD)
+	var worn=a.uniforms.get(job,0)
+	for i in 4:
+		var plate=c+Vector2(-504+254*i,-86)
+		h.rect(plate,245,155,"403a30" if i==worn else "252325")
+		h.rect(plate,245,3,"e4b749" if i==worn else "574e45")
+	if is_instance_valid(desk.fitting_room):
+		h.draw_texture_rect(desk.fitting_room.get_texture(),Rect2(c+Vector2(-508,-84),Vector2(1016,152)),false)
 	for i in 4:
 		var label=h.Locale.vi(LOOKS[i]) if g.language else LOOKS[i]
 		if rank<MINIMUM[i]:label+="   /   LV "+str(MINIMUM[i])

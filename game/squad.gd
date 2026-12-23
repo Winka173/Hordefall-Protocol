@@ -1,4 +1,5 @@
 extends RefCounted
+const Brain=preload("res://companion.gd")
 const Adapt=preload("res://adaptation.gd")
 const Geo=preload("res://geometry.gd")
 const C=preload("res://catalog.gd")
@@ -131,7 +132,7 @@ func add(game,family,id,p,life,owner):
 		node.scale*=.88
 	var hp=roundi(([110.,49.,82.,62.][family]+(65 if role in ["heavy","guard","alpha"] else 0))*game.op.build.durability())
 	node.position=game.surface(game.resolve(p,.32))
-	units.append({"node":node,"family":family,"id":id,"role":role,"hp":hp,"maxhp":hp,"life":life,"owner":owner,"wait":.3,"support":1.,"ring":game.disc(p,.49,COLORS[family],.27)})
+	units.append({"brain":Brain.new(units.size()+1),"node":node,"family":family,"id":id,"role":role,"hp":hp,"maxhp":hp,"life":life,"owner":owner,"wait":.3,"support":1.,"ring":game.disc(p,.49,COLORS[family],.27)})
 	return true
 
 func pack(game,travel=false):
@@ -139,11 +140,12 @@ func pack(game,travel=false):
 	for u in units:
 		if travel and (u.life>=0 or u.family==0):continue
 		saved.append([u.family,u.id,game.flat(u.node),u.life,u.owner,u.hp,u.wait,u.support,u.get("soldier",-1),u.get("rounds",0)])
-	return [saved,command,anchor]
+	return [saved,command,anchor,game.enemies.find(target) if command==2 and Brain.alive(target) else -1]
 
 func restore(game,data,travel=false):
 	command=0 if travel else data[1]
 	anchor=data[2]
+	target=game.enemies[data[3]] if command==2 and data.size()>3 and data[3]>=0 and data[3]<game.enemies.size() else null
 	for u in data[0]:
 		var p=Vector2.from_angle(units.size()*2.1)*1.6 if travel else u[2]
 		if add(game,u[0],u[1],p,u[3],u[4]):
@@ -156,7 +158,18 @@ func restore(game,data,travel=false):
 func order(game):
 	command=(command+1)%4
 	anchor=game.resolve(game.flat(game.player)+game.aim*3.,.35)
-	target=game.nearest(game.flat(game.player),15.)
+	target=null
+	if command==2:
+		var p=game.flat(game.player)
+		var best=INF
+		for z in game.enemies:
+			if not Brain.alive(z):continue
+			var q=game.flat(z)
+			if p.distance_to(q)>15. or not Brain.clear(game,p,q):continue
+			var score=1.-game.aim.dot(p.direction_to(q))+p.distance_to(q)*.017
+			if score<best:
+				best=score
+				target=z
 	game.story.say(game,ORDERS[command])
 
 func intercept(game,z,p,range_to_player):
@@ -166,7 +179,7 @@ func intercept(game,z,p,range_to_player):
 	for u in units:
 		if u.hp<=0:continue
 		var d=p.distance_to(game.flat(u.node))
-		if d<best and game.shot_limit(p,p.direction_to(game.flat(u.node)),d)>=d-.1:
+		if d<1.24 and d<best and game.shot_limit(p,p.direction_to(game.flat(u.node)),d)>=d-.1:
 			best=d
 			victim=u
 	if not victim:return false
@@ -182,9 +195,7 @@ func intercept(game,z,p,range_to_player):
 func tick(game,dt):
 	var b=game.op.build
 	var player=game.flat(game.player)
-	var i=0
 	for u in units.duplicate():
-		i+=1
 		var n=u.node
 		if u.life>=0:
 			u.life=maxf(0.,u.life-dt)
@@ -195,42 +206,39 @@ func tick(game,dt):
 			units.erase(u)
 			continue
 		var p=game.flat(n)
-		var foe=target if command==2 and is_instance_valid(target) and target.health>0 and game.flat(target).distance_to(p)<12 else game.nearest(p,14. if u.role=="rail" else 10.)
-		if u.role in ["rail","special"] and command!=2:
-			for z in game.enemies:
-				if not z.has_meta("elite") and z.kind!=7:continue
-				var distance=p.distance_to(game.flat(z))
-				if distance<14. and game.shot_limit(p,p.direction_to(game.flat(z)),distance)>=distance-.1:
-					foe=z
-					break
-		var dest=(anchor if command==1 else player)+Vector2.from_angle(i*2.4)*(1. if command==3 else 1.84)
-		if u.owner=="front":
-			var call=game.op.director.current()
-			if call and call.kind==game.op.director.REINFORCE:dest=call.pos
-			else:u.life=minf(u.life,3.)
 		var melee=u.family==3 and u.role not in ["toxin","shock"]
-		if melee and foe and command!=3:dest=game.flat(foe)
-		var speed=0.
+		var foe=null
 		if u.family>0:
-			var v=p.direction_to(dest)
-			if p.distance_to(dest)>.45:
-				speed=6.7 if u.role in ["pounce","special"] else (3.7 if u.role=="exo" else 5.2)
-				p=game.resolve(p+v*dt*speed,.29)
-			if u.owner!="front" and command!=1 and p.distance_to(player)>10.5:p=game.resolve(player+Vector2.from_angle(i)*1.25,.32)
-			n.position=game.surface(p,.71+sin(game.run_time*4+i)*.1 if u.family==1 else 0.)
+			var front=u.owner=="front"
+			var base=anchor
+			if front:
+				var call=game.op.director.current()
+				if call and call.kind==game.op.director.REINFORCE:base=call.pos
+				else:
+					base=p
+					u.life=minf(u.life,3.)
+			foe=u.brain.step(game,n,dt,u.role,melee,command,base,target,u.hp<u.maxhp*.23,front,u.family==1)
+			p=game.flat(n)
+		else:
+			if u.brain.rethink<=0 or u.brain.last_order!=command or not Brain.alive(u.brain.foe):
+				u.brain.foe=u.brain.choose(game,p,p,u.role,2 if command==2 else 0,target,false)
+				u.brain.rethink=.18
+				u.brain.last_order=command
+			u.brain.rethink-=dt
+			foe=u.brain.foe
 		u.ring.position=game.surface(p,.045)
-		var dir=p.direction_to(game.flat(foe) if foe else dest)
-		n.rotation.y=lerp_angle(n.rotation.y,atan2(dir.x,dir.y),1.-exp(-dt*19))
-		if u.family>=2:n.animate(dt,speed,0.)
+		var dir=p.direction_to(game.flat(foe)) if foe else Vector2.ZERO
+		if u.family==0 and foe:n.rotation.y=lerp_angle(n.rotation.y,atan2(dir.x,dir.y),1.-exp(-dt*19))
 		u.wait-=dt
 		u.support-=dt
 		if u.support<=0:
 			u.support=4.
 			match u.role:
-				"medic":game.player.health=minf(120.,game.player.health+4.)
+				"medic":
+					if p.distance_to(player)<=4. and game.player.health>0.:game.player.health=minf(120.,game.player.health+4.)
 				"repair":
 					for m in units:
-						if m.family<=1:m.hp=mini(m.maxhp,m.hp+9)
+						if m.family<=1 and game.flat(m.node).distance_to(p)<=5.:m.hp=mini(m.maxhp,m.hp+9)
 				"guard":
 					if p.distance_to(player)<4. and game.armor<1:game.armor=1
 					u.support=15.
@@ -246,8 +254,11 @@ func tick(game,dt):
 		if not foe or u.wait>0:continue
 		var dist=p.distance_to(game.flat(foe))
 		if melee and dist>1.62:continue
+		if dist>(14. if u.role in ["rail","special"] else 10.):continue
 		if u.role in ["close","rapid","fire"] and dist>5.5:continue
-		if game.shot_limit(p,dir,dist)<dist-.29:continue
+		if game.shot_limit(p,dir,dist)<dist-.04:continue
+		if u.family==2:n.stagger=.21
+		if melee:n.swipe=.31
 		u.wait={"special":.7,"exo":.37,"grenadier":2.33,"rapid":.31,"auto":.55,"heavy":.94,"rail":1.49,"rocket":2.76,"medic":1.9,"repair":2.2}.get(u.role,.86)
 		if b.job==2 and b.s.active>0:u.wait*=.47
 		var ratio=INHERIT[u.family]

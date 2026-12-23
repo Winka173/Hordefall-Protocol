@@ -13,6 +13,8 @@ var wet=[]
 var reactions=preload("res://reactions.gd").new()
 var injury=Vector2.ZERO
 var shout=0.
+var rustle=2.7
+var last_rasp=0
 var interval=0.
 var plume_interval=0.
 var warning=""
@@ -55,12 +57,29 @@ func track(game,dt):
 	interval-=dt
 	rumble-=dt
 	quiet+=dt
-	game.sound.mix_threat(dt,game.enemies.size(),is_instance_valid(game.current_boss) and game.current_boss.health>0)
+	game.sound.mix_threat(dt,game.enemies.size(),is_instance_valid(game.current_boss) and game.current_boss.health>0,game.player.health,game.arena.night or power_cut>0. or (region==2 and stage_seen==2))
 	if game.story_mode and game.story.relics.tape:game.sound.music.pitch_scale=.88
 	if shout<=0 and game.mode!="range" and not game.enemies.is_empty():
 		shout=3.26
 		var near=game.nearest(pos,5.3)
 		if near:game.sound.warning("howl",game.flat(near)-pos,-17,.92 if near.kind==8 else .63)
+	# A rasp comes from a real enemy behind the aim cone during a lull.
+	rustle-=dt
+	if rustle<=0. and game.mode!="range" and game.sound.effects:
+		rustle=1.1
+		if barrel_heat<.19 and shout>1.6 and not game.enemies.is_empty():
+			var offset=Vector2.ZERO
+			var best=13.
+			for z in game.enemies:
+				if z.health<=0 or not z.visible:continue
+				var d=game.flat(z)-pos
+				if d.length()<3. or d.length()>best or d.normalized().dot(game.aim)>.22:continue
+				offset=d
+				best=d.length()
+			if best<13.:
+				last_rasp=1-last_rasp
+				game.sound.warning("rasp"+str(last_rasp),offset,-11.-best*.43,.88+best*.016)
+				rustle=5.8+best*.44
 	if interval<=0:
 		interval=.103
 		if barrel_heat>.44:
@@ -254,18 +273,11 @@ func stage_change(game,restored=false):
 			beacon.omni_range=7.
 			bright.append(beacon)
 	if region==2 and step==2:
-		for child in game.arena.get_children():
-			if child is DirectionalLight3D:
-				child.light_energy=.21
-				child.light_color=Color("6973b1")
+		game.arena.lighting(true)
 		game.lamp.visible=true
 		hint(game,"GRID DOWN   /   FIND SECURITY","alarm",Vector2.ZERO)
 	elif region==2 and step==3:
-		for child in game.arena.get_children():
-			if child is DirectionalLight3D:
-				child.light_energy=.6
-				child.light_color=Color("ffe9ca")
-		game.lamp.visible=false
+		game.arena.lighting(false)
 	if region==4 and step==2 and not restored:
 		for t in game.arena.wreckage.targets:
 			if t.kind!="car":continue

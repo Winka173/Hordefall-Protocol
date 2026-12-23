@@ -58,6 +58,7 @@ const SIGNAL_RADIUS=4.3
 var guard_goal=0.
 var boss_sent=false
 var field_medic
+var escort
 var escort_fire=0.
 var preferred_gun=0
 var route_seed=0
@@ -166,7 +167,9 @@ func contact(game):
 
 func companion(game):
 	if field_medic:return
-	field_medic=game.make_actor(0,game.flat(game.player)+Vector2(-.98,.75))
+	escort=preload("res://companion.gd").new(9)
+	escort_fire=0.
+	field_medic=game.make_actor(0,game.resolve(game.flat(game.player)+Vector2(-.98,.75),.32))
 	field_medic.scale=Vector3.ONE*.88
 	field_medic.equip(0,[])
 	field_medic.torso.material_overlay=null
@@ -301,6 +304,7 @@ func interact(game):
 			say(game,"I'll cover you. The others will meet us at the airfield.")
 		"gear":
 			game.gear=(zone+route_seed+item.get("address",0))%10
+			game.refresh_outfit()
 			game.armor=maxi(game.armor,1)
 			say(game,game.KIT[game.gear]+"   /   "+game.KIT_INFO[game.gear])
 		"part":
@@ -349,23 +353,17 @@ func update(game,dt):
 	radio_time=maxf(0,radio_time-dt)
 	if craft:craft.exhaust(game,dt,false)
 	if field_medic:
-		var offset=p+Vector2(-1.03,.62)-game.flat(field_medic)
-		field_medic.position=game.surface(game.resolve(game.flat(field_medic)+offset.limit_length(5.33*dt),.3))
-		if offset.length()>5:field_medic.position=game.player.position
-		var travel=atan2(offset.x,offset.y)
-		var facing=travel if offset.length()>.1 else field_medic.rotation.y
+		var squad=game.op.team
+		var enemy=escort.step(game,field_medic,dt,"survivor",false,squad.command,squad.anchor,squad.target)
 		escort_fire-=dt*(1.6 if game.gear==6 else 1.)
-		if game.enemies.size()>0:
-			var enemy=game.nearest(game.flat(field_medic),9)
-			if enemy:
-				var dir=game.flat(field_medic).direction_to(game.flat(enemy))
-				facing=atan2(dir.x,dir.y)
-				if escort_fire<=0:
-					escort_fire=maxf(.31,1.13-allies*.092)
-					game.beam(field_medic.position+Vector3.UP*1.22,enemy.position+Vector3.UP,.024,"faffaa",.089)
-					game.damage(enemy,18,dir,false,false,"SURVIVOR")
-		field_medic.rotation.y=lerp_angle(field_medic.rotation.y,facing,1.-exp(-dt*19.))
-		field_medic.animate(dt,minf(4,offset.length()*6),travel-field_medic.rotation.y if offset.length()>.1 else 0.)
+		if enemy and escort_fire<=0:
+			var origin=game.flat(field_medic)
+			var aim=game.flat(enemy)
+			if origin.distance_to(aim)<9. and escort.clear(game,origin,aim):
+				escort_fire=maxf(.31,1.13-allies*.092)
+				field_medic.stagger=.23
+				game.beam(field_medic.position+Vector3.UP*1.22,enemy.position+Vector3.UP,.024,"faffaa",.089)
+				game.damage(enemy,18,origin.direction_to(aim),false,false,"SURVIVOR")
 	if game.mode=="expedition":
 		find_near(game,p)
 		game.expedition.update(game,dt)

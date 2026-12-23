@@ -88,6 +88,7 @@ func upgrade(game,i):
 		return
 	game.scrap-=cost(i)
 	s.gear[i]+=1
+	game.refresh_outfit()
 	if i==1:game.armor+=1
 	if s.gear[i]==4:game.op.discover(game,"evolution",i)
 	game.sound.play("pickup")
@@ -149,7 +150,7 @@ func on_kill(game,z):
 	if job==14 or (perk("supply") and game.kills%4==0):game.scrap+=1
 	if job==15 and game.kills%8==0:smart_loot(game)
 	if game.kills%4==0:
-		game.player.health=minf(120.,game.player.health+mini(8,s.loot[3]+perk("heal")+(2 if job==8 else 0)))
+		if game.hurt<=0 and game.player.health>0:game.player.health=minf(120.,game.player.health+mini(5,s.loot[3]+perk("heal")+(2 if job==8 else 0)))
 		if perk("ammo"):game.ammo[game.gun]=mini(game.CAPACITY[game.gun],game.ammo[game.gun]+4)
 	if z.has_meta("elite"):
 		smart_loot(game)
@@ -197,7 +198,7 @@ func tick(game,dt):
 	s.pulse-=dt
 	if s.pulse<=0:
 		s.pulse=1.
-		var hp=game.power(17)+perk("regen")+(1 if s.gear[3]==4 else 0)
+		var hp=0 if game.hurt>0 else game.power(17)+perk("regen")+(1 if s.gear[3]==4 else 0)
 		if job==8 and s.active>0:hp+=7 if s.ultimate else 4
 		game.player.health=minf(120.,game.player.health+hp)
 		if perk("repair") or (job==8 and s.active>0):

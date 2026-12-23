@@ -30,6 +30,7 @@ var cap=16
 var budget=32
 var next_special=0.
 var pressure=0.
+var ambush={"spot":Vector2.ZERO,"still":0.,"wait":3.4,"group":0}
 
 func configure(game):
 	var s=game.op.s
@@ -82,10 +83,11 @@ func spawn(game,p,intensity,assault,forced=-1,training_elite=-1):
 	var scale=1.+game.room*.09+.035*op.s.danger+minf(2.,op.s.tier*.12)
 	if id in [1,4,5,19,22,29,59,64,77,79]:scale*=1.36
 	if elite>=0:scale*=1.6
+	if not game.drill.profile:z.stride*=1.12+.035*game.room+.012*op.s.danger
 	z.stride*=1.24 if id in [9,10,11,17,18,19,24,62,78] else (.71 if id in [1,20,22,59] else 1.)
 	if op.Rules.active(op.s,op.Rules.FAST):z.stride*=1.24
 	if op.Rules.active(op.s,op.Rules.ARMORED) and op.rng.randf()<.38:z.shield+=45.
-	z.health=roundi(z.health*scale)
+	z.health=roundi(z.health*scale*(1. if game.drill.profile else 1.13+game.room*.04))
 	z.vitality=z.health
 	z.set_meta("type_id",id)
 	z.set_meta("weight",COST[id/10]+ids.size())
@@ -127,7 +129,7 @@ func boss(game,p,id,incursion=-1):
 
 func flank(game,dt):
 	var h=game.expedition.horde
-	if second<0 and (game.room>0 or wave in [5,10,19] or game.op.s.condition==game.op.Rules.STAND or game.op.s.danger>=4):
+	if second<0 and (game.expedition.phase in [4,5] or game.room>0 or wave in [5,10,19] or game.op.s.condition==game.op.Rules.STAND or game.op.s.danger>=4):
 		for side in [1,0,3,2]:
 			if side!=h.lane and h.point(game,side)!=null:
 				second=side
@@ -136,6 +138,37 @@ func flank(game,dt):
 				break
 	alert=maxf(0.,alert-dt)
 	if second==h.lane:second=-1
+	if game.op.s.endless or game.drill.profile:return
+	var player=game.flat(game.player)
+	if player.distance_squared_to(ambush.spot)>8.41:
+		ambush.spot=player
+		ambush.still=0.
+	ambush.still+=dt
+	ambush.wait-=dt
+	if second<0 or alert>0. or h.warning>0. or ambush.wait>0.:return
+	# Split the pack across the warned approach and a second reachable lane.
+	# Stationary teams give ranged infected time to set up behind the rush.
+	var dug_in=ambush.still>=5.5
+	var group=ambush.group
+	var pack=[[33,9,10],[37,18,9],[38,10,11]][group%3]
+	if game.room>=2:pack.append(19)
+	if dug_in:pack=[[21,39,11,9],[30,14,10,10],[20,33,11,18]][group%3]
+	if game.room>0 and dug_in:pack.append([33,37,38][(game.room+group)%3])
+	if game.expedition.phase==5:pack=([33,11,9] if dug_in else [9])
+	var sent=0
+	for id in pack:
+		var p=h.point(game,second)
+		if p==null or p.distance_to(player)>29.:break
+		if not spawn(game,p,0,false,id):break
+		var fresh=game.enemies.back()
+		if id in [30,32,33,37,38,39]:
+			fresh.set_meta("salvo",true)
+			fresh.set_meta("ability",.95)
+		sent+=1
+	if sent:game.sound.warning("howl",h.entry(second)-player,-12.,.81)
+	ambush.group+=1
+	ambush.wait=maxf(4.3,(6.8 if dug_in else 9.8)-game.room*.55-game.op.s.danger*.14)
+
 
 func add_alert(game,p,effect,radius,delay,power,attacker=""):
 	if pending.size()>=6:return
@@ -274,6 +307,18 @@ func tick(game,dt):
 		if z.has_meta("haste"):z.set_meta("haste",maxf(0.,z.get_meta("haste")-dt))
 		if z.has_meta("mirror"):z.set_meta("mirror",maxf(0.,z.get_meta("mirror")-dt))
 		var wait=z.get_meta("ability",3.)-dt
+		if wait<=0 and z.has_meta("salvo") and game.flat(z).distance_to(game.flat(game.player))<14.:
+			var from=game.flat(z)
+			var goal=game.flat(game.player)
+			if game.shot_limit(from,from.direction_to(goal),from.distance_to(goal))>=from.distance_to(goal)-.1:
+				z.remove_meta("salvo")
+				game.sound.warning("spit",from-goal,-9.)
+				# Lead a runner, then commit to the marked ground. No tracking once warned.
+				var lead=game.walking.limit_length(1.)*3.65
+				var impact=game.resolve(goal+lead,.24)
+				if game.shot_limit(from,from.direction_to(impact),from.distance_to(impact))<from.distance_to(impact)-.1:impact=goal
+				add_alert(game,impact,"fire" if id==38 else ("frost" if id==37 else "acid"),1.94,1.04 if lead.length()>2. else 1.5,12+game.room*2,game.attack_id(z))
+				wait=4.8
 		if wait<=0 and game.flat(game.player).distance_to(game.flat(z))<11.:
 			if z.get_meta("core_hp",-1)!=0:pulse(game,z,id,z.get_meta("elite",-1))
 			elif z.has_meta("elite"):pulse(game,z,-1,z.get_meta("elite"))

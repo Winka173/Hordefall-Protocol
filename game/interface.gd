@@ -18,12 +18,19 @@ var page=0
 var filter=0
 var message=""
 var parent="play"
+var fitting_room:SubViewport
 
 func open(g,which):
+	if is_instance_valid(fitting_room):
+		fitting_room.queue_free()
+		fitting_room=null
+	if which=="service" and DisplayServer.get_name()!="headless":
+		fitting_room=Mastery.preview(g)
 	message=""
 	page=0
 	if which in ["skills","forge"] and g.state in ["play","paths","drill"]:parent=g.state
 	g.op.panel(g,which)
+	if which=="service":g.focus=g.account.uniforms.get(g.job,0)
 
 func back(g):
 	if not g.state in PANELS:return false
@@ -157,6 +164,7 @@ func choose(g,a):
 			if g.scrap>=6:
 				g.scrap-=6
 				b.s.mod=(b.s.mod+1)%4
+				g.refresh_outfit()
 		"heal18":
 			if g.scrap>=12 and g.player.health<120:
 				g.scrap-=12
@@ -165,6 +173,7 @@ func choose(g,a):
 			if b.s.mod or b.s.gear[0]>1:
 				b.s.mod=0
 				b.s.gear[0]=1
+				g.refresh_outfit()
 				g.scrap+=5
 		"subtype":
 			b.s.subtype=(b.s.subtype+1)%o.team.NAMES[b.s.family].size()
@@ -181,6 +190,7 @@ func choose(g,a):
 			elif a.begins_with("wear_") and g.state=="service":
 				if i>=0 and i<Mastery.LOOKS.size() and Research.level(ac,g.job)>=Mastery.MINIMUM[i]:
 					ac.uniforms[g.job]=i
+					g.focus=i
 					g.save_game()
 			elif a.begins_with("node_") and g.state=="skills":b.learn(g,i)
 			elif a.begins_with("gear_") and g.state=="forge":b.upgrade(g,i)

@@ -6,7 +6,8 @@ var smooth="smooth" in OS.get_cmdline_user_args()
 var dt=1./60 if smooth else 1./30
 var sub=1
 var test_only
-var center=Vector2(1.,.6)
+# Keep the isolated crater clear of the drivable truck and its secondary fuel blast.
+var center=Vector2(-1.,-.82)
 var aim_at
 var snap_frames=[145,240,265,310,333,354,373,388,414,445,475,479,495,518,530,552,572,604,615,626,673,706,742,781,812,833,874,925,986,1015,1048]
 func _initialize():
@@ -88,7 +89,7 @@ func _process(_delta):
 	elif frame<1065:
 		if frame==810 and sub==0:
 			range_scene()
-			game.player.position=Vector3(-2.87,0,2.32)
+			game.player.position=game.surface(center+Vector2(-3.87,1.72))
 			equip(15)
 		game.aim=game.flat(game.player).direction_to(center)
 		if frame==814 and sub==0:
@@ -96,7 +97,7 @@ func _process(_delta):
 			game.sound.play("shotgun")
 		game.firing=false
 		if frame>983 and frame<1047:
-			var dir=game.flat(game.player).direction_to(Vector2(3.17,-.36))
+			var dir=game.flat(game.player).direction_to(center+Vector2(2.17,-.96))
 			game.move_id=1
 			game.stick=Vector2(dir.x,dir.y/1.48).normalized()*(3.15/5.16)
 			game.aim=dir
@@ -106,6 +107,7 @@ func _process(_delta):
 		game.camera.size=9.85
 		if frame==981 and sub==0:
 			var terrain=game.arena.terrain
+			check(game.fx_field.stats.explosions==1,"isolated grenade")
 			var depth=terrain.height(center)
 			check(depth<-.28 and depth>-.43,"ground displaced")
 			var highest=0.

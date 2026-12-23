@@ -16,6 +16,19 @@ var layout_version=2
 var detour=preload("res://detour.gd").new()
 var half_length=0.
 var blackout=false
+var ground_material: ShaderMaterial
+var sun: DirectionalLight3D
+var ambient: Environment
+var vapor: ShaderMaterial
+
+func lighting(outage=false):
+	var dark=night or outage
+	ground_material.set_shader_parameter("night",dark)
+	if vapor:vapor.set_shader_parameter("night",dark)
+	sun.light_color=Color("7b94cd" if dark else "f6c79c")
+	sun.light_energy=.18 if outage else (.32 if night else .35)
+	ambient.ambient_light_color=Color("4c6091" if dark else "8597a3")
+	ambient.ambient_light_energy=.44 if dark else .37
 
 func generate(index,zone=-1):
 	rng.seed=1972+index+layout_seed
@@ -37,28 +50,38 @@ func generate(index,zone=-1):
 	mat.set_shader_parameter("station",station)
 	mat.set_shader_parameter("runway",zone==11)
 	mat.set_shader_parameter("fort",zone==4)
-	mat.set_shader_parameter("night",night)
+	ground_material=mat
 	if layout_version>=3:mat.set_shader_parameter("service_end",half_length-4.)
 	if layout_version>=4:detour.plan(self,mat)
 	terrain.bind(ground,mat,region>=0,layout_version>=4)
 	wreckage.terrain=terrain
 	ground.material_override=mat
 	add_child(ground)
-	var sun=DirectionalLight3D.new()
+	sun=DirectionalLight3D.new()
 	add_child(sun)
-	sun.look_at(Vector3(.59,-1,-.66))
+	sun.look_at(Vector3(.73,-.87,-.83))
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=55
 	sun.shadow_bias=.045
-	sun.light_color=Color("667ac0" if night else "ffe9ca")
-	sun.light_energy=.35 if night else 0.60
 	var env=WorldEnvironment.new()
-	env.environment=Environment.new()
-	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color=Color("384985" if night else "b2afbf")
-	env.environment.ambient_light_energy=.54 if night else .53
+	ambient=Environment.new()
+	ambient.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.environment=ambient
 	add_child(env)
+	lighting()
+	var mist=MeshInstance3D.new()
+	var plane=PlaneMesh.new()
+	plane.size=Vector2(185,185)
+	mist.mesh=plane
+	mist.position.y=1.14
+	mist.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vapor=ShaderMaterial.new()
+	vapor.shader=preload("res://low_mist.gdshader")
+	vapor.set_shader_parameter("grain",mat.get_shader_parameter("grain"))
+	vapor.set_shader_parameter("night",night)
+	mist.material_override=vapor
+	add_child(mist)
 	if zone>=0 or station or zone==-2:
 		var road=preload("res://district.gd")
 		for side in [-1,1]:

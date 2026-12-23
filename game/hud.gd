@@ -135,49 +135,11 @@ func counter():
 	label(game.room+1,p+Vector2(0,5),36)
 	if game.room==5 and game.banner==0 and game.player.position.length()>4.65:label("GET INSIDE THE ZONE",p+Vector2(0,120),24,GOLD)
 
+const ARMORY=preload("res://armory.png")
 func weapon_icon(p,index,k=1.):
-	draw_set_transform(p,0,Vector2.ONE*k)
-	var metal="686967"
-	var dark="383939"
-	var wood=game.Arms.TONES[index]
-	if index==0:
-		bevel(Vector2(-28,-11),58,13,2,dark)
-		rect(Vector2(-27,-10),56,4,metal)
-		line(Vector2(-16,-4),Vector2(-23,20),dark,13)
-		line(Vector2(-16,-3),Vector2(-22,17),"584936",6)
-		arc_band(Vector2(-7,1),7,0,PI,12,Color(metal),2)
-	else:
-		poly([Vector2(-72,-6),Vector2(-44,-6),Vector2(-35,0),Vector2(-68,14),Vector2(-73,14)],wood if index==1 else dark)
-		rect(Vector2(-46,-6),103,6,dark)
-		rect(Vector2(-36,-9),48,15,metal)
-		rect(Vector2(6,-7),35,11,wood if index!=3 else metal)
-		rect(Vector2(34,-5),41,4,metal)
-		rect(Vector2(62,-11),4,9,dark)
-		line(Vector2(-30,4),Vector2(-35,20),dark,8)
-		line(Vector2(-7,5),Vector2(2,23),metal,10)
-		for i in 5:rect(Vector2(11+5*i,-6),2,9,dark)
-	if index>=25:
-		match index:
-			25:
-				for y in [-9,0]:rect(Vector2(3,y),71,3,wood)
-				rect(Vector2(-20,-16),31,6,metal)
-			26,28:
-				for j in 4:rect(Vector2(20+j*6,-13),4,21,wood)
-				if index==28:
-					for side in [-1,1]:line(Vector2(43,-3),Vector2(66,-3+side*10),wood,4)
-			27,31:
-				disk(Vector2(3,-1),11,Color(wood))
-				if index==31:line(Vector2(2,4),Vector2(-18,17),wood,5)
-			29,30:
-				bevel(Vector2(1,-15),58,24,5,"565345")
-				for j in 4:rect(Vector2(9+j*11,-14),5,21,wood)
-			32:
-				for j in 5:line(Vector2(17,0),Vector2(56,-15+j*6),wood,4)
-	if index==4:
-		rect(Vector2(4,2),59,4,metal)
-		rect(Vector2(13,1),26,9,wood)
-	if index==3:bevel(Vector2(-31,-5),32,19,5,"b9482b")
-	draw_set_transform(Vector2.ZERO)
+	var size=Vector2(150,75)*k*(.62 if index in [0,5,27] else 1.)
+	var src=Rect2(Vector2((index%4)*256,(index/4)*128),Vector2(256,128))
+	draw_texture_rect_region(ARMORY,Rect2(p-size*.5,size),src)
 
 func part(p,index):
 	var color=game.TINT[index]
@@ -494,7 +456,7 @@ func _draw():
 			if a.distance_to(b)>36:
 				var dir=(a-b).normalized()
 				poly([b+dir*14,b+dir.orthogonal()*9,b-dir.orthogonal()*9],GOLD)
-	draw_texture_rect(vignette,Rect2(Vector2.ZERO,view),false,Color(.05,.02,.02,.31))
+	draw_texture_rect(vignette,Rect2(Vector2.ZERO,view),false,Color(.012,.025,.043,.51))
 	if game.hurt>0:draw_texture_rect(vignette,Rect2(Vector2.ZERO,view),false,Color(.87,.11,.045,game.hurt))
 	route()
 	if game.story_mode:sector()

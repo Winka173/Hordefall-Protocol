@@ -38,7 +38,9 @@ func run():
 	g.setting_music=false
 	g.mobile=true
 	g.mouse_mode=false
-	g.chosen_seed=5247
+	g.chosen_seed=int(OS.get_environment("QA_BATTLE_SEED")) if OS.has_environment("QA_BATTLE_SEED") else 5247
+	var moving=OS.has_environment("QA_DODGE")
+	var center=Vector2.ZERO
 	g.job=2
 	g.choice("hq")
 	g.choice("deploy")
@@ -70,6 +72,13 @@ func run():
 		if ex.phase!=prev:
 			print("room=",g.room," phase=",ex.phase," time=",roundi(g.run_time_total)," kills=",g.kills," hp=",g.player.health," units=",o.team.units.size())
 			prev=ex.phase
+			if prev==4:center=g.flat(g.player)
+		if moving and ex.phase in [4,5,6]:
+			var dest=center
+			if ex.phase!=6:dest+=Vector2.from_angle(g.run_time_total*1.1)*3.9
+			g.move_id=0
+			g.stick=(dest-g.flat(g.player)).limit_length(1.)
+		elif moving:g.move_id=-1
 		if (not patient and ex.available()) or ex.phase==6:g.interact()
 		if g.state!="play":continue
 		if g.enemies.size()>2 and o.build.s.cool<=0:g.choice("cast")
@@ -82,6 +91,6 @@ func run():
 		if f%600==0:
 			if g.kills==kills and ex.phase>=4 and ex.phase<6:print("pending ",ex.horde.issued," left ",g.enemies.size()," lane ",ex.horde.lane)
 			kills=g.kills
-	print("state=",g.state," time=",g.run_time_total," hp=",g.player.health," peak=",peak," kills=",g.kills," score=",g.score)
+	print("state=",g.state," time=",g.run_time_total," hp=",g.player.health," peak=",peak," kills=",g.kills," score=",g.score," damage=",o.s.damage_taken)
 	check(g.state in ["death","victory"],"stalled")
 	await done()

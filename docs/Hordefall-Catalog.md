@@ -1,8 +1,8 @@
 # Hordefall Protocol • Đối chiếu danh mục
 
-Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.9.md).
+Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.10.md).
 
-Bảng ghi các nội dung có thể đối chiếu tự động. Các loại vật liệu, đạo cụ và địa điểm còn chờ đối chiếu thủ công được liệt kê trong báo cáo.
+Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu và đạo cụ trong bảng áp dụng cho các điểm khám phá ở hai bên đường. Nhà và xe giữ cơ chế phá hủy từng mảng.
 
 ## Kẻ địch
 
@@ -166,68 +166,68 @@ Bảng ghi các nội dung có thể đối chiếu tự động. Các loại v�
 | 0 | Hold the Line | Help soldiers defend a position against an incoming horde. | Phòng thủ |
 | 1 | Distress Signal | Rescue soldiers surrounded by zombies. | Giải cứu |
 | 2 | Lost Patrol | Locate and assist an isolated patrol. | Giải cứu |
-| 3 | Reinforcement Arrival | Friendly troops enter the battlefield and establish a temporary position. | Tiếp tế |
+| 3 | Reinforcement Arrival | Friendly troops enter the battlefield and establish a temporary position. | Tiếp viện |
 | 4 | Last Soldier | Rescue a surviving soldier. | Giải cứu |
-| 5 | Combat Medic | Protect a medical team and receive recovery support. | Phòng thủ |
-| 6 | Field Engineer | Protect an engineer while a device is repaired. | Phòng thủ |
+| 5 | Combat Medic | Protect a medical team and receive recovery support. | Tiếp viện |
+| 6 | Field Engineer | Protect an engineer while a device is repaired. | Tiếp viện |
 | 7 | Sniper Nest | Assist a friendly sniper position. | Phòng thủ |
 | 8 | Friendly Convoy | Protect a moving military convoy over a short route. | Hộ tống |
 | 9 | Overrun Outpost | Eliminate zombies occupying a former friendly position. | Phòng thủ |
 | 10 | Emergency Barricade | Protect soldiers while temporary defenses are deployed. | Phòng thủ |
 | 11 | Turret Crew | Assist soldiers operating a defensive turret. | Phòng thủ |
-| 12 | Drone Recovery | Recover a damaged friendly drone. | Giải cứu |
-| 13 | Special Forces | Temporary elite military intervention. | Tiếp tế |
-| 14 | Armored Reinforcement | An armored vehicle arrives and provides combat support. | Tiếp tế |
-| 15 | Falling Back | Assist retreating soldiers. | Phòng thủ |
+| 12 | Drone Recovery | Recover a damaged friendly drone. | Thu hồi |
+| 13 | Special Forces | Temporary elite military intervention. | Tiếp viện |
+| 14 | Armored Reinforcement | An armored vehicle arrives and provides combat support. | Tiếp viện |
+| 15 | Falling Back | Assist retreating soldiers. | Sống sót |
 | 16 | Supply Drop | Aircraft delivers visible loot crates. | Tiếp tế |
-| 17 | Gunship Support | A helicopter arrives, attacks enemies temporarily, and leaves. | Tiếp tế |
-| 18 | Airstrike Request | A temporary marked support attack damages enemies in a clearly indicated area. | Tiếp tế |
-| 19 | Emergency Evac | A helicopter extracts rescued NPCs. | Tiếp tế |
-| 20 | Air Recon | Temporary reconnaissance reveals enemies or POIs. | Tiếp tế |
+| 17 | Gunship Support | A helicopter arrives, attacks enemies temporarily, and leaves. | Kích hoạt |
+| 18 | Airstrike Request | A temporary marked support attack damages enemies in a clearly indicated area. | Kích hoạt |
+| 19 | Emergency Evac | A helicopter extracts rescued NPCs. | Kích hoạt |
+| 20 | Air Recon | Temporary reconnaissance reveals enemies or POIs. | Kích hoạt |
 | 21 | Downed Aircraft | Recover supplies from an aircraft wreck. | Giải cứu |
 | 22 | Hot Landing Zone | Clear enemies around a temporary helicopter landing area. | Phòng thủ |
 | 23 | Emergency Airdrop | Emergency supplies arrive during intense combat. | Tiếp tế |
-| 24 | Drone Strike | Temporary military drone attack. | Tiếp tế |
-| 25 | Air Superiority | A rare, powerful, time-limited air support event. | Tiếp tế |
+| 24 | Drone Strike | Temporary military drone attack. | Kích hoạt |
+| 25 | Air Superiority | A rare, powerful, time-limited air support event. | Kích hoạt |
 | 26 | Alpha Hunt | Defeat an Alpha enemy. | Săn địch |
 | 27 | Apex Breach | An Apex enemy enters and attacks a defensive position. | Săn địch |
 | 28 | Elite Pack | A group of elite infected appears. | Săn địch |
-| 29 | Horde Migration | A horde moves through a battlefield sector. | Săn địch |
-| 30 | Nest Awakening | A dormant zombie nest becomes active. | Săn địch |
-| 31 | Mutant Escape | A special infected escapes containment. | Săn địch |
+| 29 | Horde Migration | A horde moves through a battlefield sector. | Đánh chặn |
+| 30 | Nest Awakening | A dormant zombie nest becomes active. | Phá hủy |
+| 31 | Mutant Escape | A special infected escapes containment. | Đánh chặn |
 | 32 | Boss Invasion | An additional boss enters the battlefield. | Săn địch |
 | 33 | Double Alpha | Two Alpha enemies appear. | Săn địch |
 | 34 | Predator Hunt | A specialized infected actively pursues the player. | Săn địch |
 | 35 | Armored Swarm | A group of armored infected attacks. | Săn địch |
 | 36 | Screamer Alert | A Screamer attracts additional infected. | Săn địch |
-| 37 | Biological Outbreak | Biological infected appear around a contaminated location. | Săn địch |
-| 38 | Parasite Infestation | Parasite-related enemies invade a sector. | Săn địch |
+| 37 | Biological Outbreak | Biological infected appear around a contaminated location. | Sống sót |
+| 38 | Parasite Infestation | Parasite-related enemies invade a sector. | Đánh chặn |
 | 39 | Infected Siege | Zombies attack a building or defensive position. | Phòng thủ |
-| 40 | Catastrophic Horde | A major multi-directional invasion. | Săn địch |
+| 40 | Catastrophic Horde | A major multi-directional invasion. | Sống sót |
 | 41 | Multi-Boss Assault | Multiple compatible bosses enter the battlefield. | Săn địch |
 | 42 | Hidden Cache | A discoverable reward cache becomes available. | Tiếp tế |
 | 43 | Abandoned Armory | A military weapon cache becomes accessible. | Tiếp tế |
 | 44 | Experimental Drop | Experimental equipment arrives. | Tiếp tế |
 | 45 | Black Market Trader | A temporary trader appears. | Tiếp tế |
-| 46 | Lost Supplies | Recover scattered supplies. | Tiếp tế |
+| 46 | Lost Supplies | Recover scattered supplies. | Thu hồi |
 | 47 | Emergency Workshop | A temporary crafting station becomes available. | Tiếp tế |
 | 48 | Advanced Evolution Station | A rare evolution opportunity appears. | Tiếp tế |
 | 49 | Mutation Cache | Collect mutation resources. | Tiếp tế |
-| 50 | Research Discovery | Discover research or blueprint rewards. | Tiếp tế |
-| 51 | Classified Archive | Recover valuable intelligence. | Tiếp tế |
+| 50 | Research Discovery | Discover research or blueprint rewards. | Thu hồi |
+| 51 | Classified Archive | Recover valuable intelligence. | Thu hồi |
 | 52 | Corrupted Cache | Choose a powerful reward with a trade-off. | Tiếp tế |
-| 53 | Prototype Recovery | Recover prototype equipment. | Tiếp tế |
+| 53 | Prototype Recovery | Recover prototype equipment. | Thu hồi |
 | 54 | Power Failure | Local devices lose power. | Sửa chữa |
 | 55 | Restore the Grid | Restore a local power group. | Sửa chữa |
-| 56 | Fuel Leak | A temporary fuel hazard appears. | Cô lập |
-| 57 | Chemical Spill | A chemical hazard contaminates an area. | Cô lập |
-| 58 | Containment Failure | Contained infected become active. | Cô lập |
-| 59 | Structural Collapse | Selected destructible geometry collapses. | Cô lập |
+| 56 | Fuel Leak | A temporary fuel hazard appears. | Sửa chữa |
+| 57 | Chemical Spill | A chemical hazard contaminates an area. | Kích hoạt |
+| 58 | Containment Failure | Contained infected become active. | Sống sót |
+| 59 | Structural Collapse | Selected destructible geometry collapses. | Sống sót |
 | 60 | Electrical Overload | Electrical hazards activate temporarily. | Sửa chữa |
-| 61 | Industrial Accident | Industrial machinery creates a combat hazard. | Cô lập |
-| 62 | Floodgate Failure | A local water hazard appears. | Cô lập |
-| 63 | Fire Outbreak | A localized fire spreads through eligible objects. | Cô lập |
-| 64 | Emergency Shutdown | Disable a dangerous device. | Sửa chữa |
+| 61 | Industrial Accident | Industrial machinery creates a combat hazard. | Sửa chữa |
+| 62 | Floodgate Failure | A local water hazard appears. | Sửa chữa |
+| 63 | Fire Outbreak | A localized fire spreads through eligible objects. | Kích hoạt |
+| 64 | Emergency Shutdown | Disable a dangerous device. | Kích hoạt |
 | 65 | Reactor Instability | A temporary energy hazard threatens a sector. | Sửa chữa |
 | 66 | Trapped Survivors | Rescue survivors inside a building. | Giải cứu |
 | 67 | Survivor Convoy | Protect a small group moving toward safety. | Hộ tống |
@@ -237,12 +237,12 @@ Bảng ghi các nội dung có thể đối chiếu tự động. Các loại v�
 | 71 | Scientist Rescue | Rescue a scientist and receive research-related rewards. | Giải cứu |
 | 72 | Mechanic Rescue | Rescue a mechanic and receive crafting-related rewards. | Giải cứu |
 | 73 | Radio Operator | Rescue a communication specialist and unlock temporary support. | Giải cứu |
-| 74 | Operation Thunder | Large temporary military intervention. | Săn địch |
+| 74 | Operation Thunder | Large temporary military intervention. | Tiếp viện |
 | 75 | Apex Experiment | Dangerous experimental infected encounter. | Săn địch |
-| 76 | Lost Battalion | Assist a large isolated friendly force. | Phòng thủ |
-| 77 | Classified Prototype | Extremely rare prototype reward opportunity. | Tiếp tế |
-| 78 | Biological Catastrophe | Multiple biological threats activate. | Săn địch |
-| 79 | The Last Offensive | Major temporary battle involving friendly forces, hordes, bosses, and support assets. | Phòng thủ |
+| 76 | Lost Battalion | Assist a large isolated friendly force. | Tiếp viện |
+| 77 | Classified Prototype | Extremely rare prototype reward opportunity. | Thu hồi |
+| 78 | Biological Catastrophe | Multiple biological threats activate. | Sống sót |
+| 79 | The Last Offensive | Major temporary battle involving friendly forces, hordes, bosses, and support assets. | Sống sót |
 
 ## Khu vực
 
@@ -474,3 +474,118 @@ Mỗi bậc yêu cầu mở bậc trước cùng nhánh. Mỗi phát hiện ch�
 | 15 | ENGINEERING | FORK COIL | 1 EVOLUTIONS | 5 |
 | 16 | BIOTECH | SHARD FAN | 4 MUTATIONS | 5 |
 | 17 | FIELD MEDICINE | CRYO GUN | 6 ITEMS | 5 |
+
+## Vật liệu tại các điểm khám phá
+
+| Mã | Vật liệu | Độ bền | Giáp | Hệ số nổ | Bắt lửa | Dẫn điện |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | Glass | 20 | 0 | 1.6 | 0 | 0 |
+| 1 | Wood | 52 | 1 | 1.3 | 1 | 0 |
+| 2 | Drywall | 35 | 0 | 1.4 | 1 | 0 |
+| 3 | Brick | 118 | 3 | 1 | 0 | 0 |
+| 4 | Concrete | 158 | 4 | 0.84 | 0 | 0 |
+| 5 | Reinforced Concrete | 240 | 6 | 0.61 | 0 | 0 |
+| 6 | Steel | 110 | 3 | 0.92 | 0 | 1 |
+| 7 | Armored Steel | 192 | 6 | 0.71 | 0 | 1 |
+| 8 | Sandbag | 92 | 2 | 0.7 | 1 | 0 |
+| 9 | Chain Fence | 64 | 1 | 1.4 | 0 | 1 |
+| 10 | Organic Tissue | 74 | 0 | 1.2 | 1 | 0 |
+| 11 | Experimental Alloy | 135 | 5 | 0.74 | 0 | 1 |
+
+## Đạo cụ
+
+| Mã | Đạo cụ | Vật liệu | Có tại các điểm |
+| --- | --- | --- | --- |
+| 0 | Fuel Barrel | Steel | Supply Depot, Crashed Helicopter |
+| 1 | Gas Cylinder | Steel | Workshop, Trading Post |
+| 2 | Fuel Truck | Armored Steel | Abandoned Convoy |
+| 3 | Ammunition Crate | Wood | Weapon Cache, Supply Depot, Crashed Helicopter |
+| 4 | Military Mine | Steel | Weapon Cache, Secret Bunker |
+| 5 | Volatile Container | Glass | Experimental Cache, Crashed Helicopter |
+| 6 | Generator | Steel | Armor Cache, Workshop, Advanced Workshop, Bio Laboratory, Research Archive, Radio Tower, Experimental Cache, Emergency Hospital, Power Station, Secret Bunker, Observation Tower, Extraction Point |
+| 7 | Transformer | Steel | Radio Tower, Power Station |
+| 8 | Power Cable | Chain Fence | Research Archive, Power Station |
+| 9 | Electric Fence | Chain Fence | Radio Tower, Power Station |
+| 10 | Battery Rack | Steel | Research Archive, Experimental Cache, Power Station |
+| 11 | Power Terminal | Experimental Alloy | Research Archive |
+| 12 | Water Tank | Steel | Medical Cache, Emergency Hospital |
+| 13 | Fire Hydrant | Steel | Survivor Shelter, Extraction Point |
+| 14 | Water Pipe | Steel | Emergency Hospital, Extraction Point |
+| 15 | Drainage Channel | Concrete | Survivor Shelter, Extraction Point |
+| 16 | Floodgate | Reinforced Concrete | Power Station, Extraction Point |
+| 17 | Sprinkler | Steel | Medical Cache, Emergency Hospital |
+| 18 | Acid Tank | Glass | Bio Laboratory |
+| 19 | Toxic Barrel | Steel | Corrupted Chest |
+| 20 | Chemical Pipe | Steel | Bio Laboratory |
+| 21 | Cryogenic Tank | Experimental Alloy | Research Archive, Experimental Cache |
+| 22 | Bio Container | Glass | Bio Laboratory, Corrupted Chest |
+| 23 | Mutation Chamber | Glass | Bio Laboratory, Experimental Cache |
+| 24 | Sandbag | Sandbag | Armor Cache, Military Outpost |
+| 25 | Barricade | Wood | Weapon Cache, Survivor Shelter, Observation Tower |
+| 26 | Concrete Barrier | Concrete | Armor Cache, Secret Bunker |
+| 27 | Metal Fence | Chain Fence | Armor Cache, Observation Tower |
+| 28 | Reinforced Gate | Armored Steel | Armor Cache, Secret Bunker |
+| 29 | Watchtower | Wood | Radio Tower, Military Outpost, Observation Tower |
+| 30 | Workbench | Wood | Workshop, Trading Post |
+| 31 | Repair Station | Steel | Advanced Workshop |
+| 32 | Medical Station | Drywall | Medical Cache, Emergency Hospital |
+| 33 | Supply Crate | Wood | Supply Depot, Abandoned Convoy |
+| 34 | Weapon Locker | Armored Steel | Weapon Cache |
+| 35 | Radio Terminal | Steel | Radio Tower, Extraction Point |
+| 36 | Conveyor | Steel | Workshop |
+| 37 | Industrial Magnet | Armored Steel | Advanced Workshop |
+| 38 | Hydraulic Press | Armored Steel | Advanced Workshop |
+| 39 | Crane | Steel | Advanced Workshop |
+| 40 | Industrial Fan | Steel | Advanced Workshop |
+| 41 | Furnace | Brick | Advanced Workshop |
+| 42 | Civilian Car | Steel | Survivor Shelter, Trading Post |
+| 43 | Police Car | Steel | Abandoned Convoy, Trading Post |
+| 44 | Ambulance | Steel | Medical Cache, Emergency Hospital |
+| 45 | Military Truck | Armored Steel | Supply Depot, Abandoned Convoy |
+| 46 | APC | Armored Steel | Military Outpost, Observation Tower |
+| 47 | Tank | Armored Steel | Military Outpost, Secret Bunker |
+| 48 | Fuel Tanker | Armored Steel | Abandoned Convoy |
+| 49 | Cargo Train | Armored Steel | Supply Depot, Abandoned Convoy |
+| 50 | Forklift | Steel | Workshop, Abandoned Convoy |
+| 51 | Helicopter Wreck | Armored Steel | Crashed Helicopter |
+| 52 | Zombie Nest | Organic Tissue | Zombie Nest |
+| 53 | Egg Cluster | Organic Tissue | Zombie Nest, Apex Cocoon |
+| 54 | Spore Pod | Organic Tissue | Zombie Nest, Corrupted Chest |
+| 55 | Organic Wall | Organic Tissue | Zombie Nest, Apex Cocoon |
+| 56 | Parasite Colony | Organic Tissue | Alpha Nest, Apex Cocoon |
+| 57 | Mutation Cocoon | Organic Tissue | Apex Cocoon |
+| 58 | Hive Node | Organic Tissue | Alpha Nest |
+| 59 | Biomass Pool | Organic Tissue | Alpha Nest |
+
+## Điểm khám phá
+
+| Mã | Địa điểm | Thiết bị chính | Cần điện | Phần thưởng | Số lần thử gọi địch |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Weapon Cache | Weapon Locker | Không | WEAPON KIT | 0 |
+| 1 | Armor Cache | Reinforced Gate | Có | ARMOR | 0 |
+| 2 | Medical Cache | Medical Station | Không | MEDICAL KIT | 0 |
+| 3 | Supply Depot | Supply Crate | Không | SUPPLIES | 0 |
+| 4 | Workshop | Workbench | Có | UPGRADE | 0 |
+| 5 | Advanced Workshop | Repair Station | Có | UPGRADE | 1 |
+| 6 | Bio Laboratory | Mutation Chamber | Có | MUTATION | 1 |
+| 7 | Research Archive | Power Terminal | Có | INTEL | 0 |
+| 8 | Radio Tower | Radio Terminal | Có | SUPPORT | 0 |
+| 9 | Military Outpost | Watchtower | Không | SUPPORT | 1 |
+| 10 | Survivor Shelter | Barricade | Không | MEDICAL KIT | 0 |
+| 11 | Zombie Nest | Zombie Nest | Không | MUTATION | 1 |
+| 12 | Alpha Nest | Hive Node | Không | MUTATION | 2 |
+| 13 | Apex Cocoon | Mutation Cocoon | Không | INTEL | 2 |
+| 14 | Corrupted Chest | Bio Container | Không | MUTATION | 1 |
+| 15 | Experimental Cache | Battery Rack | Có | WEAPON KIT | 1 |
+| 16 | Abandoned Convoy | Supply Crate | Không | SUPPLIES | 1 |
+| 17 | Crashed Helicopter | Helicopter Wreck | Không | SUPPORT | 1 |
+| 18 | Emergency Hospital | Medical Station | Có | MEDICAL KIT | 0 |
+| 19 | Power Station | Transformer | Có | INTEL | 0 |
+| 20 | Secret Bunker | Reinforced Gate | Có | ARMOR | 1 |
+| 21 | Trading Post | Workbench | Không | SUPPLIES | 0 |
+| 22 | Observation Tower | Watchtower | Có | INTEL | 0 |
+| 23 | Extraction Point | Radio Terminal | Có | SUPPORT | 1 |
+
+## Trạng thái khu vực
+
+FRIENDLY · CONTESTED · HOSTILE · OVERRUN · NEUTRAL · HAZARDOUS · SECURED

@@ -201,7 +201,7 @@ Các con số về thời gian, góc giật và hiệu năng là mục tiêu th�
 - [ ] **144 · P1 · Cầu dao tổng** — Chọn cấp điện cho đèn, hàng rào hoặc cửa thoát. Chỉ duy trì được một hệ thống.
 - [ ] **145 · P1 · Bánh xe lăn** — Bắn bung lốp trên dốc để làm ngã bầy và đẩy đồ rơi xuống đường.
 - [ ] **146 · P1 · Cửa cuốn** — Giữ nút để hạ cửa, ép địch đổi lối. Cửa kẹt giữa chừng nếu bị vật cản chặn.
-- [ ] **147 · P1 · Bồn nước** — Đục thủng bồn để dập cháy hoặc tạo đường dẫn cho súng điện.
+- [x] **147 · P1 · Bồn nước** — Đục thủng bồn để dập cháy hoặc tạo đường dẫn cho súng điện. [Kiểm tra ở bản 1.10.0](docs/Hordefall-Protocol-1.10.md).
 - [ ] **148 · P2 · Sàn yếu** — Dụ zombie nặng lên ván nứt. Sàn sập làm mất lối đi trong phần còn lại của phòng.
 - [ ] **149 · P2 · Kính cửa hàng** — Đập kính mở lối tắt nhưng kéo thêm bầy từ phía trong.
 - [ ] **150 · P2 · Quạt công nghiệp** — Bật quạt thổi khí độc về hướng địch. Đổi chiều quạt để mở đường thoát.

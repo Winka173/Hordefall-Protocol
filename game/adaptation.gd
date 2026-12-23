@@ -34,7 +34,7 @@ static func organ(g,z):
 	var id=z.get_meta("type_id",-1)
 	if id<0 and z.kind!=7:return g.random_part()
 	var pool=FAMILIES[11 if z.kind==7 else LINEAGE[id]]
-	return pool[g.op.loot_rng.randi_range(0,pool.size()-1)]
+	return g.op.Focus.organ(g,pool)
 
 static func tags(g):
 	var b=g.op.build

@@ -1,7 +1,7 @@
 extends RefCounted
 # Lots occupy disjoint strips in road coordinates. The central sector keeps
 # its hand-authored encounters, aircraft clearances and destruction IDs.
-const VERSION=4
+const VERSION=5
 const SIGNS=["HOME","FLATS","GARAGE","MART","MARKET","DINER","OFFICE","SCHOOL","HOTEL","POLICE","RX","MEDIC","SURGERY","ISOLATE","MORGUE","REPAIRS","STORES","WORKS","GRID","FUEL","CHEM","SCRAP","WATER","GENSET","BUNKS","ARMORY","HQ","RADIO","GUARD","VAULT","MASH","MOTOR","FLIGHT","SUPPLY","BIO LAB","SCIENCE","TEST BAY","SEAL","CORE","R & D"]
 const DECKS=[
 	[0,1,2,3,4,5,7,9],[1,6,10,11,13,14,28,30],[10,11,12,13,14,22,23,30],
@@ -26,7 +26,7 @@ static func category(id):
 static func populate(arena):
 	var d=arena.get_meta("district")
 	var rng=RandomNumberGenerator.new()
-	rng.seed=arena.layout_seed*431+arena.layout_version
+	rng.seed=arena.layout_seed*431+mini(4,arena.layout_version)
 	var deck=DECKS[arena.region].duplicate()
 	for slot in deck.size():
 		var id=deck.pop_at(rng.randi_range(0,deck.size()-1))

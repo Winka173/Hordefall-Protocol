@@ -1,5 +1,6 @@
 extends RefCounted
 const District=preload("res://district.gd")
+const Salvage=preload("res://salvage.gd")
 const Flight=preload("res://flight.gd")
 const Geo=preload("res://geometry.gd")
 const PATHS=[[0],[1,2],[3,4],[5,6],[7,8],[9],[10],[11]]
@@ -58,6 +59,7 @@ var guard_goal=0.
 var boss_sent=false
 var field_medic
 var escort_fire=0.
+var preferred_gun=0
 var route_seed=0
 const Relics=preload("res://relics.gd")
 var relics=Relics.new()
@@ -71,6 +73,7 @@ func reset(data):
 
 func setup(game,entry):
 	district=game.arena.get_meta("district")
+	preferred_gun=game.op.Focus.weapon(game,0,70) if game.op.enabled else 0
 	guard_time=0
 	guard_goal=0
 	started=false
@@ -106,6 +109,9 @@ func setup(game,entry):
 	for i in district.buildings.size():
 		var lot=district.buildings[i][4]
 		if not lot.has("address"):continue
+		if game.arena.layout_version>=5:
+			for side in ([-1,1] if lot.address in [4,18,23] else [0]):spots.append(Salvage.make(game,district.buildings[i],lot,side))
+			continue
 		var p=district.sites[i]
 		spots.append({"pos":p,"node":stash(game,p,i%3,false),"kind":lot.loot,"id":lot.weapon,"done":false,"address":lot.address})
 	target=spots[0].pos
@@ -178,8 +184,8 @@ func objective():
 
 func action_name():
 	if not near:return ""
+	if near.has("label"):return near.label
 	match near.kind:
-		"signal","fixture","op_event","detour","graft":return near.label
 		"salvage":return "SALVAGE SCRAP"
 		"relic":return Relics.NAMES[near.id]
 		"cache":return "TAKE "+preload("res://weapons.gd").NAMES[near.id]
@@ -192,12 +198,17 @@ func action_name():
 	return objective()
 
 func weapon_id():
+	if preferred_gun:return preferred_gun
 	return 2+(route_seed+zone*7)%(preload("res://weapons.gd").NAMES.size()-2)
 
 func interact(game):
 	if not near or game.state!="play":return
 	var item=near
 	near=null
+	if item.get("done",false):return
+	if item.kind=="grid":
+		game.op.front.grid.cycle(game,item.address)
+		return
 	if item.kind=="graft":
 		game.choose_graft(item.drop)
 		return
@@ -231,6 +242,12 @@ func interact(game):
 	item.done=true
 	collected.append(spots.find(item))
 	if item.has("address"):game.op.discover(game,"building",item.address)
+	if item.kind=="building":
+		item.node.visible=false
+		Salvage.reward(game,item)
+		game.sound.play("pickup")
+		if not game.preview:game.checkpoint()
+		return
 	item.node.scale.y=.33
 	if game.op.enabled:game.op.build.smart_loot(game)
 	game.sound.play("pickup")
@@ -302,6 +319,7 @@ func restore(game,data):
 		if i<0 or i>=spots.size():continue
 		spots[i].done=true
 		spots[i].node.scale.y=.33
+		if spots[i].kind=="building":spots[i].node.visible=false
 	collected=data.visited.duplicate()
 	stage=data.progress
 	relics.pass_used=data.get("pass_used",false)

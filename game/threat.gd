@@ -1,4 +1,5 @@
 extends RefCounted
+const Specimens=preload("res://specimens.gd")
 const Strains=preload("res://strains.gd")
 const C=preload("res://catalog.gd")
 # Base body and animation set, then enemy-specific health, movement and attacks.
@@ -62,7 +63,7 @@ func choose(game,intensity):
 	if count(game)+COST[id/10]>budget:id=rng.randi_range(0,3)
 	return id
 
-func spawn(game,p,intensity,assault,forced=-1):
+func spawn(game,p,intensity,assault,forced=-1,training_elite=-1):
 	if game.enemies.size()>=cap or count(game)>=budget:return false
 	var op=game.op
 	var id=forced if forced>=0 else choose(game,intensity)
@@ -71,6 +72,7 @@ func spawn(game,p,intensity,assault,forced=-1):
 		elite=op.rng.randi_range(0,31)
 	if op.Rules.active(op.s,op.Rules.ELITES) and op.rng.randf()<.14:elite=op.rng.randi_range(0,31)
 	if forced>=0 and intensity==0:elite=-1 # A split or a nest cannot start another elite family.
+	if game.drill.profile and training_elite>=0:elite=training_elite
 	var spare=budget-count(game)-COST[id/10]
 	if spare<int(elite>=0):return false
 	var ids=Strains.roll(game,elite,spare-1)
@@ -92,6 +94,9 @@ func spawn(game,p,intensity,assault,forced=-1):
 		Strains.mark(z,ids)
 	if id==8 and not assault:z.set_meta("sleep",4.5)
 	if assault:z.set_meta("assault",true)
+	Specimens.mount(z,id)
+	Specimens.record(game,z,false)
+	op.review.add("seen",id)
 	op.discover(game,"enemy",id)
 	return true
 
@@ -117,6 +122,7 @@ func boss(game,p,id,incursion=-1):
 		z.vitality=z.health
 	if id in [1,4,34]:z.shield=260.
 	alpha.bind(z)
+	Specimens.record(game,z,false)
 	game.op.discover(game,"boss",id)
 
 func flank(game,dt):
@@ -268,6 +274,7 @@ func tick(game,dt):
 		if z.has_meta("mirror"):z.set_meta("mirror",maxf(0.,z.get_meta("mirror")-dt))
 		var wait=z.get_meta("ability",3.)-dt
 		if wait<=0 and game.flat(game.player).distance_to(game.flat(z))<11.:
-			pulse(game,z,id,z.get_meta("elite",-1))
+			if z.get_meta("core_hp",-1)!=0:pulse(game,z,id,z.get_meta("elite",-1))
+			elif z.has_meta("elite"):pulse(game,z,-1,z.get_meta("elite"))
 			wait=6.
 		z.set_meta("ability",wait)

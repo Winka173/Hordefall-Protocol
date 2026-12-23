@@ -631,9 +631,11 @@ func sector_items(data,player,x):
 		if game.op.enabled:
 			var spot=game.screen(item.pos,1.48)
 			var color={"cache":GOLD,"weapon":GOLD,"gear":"88efff","survivor":"88efff","part":"e79aff"}.get(item.kind,LIME)
+			if item.has("type"):color=game.story.Salvage.COLOR[item.type]
 			draw_circle(spot,14.+sin(game.run_time*4.)*2.,Color(color,.24))
 			draw_arc(spot,12.,0,TAU,24,Color(color),2.)
-			label("+" if item.kind=="supplies" else "!",spot,22,color)
+			var symbol={"med":"+","fuse":"A" if item.get("side",0)<0 else "B","power":"*","intel":"?","organ":"X"}.get(item.get("type",""),"+" if item.kind=="supplies" else "!")
+			label(symbol,spot,22,"fff4cc")
 		else:label("+" if item!=data.near else "",game.screen(item.pos,1.46),30,LIME)
 	if data.near:
 		var key="" if game.mobile else ("A   /   " if game.controller else OS.get_keycode_string(game.binds[5])+"   /   ")
@@ -850,7 +852,7 @@ func more_settings(c):
 	else:
 		banner("HORDEFALL PROTOCOL",c-Vector2(0,267),55)
 		for i in 6:
-			label(["FLIGHT 07    /    1.11.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
+			label(["FLIGHT 07    /    1.12.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
 	for i in rows.size():
 		small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
 	button(c+Vector2(-144,273),288,"BACK","settings")

@@ -83,20 +83,21 @@ func advance(game,dt):
 	var hostiles=0
 	for z in game.enemies:
 		if game.flat(z).distance_squared_to(s.pos)<12.:hostiles+=1
-	if kind in [1,2,9]:s.hp=maxf(0.,s.hp-dt*hostiles*(1.6 if kind==9 else 3.))
+	var powered=game.op.enabled and game.op.front.grid.feeds(s.site)
+	if kind in [1,2,9]:s.hp=maxf(0.,s.hp-dt*hostiles*(1.6 if kind==9 else 3.)*(.5 if powered else 1.))
 	if s.hp<=0:
 		game.detonate(s.pos,3.,85,true)
 		settle(game,false)
 		return
 	match kind:
 		1,4,9:
-			if near and hostiles==0:s.work+=dt/14.
+			if near and hostiles==0:s.work+=dt/(10. if powered else 14.)
 		2:
 			var end=sites[s.site].normalized()*19.
-			if near and hostiles<2:s.pos=s.pos.move_toward(end,dt*1.2)
+			if near and hostiles<2:s.pos=s.pos.move_toward(end,dt*(1.65 if powered else 1.2))
 			s.work=1.-s.pos.distance_to(end)/sites[s.site].distance_to(end)
 		3,6,11:
-			if game.flat(game.player).distance_to(s.pos)<2.5:s.work+=dt/(2. if kind==3 else 6.)
+			if game.flat(game.player).distance_to(s.pos)<2.5:s.work+=dt*(1.5 if powered else 1.)/(2. if kind==3 else 6.)
 		5,7:
 			s.work=float(ex.horde.cleared)/ex.horde.QUOTA if kind==5 else ex.battle/ex.ALPHA
 		8,10:

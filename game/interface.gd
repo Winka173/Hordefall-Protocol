@@ -1,13 +1,16 @@
 extends RefCounted
 const C=preload("res://catalog.gd")
 const Ops=preload("res://operation.gd")
-const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas","service","links","drill"]
+const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas","service","links","drill","preferences"]
 const Archive=preload("res://archive.gd")
 const Mastery=preload("res://mastery.gd")
 var favorites=false
+var details=false
 var breakdown=false
 const Research=preload("res://research.gd")
 var utility=0
+var preference=0
+var blueprint=0
 var weapon=0
 var page=0
 var filter=0
@@ -25,7 +28,7 @@ func back(g):
 	match g.state:
 		"atlas","drill":g.op.panel(g,"play")
 		"brief","archive":g.menu()
-		"service":open(g,"brief")
+		"service","preferences":open(g,"brief")
 		"links":open(g,"forge")
 		"records18","database","research":open(g,"archive")
 		"skills","forge":
@@ -41,6 +44,7 @@ func choose(g,a):
 	var b=o.build
 	var ac=g.account
 	var i=int(a.get_slice("_",1)) if "_" in a and a.get_slice("_",1).is_valid_int() else -1
+	if a=="preferences" and g.state!="brief":return true
 	if a=="practice_build":
 		g.drill.enter(g)
 		return true
@@ -51,6 +55,7 @@ func choose(g,a):
 	if a in PANELS:
 		if a=="records18":
 			favorites=false
+			details=false
 			breakdown=false
 		open(g,a)
 		return true
@@ -76,7 +81,12 @@ func choose(g,a):
 		"condition":
 			g.condition=(g.condition+1)%Ops.CONDITIONS.size()
 			message=""
-		"breakdown":breakdown=not breakdown
+		"breakdown":
+			details=false
+			breakdown=not breakdown
+		"details":
+			breakdown=false
+			details=not details
 		"filterruns":
 			favorites=not favorites
 			page=0
@@ -92,6 +102,8 @@ func choose(g,a):
 				g.save_game()
 			elif g.expedition_saved.is_empty():
 				g.chosen_seed=r.seed
+				preference=r.get("preference",0)
+				blueprint=r.get("blueprint",0) if r.get("blueprint",0) in o.Focus.plans(g) else 0
 				g.job=r.job
 				g.condition=r.get("rule",0)
 				g.danger=mini(r.danger,ac.danger)
@@ -105,6 +117,10 @@ func choose(g,a):
 			var options=Research.options(ac,g.job,a=="utility")
 			if a=="loadout":weapon=options[(options.find(weapon)+1)%options.size()]
 			else:utility=options[(options.find(utility)+1)%options.size()]
+		"blueprint":
+			if g.state=="preferences":
+				var choices=o.Focus.plans(g)
+				blueprint=choices[(choices.find(blueprint)+1)%choices.size()]
 		"unlock":
 			if ac.credits>=35 and not g.job in ac.classes:
 				ac.credits-=35
@@ -118,6 +134,10 @@ func choose(g,a):
 		"evacuate":
 			if g.state=="decision":o.departure.start(g,-1)
 		"nextpage":page+=1
+		"prevpage":page-=1
+		"prevgroup":
+			filter=wrapi(filter-1,0,13)
+			page=0
 		"supporttype":o.s.support=(o.s.support+1)%C.SUPPORT.size()
 		"newgroup":
 			filter=(filter+1)%13
@@ -146,7 +166,8 @@ func choose(g,a):
 				o.s.route[1]=n
 				if not g.preview:g.checkpoint()
 		_:
-			if a.begins_with("wear_") and g.state=="service":
+			if a.begins_with("focus_") and g.state=="preferences" and i>=0 and i<o.Focus.TITLES.size():preference=i
+			elif a.begins_with("wear_") and g.state=="service":
 				if i>=0 and i<Mastery.LOOKS.size() and Research.level(ac,g.job)>=Mastery.MINIMUM[i]:
 					ac.uniforms[g.job]=i
 					g.save_game()
@@ -172,7 +193,7 @@ func draw(h,c):
 	if not report and not g.state in PANELS:return false
 	h.rect(Vector2.ZERO,h.view.x,h.view.y,"100e11cc")
 	h.panel(c-Vector2(566,327),1132,655,11)
-	var titles=["EXPEDITION","HEADQUARTERS","SPECIALIZATION","WORKSHOP","NEXT SECTOR","DAWN FIELD","RESEARCH","RUN HISTORY","CODEX","FIELD MAP","SERVICE RECORD","SYNERGIES","BUILD TEST"]
+	var titles=["EXPEDITION","HEADQUARTERS","SPECIALIZATION","WORKSHOP","NEXT SECTOR","DAWN FIELD","RESEARCH","RUN HISTORY","CODEX","FIELD MAP","SERVICE RECORD","SYNERGIES","BUILD TEST","RESEARCH FOCUS"]
 	var title=("OPERATION CLEAR" if o.s.won else "OVERRUN") if report else titles[PANELS.find(g.state)]
 	h.banner(title,c-Vector2(0,302),45)
 	var hero=C.CLASSES[b.job if o.enabled else g.job]
@@ -191,6 +212,7 @@ func draw(h,c):
 		"atlas":
 			preload("res://atlas.gd").render(h,c)
 			if o.s.calls and o.s.condition!=o.Rules.ISOLATED:key(h,c+Vector2(238,248),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
+		"preferences":o.Focus.render(h,c,self)
 		"drill":g.drill.render(h,c,self)
 		"service":Mastery.render(h,c,self)
 		"links":g.Adapt.render(h,c,self)
@@ -214,6 +236,7 @@ func draw(h,c):
 			key(h,c+Vector2(264,183),243,g.TOOL_NAMES[utility]+"  >","utility")
 			key(h,c+Vector2(-484,183),220,"MASTERY","service")
 			var ready=g.job in a.classes
+			key(h,c+Vector2(-207,252),378,"LOOT   /   "+o.Focus.TITLES[preference],"preferences")
 			if ready:key(h,c+Vector2(190,252),317,"BUILD TEST","practice_build")
 			if not eligible:key(h,c+Vector2(-242,183),484,"REQUIRES DANGER %d"%(rating-2),"condition")
 			else:key(h,c+Vector2(-242,183),484,"DEPLOY" if ready else "UNLOCK    /    35 CR","deploy" if ready else "unlock",true)
@@ -271,7 +294,8 @@ func draw(h,c):
 			for id in a.codex:
 				if id.get_slice(".",0)!=groups[filter]:continue
 				var k=int(id.get_slice(".",1))
-				if filter==5:rows.append(b.LOOT[k]+"   /   "+b.DETAILS[k])
+				if filter in [0,2]:rows.append(id)
+				elif filter==5:rows.append(b.LOOT[k]+"   /   "+b.DETAILS[k])
 				elif filter==8:rows.append(g.PARTS[k]+"    /    "+g.TRAITS[k])
 				elif filter==9:rows.append(b.KIT[k]+"    /    "+b.EVOLVED[k])
 				elif filter==12:rows.append(C.MAPS[k][0]+"    /    BLACK BOX")
@@ -280,6 +304,7 @@ func draw(h,c):
 				elif filter==7:rows.append("    /    ".join(C.EXTRACTIONS[k]))
 				else:rows.append("    /    ".join([C.ENEMIES,C.ELITES,C.BOSSES,C.EVENTS,C.MAPS][filter][k]))
 			if not rows:h.label("NO RECORDS",c,28)
+			elif filter in [0,2]:o.threat.Specimens.show(h,c,self,rows)
 			else:
 				page=page%ceili(rows.size()/8.)
 				for i in mini(8,rows.size()-page*8):h.label(rows[page*8+i],c+Vector2(0,-148+i*48),20)
@@ -298,7 +323,14 @@ func combat(h):
 	key(h,p+Vector2(0,13),236,"LV %d    /    %d SP"%[b.s.level,b.s.points]+("" if g.mobile or g.controller else "   [B]"),"skills",b.s.points>0)
 	if not g.convoy.driving:
 		key(h,Vector2(h.left+19,h.bottom-227),292,(hero.ultimate if b.s.ultimate else hero.active)+("    %.1f"%b.s.cool if b.s.cool>0 else ("" if g.mobile or g.controller else "   [C]")),"cast",b.s.cool<=0)
-	if g.drill.profile:key(h,p+Vector2(0,151),236,"BUILD TEST","drill")
+	if b.job==13 or b.job==10:
+		var meter=b.s.energy/12. if b.job==13 else b.s.raises/9.
+		var pos=Vector2(h.left+23,h.bottom-166)
+		h.rect(pos,284,5,"211c1b")
+		h.rect(pos,284*meter,5,"6bcfec" if b.job==13 else "b887e1")
+	if g.drill.profile:
+		key(h,p+Vector2(0,151),236,"BUILD TEST","drill")
+		g.drill.lab.overlay(h)
 	if o.team.units:
 		key(h,p+Vector2(0,82),236,o.team.ORDERS[o.team.command]+("" if g.mobile or g.controller else "    [T]"),"order")
 		for u in o.team.units:
@@ -308,6 +340,14 @@ func combat(h):
 	if o.s.calls and o.s.condition!=o.Rules.ISOLATED:
 		var status="  %ds"%ceili(o.s.cool) if o.s.cool>0 else "  x%d"%o.s.calls
 		key(h,Vector2(h.right-307,h.top+112),284,C.SUPPORT[o.s.support][0]+status,"call")
+	for r in o.front.grid.groups.values():
+		if r.fuses!=3:continue
+		if r.mode<0:
+			if g.flat(g.player).distance_to(r.p)<4.:
+				h.label("STARTING   /   %d%%"%int(r.work*100./o.front.grid.HOLD),g.screen(r.p,2.87),20,h.GOLD)
+			else:h.waypoint(r.p,"SWITCHBOARD","ffcd65")
+		elif g.flat(g.player).distance_to(r.p)<4.:
+			h.label(o.front.grid.MODES[r.mode],g.screen(r.p,2.54),18,o.front.grid.COLORS[r.mode])
 	var branch=g.arena.detour
 	if branch.active and branch.s.phase in [1,2]:
 		var trace=branch.s.phase==1

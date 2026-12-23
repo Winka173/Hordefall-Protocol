@@ -198,7 +198,7 @@ Các con số về thời gian, góc giật và hiệu năng là mục tiêu th�
 - [ ] **141 · P0 · Đạn gặp vật cản** — Bắn vào thân xe phải có điểm va chạm. Quy định rõ vật nào xuyên được để laser báo đúng tầm.
 - [ ] **142 · P1 · Báo động xe** — Bắn kính làm còi hú và gom bầy về phía xe. Đèn nhấp nháy báo thời gian còn lại.
 - [ ] **143 · P1 · Cột đèn đổ** — Bắn chân cột để quật ngã hàng địch. Tạo vùng tối mới khi đèn tắt.
-- [ ] **144 · P1 · Cầu dao tổng** — Chọn cấp điện cho đèn, hàng rào hoặc cửa thoát. Chỉ duy trì được một hệ thống.
+- [x] **144 · P1 · Cầu dao tổng** — Chọn cấp điện cho đèn, hàng rào hoặc cửa thoát. Chỉ duy trì được một hệ thống. [Cấp điện cho điểm rút quân ở bản 1.12.0](docs/Hordefall-Protocol-1.12.md).
 - [ ] **145 · P1 · Bánh xe lăn** — Bắn bung lốp trên dốc để làm ngã bầy và đẩy đồ rơi xuống đường.
 - [ ] **146 · P1 · Cửa cuốn** — Giữ nút để hạ cửa, ép địch đổi lối. Cửa kẹt giữa chừng nếu bị vật cản chặn.
 - [x] **147 · P1 · Bồn nước** — Đục thủng bồn để dập cháy hoặc tạo đường dẫn cho súng điện. [Kiểm tra ở bản 1.10.0](docs/Hordefall-Protocol-1.10.md).
@@ -208,7 +208,7 @@ Các con số về thời gian, góc giật và hiệu năng là mục tiêu th�
 
 ## Mục tiêu trong phòng
 
-- [ ] **151 · P1 · Kéo điện trở lại** — Lắp hai cầu chì rồi giữ vị trí khi máy phát khởi động. Ánh sáng trở về theo từng khu.
+- [x] **151 · P1 · Kéo điện trở lại** — Lắp hai cầu chì rồi giữ vị trí khi máy phát khởi động. Ánh sáng trở về theo từng khu. [Kiểm tra ở bản 1.12.0](docs/Hordefall-Protocol-1.12.md).
 - [ ] **152 · P1 · Cứu người trong xe** — Đập cửa, mở khoá và dẫn người sống sót qua đám đông tới điểm đón.
 - [ ] **153 · P1 · Phá ổ lây nhiễm** — Tìm ba ổ bằng tiếng đập và vệt dịch. Mỗi ổ bị phá giảm một loại zombie trong phòng.
 - [ ] **154 · P1 · Gom nhiên liệu** — Khiêng can xăng bằng một tay và dùng pistol. Có thể thả can xuống để đổi súng.

@@ -1,6 +1,7 @@
 extends RefCounted
 const C=preload("res://catalog.gd")
 var profile={}
+var lab=preload("res://encounter_lab.gd").new()
 var weapon=1
 var part=0
 var stack=0
@@ -37,6 +38,7 @@ func enter(g):
 func leave(g):
 	for key in profile:g.set(key,profile[key])
 	profile.clear()
+	lab=preload("res://encounter_lab.gd").new()
 
 func spawn(g,alpha):
 	var t=g.op.threat
@@ -106,6 +108,7 @@ func choose(g,a):
 		"testexit":
 			g.menu()
 			g.desk.open(g,"brief")
+		_:lab.choose(g,self,a)
 
 func render(h,c,desk):
 	var g=h.game
@@ -118,6 +121,12 @@ func render(h,c,desk):
 	h.label("%d DPS     /     %d DMG     /     -%d HP     /     %d   ×   %d"%[dps,total,o.s.damage_taken,g.enemies.size(),o.threat.cap],c-Vector2(0,193),25,h.LIME)
 	var slots=[]
 	for i in g.parts.size():slots.append(g.PARTS[g.parts[i]]+" ×"+str(g.ranks[i]))
+	desk.key(h,c+Vector2(-156,252),313,"BUILD" if lab.page else "ENCOUNTERS","testlab")
+	desk.key(h,c+Vector2(195,252),314,"LEAVE TRAINING","testexit")
+	if lab.page:
+		if message:h.label(message,c-Vector2(0,158),20,h.GOLD)
+		lab.render(h,c,desk,self)
+		return
 	h.label(message if message else "   /   ".join(slots),c-Vector2(0,158),20,h.GOLD)
 	var entries=[
 		[g.GUNS[weapon]+"   >","testgun"],[g.PARTS[part]+"   >","testpart"],["ATTACH / FUSE","testfit"],
@@ -127,4 +136,3 @@ func render(h,c,desk):
 		["RESET STATS","testreset"],[o.team.NAMES[family][unit][0]+"   >","testunit"],["DEPLOY ALLY","testally"],
 		["SPECIALIZATION","skills"],[C.SUPPORT[support][0]+"   >","testcall"],["CALL SUPPORT","testair"]]
 	for i in entries.size():desk.key(h,c+Vector2(-509+345*(i%3),-138+63*(i/3)),327,entries[i][0],entries[i][1])
-	desk.key(h,c+Vector2(195,252),314,"LEAVE TRAINING","testexit")

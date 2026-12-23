@@ -45,10 +45,15 @@ static func render(h,c):
 		h.bevel(row-Vector2(50,9),100,18,3,"252720")
 		h.label(title,row,13,color)
 	for spot in g.story.spots:
-		if not spot.done:h.draw_circle(pin.call(spot.pos),4,Color(h.LIME))
+		if not spot.done:
+			var tint=g.story.Salvage.COLOR.get(spot.get("type",""),h.LIME)
+			h.draw_circle(pin.call(spot.pos),4,Color(tint))
+	for r in f.grid.groups.values():
+		if r.fuses==3:h.draw_arc(pin.call(r.p),7.,0,TAU,14,Color("ffcd65" if r.mode<0 else f.grid.COLORS[r.mode]),2.)
 	for i in e.sites.size():
 		var pos=pin.call(e.sites[i])
 		h.draw_arc(pos,14,0,TAU,22,Color(h.GOLD),3.)
+		if f.grid.feeds(i):h.draw_arc(pos,19,0,TAU,22,Color("8cde86"),2.)
 		h.label(e.NAMES[e.contracts[i]],pos-Vector2(0,29),17,h.GOLD)
 	var event=o.director.current()
 	if event and event.kind!=3:h.draw_arc(pin.call(event.pos),12,0,TAU,22,Color("88efff"),4.)

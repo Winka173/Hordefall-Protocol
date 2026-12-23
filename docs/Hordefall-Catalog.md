@@ -1,6 +1,6 @@
 # Hordefall Protocol • Đối chiếu danh mục
 
-Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.11.md).
+Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.12.md).
 
 Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu và đạo cụ trong bảng áp dụng cho các điểm khám phá ở hai bên đường. Nhà và xe giữ cơ chế phá hủy từng mảng.
 
@@ -77,7 +77,7 @@ Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu v
 
 ## Kẻ địch
 
-| Mã | Tên | Mục tiêu | Thân, biến thể gốc và nhóm bộ phận |
+| Mã | Tên | Mục tiêu | Thân, biến thể gốc, nhóm bộ phận và xung bị vô hiệu khi vỡ lõi |
 | --- | --- | --- | --- |
 | 0 | Walker | Standard pursuing infected | 1 / WALKER · SPARE ARM, TENDON |
 | 1 | Shambler | Slow infected with greater durability | 2 / WALKER · SPARE ARM, TENDON |
@@ -102,63 +102,63 @@ Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu v
 | 20 | Brute | High health and heavy melee | 6 / WALKER · MARROW, SPINE, CHITIN PLATE |
 | 21 | Riot Zombie | Frontal shield protection | 6 / RIOT · MARROW, SPINE, CHITIN PLATE |
 | 22 | Juggernaut | Heavy armor and impact resistance | 6 / SHEDDER · MARROW, SPINE, CHITIN PLATE |
-| 23 | Crusher | Destroys barricades and weak structures | 6 / FOURFOLD · MARROW, SPINE, CHITIN PLATE |
+| 23 | Crusher | Destroys barricades and weak structures | 6 / FOURFOLD · MARROW, SPINE, CHITIN PLATE · PHÁ TƯỜNG |
 | 24 | Charger | Telegraphed charge attack | 6 / LEAPER · ADRENAL GLAND |
 | 25 | Armored Soldier | Destructible protective armor | 6 / ROAD CREW · MARROW, SPINE, CHITIN PLATE |
 | 26 | Bone Guard | Biological armor | 6 / BONE GUARD · MARROW, SPINE, CHITIN PLATE |
 | 27 | Hammer Mutant | Powerful ground impacts | 6 / FOURFOLD · MARROW, SPINE, CHITIN PLATE |
-| 28 | Siege Infected | Prioritizes defensive structures when appropriate | 6 / WELDER · MARROW, SPINE, CHITIN PLATE |
+| 28 | Siege Infected | Prioritizes defensive structures when appropriate | 6 / WELDER · MARROW, SPINE, CHITIN PLATE · PHÁ TƯỜNG |
 | 29 | Titan Spawn | Large advanced heavy infected | 6 / BONE GUARD · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
 | 30 | Spitter | Acid projectile attacks | 5 / WALKER · BILE SAC, PARASITE CORE |
-| 31 | Webber | Slowing biological projectiles | 4 / TONGUE · BILE SAC, PARASITE CORE |
+| 31 | Webber | Slowing biological projectiles | 4 / TONGUE · BILE SAC, PARASITE CORE · KÉO |
 | 32 | Needle Infected | Biological projectile bursts | 4 / HEMLOCK · HUNTER EYE, TENDON, FANG |
 | 33 | Acid Lobber | Arcing corrosive projectiles | 5 / ACID TOAD · BILE SAC, PARASITE CORE |
-| 34 | Electrician | Electrical attacks | 5 / ELECTRICIAN · NERVE |
+| 34 | Electrician | Electrical attacks | 5 / ELECTRICIAN · NERVE · ĐIỆN |
 | 35 | Disruptor | Temporary mechanical interference | 4 / BLACKOUT · NERVE |
 | 36 | Screech Hunter | Directional staggering sound attack | 4 / SIREN · SCREAMER, LUNG |
-| 37 | Frost Spitter | Cold and slowing projectiles | 5 / WALKER · FROST ORGAN |
-| 38 | Flame Spitter | Biological incendiary attacks | 5 / WELDER · FLAME GLAND, VOLATILE ORGAN |
-| 39 | Bone Shooter | Piercing bone projectiles | 4 / HEMLOCK · MARROW, SPINE, CHITIN PLATE |
+| 37 | Frost Spitter | Cold and slowing projectiles | 5 / WALKER · FROST ORGAN · BĂNG |
+| 38 | Flame Spitter | Biological incendiary attacks | 5 / WELDER · FLAME GLAND, VOLATILE ORGAN · LỬA |
+| 39 | Bone Shooter | Piercing bone projectiles | 4 / HEMLOCK · MARROW, SPINE, CHITIN PLATE · CHẤN ĐỘNG |
 | 40 | Bloater | Explodes on death or proximity | 2 / BLOATER · BILE SAC, PARASITE CORE |
 | 41 | Plague Carrier | Creates toxic areas | 1 / BROOD · BILE SAC, PARASITE CORE |
-| 42 | Fire Carrier | Spreads burning hazards | 1 / WELDER · FLAME GLAND, VOLATILE ORGAN |
-| 43 | Acid Carrier | Leaves corrosive material | 5 / BLOATER · BILE SAC, PARASITE CORE |
+| 42 | Fire Carrier | Spreads burning hazards | 1 / WELDER · FLAME GLAND, VOLATILE ORGAN · LỬA |
+| 43 | Acid Carrier | Leaves corrosive material | 5 / BLOATER · BILE SAC, PARASITE CORE · AXIT |
 | 44 | Volatile Infected | Unstable explosive mutation | 1 / BOMBER · FLAME GLAND, VOLATILE ORGAN |
-| 45 | Spore Carrier | Releases biological spores | 4 / BLOATER · BILE SAC, PARASITE CORE |
-| 46 | Shock Carrier | Periodic electrical discharge | 1 / ELECTRICIAN · NERVE |
-| 47 | Frost Carrier | Creates slowing areas | 2 / TETHER · FROST ORGAN |
+| 45 | Spore Carrier | Releases biological spores | 4 / BLOATER · BILE SAC, PARASITE CORE · AXIT |
+| 46 | Shock Carrier | Periodic electrical discharge | 1 / ELECTRICIAN · NERVE · ĐIỆN |
+| 47 | Frost Carrier | Creates slowing areas | 2 / TETHER · FROST ORGAN · BĂNG |
 | 48 | Parasite Host | Releases limited parasites | 4 / BROOD · PARASITE CORE, ALPHA BRAIN |
 | 49 | Gasbag | Expanding temporary hazardous cloud | 6 / BLOATER · BILE SAC, PARASITE CORE |
-| 50 | Screamer | Attracts nearby infected | 4 / SIREN · SCREAMER, LUNG |
-| 51 | Commander Infected | Strengthens nearby infected | 4 / PACK LEADER · SCREAMER, LUNG |
-| 52 | Shield Carrier | Protects nearby infected | 2 / RIOT · MARROW, SPINE, CHITIN PLATE |
-| 53 | Regenerator | Restores infected health | 2 / MEDIC · SECOND HEART, REGEN TISSUE |
-| 54 | Brood Mother | Produces limited additional infected | 6 / BROOD · PARASITE CORE, ALPHA BRAIN |
-| 55 | Beacon Infected | Attracts Horde groups | 4 / BLACKOUT · SCREAMER, LUNG |
-| 56 | War Howler | Temporarily accelerates nearby infected | 4 / PACK LEADER · SCREAMER, LUNG |
-| 57 | Bone Weaver | Provides biological armor | 2 / BONE GUARD · MARROW, SPINE, CHITIN PLATE |
-| 58 | Parasite Shepherd | Coordinates biological minions | 4 / MEDIC · PARASITE CORE, ALPHA BRAIN |
-| 59 | Hive Node | Stationary infected support organism | 6 / BROOD · PARASITE CORE, ALPHA BRAIN |
+| 50 | Screamer | Attracts nearby infected | 4 / SIREN · SCREAMER, LUNG · HỖ TRỢ BẦY |
+| 51 | Commander Infected | Strengthens nearby infected | 4 / PACK LEADER · SCREAMER, LUNG · HỖ TRỢ BẦY |
+| 52 | Shield Carrier | Protects nearby infected | 2 / RIOT · MARROW, SPINE, CHITIN PLATE · HỖ TRỢ BẦY |
+| 53 | Regenerator | Restores infected health | 2 / MEDIC · SECOND HEART, REGEN TISSUE · HỖ TRỢ BẦY |
+| 54 | Brood Mother | Produces limited additional infected | 6 / BROOD · PARASITE CORE, ALPHA BRAIN · HỖ TRỢ BẦY |
+| 55 | Beacon Infected | Attracts Horde groups | 4 / BLACKOUT · SCREAMER, LUNG · HỖ TRỢ BẦY |
+| 56 | War Howler | Temporarily accelerates nearby infected | 4 / PACK LEADER · SCREAMER, LUNG · HỖ TRỢ BẦY |
+| 57 | Bone Weaver | Provides biological armor | 2 / BONE GUARD · MARROW, SPINE, CHITIN PLATE · HỖ TRỢ BẦY |
+| 58 | Parasite Shepherd | Coordinates biological minions | 4 / MEDIC · PARASITE CORE, ALPHA BRAIN · HỖ TRỢ BẦY |
+| 59 | Hive Node | Stationary infected support organism | 6 / BROOD · PARASITE CORE, ALPHA BRAIN · HỖ TRỢ BẦY |
 | 60 | Chimera | Combines multiple biological behaviors | 4 / WEAVER · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
 | 61 | Mimic | Appears inactive before attacking | 2 / DORMANT · HUNTER EYE, TENDON, FANG |
 | 62 | Berserk Mutant | Becomes aggressive after losing health | 3 / SHEDDER · ADRENAL GLAND |
 | 63 | Flesh Shifter | Changes attack profile | 3 / TETHER · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
 | 64 | Bone Golem | Heavy biological protection | 6 / BONE GUARD · MARROW, SPINE, CHITIN PLATE |
 | 65 | Leech Mutant | Recovers health through successful attacks | 4 / TONGUE · SECOND HEART, REGEN TISSUE |
-| 66 | Gravity Mutant | Creates localized pulling effects | 4 / TONGUE · NERVE |
+| 66 | Gravity Mutant | Creates localized pulling effects | 4 / TONGUE · NERVE · KÉO |
 | 67 | Phase Mutant | Performs telegraphed short repositioning | 3 / BURROWER · HUNTER EYE, TENDON, FANG |
 | 68 | Splitter | Produces limited smaller infected on death | 2 / BROOD · PARASITE CORE, ALPHA BRAIN |
 | 69 | Devourer Spawn | Absorbs eligible nearby infected | 6 / SICKLE · PARASITE CORE, ALPHA BRAIN |
-| 70 | Tesla Mutant | Advanced electrical attacks | 5 / ELECTRICIAN · NERVE |
-| 71 | Cryogenic Mutant | Advanced cold effects | 4 / TETHER · FROST ORGAN |
-| 72 | Inferno Mutant | Advanced fire attacks | 5 / WELDER · FLAME GLAND, VOLATILE ORGAN |
-| 73 | Corrosion Mutant | Advanced acid effects | 5 / ACID TOAD · BILE SAC, PARASITE CORE |
-| 74 | Blood Mutant | Bleeding and recovery interactions | 3 / HEMLOCK · SECOND HEART, REGEN TISSUE |
-| 75 | Symbiote | Multiple biological support effects | 4 / MEDIC · PARASITE CORE, ALPHA BRAIN |
-| 76 | Bio-Mechanical Infected | Integrated mechanical components | 6 / ROAD CREW · NERVE |
+| 70 | Tesla Mutant | Advanced electrical attacks | 5 / ELECTRICIAN · NERVE · ĐIỆN |
+| 71 | Cryogenic Mutant | Advanced cold effects | 4 / TETHER · FROST ORGAN · BĂNG |
+| 72 | Inferno Mutant | Advanced fire attacks | 5 / WELDER · FLAME GLAND, VOLATILE ORGAN · LỬA |
+| 73 | Corrosion Mutant | Advanced acid effects | 5 / ACID TOAD · BILE SAC, PARASITE CORE · AXIT |
+| 74 | Blood Mutant | Bleeding and recovery interactions | 3 / HEMLOCK · SECOND HEART, REGEN TISSUE · CHẤN ĐỘNG |
+| 75 | Symbiote | Multiple biological support effects | 4 / MEDIC · PARASITE CORE, ALPHA BRAIN · HỖ TRỢ BẦY |
+| 76 | Bio-Mechanical Infected | Integrated mechanical components | 6 / ROAD CREW · NERVE · ĐIỆN |
 | 77 | Apex Guardian | Protects advanced infected | 6 / RIOT · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
 | 78 | Apex Reaper | High-threat pursuit and execution attacks | 3 / SICKLE · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
-| 79 | Proto-Alpha | Advanced elite with boss-like abilities | 6 / FOURFOLD · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
+| 79 | Proto-Alpha | Advanced elite with boss-like abilities | 6 / FOURFOLD · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN · CHẤN ĐỘNG |
 
 ## Boss
 
@@ -350,50 +350,65 @@ Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu v
 | 28 | Hive Territory | Organic structures, zombie nests, parasite colonies, Apex enemies. | DRY DOCK / 8 / APC |
 | 29 | Dawn Field | Military evacuation airfield, final boss, large-scale warfare, continuous Endless progression. | DAWN AIRFIELD / 12 / HELICOPTER |
 
+## Ưu tiên trước khi xuất phát
+
+| Chủ đề | Vũ khí | Nội tại | Bộ phận |
+| --- | --- | --- | --- |
+| BALANCED | — | — | — |
+| ELECTRIC | ARC RIFLE, FORK COIL | CAPACITOR, RECOVERY CHIP | NERVE |
+| FIRE | FLAMETHROWER, CINDER SIX | JACKETED ROUNDS, LIGHT FRAME | FLAME GLAND |
+| FROST | CRYO GUN, FROST BUCK | FAST MAG, RECOVERY CHIP | FROST ORGAN |
+| BIOLOGICAL | BROOD GUN, LEECH CARBINE | MED GEL, RECOVERY CHIP | BILE SAC, FANG, PARASITE CORE, ALPHA BRAIN |
+| MECHANICAL | NAIL GUN, SAW LAUNCHER, RAIL LANCE | CAPACITOR, FAST MAG | SPARE ARM, SCREAMER, SPINE |
+| MILITARY | BURST CARBINE, BELT FED LMG, GRENADE LAUNCHER | JACKETED ROUNDS, KEVLAR | MARROW, TENDON, ADRENAL GLAND |
+| DEFENSIVE | AUTO SHOTGUN, SHOTGUN, SONIC CANNON | KEVLAR, MED GEL | SECOND HEART, CHITIN PLATE, REGEN TISSUE |
+| PRECISION | REVOLVER, LONGSHOT, AIR RIFLE | OPTICS, LIGHT FRAME | HUNTER EYE, ADRENAL GLAND |
+| EXPLOSIVE | GRENADE LAUNCHER, ROCKET TUBE, CLUSTER MORTAR | JACKETED ROUNDS, FAST MAG | LUNG, VOLATILE ORGAN |
+
 ## Công trình
 
-| Mã | Tên | Mục tiêu | Biển hiệu và số cấu hình có lô này |
+| Mã | Tên | Mục tiêu | Biển hiệu, số cấu hình, nội thất và thao tác |
 | --- | --- | --- | --- |
-| 0 | Residential House | Basic loot. | HOME / 6 |
-| 1 | Apartment | Accessible ground-floor rooms. | FLATS / 2 |
-| 2 | Garage | Tools and mechanical items. | GARAGE / 9 |
-| 3 | Convenience Store | Supplies. | MART / 5 |
-| 4 | Supermarket | Multiple visible loot positions. | MARKET / 3 |
-| 5 | Restaurant | Recovery supplies. | DINER / 6 |
-| 6 | Office | Intelligence and miscellaneous loot. | OFFICE / 7 |
-| 7 | School | Supplies and rescue opportunities. | SCHOOL / 2 |
-| 8 | Hotel | Ground-floor exploration. | HOTEL / 3 |
-| 9 | Police Station | Weapons and armor. | POLICE / 6 |
-| 10 | Pharmacy | Healing items. | RX / 5 |
-| 11 | Clinic | Recovery resources. | MEDIC / 6 |
-| 12 | Hospital | Biological loot. | SURGERY / 2 |
-| 13 | Quarantine Ward | Mutations and infected. | ISOLATE / 8 |
-| 14 | Morgue | Biological encounters. | MORGUE / 5 |
-| 15 | Workshop | Crafting and enhancement. | REPAIRS / 11 |
-| 16 | Warehouse | Equipment and supplies. | STORES / 8 |
-| 17 | Factory | Mechanical loot. | WORKS / 3 |
-| 18 | Power Station | Electrical interactions. | GRID / 9 |
-| 19 | Fuel Depot | Fuel and explosive objects. | FUEL / 9 |
-| 20 | Chemical Plant | Poison and Acid hazards. | CHEM / 6 |
-| 21 | Recycling Center | Scrap. | SCRAP / 4 |
-| 22 | Water Station | Water interactions. | WATER / 10 |
-| 23 | Generator Room | Local power control. | GENSET / 14 |
-| 24 | Barracks | Friendly infantry. | BUNKS / 7 |
-| 25 | Armory | Weapons and equipment. | ARMORY / 6 |
-| 26 | Command Center | Military support. | HQ / 7 |
-| 27 | Radio Station | Communication. | RADIO / 10 |
-| 28 | Guard Tower | Simplified defensive position. | GUARD / 10 |
-| 29 | Bunker | Reinforced cover. | VAULT / 8 |
-| 30 | Field Hospital | Medical support. | MASH / 8 |
-| 31 | Vehicle Hangar | Ground support. | MOTOR / 6 |
-| 32 | Aircraft Hangar | Air support. | FLIGHT / 1 |
-| 33 | Supply Depot | Military loot. | SUPPLY / 8 |
-| 34 | Bio Laboratory | Mutation-related opportunities. | BIO LAB / 5 |
-| 35 | Research Facility | Blueprints. | SCIENCE / 5 |
-| 36 | Testing Chamber | Experimental loot. | TEST BAY / 4 |
-| 37 | Containment Room | Special infected. | SEAL / 6 |
-| 38 | Reactor Chamber | Energy technology. | CORE / 2 |
-| 39 | Prototype Workshop | Advanced evolution. | R & D / 2 |
+| 0 | Residential House | Basic loot. | HOME / 6 · cot + stove · SEARCH PANTRY |
+| 1 | Apartment | Accessible ground-floor rooms. | FLATS / 2 · luggage + cot · OPEN LUGGAGE |
+| 2 | Garage | Tools and mechanical items. | GARAGE / 9 · tyres + engine · STRIP ENGINE |
+| 3 | Convenience Store | Supplies. | MART / 5 · shelf + till · RAID STORE |
+| 4 | Supermarket | Multiple visible loot positions. | MARKET / 3 · till + shelf · OPEN RATIONS |
+| 5 | Restaurant | Recovery supplies. | DINER / 6 · stove + shelf · TAKE HOT MEAL |
+| 6 | Office | Intelligence and miscellaneous loot. | OFFICE / 7 · desk + files · READ DISPATCH |
+| 7 | School | Supplies and rescue opportunities. | SCHOOL / 2 · books + desk · OPEN LOCKER |
+| 8 | Hotel | Ground-floor exploration. | HOTEL / 3 · luggage + till · SEARCH BAGS |
+| 9 | Police Station | Weapons and armor. | POLICE / 6 · files + rifles · POLICE ARMORY |
+| 10 | Pharmacy | Healing items. | RX / 5 · drugs + till · TAKE MEDICINE |
+| 11 | Clinic | Recovery resources. | MEDIC / 6 · bed + drugs · USE TRAUMA KIT |
+| 12 | Hospital | Biological loot. | SURGERY / 2 · bed + monitor · TAKE PLASMA |
+| 13 | Quarantine Ward | Mutations and infected. | ISOLATE / 8 · isolation + bed · OPEN QUARANTINE |
+| 14 | Morgue | Biological encounters. | MORGUE / 5 · drawers + isolation · SAMPLE TISSUE |
+| 15 | Workshop | Crafting and enhancement. | REPAIRS / 11 · vice + tyres · TUNE WEAPON |
+| 16 | Warehouse | Equipment and supplies. | STORES / 8 · freight + shelf · OPEN FREIGHT |
+| 17 | Factory | Mechanical loot. | WORKS / 3 · press + engine · USE HYDRAULICS |
+| 18 | Power Station | Electrical interactions. | GRID / 9 · breaker + coil · INSTALL FUSE |
+| 19 | Fuel Depot | Fuel and explosive objects. | FUEL / 9 · fuel + tyres · SIPHON FUEL |
+| 20 | Chemical Plant | Poison and Acid hazards. | CHEM / 6 · tank + vials · TAKE REAGENT |
+| 21 | Recycling Center | Scrap. | SCRAP / 4 · press + tyres · RECYCLE STEEL |
+| 22 | Water Station | Water interactions. | WATER / 10 · pump + tank · OPEN SPRINKLERS |
+| 23 | Generator Room | Local power control. | GENSET / 14 · engine + breaker · INSTALL FUSE |
+| 24 | Barracks | Friendly infantry. | BUNKS / 7 · cot + rifles · RALLY INFANTRY |
+| 25 | Armory | Weapons and equipment. | ARMORY / 6 · rifles + ammo · OPEN ARMORY |
+| 26 | Command Center | Military support. | HQ / 7 · map + radio · AUTHORIZE SUPPORT |
+| 27 | Radio Station | Communication. | RADIO / 10 · radio + breaker · BROADCAST |
+| 28 | Guard Tower | Simplified defensive position. | GUARD / 10 · optic + ammo · USE SPOTTER SCOPE |
+| 29 | Bunker | Reinforced cover. | VAULT / 8 · ammo + cot · TAKE BODY ARMOR |
+| 30 | Field Hospital | Medical support. | MASH / 8 · bed + ammo · CALL FIELD MEDIC |
+| 31 | Vehicle Hangar | Ground support. | MOTOR / 6 · engine + freight · GROUND PATROL |
+| 32 | Aircraft Hangar | Air support. | FLIGHT / 1 · rotor + radio · REQUEST AIR COVER |
+| 33 | Supply Depot | Military loot. | SUPPLY / 8 · freight + ammo · TAKE MUNITIONS |
+| 34 | Bio Laboratory | Mutation-related opportunities. | BIO LAB / 5 · vials + isolation · EXTRACT PARASITE |
+| 35 | Research Facility | Blueprints. | SCIENCE / 5 · desk + vials · RECOVER RESEARCH |
+| 36 | Testing Chamber | Experimental loot. | TEST BAY / 4 · coil + monitor · OPEN TEST CELL |
+| 37 | Containment Room | Special infected. | SEAL / 6 · isolation + tank · BREAK CONTAINMENT |
+| 38 | Reactor Chamber | Energy technology. | CORE / 2 · coil + pump · CHARGE CAPACITOR |
+| 39 | Prototype Workshop | Advanced evolution. | R & D / 2 · vice + rotor · BUILD PROTOTYPE |
 
 ## Tháp
 

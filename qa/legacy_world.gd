@@ -8,7 +8,7 @@ func run():
 	g.setting_fx=false
 	g.setting_music=false
 	g.sound.settings(false,false)
-	var old=ProjectSettings.get_setting("application/config/version") in ["1.9.0","1.10.0"]
+	var old=ProjectSettings.get_setting("application/config/version") in ["1.9.0","1.10.0","1.11.0"]
 	if old:
 		g.chosen_seed=37152
 		g.launching=true
@@ -22,7 +22,7 @@ func run():
 		g.read_save()
 		g.preview=true
 		g.choice("hq")
-		check(g.op.s.version in [2,3] and not g.arena.detour.active and g.run_seed==37152,"protocol changed")
+		check(g.op.s.version in [2,3,4] and g.arena.detour.active==(g.op.s.version==4) and g.run_seed==37152,"protocol changed")
 		check(g.op.director.current().kind==(6 if g.op.s.version==2 else 4),"transformed old event")
 		check(g.op.front.sites.is_empty()==(g.op.s.version==2),"appended fixtures")
 	var lots=[]

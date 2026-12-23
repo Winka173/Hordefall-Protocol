@@ -48,7 +48,7 @@ if(troops.length!==18 || units.length!==15 || new Set(rotations).size!==15 || re
 const out = [
   "# Hordefall Protocol • Đối chiếu danh mục",
   "",
-  "Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.11.md).",
+  "Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.12.md).",
   "",
   "Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu và đạo cụ trong bảng áp dụng cho các điểm khám phá ở hai bên đường. Nhà và xe giữ cơ chế phá hủy từng mảng."
 ]
@@ -80,7 +80,13 @@ const pairs=constant("adaptation","REQUIRES")
 const bonus=constant("adaptation","BONUS")
 constant("adaptation","TITLES").forEach((name,i)=>out.push("| "+name+" | "+pairs[i]+" | "+bonus[i]+" |"))
 table("Biến thể tinh nhuệ","ELITES","Ký hiệu chiến đấu",i=>labels[i])
-table("Kẻ địch","ENEMIES","Thân, biến thể gốc và nhóm bộ phận",i=>bodies[i][0]+" / "+main[bodies[i][1]]+" · "+families[lineage[i]].map(k=>parts[k]).join(", "))
+const hosts=constant("specimens","HOSTS")
+const powers=constant("specimens","POWER_VI")
+if(hosts.length!==powers.length || new Set(hosts.flat()).size!==hosts.flat().length || hosts.flat().some(id=>!bodies[id]))throw Error("Invalid core")
+table("Kẻ địch","ENEMIES","Thân, biến thể gốc, nhóm bộ phận và xung bị vô hiệu khi vỡ lõi",i=>{
+  const core=hosts.findIndex(pool=>pool.includes(i))
+  return bodies[i][0]+" / "+main[bodies[i][1]]+" · "+families[lineage[i]].map(k=>parts[k]).join(", ")+(core<0?"":" · "+powers[core])
+})
 table("Boss","BOSSES","Mẫu gốc và vòng đòn theo pha",i=>models[skins[i]]+" · "+(i<36?attacks[i].join(" → "):finals[i-36].map(row=>row.join(" → ")).join(" / ")))
 table("Bầy","HORDES","Mã địch trong nhóm ưu tiên",i=>pools[i].join(", "))
 table("Sự kiện","EVENTS","Nhóm xử lý",i=>{
@@ -89,10 +95,24 @@ table("Sự kiện","EVENTS","Nhóm xử lý",i=>{
   return events[groups.indexOf(matches[0])]
 })
 table("Khu vực","MAPS","Bố cục, số lô phụ và cảnh rút mặc định",i=>layouts[forms[i]]+" / "+decks[i].length+" / "+departures[exits[i]])
-table("Công trình","BUILDINGS","Biển hiệu và số cấu hình có lô này",i=>{
+const rooms=constant("rooms","KITS")
+const actions=constant("salvage","ACTIONS")
+if (new Set(rooms.map(row=>row.join("/"))).size!==40 || rooms.length!==40 || actions.length!==40) throw Error("Incomplete room catalog")
+const themes=constant("focus","TITLES")
+const poolsByTheme=["GUNS","PASSIVES","ORGANS"].map(key=>constant("focus",key))
+const namesByTheme=[guns,constant("skills","LOOT"),parts]
+out.push("","## Ưu tiên trước khi xuất phát","","| Chủ đề | Vũ khí | Nội tại | Bộ phận |","| --- | --- | --- | --- |")
+themes.forEach((theme,i)=>{
+  const cells=poolsByTheme.map((pool,j)=>pool[i].map(id=>{
+    if(!namesByTheme[j][id])throw Error("Unknown reward in "+theme)
+    return namesByTheme[j][id]
+  }).join(", ")||"—")
+  out.push("| "+[theme,...cells].join(" | ")+" |")
+})
+table("Công trình","BUILDINGS","Biển hiệu, số cấu hình, nội thất và thao tác",i=>{
   const uses=decks.filter(row=>row.includes(i)).length
   if(!uses)throw Error("No lot for building "+i)
-  return signs[i]+" / "+uses
+  return signs[i]+" / "+uses+" · "+rooms[i].join(" + ")+" · "+actions[i]
 })
 for (const [family,key] of ["TURRETS","DRONES","ALLIES","MINIONS"].entries()) {
   table(["Tháp","Drone","Đồng đội","Sinh vật"][family],key,"Vai trò trong đội",i=>roles[family][i])

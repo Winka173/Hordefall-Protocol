@@ -31,7 +31,9 @@ func run():
 	var duo=false
 	var max_nodes=0
 	var min_nodes=999999
-	for i in 7200:
+	var steps=28800 if OS.get_environment("QA_ENDURANCE")=="2h" else 7200
+	var samples=[]
+	for i in steps:
 		g.advance(.25)
 		g.convoy.update(g,.25)
 		ex.update(g,.25)
@@ -50,13 +52,17 @@ func run():
 			if i>500:
 				min_nodes=mini(min_nodes,get_node_count())
 				max_nodes=maxi(max_nodes,get_node_count())
-		if i==3599:
+		if (i+1)%3600==0:
+			samples.append([roundi(op.s.overtime),get_node_count(),roundi(OS.get_static_memory_usage()/1048576.),g.drops.size()])
+		if i==3599 or (steps>7200 and i==17999):
 			resume()
 			await process_frame
 			op=g.op
 			ex=g.expedition
 			check(op.s.overtime>=899. and op.s.endless and op.s.won,"load after 15 min")
 			check(op.threat.budget<=72,"budget after resume")
+	print("timeline [seconds, nodes, static MiB, drops] ",samples)
+	check(op.s.overtime>=steps*.25-1.,"simulation clock")
 	print("temporary deployments=",op.s.interventions)
 	check(op.s.interventions>=25 and g.convoy.run==null,"missing reinforcements")
 	print("overtime=",op.s.overtime," bosses=",op.s.bosses," tier=",op.s.tier," peak=",peak," duo=",duo," nodes=",min_nodes,"..",max_nodes)

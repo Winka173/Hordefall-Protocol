@@ -138,6 +138,7 @@ func resolve_call(game,status):
 	var j=current()
 	if not j or j.status not in ["active","engaged"]:return
 	j.status=status
+	game.op.review.add("outcomes",status)
 	if j.kind in [INTERCEPT,DESTROY]:
 		for z in game.enemies:
 			if z.get_meta("objective",-1)==j.id:z.remove_meta("objective")
@@ -198,7 +199,9 @@ func resolve_call(game,status):
 func withdraw(game):
 	if current():resolve_call(game,"partial" if current().work>0 else "skipped")
 	for j in jobs:
-		if j.status=="waiting":j.status="skipped"
+		if j.status=="waiting":
+			j.status="skipped"
+			game.op.review.add("outcomes","skipped")
 	index=jobs.size()
 	clear_call()
 

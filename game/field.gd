@@ -10,6 +10,7 @@ var smoke=[]
 var warnings=[]
 var alarmed={}
 var wet=[]
+var reactions=preload("res://reactions.gd").new()
 var injury=Vector2.ZERO
 var shout=0.
 var interval=0.
@@ -45,6 +46,7 @@ func marker(game,p,color,y):
 
 func track(game,dt):
 	var pos=game.flat(game.player)
+	if reactions.patches:reactions.tick(game,dt)
 	hit_time=maxf(0,hit_time-dt)
 	caption_time=maxf(0,caption_time-dt)
 	spread=move_toward(spread,0,dt*2.71)
@@ -221,7 +223,9 @@ func fired(game,start,dir,reach,key):
 		for spill in oil.duplicate():
 			var delta=spill[0]-start
 			if delta.dot(dir)>0 and delta.dot(dir)<reach and absf(delta.cross(dir))<.91:ignite(game,spill[0],1.15)
-	if game.gun==18:
+	if game.op.enabled and not wet.is_empty():
+		reactions.fire(game,start,dir,reach,wet)
+	elif game.gun==18:
 		for w in wet:
 			var along=(w-start).dot(dir)
 			if along<=0. or along>reach or absf((w-start).cross(dir))>=2.5:continue
@@ -397,10 +401,17 @@ func pack():
 	var hot=[]
 	for event in warnings:
 		if event[1]=="fuel":hot.append(event.duplicate())
-	return {"oil":oil.map(func(entry):return entry[0]),"fires":fires.duplicate(true),"burning_debris":burning_debris.duplicate(true),"warnings":hot,"sounds":alarmed.duplicate(),"leaks":pump_leaks.duplicate(),"moving":move_time,"storm":storm,"embers":embers,"stats":stats.duplicate()}
+	return {"patches":reactions.pack(),"oil":oil.map(func(entry):return entry[0]),"fires":fires.duplicate(true),"burning_debris":burning_debris.duplicate(true),"warnings":hot,"sounds":alarmed.duplicate(),"leaks":pump_leaks.duplicate(),"moving":move_time,"storm":storm,"embers":embers,"stats":stats.duplicate()}
 
 func unpack(game,data):
 	if data.is_empty():return
+	for r in data.get("patches",[]):
+		for p in wet:
+			if r.pos.distance_squared_to(p)>.0001:continue
+			var patch=r.duplicate(true)
+			patch.pos=p
+			reactions.create(game,patch)
+			break
 	alarmed=data.sounds
 	pump_leaks=data.leaks
 	move_time=data.moving

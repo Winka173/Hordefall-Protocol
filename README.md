@@ -2,17 +2,21 @@
 
 Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở `game/project.godot` trong Godot 4.7.2. Các tài liệu và mốc thử cũ giữ tên RotGun để tiện đối chiếu.
 
-## Bản chơi thử 1.11.0
+## Bản chơi thử 1.12.0
 
-[Gameplay và kết quả kiểm tra](docs/Hordefall-Protocol-1.11.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-111.png)
+[Gameplay và kết quả kiểm tra](docs/Hordefall-Protocol-1.12.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-112.png) · [Android](qa/hordefall-112-android.png)
 
 Chọn **Viễn chinh → Xuất phát**. Sau cú rơi ở Black Pine, hãy mở **Bản đồ** để tìm hòm đồ, tín hiệu cứu hộ và ba điểm gọi rút quân. Trạm giữa đường mở sau 30 giây. Hai điểm ngoài rìa có nhiệm vụ kèm thưởng. Hạ boss, chọn tuyến tiếp theo và tiến đến Dawn Field. Sau khi thắng, có thể rút quân hoặc ở lại trên chính chiến trường đó.
+
+Trước khi xuất phát, mở **Vật phẩm** để chọn nhóm đồ ưu tiên và bản vẽ đã nghiên cứu. Tìm trạm điện, lắp hai cầu chì và giữ vị trí cạnh tủ trong 8 giây. Dùng lại tủ để chuyển nguồn giữa đèn, hàng rào và điểm rút quân. Bắn súng băng xuống nước để làm chậm địch hoặc dùng súng điện để gây sát thương. Sau lượt chơi, mở **Lịch sử → Nhật ký trận** để xem thời gian và kết quả sự kiện.
 
 Khi bắt đầu lượt mới, tìm dấu **?** ở hai bên đường. Vòng vàng đánh dấu máy phát, vòng xanh chỉ nơi nhận đồ và vòng đỏ đánh dấu ổ cần phá. Đứng sát thiết bị rồi nhấn **E** hoặc chạm nút tương tác. Các điểm này là tùy chọn. Trong màn chọn lớp, mở **Thành thạo** để xem kỷ lục và đổi quân phục.
 
 Trên đường vòng phía sau dãy nhà, tìm **Tín hiệu lạ**. Bật trạm rồi giữ vị trí trong 10 giây để tìm hộp đen. Nếu rời xa, quá trình dò sẽ tạm dừng. Khi súng đã đủ ba bộ phận, nhấn **E** trên món mới để chọn món cần thay. Mở **Xưởng → Hiệu ứng kết hợp** để xem tác dụng đang có.
 
 Chọn **Viễn chinh → Thử trang bị** trước khi xuất phát để thử vũ khí, kỹ năng, boss và đồng đội. Sân tập dùng hồ sơ tạm thời. Ở lượt thật, mỗi lớp từ cấp thành thạo 10 có một thử thách riêng trong **Hồ sơ chiến đấu**.
+
+Trong **Thử trang bị → Thử giao tranh**, chọn địch, biến thể tinh anh, pha boss, hướng bầy, sự kiện hoặc kiểu rút quân. Nút **Bật theo dõi** hiện máu, hồi chiêu và trạng thái lõi của mục tiêu gần nhất. Trong lượt thật, mở **Sổ tay** ở tổng hành dinh để xem nơi đã gặp địch và bộ phận có thể thu.
 
 Trong trận Alpha, quan sát vạch giáp xanh, hai vạch vàng hai bên thanh máu và dấu báo đòn dưới đất. Lướt khỏi vùng nguy hiểm rồi phản công khi hiện **Sơ hở**. Ở tổng hành dinh, mở **Nghiên cứu** để đổi mẫu lấy lựa chọn mới và **Lịch sử lượt chơi** để xem sát thương theo nguồn.
 
@@ -46,8 +50,13 @@ godot --path game --headless --export-release "iOS"
 - **iOS** cần cấu hình lại Apple Team ID và mở dự án Xcode trên macOS để ký. Giữ cả thư mục xuất bên cạnh tệp dự án.
 - **Windows** có thể chạy trực tiếp. Chưa có Steamworks.
 
+## Kiểm thử
+
+Chạy `./qa/check.ps1 -Godot godot -Extended` từ PowerShell. Bộ thử dùng thư mục hồ sơ riêng. Để mô phỏng hai giờ Vô tận, đặt `$env:QA_ENDURANCE="2h"` trước khi chạy. Xem [cách đọc báo cáo sau lượt](docs/Hordefall-Protocol-1.12.md).
+
 ## Tài liệu
 
+- [Báo cáo triển khai 1.11.0](docs/Hordefall-Protocol-1.11.md)
 - [Báo cáo triển khai 1.10.0](docs/Hordefall-Protocol-1.10.md)
 - [Báo cáo triển khai 1.9.0](docs/Hordefall-Protocol-1.9.md)
 - [Báo cáo triển khai 1.8.0](docs/Hordefall-Protocol-1.8.md)

@@ -30,11 +30,16 @@ static func render(h,c,desk):
 	var route=PackedStringArray()
 	for id in r.zones:route.append(C.MAPS[id][0])
 	h.label("   >   ".join(route),c+Vector2(0,-156),24,h.LIME)
-	h.label("SEED %d   /   DANGER %d   /   %s   /   %ds   /   ENDLESS %ds"%[r.seed,r.danger,g.op.CONDITIONS[r.get("rule",0)],r.time,r.endless],c+Vector2(0,-112),22)
-	h.label("%d KILLS    /    %d ELITES    /    %d BOSSES    /    %d EVENTS    /    %d RESCUES    /    +%d CR"%[r.kills,r.get("elite",0),r.get("bosses",0),r.get("events",0),r.get("rescued",0),r.credits],c+Vector2(0,-75),21)
+	var summary="MÃ %d   /   ĐỘ NGUY HIỂM %d   /   %s   /   %ds   /   VÔ TẬN %ds" if g.language==1 else "SEED %d   /   DANGER %d   /   %s   /   %ds   /   ENDLESS %ds"
+	h.label(summary%[r.seed,r.danger,g.op.CONDITIONS[r.get("rule",0)],r.time,r.endless],c+Vector2(0,-112),22)
+	var stats="HẠ %d ĐỊCH    /    %d TINH ANH    /    %d BOSS    /    %d SỰ KIỆN    /    CỨU %d NGƯỜI    /    +%d CR" if g.language==1 else "%d KILLS    /    %d ELITES    /    %d BOSSES    /    %d EVENTS    /    %d RESCUES    /    +%d CR"
+	h.label(stats%[r.kills,r.get("elite",0),r.get("bosses",0),r.get("events",0),r.get("rescued",0),r.credits],c+Vector2(0,-75),21)
 	h.label(g.GUNS[r.get("start",r.gun)]+"   >   "+g.GUNS[r.gun]+"     /     "+r.get("cause",""),c+Vector2(0,-33),24,h.GOLD)
 	desk.key(h,c+Vector2(312,-57),194,"BUILD" if desk.breakdown else "DAMAGE","breakdown")
-	if desk.breakdown:
+	desk.key(h,c+Vector2(-506,-57),194,"BUILD" if desk.details else "COMBAT LOG","details")
+	if desk.details:
+		preload("res://battle_log.gd").render(h,c,r)
+	elif desk.breakdown:
 		damage_chart(h,c,r)
 	else:loadout(h,c,b,g,r)
 	if g.expedition_saved.is_empty():desk.key(h,c+Vector2(-188,252),376,"REPLAY SEED","replayseed")

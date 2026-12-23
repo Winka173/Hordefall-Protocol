@@ -80,10 +80,15 @@ func run():
 		kill()
 		check(o.threat.spawn(g,g.resolve(Vector2(4,1),.42),2,false,i),"spawn "+str(i))
 		var z=g.enemies.back()
+		var weak=o.threat.Specimens.core(i)>=0
+		check(weak==z.has_meta("core_hp") and weak==z.torso.has_node("RelayCore"),"model "+str(i))
 		z.set_meta("ability",0.)
 		o.threat.tick(g,.016)
 		g.update_enemies(.018)
 		g.damage(z,9999,Vector2.DOWN,true)
+		var entry=g.account.encounters["enemy."+str(i)]
+		check(entry.down>0 and o.s.map in entry.places,"missing enemy record "+str(i))
+		if weak:check(z.get_meta("core_hp")==0 and entry.broken>0,"intact core "+str(i))
 		g.advance(.2)
 		if i%6==0:await process_frame
 	kill()
@@ -98,6 +103,7 @@ func run():
 			g.update_enemies(.017)
 			g.player.health=100000
 		kill()
+		check(g.account.encounters["boss."+str(i)].down>0,"missing boss record "+str(i))
 		await process_frame
 	print("80 enemy profiles / 40 bosses")
 	for id in 80:

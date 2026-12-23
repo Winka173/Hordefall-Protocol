@@ -5,6 +5,8 @@ const STATES=["FRIENDLY","CONTESTED","HOSTILE","OVERRUN","NEUTRAL","HAZARDOUS","
 const COLORS=["8bcada","efaf43","d56850","ea4236","999686","c2cd45","7fd88d"]
 const REWARDS=["WEAPON KIT","ARMOR","MEDICAL KIT","SUPPLIES","UPGRADE","MUTATION","INTEL","SUPPORT"]
 enum {FRIENDLY,CONTESTED,HOSTILE,OVERRUN,NEUTRAL,HAZARDOUS,SECURED}
+var grid=preload("res://grid.gd").new()
+var sprinklers=[]
 var bypass
 var sites=[]
 var objects=[]
@@ -25,6 +27,9 @@ func add_sector(p):
 	sectors.append({"p":p,"state":NEUTRAL,"friend":0,"foe":0,"danger":false,"secured":false})
 
 func make(g,saved={}):
+	sprinklers=saved.get("sprinklers",[]).duplicate()
+	for p in sprinklers:water(g,p)
+	grid.setup(g,saved.get("grid",{}))
 	bypass=g.arena.detour
 	if g.arena.layout_version>=4:bypass.enter(g,saved.get("bypass",{}))
 	sites.clear()
@@ -79,7 +84,7 @@ func make(g,saved={}):
 	assess(g)
 
 func pack():
-	return {"bypass":bypass.s.duplicate(true) if bypass else {},"sites":sites.map(func(a):return a.s.duplicate(true)),"secured":sectors.map(func(a):return a.secured)}
+	return {"grid":grid.pack(),"sprinklers":sprinklers.duplicate(),"bypass":bypass.s.duplicate(true) if bypass else {},"sites":sites.map(func(a):return a.s.duplicate(true)),"secured":sectors.map(func(a):return a.secured)}
 
 func alive(o):
 	if o.has("target"):return o.target.intact
@@ -107,6 +112,10 @@ func shot(g,p,dir,damage):
 	for o in objects:
 		if not o.has("target") and alive(o) and g.arena.wreckage.distance_to_wall(p+dir*.004,o.wall)<.023:
 			if g.gun==18 and F.DATA[F.MAT[o.kind]][4]:g.chain(p,27,3)
+			if F.MAT[o.kind]==10 and (g.gun==24 or g.power(13) or g.op.build.s.mod==1):
+				damage*=1.5
+				for z in g.enemies:
+					if g.flat(z).distance_to(o.pos)<2.4:z.poison=maxf(z.poison,1.28)
 			hit(g,o,damage,dir,false)
 			return "plate"
 	return ""
@@ -219,6 +228,7 @@ func assess(g):
 func tick(g,dt):
 	if sites.is_empty():return
 	if bypass.active:bypass.tick(g,dt)
+	grid.tick(g,dt)
 	interval-=dt
 	var pulse=interval<=0.
 	if pulse:
@@ -246,6 +256,8 @@ func tick(g,dt):
 			if g.fx_field.wet.any(func(w):return point.distance_to(w)<3.5):
 				s.spill=false
 				a.toxic.queue_free()
+			elif g.fx_field.fires.any(func(f):return point.distance_to(f[0])<2.5):
+				g.fx_field.reactions.combust(g,a,point)
 			else:
 				if p.distance_to(point)<2.5:g.injure(4,"TOXIN",point)
 				for z in g.enemies.duplicate():

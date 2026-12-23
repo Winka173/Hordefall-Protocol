@@ -823,6 +823,7 @@ func _process(dt):
 		for z in enemies:z.animate(dt*.38,1.6,0)
 		player.animate(dt,0,0)
 	if state=="play":
+		if op.enabled:op.review.sample(self,last_frame)
 		if firing or aim_id>=0 or burst_left>0:fx_field.stats.max_ms=maxf(last_frame*1000.,fx_field.stats.max_ms)
 		slow_time=maxf(0,slow_time-dt)
 		tick(dt*.46 if slow_time>0 else dt)
@@ -1067,7 +1068,8 @@ func shoot():
 	if gun in [29,30]:sfx="shotgun"
 	sound.play(sfx)
 	if op.enabled:op.threat.noise(start,"gun",5. if gun in [12,20] else 13.,1.,.8)
-	fx_field.fired(self,start,aim,shot_limit(start,aim,12.),sfx)
+	var range_max=6.38 if gun in [3,23,26,32] else 20.
+	fx_field.fired(self,start,aim,shot_limit(start,aim,range_max),sfx)
 	if ammo[gun]<=3 and gun!=12:sound.play("metal")
 	if gun in [15,30]:
 		var dest=start+aim*6.8
@@ -1084,7 +1086,6 @@ func shoot():
 	if gun==25:penetration+=7
 	var fan=shot_spread() if shotgun else (.013 if gun in [10,12,20,25] else .035)
 	if gun==6:fan=.078+walking.length()*.064
-	var range_max=6.38 if gun in [3,23,26,32] else 20.
 	for i in pellets:
 		var dir=aim.rotated(randf_range(-fan,fan))
 		var reach=shot_limit(start,dir,range_max)
@@ -1190,6 +1191,7 @@ func explode(barrel):
 func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	if z.health<=0:return
 	if op.enabled and z.has_meta("elite"):amount=op.threat.resist(self,z,amount,critical,shatter)
+	if op.enabled and z.has_meta("core_hp"):op.threat.Specimens.break_core(self,z,amount,dir,critical,shatter)
 	var warden=false
 	if op.enabled and z.has_meta("alpha_state"):
 		warden=z.get_meta("boss")==1
@@ -1205,6 +1207,7 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 		entry[1]+=int(amount>=z.health)
 		entry[2]+=int(critical)
 		op.s.sources[source]=entry
+		if z.kind==7:op.review.add("sources",source,mini(ceili(z.health),amount))
 	z.health-=amount
 	fx_field.hit_time=.108
 	fx_field.stats.hits+=1
@@ -1259,7 +1262,9 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	if z.health>0:return
 	var p=flat(z)
 	enemies.erase(z)
-	if mode=="expedition":expedition.defeated(self,z)
+	if mode=="expedition":
+		z.set_meta("last_hit",source)
+		expedition.defeated(self,z)
 	kills+=1
 	supply.kill(self)
 	if story_mode and is_instance_valid(story.relics.elite) and z==story.relics.elite:
@@ -1287,7 +1292,7 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 		var limb=z.head if critical or z.injured_arm else z.arms[int(dir.cross(p_hit-flat(player))<0)]
 		limb.reparent(level)
 		arena.wreckage.launch(self,limb,dir.rotated(.56)*3,4.31,0.,.16)
-	if op.enabled and (z.has_meta("elite") or z.kind==7):
+	if op.enabled and (z.has_meta("elite") or z.kind==7 or z.get_meta("core_hp",-1)==0):
 		drop(p,Adapt.organ(self,z))
 	elif kills%5==1 or randf()<.056:drop(p,Adapt.organ(self,z) if op.enabled else random_part())
 	elif kills%11==0:drop(p,4)
@@ -1375,7 +1380,7 @@ func injure(n,reason="IMPACT",source=null):
 	if controller and vibration:Input.start_joy_vibration(0,.45,.31,.153)
 	player.flinch=.26
 	player.hit_side=fx_field.injury.dot(aim.orthogonal())
-	if op.enabled:op.s.damage_taken+=n
+	if op.enabled:op.s.damage_taken+=mini(ceili(player.health),n)
 	player.health=maxf(0,player.health-n)
 	shake=.137
 	sound.play("hurt")
@@ -1461,6 +1466,7 @@ func update_enemies(dt):
 				z.swipe=.35
 				var before_bite=player.health
 				injure(19 if z.kind in [6,7] else (6 if z.injured_arm else 10),"BITE" if z.kind==8 else "INFECTED",p)
+				if op.enabled and z.has_meta("type_id") and before_bite>player.health:op.review.add("contact",z.get_meta("type_id"),before_bite-player.health)
 				if op.enabled and z.has_meta("elite"):op.threat.Strains.strike(self,z,p,before_bite)
 				if z.mutation==15 and not parts.is_empty():
 					var stolen=parts.pop_back()

@@ -209,7 +209,7 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 	cover.box(Vector3(0,3.658,0),Vector3(8.08,.233,.28),"5b5045")
 	cover.box(Vector3(0,3.19,2.94),Vector3(4.27,.99,.15),"362f29")
 	cover.box(Vector3(0,2.73,3),Vector3(4.33,.083,.182),"e5b343")
-	weather_building(g,upper,cover,color,index,title,arena.rng)
+	weather_building(g,upper,cover,color,index,"" if address==27 and arena.layout_version>=5 else title,arena.rng)
 	if index==3:
 		cover=Geo.new()
 		cover.box(Vector3(0,3.17,2.951),Vector3(4.41,.933,.183),"362f29")
@@ -217,7 +217,8 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 		preload("res://outposts.gd").dress(g,upper,cover,preload("res://outposts.gd").LOT[location])
 	if address>=0:
 		if arena.layout_version>=3:cover=preload("res://facades.gd").roof(upper,cover,address,color)
-		preload("res://region.gd").interiors(g,upper,cover,address)
+		if arena.layout_version>=5:preload("res://rooms.gd").dress(g,address)
+		else:preload("res://region.gd").interiors(g,upper,cover,address)
 	var size=custom if custom!=null else dimensions(index)
 	var footprint=Vector2(size.x,size.z)
 	if location in [4,11] and index<3:cover=Base.roof(location,index,cover)
@@ -240,6 +241,9 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 	curb.rotation.y=yaw
 	var cabinets=[]
 	for s in [-1,1]:
+		if address>=0 and arena.layout_version>=5:
+			cabinets.append([p+Vector2(s*2.77,-1.26).rotated(-yaw),yaw,Vector2(.46,.91)])
+			continue
 		g.box(Vector3(s*2.77,.456,-1.26*sign),Vector3(.94,.88,1.89),"594630")
 		g.box(Vector3(s*2.77,.947,-1.26*sign),Vector3(1.03,.113,1.96),"8e6440")
 		for j in 3:

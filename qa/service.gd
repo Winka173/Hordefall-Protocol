@@ -31,10 +31,18 @@ func run():
 	g.choice("skip")
 	g.tick(.01)
 	check(g.player.head.get_child_count()>0,"missing helmet")
+	var drone=g.op.team.units[0]
+	drone.hp=20
+	drone["rounds"]=7
+	g.choice("forge")
+	g.choice("subtype")
+	g.choice("return")
+	check(g.op.team.units[0].id==1 and g.op.team.units[0].hp==20 and g.op.team.units[0].rounds==7,"drone refit")
 	g.camera.size=4.1
 	await snap("field-commander")
 	resume()
 	check(g.player.head.get_child_count()>0,"helmet after restore")
+	check(g.op.team.units[0].id==1 and g.op.team.units[0].rounds==7,"refit after restore")
 	g.kills=346
 	g.op.s.won=true
 	g.op.s.won_at=517

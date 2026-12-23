@@ -1,4 +1,5 @@
 extends RefCounted
+const Adapt=preload("res://adaptation.gd")
 const Geo=preload("res://geometry.gd")
 const C=preload("res://catalog.gd")
 const NAMES=[C.TURRETS,C.DRONES,C.ALLIES,C.MINIONS]
@@ -48,6 +49,58 @@ func uniform(u,id):
 		if id==8:mesh.box(Vector3(-.328,.229,.269),Vector3(.347,.92,.105),"384742")
 		if id==17:mesh.solid(Vector3(0,.416,.174),Vector3(.487,.413,.129),"626463",.87))
 
+func refit_drone(game,id):
+	# A workshop change must not repair or replace a temporary military unit.
+	for u in units.duplicate():
+		if u.owner!="class" or u.family!=1 or u.life>=0 or u.hp<=0 or u.id==id:continue
+		var index=units.find(u)
+		units.remove_at(index)
+		if not add(game,1,id,game.flat(u.node),u.life,u.owner):
+			units.insert(index,u)
+			return
+		var fresh=units.pop_back()
+		fresh.hp=mini(fresh.maxhp,u.hp)
+		fresh.wait=u.wait
+		fresh.support=u.support
+		fresh["rounds"]=u.get("rounds",0)
+		fresh.node.transform=u.node.transform
+		units.insert(index,fresh)
+		u.node.queue_free()
+		u.ring.queue_free()
+
+# Silhouettes shared by matching airborne and tripod payloads.
+func payload(g,role):
+	var tint={"medic":"e4dac0","repair":"c79442","fire":"bb522c","toxin":"88a741","frost":"87b9cb","shock":"63b7c9"}.get(role,"8a835f")
+	for side in [-1,1]:
+		var x=.29*side
+		g.box(Vector3(.19*side,1.11,-.05),Vector3(.04,.064,.35),"534e43")
+		match role:
+			"heavy","rail","rapid","auto":
+				var len=.92 if role=="rail" else (.63 if role=="heavy" else .46)
+				var tip=Vector3(x,.88,len)
+				g.rod(Vector3(x,.88,.04),tip,.058,"484541")
+				g.rod(tip-Vector3(0,0,.14),tip,.082,"232728")
+				g.box(Vector3(x,.9,-.13),Vector3(.165,.23,.41),"776345")
+				if role=="rapid":g.rod(Vector3(x,.81,.06),tip-Vector3(0,.07,0),.04,"3d3930")
+			"rocket","carrier":
+				g.box(Vector3(x,.89,.09),Vector3(.254,.289,.52),"706953")
+				for j in 2:
+					g.rod(Vector3(x,.825+.127*j,.32),Vector3(x,.825+.127*j,.403),.061,"252421")
+					g.solid(Vector3(x,.825+.127*j,.41),Vector3(.067,.065,.093),"a8432c")
+			"fire","toxin","frost","shock":
+				g.rod(Vector3(x,.64,-.1),Vector3(x,1.,-.1),.117,tint)
+				for y in [.72,.92]:g.solid(Vector3(x,y,-.1),Vector3(.257,.049,.257),"48433b")
+				g.rod(Vector3(x,.91,.06),Vector3(.18*side,.9,.5),.042,tint)
+			"medic","repair":
+				g.box(Vector3(x,.85,0),Vector3(.244,.332,.411),tint)
+				for j in 2:g.box(Vector3(x,.85,.213),Vector3(.048,.18,.017),"ad3a2e",Vector3(0,0,j*1.57))
+			"guard","push":
+				g.solid(Vector3(x,.91,.29),Vector3(.38,.57,.095),"53656b",.84,Vector3(.16,side*.24,0))
+				g.box(Vector3(x,1.,.342),Vector3(.247,.037,.024),"bfa462")
+			"scout":
+				g.rod(Vector3(.13*side,1.,-.13),Vector3(x,1.46,-.19),.018,"5b5344")
+				g.solid(Vector3(x,1.46,-.19),Vector3(.073,.067,.07),"e46945")
+
 func add(game,family,id,p,life,owner):
 	if owner=="military" and game.op.s.condition==game.op.Rules.ISOLATED:return false
 	var role=ROLES[family][id]
@@ -70,6 +123,7 @@ func add(game,family,id,p,life,owner):
 			g.box(Vector3(0,.77,.17),Vector3(.21,.24,.37),"262934")
 		g.solid(Vector3(0,1.,0),Vector3(.61,.25,.57),tint,.78)
 		g.box(Vector3(0,1.,.28),Vector3(.23,.09,.071),"affeec")
+		payload(g,role)
 		node=g.build(game.level)
 	else:
 		node=game.make_actor(0 if family==2 else (6 if role in ["alpha","heavy","guard"] else 3),p)
@@ -84,7 +138,7 @@ func pack(game,travel=false):
 	var saved=[]
 	for u in units:
 		if travel and (u.life>=0 or u.family==0):continue
-		saved.append([u.family,u.id,game.flat(u.node),u.life,u.owner,u.hp,u.wait,u.support,u.get("soldier",-1)])
+		saved.append([u.family,u.id,game.flat(u.node),u.life,u.owner,u.hp,u.wait,u.support,u.get("soldier",-1),u.get("rounds",0)])
 	return [saved,command,anchor]
 
 func restore(game,data,travel=false):
@@ -97,6 +151,7 @@ func restore(game,data,travel=false):
 			units.back().hp=u[5]
 			units.back().wait=u[6]
 			units.back().support=u[7]
+			units.back()["rounds"]=u[9] if u.size()>9 else 0
 
 func order(game):
 	command=(command+1)%4
@@ -195,8 +250,17 @@ func tick(game,dt):
 		if game.shot_limit(p,dir,dist)<dist-.29:continue
 		u.wait={"special":.7,"exo":.37,"grenadier":2.33,"rapid":.31,"auto":.55,"heavy":.94,"rail":1.49,"rocket":2.76,"medic":1.9,"repair":2.2}.get(u.role,.86)
 		if b.job==2 and b.s.active>0:u.wait*=.47
+		var ratio=INHERIT[u.family]
+		u.wait/=1.+minf(.45,ratio*(b.fire_rate()-1.+b.reload_rate()-1.+.14*game.power(0)))
+		u["rounds"]=u.get("rounds",0)+1
+		if u.family<2 and u.rounds%4==0:
+			var tags=Adapt.tags(game)
+			if Adapt.active(tags,0) or b.s.loot[5]:
+				game.chain(game.flat(foe),9+mini(6,b.s.loot[5]),2,foe)
+			if Adapt.active(tags,7):foe.frozen=maxf(foe.frozen,.65)
 		var base={"special":34,"exo":25,"grenadier":42,"heavy":32,"rocket":33,"rail":48,"alpha":46,"rapid":9,"pounce":22,"close":38 if dist<4 else 9}.get(u.role,15)
 		var dmg=roundi(base*b.friend_power(u.family,INHERIT[u.family]))
+		if u.rounds%5==0:dmg+=roundi(base*ratio*b.crit_bonus()*3.)
 		if game.op.s.condition==game.op.Rules.MACHINE and u.family<=1:dmg=roundi(dmg*1.23)
 		if not melee and u.role not in ["grenadier","rocket"]:game.beam(n.position+Vector3.UP,foe.position+Vector3.UP,.027,COLORS[u.family],.075)
 		match u.role:

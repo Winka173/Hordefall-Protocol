@@ -156,7 +156,7 @@ Các con số về thời gian, góc giật và hiệu năng là mục tiêu th�
 
 ## Bộ phận gắn súng
 
-- [ ] **111 · P0 · Quyền chọn khi đầy ô** — Khi đủ ba ô, hiện món sẽ bị thay. Cho phép giữ nguyên cả ba hoặc đổi đúng ô mong muốn.
+- [x] **111 · P0 · Quyền chọn khi đầy ô** — Khi đủ ba ô, hiện món sẽ bị thay. Cho phép giữ nguyên cả ba hoặc đổi đúng ô mong muốn. [Kiểm tra ở bản 1.11.0](docs/Hordefall-Protocol-1.11.md).
 - [ ] **112 · P0 · Chọn bộ phận để ném** — Chạm vào ô để chọn. Trên PC dùng phím chọn hoặc lăn qua ô rồi nhấn ném.
 - [ ] **113 · P1 · Hiện hình trên súng** — Thay các khối màu bằng bàn tay, sọ và túi dịch có dáng riêng. Cấp cao biến đổi hình dạng.
 - [ ] **114 · P1 · Mắt săn mồi** — Giữ tâm trên một mục tiêu để lộ điểm yếu. Đổi mục tiêu sẽ mất dấu.

@@ -5,6 +5,7 @@ const STATES=["FRIENDLY","CONTESTED","HOSTILE","OVERRUN","NEUTRAL","HAZARDOUS","
 const COLORS=["8bcada","efaf43","d56850","ea4236","999686","c2cd45","7fd88d"]
 const REWARDS=["WEAPON KIT","ARMOR","MEDICAL KIT","SUPPLIES","UPGRADE","MUTATION","INTEL","SUPPORT"]
 enum {FRIENDLY,CONTESTED,HOSTILE,OVERRUN,NEUTRAL,HAZARDOUS,SECURED}
+var bypass
 var sites=[]
 var objects=[]
 var sectors=[]
@@ -24,6 +25,8 @@ func add_sector(p):
 	sectors.append({"p":p,"state":NEUTRAL,"friend":0,"foe":0,"danger":false,"secured":false})
 
 func make(g,saved={}):
+	bypass=g.arena.detour
+	if g.arena.layout_version>=4:bypass.enter(g,saved.get("bypass",{}))
 	sites.clear()
 	objects.clear()
 	sectors.clear()
@@ -76,7 +79,7 @@ func make(g,saved={}):
 	assess(g)
 
 func pack():
-	return {"sites":sites.map(func(a):return a.s.duplicate(true)),"secured":sectors.map(func(a):return a.secured)}
+	return {"bypass":bypass.s.duplicate(true) if bypass else {},"sites":sites.map(func(a):return a.s.duplicate(true)),"secured":sectors.map(func(a):return a.secured)}
 
 func alive(o):
 	if o.has("target"):return o.target.intact
@@ -215,6 +218,7 @@ func assess(g):
 
 func tick(g,dt):
 	if sites.is_empty():return
+	if bypass.active:bypass.tick(g,dt)
 	interval-=dt
 	var pulse=interval<=0.
 	if pulse:
@@ -249,6 +253,7 @@ func tick(g,dt):
 		s.cool-=dt
 		if s.on and s.cool<=0 and alive(a.slots[0]):
 			s.cool=2.3
+			g.op.threat.noise(a.p,"power",7.,1.3,1.3)
 			var device=a.slots.back()
 			if alive(device) and device.kind in [8,9,10]:
 				g.chain(device.pos,32,3)

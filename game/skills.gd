@@ -1,4 +1,5 @@
 extends RefCounted
+const Adapt=preload("res://adaptation.gd")
 const C=preload("res://catalog.gd")
 const START=[1,6,7,1,9,24,10,15,19,2,32,3,6,18,17,5]
 const KIT=["WEAPON","VEST","BOOTS","RELAY","SUMMON"]
@@ -23,7 +24,7 @@ const PERKS=[
 	"supply supply scan supply scan crit elite craft heal power craft shield",
 	"crit reroll guard crit supply supply revive poison power rate splash elite"]
 var job=0
-var s={"xp":0,"level":1,"points":0,"nodes":[],"loot":[0,0,0,0,0,0,0,0],"gear":[1,1,1,1,1],"cool":0.,"active":0.,"burst":0.,"charge":0,"pulse":0.,"revived":false,"perk":{},"mod":0,"family":0,"subtype":0,"heal":0.,"ultimate":false,"extra":0.}
+var s={"adrenal":0.,"xp":0,"level":1,"points":0,"nodes":[],"loot":[0,0,0,0,0,0,0,0],"gear":[1,1,1,1,1],"cool":0.,"active":0.,"burst":0.,"charge":0,"pulse":0.,"revived":false,"perk":{},"mod":0,"family":0,"subtype":0,"heal":0.,"ultimate":false,"extra":0.}
 func has_skill(i):return i in s.nodes
 func perk(name):return s.perk.get(name,0)
 
@@ -93,7 +94,7 @@ func friend_power(family,ratio):
 	return 1.+.13*perk("ally")+.1*(s.gear[4]-1)+.06*s.loot[0]*ratio+(.18 if job==family+1 or (job==10 and family==3) else 0.)
 func movement():return 1.+minf(.34,.03*s.loot[6]+.045*perk("speed")+.055*(s.gear[2]-1))+(.2 if job==12 and s.active>0 else 0.)
 func fire_rate():
-	return 1.+.07*perk("rate")+(.032*s.charge if job==0 else 0.)+((.8 if s.ultimate else .46) if job in [0,9,15] and s.active>0. else 0.)
+	return 1.+(.22 if s.adrenal>0 else 0.)+.07*perk("rate")+(.032*s.charge if job==0 else 0.)+((.8 if s.ultimate else .46) if job in [0,9,15] and s.active>0. else 0.)
 func reload_rate():
 	return 1.+.12*perk("reload")+.45*(1.-pow(.81,s.loot[1]))+(.55 if job==0 and s.active>0 else 0.)
 func crit_bonus():return minf(.45,.042*perk("crit")+.025*s.loot[2]+(.15 if job==6 else 0.))+(.85 if job==6 and s.active>0 else 0.)
@@ -113,20 +114,22 @@ func damage(game,z,critical):
 
 func hit(game,z,critical):
 	if z.health>0:
-		if perk("poison") or s.mod==1 or job==11:z.poison=1.6
+		if perk("poison") or s.mod==1 or job==11:z.poison=maxf(z.poison,1.6)
 		if perk("bleed") or job==9:z.bleed=1.2
-		if perk("freeze") or s.mod==2:z.frozen=.23
-		if perk("burn") or s.mod==3:z.burning=1.45
+		if perk("freeze") or s.mod==2:z.frozen=maxf(z.frozen,.23)
+		if perk("burn") or s.mod==3:z.burning=maxf(z.burning,1.45)
 		if perk("push"):z.knock+=game.aim*2.1
 		if perk("acid"):
 			z.shield=maxf(0.,z.shield-7)
 			if z.guard and z.shield==0:z.guard.visible=false
+	Adapt.hit(game,z,critical)
 	var point=game.flat(z)
 	if critical and (s.loot[5] or job==13 or perk("shock")) or s.gear[0]==4 and game.ammo[game.gun]%4==0:
 		game.chain(point,10+mini(s.loot[5],5)*3,2+perk("pierce"),z)
 	if perk("splash") and critical:game.blast(point,2.,12,z)
 
 func on_kill(game,z):
+	Adapt.killed(game,z)
 	gain(game,52 if z.kind==7 else (12 if z.has_meta("elite") else 3))
 	if job==0:
 		s.charge=mini(s.charge+1,8)
@@ -140,7 +143,6 @@ func on_kill(game,z):
 		if perk("ammo"):game.ammo[game.gun]=mini(game.CAPACITY[game.gun],game.ammo[game.gun]+4)
 	if z.has_meta("elite"):
 		smart_loot(game)
-		game.drop(game.flat(z),game.random_part())
 	if perk("spread") and z.poison>0:
 		for enemy in game.enemies:
 			if game.flat(enemy).distance_to(game.flat(z))<3.:enemy.poison=2.5
@@ -148,7 +150,10 @@ func on_kill(game,z):
 func defense(game,n,reason):
 	if s.active>0 and job in [4,12]:return 0
 	if s.gear[1]==4 or perk("reflect"):game.chain(game.flat(game.player),18,2)
-	var resist=(.18 if job==4 else 0.)+.056*(s.gear[1]-1)+.06*perk("guard")+.23*(1.-pow(.74,s.loot[4]))
+	if Adapt.active(Adapt.tags(game),4):
+		for z in game.enemies:
+			if game.flat(z).distance_to(game.flat(game.player))<2.5:z.knock=game.flat(game.player).direction_to(game.flat(z))*9.
+	var resist=.05*game.power(12)+(.18 if job==4 else 0.)+.056*(s.gear[1]-1)+.06*perk("guard")+.23*(1.-pow(.74,s.loot[4]))
 	if reason in ["BLAST","FIRE","ACID"]:resist+=.16*perk("blast")+(.26 if job in [7,11] else 0.)
 	if job==12 and game.dash_wait>.57:resist+=.21
 	n=maxi(1,roundi(n*(1.-minf(.73,resist))))
@@ -163,12 +168,13 @@ func tick(game,dt):
 	s.cool=maxf(0.,s.cool-dt)
 	s.active=maxf(0.,s.active-dt)
 	s.burst=maxf(0.,s.burst-dt)
+	s.adrenal=maxf(0.,s.adrenal-dt)
 	s.extra=maxf(0.,s.extra-dt)
 	if s.extra<=0:s.charge=0
 	s.pulse-=dt
 	if s.pulse<=0:
 		s.pulse=1.
-		var hp=perk("regen")+(1 if s.gear[3]==4 else 0)
+		var hp=game.power(17)+perk("regen")+(1 if s.gear[3]==4 else 0)
 		if job==8 and s.active>0:hp+=7 if s.ultimate else 4
 		game.player.health=minf(120.,game.player.health+hp)
 		if perk("repair") or (job==8 and s.active>0):

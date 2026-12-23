@@ -179,7 +179,7 @@ func objective():
 func action_name():
 	if not near:return ""
 	match near.kind:
-		"signal","fixture","op_event":return near.label
+		"signal","fixture","op_event","detour","graft":return near.label
 		"salvage":return "SALVAGE SCRAP"
 		"relic":return Relics.NAMES[near.id]
 		"cache":return "TAKE "+preload("res://weapons.gd").NAMES[near.id]
@@ -198,6 +198,12 @@ func interact(game):
 	if not near or game.state!="play":return
 	var item=near
 	near=null
+	if item.kind=="graft":
+		game.choose_graft(item.drop)
+		return
+	if item.kind=="detour":
+		game.arena.detour.interact(game)
+		return
 	if item.kind=="fixture":
 		game.op.front.interact(game,item)
 		return
@@ -345,6 +351,7 @@ func update(game,dt):
 	if game.mode=="expedition":
 		find_near(game,p)
 		game.expedition.update(game,dt)
+		if game.op.enabled:game.offer_graft()
 		return
 	if zone==8 and train_time>=0:
 		train_time+=dt

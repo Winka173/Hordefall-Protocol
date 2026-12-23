@@ -48,7 +48,7 @@ if(troops.length!==18 || units.length!==15 || new Set(rotations).size!==15 || re
 const out = [
   "# Hordefall Protocol • Đối chiếu danh mục",
   "",
-  "Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.10.md).",
+  "Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.11.md).",
   "",
   "Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu và đạo cụ trong bảng áp dụng cho các điểm khám phá ở hai bên đường. Nhà và xe giữ cơ chế phá hủy từng mảng."
 ]
@@ -60,7 +60,27 @@ function table(title,key,heading,describe) {
     out.push("| "+i+" | "+name+" | "+(goal||"")+" | "+info+" |")
   })
 }
-table("Kẻ địch","ENEMIES","Thân và biến thể gốc",i=>bodies[i][0]+" / "+main[bodies[i][1]])
+const parts=constant("main","PARTS")
+const lineage=constant("adaptation","LINEAGE")
+const families=constant("adaptation","FAMILIES")
+const labels=constant("strains","LABELS")
+const perks=constant("skills","PERKS")
+const orders=constant("mastery","ORDERS")
+const goals=constant("mastery","GOAL")
+const classes=records("CLASSES")
+if(orders.length!==16 || goals.length!==16 || labels.length!==32 || lineage.length!==80 || families.flat().includes(4) || new Set(families.flat()).size!==19 || parts.length!==20) throw Error("Incomplete build catalog")
+out.push("", "## Lớp nhân vật", "", "| Tên | Chiêu cuối | Thử thách từ cấp 10 | Hiệu ứng của 12 nút theo nhánh |", "| --- | --- | --- | --- |")
+classes.forEach((c,i)=>{
+  const slots=perks[i].split(" ")
+  if (slots.length!==12 || c.skill.length!==12) throw Error(c.name)
+  out.push("| "+c.name+" | "+c.ultimate+" | "+orders[i]+" ×"+goals[i]+" | "+slots.slice(0,6).join(", ")+" / "+slots.slice(6).join(", ")+" |")
+})
+out.push("", "## Hiệu ứng kết hợp", "", "| Tên | Điều kiện | Tác dụng |", "| --- | --- | --- |")
+const pairs=constant("adaptation","REQUIRES")
+const bonus=constant("adaptation","BONUS")
+constant("adaptation","TITLES").forEach((name,i)=>out.push("| "+name+" | "+pairs[i]+" | "+bonus[i]+" |"))
+table("Biến thể tinh nhuệ","ELITES","Ký hiệu chiến đấu",i=>labels[i])
+table("Kẻ địch","ENEMIES","Thân, biến thể gốc và nhóm bộ phận",i=>bodies[i][0]+" / "+main[bodies[i][1]]+" · "+families[lineage[i]].map(k=>parts[k]).join(", "))
 table("Boss","BOSSES","Mẫu gốc và vòng đòn theo pha",i=>models[skins[i]]+" · "+(i<36?attacks[i].join(" → "):finals[i-36].map(row=>row.join(" → ")).join(" / ")))
 table("Bầy","HORDES","Mã địch trong nhóm ưu tiên",i=>pools[i].join(", "))
 table("Sự kiện","EVENTS","Nhóm xử lý",i=>{

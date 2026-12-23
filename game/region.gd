@@ -1,7 +1,7 @@
 extends RefCounted
 # Lots occupy disjoint strips in road coordinates. The central sector keeps
 # its hand-authored encounters, aircraft clearances and destruction IDs.
-const VERSION=3
+const VERSION=4
 const SIGNS=["HOME","FLATS","GARAGE","MART","MARKET","DINER","OFFICE","SCHOOL","HOTEL","POLICE","RX","MEDIC","SURGERY","ISOLATE","MORGUE","REPAIRS","STORES","WORKS","GRID","FUEL","CHEM","SCRAP","WATER","GENSET","BUNKS","ARMORY","HQ","RADIO","GUARD","VAULT","MASH","MOTOR","FLIGHT","SUPPLY","BIO LAB","SCIENCE","TEST BAY","SEAL","CORE","R & D"]
 const DECKS=[
 	[0,1,2,3,4,5,7,9],[1,6,10,11,13,14,28,30],[10,11,12,13,14,22,23,30],

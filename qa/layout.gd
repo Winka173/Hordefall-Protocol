@@ -48,6 +48,17 @@ func run():
 		game.refresh_flow(Vector2.ZERO)
 		if regions:
 			check(sites.buildings.size()>=10,"lot count")
+			var loop=game.arena.detour
+			check(loop.active,"detour")
+			for point in loop.nodes:
+				var access=point+District.street(0.,loop.side*1.22)
+				check(game.flow.has(game.nav_cell(access)),"radio access")
+			for i in range(1,loop.route.size()):
+				var a=loop.route[i-1]
+				var b=loop.route[i]
+				for j in ceili(a.distance_to(b)*2.):
+					var sample=a.move_toward(b,j*.5)
+					check(game.resolve(sample,1.29).distance_to(sample)<.01,"lane "+str(sample))
 			for p in game.expedition.evac.sites:check(game.flow.has(game.nav_cell(p)),"evacuation access")
 			for obj in game.op.front.objects:
 				var reached=false
@@ -62,13 +73,23 @@ func run():
 			var p=house[0]
 			check(house[4].bounds.size()==14,"missing wall sections")
 			for part in [house[1],house[2],house[4].parts[2]]:
+				var bypass_min=100.
+				var bypass_projected=100.
 				var min_dist=100.
 				var projected=100.
 				for v in part.mesh.get_faces():
 					var pos=part.global_transform*v
 					var ground=Vector2(pos.x,pos.z)
+					if regions:
+						var branch=game.arena.detour
+						var local=ground.rotated(-District.FORWARD.angle())
+						var image_point=local-Vector2(0,pos.y*27./22.15).rotated(-District.FORWARD.angle())
+						if local.y*branch.side>4.:bypass_min=minf(bypass_min,branch.road_distance(local))
+						if image_point.y*branch.side>4.:bypass_projected=minf(bypass_projected,branch.road_distance(image_point))
 					min_dist=minf(min_dist,absf(ground.dot(normal)))
 					projected=minf(projected,absf((ground-Vector2(0,pos.y*27./22.15)).dot(normal)))
+				check(bypass_min>2.81,"building near bypass "+str(bypass_min))
+				check(bypass_projected>1.82,"roof over bypass "+str(bypass_projected))
 				check(min_dist>6.95,"mesh on road "+str(min_dist))
 				check(projected>4.73,"roof covering lane "+str(projected))
 			var front=Vector2.DOWN.rotated(-house[3])

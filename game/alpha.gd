@@ -193,7 +193,9 @@ func tick_nest(g,z,dt):
 	if n[0]<0 or n[1]<=0:return
 	n[0]-=dt
 	if n[0]<=0:
-		if summon(g,48):n[1]-=1
+		if z.has_meta("objective"):
+			if g.op.threat.send(g,0,48):n[1]-=1
+		elif summon(g,48):n[1]-=1
 		n[0]=4.8
 
 func aura(g,z,a):

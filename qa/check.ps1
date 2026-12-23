@@ -43,10 +43,11 @@ try {
     foreach ($name in "contracts","consequences","roster","regions","endless","survive") {
         Invoke-HordefallTest $name
     }
-    foreach ($name in "layout","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","alpha_art","lab","departure","military","front","service") {
+    foreach ($name in "layout","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","alpha_art","lab","departure","military","front","service","drill","builds","bypass") {
         Invoke-HordefallTest $name -Window
     }
     if ($Extended) {
+        Invoke-HordefallTest "pressure" -Window
         Invoke-HordefallTest "field_catalog"
         $env:QA_MAP_SEED = "7292"
         Invoke-HordefallTest "regions"

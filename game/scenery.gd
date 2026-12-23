@@ -13,6 +13,7 @@ var station=false
 var layout_seed=0
 var region=-1
 var layout_version=2
+var detour=preload("res://detour.gd").new()
 var half_length=0.
 var blackout=false
 
@@ -38,7 +39,8 @@ func generate(index,zone=-1):
 	mat.set_shader_parameter("fort",zone==4)
 	mat.set_shader_parameter("night",night)
 	if layout_version>=3:mat.set_shader_parameter("service_end",half_length-4.)
-	terrain.bind(ground,mat,region>=0)
+	if layout_version>=4:detour.plan(self,mat)
+	terrain.bind(ground,mat,region>=0,layout_version>=4)
 	wreckage.terrain=terrain
 	ground.material_override=mat
 	add_child(ground)
@@ -122,6 +124,7 @@ func generate(index,zone=-1):
 	if zone==11:preload("res://airbase.gd").park(self)
 	if zone in [4,11]:
 		for side in [-1,1]:
+			if side==detour.side:continue
 			for i in 13:
 				var edge=Vector2(i*3.9-23.4,side*24.4).rotated(Vector2(.76,.65).angle())
 				stock.at(Vector3(edge.x,0,edge.y),-Vector2(.76,.65).angle())

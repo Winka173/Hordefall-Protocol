@@ -2,13 +2,17 @@
 
 Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở `game/project.godot` trong Godot 4.7.2. Các tài liệu và mốc thử cũ giữ tên RotGun để tiện đối chiếu.
 
-## Bản chơi thử 1.10.0
+## Bản chơi thử 1.11.0
 
-[Gameplay và kết quả kiểm tra](docs/Hordefall-Protocol-1.10.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-110.png)
+[Gameplay và kết quả kiểm tra](docs/Hordefall-Protocol-1.11.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-111.png)
 
 Chọn **Viễn chinh → Xuất phát**. Sau cú rơi ở Black Pine, hãy mở **Bản đồ** để tìm hòm đồ, tín hiệu cứu hộ và ba điểm gọi rút quân. Trạm giữa đường mở sau 30 giây. Hai điểm ngoài rìa có nhiệm vụ kèm thưởng. Hạ boss, chọn tuyến tiếp theo và tiến đến Dawn Field. Sau khi thắng, có thể rút quân hoặc ở lại trên chính chiến trường đó.
 
 Khi bắt đầu lượt mới, tìm dấu **?** ở hai bên đường. Vòng vàng đánh dấu máy phát, vòng xanh chỉ nơi nhận đồ và vòng đỏ đánh dấu ổ cần phá. Đứng sát thiết bị rồi nhấn **E** hoặc chạm nút tương tác. Các điểm này là tùy chọn. Trong màn chọn lớp, mở **Thành thạo** để xem kỷ lục và đổi quân phục.
+
+Trên đường vòng phía sau dãy nhà, tìm **Tín hiệu lạ**. Bật trạm rồi giữ vị trí trong 10 giây để tìm hộp đen. Nếu rời xa, quá trình dò sẽ tạm dừng. Khi súng đã đủ ba bộ phận, nhấn **E** trên món mới để chọn món cần thay. Mở **Xưởng → Hiệu ứng kết hợp** để xem tác dụng đang có.
+
+Chọn **Viễn chinh → Thử trang bị** trước khi xuất phát để thử vũ khí, kỹ năng, boss và đồng đội. Sân tập dùng hồ sơ tạm thời. Ở lượt thật, mỗi lớp từ cấp thành thạo 10 có một thử thách riêng trong **Hồ sơ chiến đấu**.
 
 Trong trận Alpha, quan sát vạch giáp xanh, hai vạch vàng hai bên thanh máu và dấu báo đòn dưới đất. Lướt khỏi vùng nguy hiểm rồi phản công khi hiện **Sơ hở**. Ở tổng hành dinh, mở **Nghiên cứu** để đổi mẫu lấy lựa chọn mới và **Lịch sử lượt chơi** để xem sát thương theo nguồn.
 

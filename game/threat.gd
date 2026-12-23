@@ -1,4 +1,5 @@
 extends RefCounted
+const Strains=preload("res://strains.gd")
 const C=preload("res://catalog.gd")
 # Base body and animation set, then enemy-specific health, movement and attacks.
 const BODIES=[
@@ -23,6 +24,7 @@ var second=-1
 var alert=0.
 var retry=0.
 var wave=0
+var sounds=[]
 var cap=16
 var budget=32
 var next_special=0.
@@ -35,6 +37,7 @@ func configure(game):
 	second=-1
 	alert=0.
 	pending=[]
+	sounds=[]
 	set_limits(game)
 
 func set_limits(game):
@@ -68,7 +71,9 @@ func spawn(game,p,intensity,assault,forced=-1):
 		elite=op.rng.randi_range(0,31)
 	if op.Rules.active(op.s,op.Rules.ELITES) and op.rng.randf()<.14:elite=op.rng.randi_range(0,31)
 	if forced>=0 and intensity==0:elite=-1 # A split or a nest cannot start another elite family.
-	if count(game)+COST[id/10]+int(elite>=0)>budget:return false
+	var spare=budget-count(game)-COST[id/10]
+	if spare<int(elite>=0):return false
+	var ids=Strains.roll(game,elite,spare-1)
 	var body=BODIES[id]
 	game.spawn(body[0],p,body[1],true)
 	var z=game.enemies.back()
@@ -81,12 +86,11 @@ func spawn(game,p,intensity,assault,forced=-1):
 	z.health=roundi(z.health*scale)
 	z.vitality=z.health
 	z.set_meta("type_id",id)
-	z.set_meta("weight",COST[id/10]+int(elite>=0))
+	z.set_meta("weight",COST[id/10]+ids.size())
 	z.set_meta("ability",op.rng.randf_range(2.8,5.9))
 	if elite>=0:
-		z.set_meta("elite",elite)
-		if elite in [8,9,12,14,31]:z.shield+=80
-		if elite in [16,21,22,31]:z.stride*=1.22
+		Strains.mark(z,ids)
+	if id==8 and not assault:z.set_meta("sleep",4.5)
 	if assault:z.set_meta("assault",true)
 	op.discover(game,"enemy",id)
 	return true
@@ -142,6 +146,19 @@ func resolve_alert(game,a):
 		"acid":
 			if game.pools.size()<5:game.pools.append([p,p,game.disc(p,1.96,"bcf945",.31),game.object("abef38"),.08])
 		"breach":game.detonate(p,a[3],89,true)
+		"phase":
+			game.burst(p,.31)
+			return
+		"jam":
+			game.burst(p,.42)
+			for u in game.op.team.units:
+				if u.family<=1 and game.flat(u.node).distance_to(p)<a[3]:u.wait=maxf(1.34,u.wait)
+		"corrode":
+			if nearby:game.armor=maxi(0,game.armor-1)
+		"spores":
+			if nearby:game.op.s.slow=1.7
+		"rupture":
+			add_alert(game,p+Vector2(1.55,0),"impact",1.26,.94,6)
 		"shock":
 			game.burst(p,.42)
 			if nearby:game.op.build.s.cool+=1.
@@ -154,23 +171,30 @@ func resolve_alert(game,a):
 	if nearby:game.injure(a[4],"ALPHA" if a[4]>12 else "INFECTED",p)
 
 func resist(game,z,amount,critical,shatter):
-	match z.get_meta("elite"):
-		11:
-			if not critical and amount>12 and z.get_meta("mirror",0.)<=0.:
-				z.set_meta("mirror",3.)
-				add_alert(game,game.flat(game.player),"impact",1.25,1.32,6)
-		13:
-			if z.get_meta("guard_gun",-1)==game.gun and not critical:amount*=.7
-			z.set_meta("guard_gun",game.gun)
-		15:
-			z.frozen=0.
-			z.poison=0.
-			if not shatter:amount*=.82
-		17:
-			if z.health-amount<z.vitality*.5:z.stride=maxf(z.stride,1.65)
-		29:
-			if not critical and game.flat(game.player).distance_to(game.flat(z))>6.:amount*=.6
-	return maxi(1,roundi(amount))
+	return Strains.resistance(game,z,amount,critical,shatter)
+
+func noise(p,source,radius,strength,life):
+	for a in sounds:
+		if a[1]==source and p.distance_squared_to(a[0])<3.:
+			a[0]=p
+			a[4]=life
+			return
+	if sounds.size()>=8:sounds.pop_front()
+	sounds.append([p,source,radius,strength,life])
+
+func hear(z,p,dist):
+	if dist<2. or z.kind==7 or z.has_meta("assault") or z.rush>0.:return null
+	var best=.0
+	var target=null
+	for a in sounds:
+		var d=p.distance_to(a[0])
+		if d>a[2] or a[3]<=best:continue
+		if z.has_meta("sleep"):z.remove_meta("sleep")
+		if z.get_meta("type_id",-1) not in [0,1,2,3,4,7,8,9,10,11,40,41,44,48,49]:continue
+		if d>dist*1.2 or a[1]=="gun" and dist<6.:continue
+		target=a[0]
+		best=a[3]
+	return target
 
 func pulse(game,z,id,elite):
 	var p=game.flat(z)
@@ -179,26 +203,40 @@ func pulse(game,z,id,elite):
 	var effect=""
 	if elite==27 and z.get_meta("summons",2)>0:
 		if send(game,0,9):z.set_meta("summons",z.get_meta("summons",2)-1)
-	if id in [23,28]:effect="breach"
+	if id in [50,51,55,56]:noise(p,"howl",14.,3.,2.)
+	if elite==10:Strains.recover(z,11.)
+	if elite==28:effect="jam"
+	elif elite==4:effect="corrode"
+	elif elite==7:effect="spores"
+	elif elite==23:effect="rupture"
+	elif elite==29:effect="phase"
+	elif id in [23,28]:effect="breach"
 	elif id in [37,47,71] or elite==3:effect="frost"
 	elif id in [42,38,72] or elite==0:effect="fire"
 	elif id in [43,45,73] or elite in [2,4,7]:effect="acid"
 	elif id in [34,46,70,76] or elite in [1,28]:effect="shock"
 	elif id in [31,66] or elite==25:effect="pull"
 	elif id in [39,74,79] or elite in [20,23,31]:effect="impact"
-	if id in [50,51,52,53,54,55,56,57,58,59,75] or elite in [10,26,27,30]:
+	if id in [50,51,52,53,54,55,56,57,58,59,75] or elite in [26,27,30]:
 		for ally in game.enemies:
-			if ally.kind==7 or game.flat(ally).distance_to(p)>5.:continue
+			if ally==z or ally.kind==7 or game.flat(ally).distance_to(p)>5.:continue
 			if id in [52,57]:ally.shield=maxf(ally.shield,18.)
 			elif id in [50,51,56] or elite==26:ally.cooldown=0.
+			elif ally.has_meta("elite"):Strains.recover(ally,9.)
 			else:ally.health=minf(ally.vitality,ally.health+9.)
-	if elite in [17,18,6] or id==65:
+	if id==65 and not z.has_meta("elite"):
 		if p.distance_to(target)<3.:z.health=minf(z.health+12.,z.vitality)
 	if effect!="":
 		if effect=="breach":target=p+dir*minf(3.,p.distance_to(target))
-		add_alert(game,target,effect,1.56,1.27,8)
+		if effect=="phase":
+			target=game.resolve(target-dir*2.4,.48)
+			if pending.size()<6:z.set_meta("phase_step",[1.27,target])
+		add_alert(game,target,effect,1.56,1.27,0 if effect=="phase" else 8)
 
 func tick(game,dt):
+	for a in sounds.duplicate():
+		a[4]-=dt
+		if a[4]<=0:sounds.erase(a)
 	alpha.shared=maxf(0.,alpha.shared-dt)
 	for a in pending.duplicate():
 		a[0]-=dt
@@ -215,6 +253,17 @@ func tick(game,dt):
 			alpha.tick_nest(game,z,dt)
 			continue
 		if id<0:continue
+		if z.has_meta("elite"):Strains.tick(z,dt)
+		if z.has_meta("sleep"):
+			var sleep=z.get_meta("sleep")-dt
+			if sleep<=0 or game.flat(z).distance_to(game.flat(game.player))<3.:z.remove_meta("sleep")
+			else:z.set_meta("sleep",sleep)
+		if z.has_meta("phase_step"):
+			var step=z.get_meta("phase_step")
+			step[0]-=dt
+			if step[0]<=0.:
+				if game.flat(game.player).distance_to(step[1])>1.5:z.position=game.surface(game.resolve(step[1],.46))
+				z.remove_meta("phase_step")
 		if z.has_meta("haste"):z.set_meta("haste",maxf(0.,z.get_meta("haste")-dt))
 		if z.has_meta("mirror"):z.set_meta("mirror",maxf(0.,z.get_meta("mirror")-dt))
 		var wait=z.get_meta("ability",3.)-dt

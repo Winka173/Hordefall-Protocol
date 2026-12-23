@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 uniform bool station;
 uniform float service_end;
+uniform vec3 bypass;
 uniform bool runway;
 uniform bool fort;
 uniform bool night;
@@ -78,6 +79,17 @@ void fragment(){
 		color=mix(vec3(.49,.447,.386),vec3(.405,.389,.37),grit)*(.79+.21*smoothstep(.002,.014,min(seam.x,seam.y)));
 		color*=.86+.14*n(floor(road*.32));
 		if(runway && road.y>5. && road.y<16. && abs(road.x+12.)<.08)color=vec3(.84,.62,.21);
+	}
+	if (bypass.z!=0. && road.y*bypass.z>3.99) {
+		vec2 q=vec2(abs(road.x)-bypass.x,road.y*bypass.z-bypass.y)+vec2(5.);
+		float strip=abs(length(max(q,vec2(0.)))+min(max(q.x,q.y),0.)-5.);
+		float cut=strip+.44*ragged;
+		float shoulder=smoothstep(2.05,2.72,cut);
+		if(road.y*bypass.z>4.66)color=mix(vec3(.56,.42,.268)+.11*(grit-.5),color,shoulder);
+		vec3 tar=vec3(.356,.325,.342)+.052*(patch-.5)+.024*(grit-.5);
+		tar*=1.-.125*(1.-smoothstep(.03,.26,abs(strip-.73)))*patch;
+		if (strip>1.497 && strip<1.585 && grit>.245)tar=mix(tar,vec3(.87,.76,.54),.68);
+		color=mix(tar,color,smoothstep(1.65,1.82,cut));
 	}
 	color += (flecks-.5)*.014+(grit-.5)*.012;
 	ALBEDO = night && edge > 0. ? mix(color,vec3(.33,.405,.50),.87) : color;

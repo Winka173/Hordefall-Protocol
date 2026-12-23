@@ -1,93 +1,164 @@
 # Hordefall Protocol • Đối chiếu danh mục
 
-Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.10.md).
+Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.11.md).
 
 Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu và đạo cụ trong bảng áp dụng cho các điểm khám phá ở hai bên đường. Nhà và xe giữ cơ chế phá hủy từng mảng.
 
+## Lớp nhân vật
+
+| Tên | Chiêu cuối | Thử thách từ cấp 10 | Hiệu ứng của 12 nút theo nhánh |
+| --- | --- | --- | --- |
+| ASSAULT | War Machine | KILLS ×350 | power, reload, duration, freeze, reload_power, speed / ammo, crit, critical, execute, elite, rate |
+| ENGINEER | Siege Fortress | TURRET KILLS ×24 | ally, health, cooldown, extra, repair, guard / crit, splash, rate, blast, elite, evolve |
+| DRONE OPERATOR | Drone Armada | DRONE KILLS ×24 | ally, duration, cooldown, ally, extra, health / speed, health, power, shock, elite, evolve |
+| COMMANDER | Combined Assault | SUPPORT CALLS ×3 | ally, health, cooldown, ally, extra, heal / rate, cooldown, power, splash, supply, evolve |
+| JUGGERNAUT | Unbreakable | ARMOR LEVEL ×4 | guard, guard, health, reflect, speed, reflect / shield, close, push, reflect, revive, power |
+| MUTANT | Apex Mutation | FUSIONS ×3 | power, heal, poison, cooldown, spread, guard / splash, health, heal, craft, elite, critical |
+| SNIPER | Death Sentence | CRITICAL HITS ×45 | crit, crit, critical, pierce, power, mark / range, pierce, rate, speed, elite, execute |
+| DEMOLITIONIST | Cataclysm Barrage | ALPHA PARTS BROKEN ×4 | power, radius, blast, power, splash, duration / extra, breach, splash, burn, push, elite |
+| MEDIC | Emergency Life Support | RESCUES ×2 | heal, heal, shield, regen, radius, repair / guard, rate, shield, health, revive, cooldown |
+| BERSERKER | Blood Frenzy | ELITES ×14 | rate, close, heal, guard, bleed, heal / execute, push, speed, rate, revive, power |
+| NECROMANCER | Undead Legion | MINION KILLS ×20 | supply, cooldown, health, ally, extra, ally / ally, elite, health, poison, splash, evolve |
+| ALCHEMIST | Chemical Catastrophe | STATUS KILLS ×15 | power, duration, poison, acid, spread, guard / splash, burn, shock, freeze, cooldown, evolve |
+| PHANTOM | Phantom Protocol | DODGE ROLLS ×32 | speed, cooldown, crit, speed, dash, decoy / speed, power, crit, pierce, burn, revive |
+| TECHNOMANCER | Thunder Dominion | ALPHAS ×3 | duration, power, cooldown, freeze, pierce, shock / splash, shield, reflect, rate, radius, evolve |
+| SCAVENGER | Emergency Arsenal | CACHES ×4 | supply, supply, scan, supply, scan, crit / elite, craft, heal, power, craft, shield |
+| GAMBLER | Jackpot Protocol | EVENTS ×7 | crit, reroll, guard, crit, supply, supply / revive, poison, power, rate, splash, elite |
+
+## Hiệu ứng kết hợp
+
+| Tên | Điều kiện | Tác dụng |
+| --- | --- | --- |
+| THUNDER ARMADA | Electric + machine | Machines arc every fourth shot |
+| INFERNO PROTOCOL | Fire + impact | Critical hits ignite a small area |
+| COLD STORAGE | Toxin + cold | Poisoned targets freeze on critical hits |
+| BLOOD DEMON | Blood + medical | Bleeding kills restore 3 HP |
+| IRON FORTRESS | Armor + impact | Being struck knocks enemies back |
+| DEATHMARK | Precision + speed | Critical hits break 20 extra armor |
+| HIVE MASTER | Organic + toxin | Toxic kills repair minions |
+| FROZEN FORTRESS | Cold + machine | Machines slow on every fourth shot |
+
+## Biến thể tinh nhuệ
+
+| Mã | Tên | Mục tiêu | Ký hiệu chiến đấu |
+| --- | --- | --- | --- |
+| 0 | Burning | Creates burning effects | EMBER |
+| 1 | Electrified | Periodic electrical discharge | ARC |
+| 2 | Toxic | Creates toxic hazards | TOXIC |
+| 3 | Frozen | Applies cold and slowing effects | FROST |
+| 4 | Corrosive | Applies armor corrosion | ACID |
+| 5 | Volatile | Creates controlled elemental reactions | VOLATILE |
+| 6 | Bloodbound | Applies bleeding interactions | BLOOD |
+| 7 | Sporebound | Releases biological spores | SPORE |
+| 8 | Armored | Additional armor | ARMOR |
+| 9 | Shielded | Temporary protective barrier | SHIELD |
+| 10 | Regenerating | Controlled health regeneration | REGEN |
+| 11 | Reflective | Limited damage reflection | MIRROR |
+| 12 | Fortified | Increased stagger and impact resistance | FORT |
+| 13 | Adaptive | Temporary resistance to repeated damage types | ADAPT |
+| 14 | Bonebound | Additional biological armor | BONE |
+| 15 | Resilient | Improved resistance to selected status effects | RESIST |
+| 16 | Frenzied | Faster attack behavior | FRENZY |
+| 17 | Berserk | Increased aggression at low health | RAGE |
+| 18 | Vampiric | Recovers health through successful attacks | DRAIN |
+| 19 | Explosive | Controlled death explosion | BLAST |
+| 20 | Crushing | Increased impact and stagger | CRUSH |
+| 21 | Relentless | Reduced attack recovery | HASTE |
+| 22 | Predatory | Increased pursuit pressure | HUNTER |
+| 23 | Rupturing | Creates secondary attack effects | RUPTURE |
+| 24 | Splitting | Produces limited smaller infected | SPLIT |
+| 25 | Gravity | Creates localized pulling effects | PULL |
+| 26 | Commander | Strengthens nearby infected | LEADER |
+| 27 | Summoner | Creates limited reinforcements | BROOD |
+| 28 | Disruptive | Temporary mechanical interference | JAM |
+| 29 | Phantom | Telegraphed repositioning | PHASE |
+| 30 | Parasitic | Applies biological infection effects | LEECH |
+| 31 | Apex | Enhances selected core abilities | APEX |
+
 ## Kẻ địch
 
-| Mã | Tên | Mục tiêu | Thân và biến thể gốc |
+| Mã | Tên | Mục tiêu | Thân, biến thể gốc và nhóm bộ phận |
 | --- | --- | --- | --- |
-| 0 | Walker | Standard pursuing infected | 1 / WALKER |
-| 1 | Shambler | Slow infected with greater durability | 2 / WALKER |
-| 2 | Crawler | Low-profile crawling infected | 1 / DRAGGER |
-| 3 | Infected Civilian | Common infected with varied appearances | 4 / WALKER |
-| 4 | Infected Worker | Increased impact resistance | 2 / ROAD CREW |
-| 5 | Infected Soldier | Light military protection | 2 / RIOT |
-| 6 | Infected Police | Protective equipment | 4 / SHEDDER |
-| 7 | Infected Prisoner | Aggressive close-range infected | 3 / WALKER |
-| 8 | Dormant Infected | Initially inactive until disturbed | 1 / DORMANT |
-| 9 | Starved Infected | Fragile but aggressive infected | 3 / HOPPER |
-| 10 | Runner | Fast pursuit | 3 / WALKER |
-| 11 | Sprinter | Temporary movement acceleration | 3 / WALKER |
-| 12 | Leaper | Telegraphed jumping attack | 3 / LEAPER |
-| 13 | Stalker | Flanking and indirect approach | 3 / BLACKOUT |
-| 14 | Pouncer | Rapid lunging attack | 3 / VAULTER |
-| 15 | Burrower | Repositions underground | 3 / BURROWER |
-| 16 | Wall Crawler | Traverses compatible obstacles | 4 / WEAVER |
-| 17 | Night Hunter | More aggressive under specific environmental conditions | 3 / TETHER |
-| 18 | Ripper | Repeated close-range attacks | 3 / SICKLE |
-| 19 | Apex Hunter | Advanced pursuit and attack combinations | 3 / VAULTER |
-| 20 | Brute | High health and heavy melee | 6 / WALKER |
-| 21 | Riot Zombie | Frontal shield protection | 6 / RIOT |
-| 22 | Juggernaut | Heavy armor and impact resistance | 6 / SHEDDER |
-| 23 | Crusher | Destroys barricades and weak structures | 6 / FOURFOLD |
-| 24 | Charger | Telegraphed charge attack | 6 / LEAPER |
-| 25 | Armored Soldier | Destructible protective armor | 6 / ROAD CREW |
-| 26 | Bone Guard | Biological armor | 6 / BONE GUARD |
-| 27 | Hammer Mutant | Powerful ground impacts | 6 / FOURFOLD |
-| 28 | Siege Infected | Prioritizes defensive structures when appropriate | 6 / WELDER |
-| 29 | Titan Spawn | Large advanced heavy infected | 6 / BONE GUARD |
-| 30 | Spitter | Acid projectile attacks | 5 / WALKER |
-| 31 | Webber | Slowing biological projectiles | 4 / TONGUE |
-| 32 | Needle Infected | Biological projectile bursts | 4 / HEMLOCK |
-| 33 | Acid Lobber | Arcing corrosive projectiles | 5 / ACID TOAD |
-| 34 | Electrician | Electrical attacks | 5 / ELECTRICIAN |
-| 35 | Disruptor | Temporary mechanical interference | 4 / BLACKOUT |
-| 36 | Screech Hunter | Directional staggering sound attack | 4 / SIREN |
-| 37 | Frost Spitter | Cold and slowing projectiles | 5 / WALKER |
-| 38 | Flame Spitter | Biological incendiary attacks | 5 / WELDER |
-| 39 | Bone Shooter | Piercing bone projectiles | 4 / HEMLOCK |
-| 40 | Bloater | Explodes on death or proximity | 2 / BLOATER |
-| 41 | Plague Carrier | Creates toxic areas | 1 / BROOD |
-| 42 | Fire Carrier | Spreads burning hazards | 1 / WELDER |
-| 43 | Acid Carrier | Leaves corrosive material | 5 / BLOATER |
-| 44 | Volatile Infected | Unstable explosive mutation | 1 / BOMBER |
-| 45 | Spore Carrier | Releases biological spores | 4 / BLOATER |
-| 46 | Shock Carrier | Periodic electrical discharge | 1 / ELECTRICIAN |
-| 47 | Frost Carrier | Creates slowing areas | 2 / TETHER |
-| 48 | Parasite Host | Releases limited parasites | 4 / BROOD |
-| 49 | Gasbag | Expanding temporary hazardous cloud | 6 / BLOATER |
-| 50 | Screamer | Attracts nearby infected | 4 / SIREN |
-| 51 | Commander Infected | Strengthens nearby infected | 4 / PACK LEADER |
-| 52 | Shield Carrier | Protects nearby infected | 2 / RIOT |
-| 53 | Regenerator | Restores infected health | 2 / MEDIC |
-| 54 | Brood Mother | Produces limited additional infected | 6 / BROOD |
-| 55 | Beacon Infected | Attracts Horde groups | 4 / BLACKOUT |
-| 56 | War Howler | Temporarily accelerates nearby infected | 4 / PACK LEADER |
-| 57 | Bone Weaver | Provides biological armor | 2 / BONE GUARD |
-| 58 | Parasite Shepherd | Coordinates biological minions | 4 / MEDIC |
-| 59 | Hive Node | Stationary infected support organism | 6 / BROOD |
-| 60 | Chimera | Combines multiple biological behaviors | 4 / WEAVER |
-| 61 | Mimic | Appears inactive before attacking | 2 / DORMANT |
-| 62 | Berserk Mutant | Becomes aggressive after losing health | 3 / SHEDDER |
-| 63 | Flesh Shifter | Changes attack profile | 3 / TETHER |
-| 64 | Bone Golem | Heavy biological protection | 6 / BONE GUARD |
-| 65 | Leech Mutant | Recovers health through successful attacks | 4 / TONGUE |
-| 66 | Gravity Mutant | Creates localized pulling effects | 4 / TONGUE |
-| 67 | Phase Mutant | Performs telegraphed short repositioning | 3 / BURROWER |
-| 68 | Splitter | Produces limited smaller infected on death | 2 / BROOD |
-| 69 | Devourer Spawn | Absorbs eligible nearby infected | 6 / SICKLE |
-| 70 | Tesla Mutant | Advanced electrical attacks | 5 / ELECTRICIAN |
-| 71 | Cryogenic Mutant | Advanced cold effects | 4 / TETHER |
-| 72 | Inferno Mutant | Advanced fire attacks | 5 / WELDER |
-| 73 | Corrosion Mutant | Advanced acid effects | 5 / ACID TOAD |
-| 74 | Blood Mutant | Bleeding and recovery interactions | 3 / HEMLOCK |
-| 75 | Symbiote | Multiple biological support effects | 4 / MEDIC |
-| 76 | Bio-Mechanical Infected | Integrated mechanical components | 6 / ROAD CREW |
-| 77 | Apex Guardian | Protects advanced infected | 6 / RIOT |
-| 78 | Apex Reaper | High-threat pursuit and execution attacks | 3 / SICKLE |
-| 79 | Proto-Alpha | Advanced elite with boss-like abilities | 6 / FOURFOLD |
+| 0 | Walker | Standard pursuing infected | 1 / WALKER · SPARE ARM, TENDON |
+| 1 | Shambler | Slow infected with greater durability | 2 / WALKER · SPARE ARM, TENDON |
+| 2 | Crawler | Low-profile crawling infected | 1 / DRAGGER · SPARE ARM, TENDON |
+| 3 | Infected Civilian | Common infected with varied appearances | 4 / WALKER · SPARE ARM, TENDON |
+| 4 | Infected Worker | Increased impact resistance | 2 / ROAD CREW · SPARE ARM, TENDON |
+| 5 | Infected Soldier | Light military protection | 2 / RIOT · SPARE ARM, TENDON |
+| 6 | Infected Police | Protective equipment | 4 / SHEDDER · SPARE ARM, TENDON |
+| 7 | Infected Prisoner | Aggressive close-range infected | 3 / WALKER · SPARE ARM, TENDON |
+| 8 | Dormant Infected | Initially inactive until disturbed | 1 / DORMANT · SPARE ARM, TENDON |
+| 9 | Starved Infected | Fragile but aggressive infected | 3 / HOPPER · ADRENAL GLAND |
+| 10 | Runner | Fast pursuit | 3 / WALKER · HUNTER EYE, TENDON, FANG |
+| 11 | Sprinter | Temporary movement acceleration | 3 / WALKER · HUNTER EYE, TENDON, FANG |
+| 12 | Leaper | Telegraphed jumping attack | 3 / LEAPER · HUNTER EYE, TENDON, FANG |
+| 13 | Stalker | Flanking and indirect approach | 3 / BLACKOUT · HUNTER EYE, TENDON, FANG |
+| 14 | Pouncer | Rapid lunging attack | 3 / VAULTER · HUNTER EYE, TENDON, FANG |
+| 15 | Burrower | Repositions underground | 3 / BURROWER · HUNTER EYE, TENDON, FANG |
+| 16 | Wall Crawler | Traverses compatible obstacles | 4 / WEAVER · HUNTER EYE, TENDON, FANG |
+| 17 | Night Hunter | More aggressive under specific environmental conditions | 3 / TETHER · HUNTER EYE, TENDON, FANG |
+| 18 | Ripper | Repeated close-range attacks | 3 / SICKLE · HUNTER EYE, TENDON, FANG |
+| 19 | Apex Hunter | Advanced pursuit and attack combinations | 3 / VAULTER · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
+| 20 | Brute | High health and heavy melee | 6 / WALKER · MARROW, SPINE, CHITIN PLATE |
+| 21 | Riot Zombie | Frontal shield protection | 6 / RIOT · MARROW, SPINE, CHITIN PLATE |
+| 22 | Juggernaut | Heavy armor and impact resistance | 6 / SHEDDER · MARROW, SPINE, CHITIN PLATE |
+| 23 | Crusher | Destroys barricades and weak structures | 6 / FOURFOLD · MARROW, SPINE, CHITIN PLATE |
+| 24 | Charger | Telegraphed charge attack | 6 / LEAPER · ADRENAL GLAND |
+| 25 | Armored Soldier | Destructible protective armor | 6 / ROAD CREW · MARROW, SPINE, CHITIN PLATE |
+| 26 | Bone Guard | Biological armor | 6 / BONE GUARD · MARROW, SPINE, CHITIN PLATE |
+| 27 | Hammer Mutant | Powerful ground impacts | 6 / FOURFOLD · MARROW, SPINE, CHITIN PLATE |
+| 28 | Siege Infected | Prioritizes defensive structures when appropriate | 6 / WELDER · MARROW, SPINE, CHITIN PLATE |
+| 29 | Titan Spawn | Large advanced heavy infected | 6 / BONE GUARD · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
+| 30 | Spitter | Acid projectile attacks | 5 / WALKER · BILE SAC, PARASITE CORE |
+| 31 | Webber | Slowing biological projectiles | 4 / TONGUE · BILE SAC, PARASITE CORE |
+| 32 | Needle Infected | Biological projectile bursts | 4 / HEMLOCK · HUNTER EYE, TENDON, FANG |
+| 33 | Acid Lobber | Arcing corrosive projectiles | 5 / ACID TOAD · BILE SAC, PARASITE CORE |
+| 34 | Electrician | Electrical attacks | 5 / ELECTRICIAN · NERVE |
+| 35 | Disruptor | Temporary mechanical interference | 4 / BLACKOUT · NERVE |
+| 36 | Screech Hunter | Directional staggering sound attack | 4 / SIREN · SCREAMER, LUNG |
+| 37 | Frost Spitter | Cold and slowing projectiles | 5 / WALKER · FROST ORGAN |
+| 38 | Flame Spitter | Biological incendiary attacks | 5 / WELDER · FLAME GLAND, VOLATILE ORGAN |
+| 39 | Bone Shooter | Piercing bone projectiles | 4 / HEMLOCK · MARROW, SPINE, CHITIN PLATE |
+| 40 | Bloater | Explodes on death or proximity | 2 / BLOATER · BILE SAC, PARASITE CORE |
+| 41 | Plague Carrier | Creates toxic areas | 1 / BROOD · BILE SAC, PARASITE CORE |
+| 42 | Fire Carrier | Spreads burning hazards | 1 / WELDER · FLAME GLAND, VOLATILE ORGAN |
+| 43 | Acid Carrier | Leaves corrosive material | 5 / BLOATER · BILE SAC, PARASITE CORE |
+| 44 | Volatile Infected | Unstable explosive mutation | 1 / BOMBER · FLAME GLAND, VOLATILE ORGAN |
+| 45 | Spore Carrier | Releases biological spores | 4 / BLOATER · BILE SAC, PARASITE CORE |
+| 46 | Shock Carrier | Periodic electrical discharge | 1 / ELECTRICIAN · NERVE |
+| 47 | Frost Carrier | Creates slowing areas | 2 / TETHER · FROST ORGAN |
+| 48 | Parasite Host | Releases limited parasites | 4 / BROOD · PARASITE CORE, ALPHA BRAIN |
+| 49 | Gasbag | Expanding temporary hazardous cloud | 6 / BLOATER · BILE SAC, PARASITE CORE |
+| 50 | Screamer | Attracts nearby infected | 4 / SIREN · SCREAMER, LUNG |
+| 51 | Commander Infected | Strengthens nearby infected | 4 / PACK LEADER · SCREAMER, LUNG |
+| 52 | Shield Carrier | Protects nearby infected | 2 / RIOT · MARROW, SPINE, CHITIN PLATE |
+| 53 | Regenerator | Restores infected health | 2 / MEDIC · SECOND HEART, REGEN TISSUE |
+| 54 | Brood Mother | Produces limited additional infected | 6 / BROOD · PARASITE CORE, ALPHA BRAIN |
+| 55 | Beacon Infected | Attracts Horde groups | 4 / BLACKOUT · SCREAMER, LUNG |
+| 56 | War Howler | Temporarily accelerates nearby infected | 4 / PACK LEADER · SCREAMER, LUNG |
+| 57 | Bone Weaver | Provides biological armor | 2 / BONE GUARD · MARROW, SPINE, CHITIN PLATE |
+| 58 | Parasite Shepherd | Coordinates biological minions | 4 / MEDIC · PARASITE CORE, ALPHA BRAIN |
+| 59 | Hive Node | Stationary infected support organism | 6 / BROOD · PARASITE CORE, ALPHA BRAIN |
+| 60 | Chimera | Combines multiple biological behaviors | 4 / WEAVER · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
+| 61 | Mimic | Appears inactive before attacking | 2 / DORMANT · HUNTER EYE, TENDON, FANG |
+| 62 | Berserk Mutant | Becomes aggressive after losing health | 3 / SHEDDER · ADRENAL GLAND |
+| 63 | Flesh Shifter | Changes attack profile | 3 / TETHER · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
+| 64 | Bone Golem | Heavy biological protection | 6 / BONE GUARD · MARROW, SPINE, CHITIN PLATE |
+| 65 | Leech Mutant | Recovers health through successful attacks | 4 / TONGUE · SECOND HEART, REGEN TISSUE |
+| 66 | Gravity Mutant | Creates localized pulling effects | 4 / TONGUE · NERVE |
+| 67 | Phase Mutant | Performs telegraphed short repositioning | 3 / BURROWER · HUNTER EYE, TENDON, FANG |
+| 68 | Splitter | Produces limited smaller infected on death | 2 / BROOD · PARASITE CORE, ALPHA BRAIN |
+| 69 | Devourer Spawn | Absorbs eligible nearby infected | 6 / SICKLE · PARASITE CORE, ALPHA BRAIN |
+| 70 | Tesla Mutant | Advanced electrical attacks | 5 / ELECTRICIAN · NERVE |
+| 71 | Cryogenic Mutant | Advanced cold effects | 4 / TETHER · FROST ORGAN |
+| 72 | Inferno Mutant | Advanced fire attacks | 5 / WELDER · FLAME GLAND, VOLATILE ORGAN |
+| 73 | Corrosion Mutant | Advanced acid effects | 5 / ACID TOAD · BILE SAC, PARASITE CORE |
+| 74 | Blood Mutant | Bleeding and recovery interactions | 3 / HEMLOCK · SECOND HEART, REGEN TISSUE |
+| 75 | Symbiote | Multiple biological support effects | 4 / MEDIC · PARASITE CORE, ALPHA BRAIN |
+| 76 | Bio-Mechanical Infected | Integrated mechanical components | 6 / ROAD CREW · NERVE |
+| 77 | Apex Guardian | Protects advanced infected | 6 / RIOT · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
+| 78 | Apex Reaper | High-threat pursuit and execution attacks | 3 / SICKLE · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
+| 79 | Proto-Alpha | Advanced elite with boss-like abilities | 6 / FOURFOLD · CHITIN PLATE, FLAME GLAND, FROST ORGAN, REGEN TISSUE, ADRENAL GLAND, ALPHA BRAIN |
 
 ## Boss
 

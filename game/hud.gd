@@ -371,6 +371,38 @@ func title_screen():
 	if not game.mobile:small(p+Vector2(0,154),402,"QUIT","quit",game.focus==actions.size())
 	if game.best:label("BEST   "+str(game.best),Vector2(x,c.y+359),22,GOLD)
 
+func draw_drops(p):
+	# Preserve the ground rings. Only annotate unobstructed nearby items,
+	# prioritising the one the interaction button would select.
+	var options=[]
+	var crowded=game.enemies.size()>7 or game.numbers.size()>4
+	for d in game.drops:
+		var distance=p.distance_squared_to(d[0])
+		if distance>100.:continue
+		var pin=game.screen(d[0],1.12)
+		if pin.y<top+120 or pin.y>bottom-106 or pin.x<left+40 or pin.x>right-40:continue
+		var medical=d[1]==4
+		if distance>(12.25 if crowded else 42.) and not (medical and game.player.health<65):
+			if medical:
+				line(pin-Vector2(6,0),pin+Vector2(6,0),"ffeace",4)
+				line(pin-Vector2(0,6),pin+Vector2(0,6),"ffeace",4)
+			elif d[1]>=12:draw_circle(pin,4.,Color(GOLD))
+			continue
+		options.append([distance,pin,d[1]])
+	options.sort_custom(func(a,b):return a[0]<b[0])
+	var taken=[]
+	for item in options:
+		var pin=item[1]
+		var nameplate=game.PARTS[item[2]]
+		if game.language:nameplate=Locale.vi(nameplate)
+		var width=BOLD.get_string_size(nameplate,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(18*game.text_scale)).x+19.
+		var bounds=Rect2(pin-Vector2(width*.5,16.),Vector2(width,32.))
+		if bounds.position.x<left or bounds.end.x>right or taken.any(func(box):return box.intersects(bounds)):continue
+		bevel(bounds.position+Vector2(0,2),width,28.,5,"1a1614c0")
+		label(nameplate,pin,18,GOLD if item[2]>=12 else PAPER)
+		taken.append(bounds)
+		if taken.size()>=(2 if crowded else 5):break
+
 func _draw():
 	if not game or not game.player:return
 	view=get_viewport_rect().size
@@ -442,7 +474,7 @@ func _draw():
 		poly([a+fx.injury*14,a-wing,a+wing],"f95336")
 	if fx.caption_time>0 and game.captions and game.story.train_time<0:
 		label(fx.warning,Vector2(view.x*.5,top+249),20,"ffd17c")
-	for d in game.drops:label(game.PARTS[d[1]],game.screen(d[0],1.42),19)
+	draw_drops(p)
 	for n in game.numbers:
 		var age=.61-n[4]
 		var bump=1.+.13*sin(clampf(age/.14,0.,1.)*PI)
@@ -818,7 +850,7 @@ func more_settings(c):
 	else:
 		banner("HORDEFALL PROTOCOL",c-Vector2(0,267),55)
 		for i in 6:
-			label(["FLIGHT 07    /    1.10.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
+			label(["FLIGHT 07    /    1.11.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
 	for i in rows.size():
 		small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
 	button(c+Vector2(-144,273),288,"BACK","settings")

@@ -128,6 +128,7 @@ func defeated(game,z):
 func update(game,dt):
 	if game.story.near and game.story.near.kind=="signal":game.story.near=null
 	if game.op.enabled:game.op.update(game,dt)
+	if game.drill.profile:return
 	if phase<=Phase.EXTRACTION_WARNING:explore(game,dt)
 	elif phase<=Phase.HORDE_ASSAULT:fight(game,dt)
 	elif phase==Phase.BOSS_ENCOUNTER:battle+=dt

@@ -134,7 +134,7 @@ func clear_path(game,p,yaw):
 	# Three overlapping body circles plus the four bumper corners.
 	for z in [-1.47,0.,1.47]:
 		var point=p+Vector2(0,z).rotated(-yaw)
-		if point.length()>game.world_limit-1.14 or point.distance_squared_to(game.resolve(point,1.16))>.000001:return false
+		if (point.length()>game.world_limit-1.14 and game.arena.region<0) or point.distance_squared_to(game.resolve(point,1.16))>.000001:return false
 	for x in [-.99,.99]:
 		for z in [-2.37,2.37]:
 			var point=p+Vector2(x,z).rotated(-yaw)

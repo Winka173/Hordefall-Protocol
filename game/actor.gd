@@ -261,7 +261,9 @@ func equip(index,mods):
 	if index==3:g.rod(Vector3(0,-.157,.485),Vector3(0,-.157,.781),.118,"c54a29")
 	for j in mods.size():
 		var x=(j-1)*.135
-		g.rod(Vector3(x,.06,.46),Vector3(x,.145,.713),.066,["9b61ad","aa3026","caaa36","89bd39","ef5233","7dbce9","ba2523","ddc39b","f0e2d4","bc8098","e3dbb9","5ccace"][mods[j]])
+		g.rod(Vector3(x,.06,.46),Vector3(x,.145,.713),.066,["9b61ad","aa3026","caaa36","89bd39","ef5233","7dbce9","ba2523","ddc39b","f0e2d4","bc8098","e3dbb9","5ccace","bb9b72","c0ad43","ff763c","e15232","8bd5df","adcd8a","e19562","bf83b6"][mods[j]])
+		if mods[j]>=12:
+			for k in 2:g.solid(Vector3(x,.078+.061*k,.52+.145*k),Vector3(.148,.145,.079),"4c4239",1.,Vector3(1.23,0,0))
 	weapon=g.build(torso)
 	weapon.position=Vector3(.035,.425,.035)
 

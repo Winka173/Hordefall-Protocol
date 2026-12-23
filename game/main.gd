@@ -120,6 +120,7 @@ var known={}
 var perks=[]
 var spare=0
 var pending_part=-1
+var pending_drop=[]
 var previous_state="play"
 var buddy
 var bite_wait=0.
@@ -152,9 +153,10 @@ var active_sounds=[]
 var grace=0.
 const MISSION=["KILL THEM ALL","CLEAR THE PUMPS","KILL THEM ALL","KILL THEM ALL","LIGHTS OUT","HOLD YOUR GROUND","BREAK THE HORDE","KILL THE BUTCHER"]
 const TOTAL=[24,36,60,92,48,26,76,1]
-const PARTS=["SPARE ARM","SCREAMER","MARROW","BILE SAC","MEDKIT","HUNTER EYE","SECOND HEART","TENDON","FANG","LUNG","SPINE","NERVE"]
-const TRAITS=["Shoots and reloads faster","Shots pierce extra targets","Increases damage","Hits splash acid","Restore health","Higher critical chance","Regen after kills","Ricochet shots","Bleeding rounds","Knockback on reload","Bone fragments","Chain lightning"]
-const TINT=["ab69c5","c64a36","ecc152","9fd845","ed5543","7dbce9","da3529","ddb780","e7d7bd","d994b1","f7eabc","5ccace"]
+const Adapt=preload("res://adaptation.gd")
+const PARTS=["SPARE ARM","SCREAMER","MARROW","BILE SAC","MEDKIT","HUNTER EYE","SECOND HEART","TENDON","FANG","LUNG","SPINE","NERVE","CHITIN PLATE","PARASITE CORE","FLAME GLAND","VOLATILE ORGAN","FROST ORGAN","REGEN TISSUE","ADRENAL GLAND","ALPHA BRAIN"]
+const TRAITS=["Shoots and reloads faster","Shots pierce extra targets","Increases damage","Hits splash acid","Restore health","Higher critical chance","Regen after kills","Ricochet shots","Bleeding rounds","Knockback on reload","Bone fragments","Chain lightning","Resists incoming damage","Toxic rounds","Incendiary rounds","Critical blasts","Slows targets","Passive healing","Fire faster after a kill","Kills shorten cooldowns"]
+const TINT=["ab69c5","c64a36","ecc152","9fd845","ed5543","7dbce9","da3529","ddb780","e7d7bd","d994b1","f7eabc","5ccace","bb9b72","c0ad43","ff763c","e15232","8bd5df","adcd8a","e19562","bf83b6"]
 var sound=Sound.new()
 var hud=Hud.new()
 var state="menu"
@@ -218,6 +220,7 @@ var setting_fx=true
 var setting_music=true
 var selections=[]
 var focus=0
+var drill=preload("res://drill.gd").new()
 var preview=false
 var visual_cache={}
 
@@ -300,7 +303,7 @@ func apply_options():
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if reduced else Viewport.MSAA_2X
 
 func save_game():
-	if preview:return
+	if preview or drill.profile:return
 	var cfg=ConfigFile.new()
 	cfg.set_value("profile","best",best)
 	cfg.set_value("profile","run",saved)
@@ -315,6 +318,7 @@ func save_game():
 	if folder.rename(file_for("pending"),file_for("player"))!=OK:push_error("Unable to commit checkpoint")
 
 func checkpoint():
+	if drill.profile:return
 	if mode=="hardcore":
 		save_game()
 		return
@@ -333,6 +337,7 @@ func checkpoint():
 	save_game()
 
 func menu():
+	if drill.profile:drill.leave(self)
 	op=Operation.new()
 	launching=false
 	state="menu"
@@ -423,6 +428,7 @@ func begin(hp):
 	combo=0
 	message_time=0
 	pending_part=-1
+	pending_drop=[]
 	burst_left=0
 	current_boss=null
 	dark_time=0.
@@ -498,7 +504,7 @@ func load_level():
 			arena.layout_version=op.s.version
 			arena.blackout=op.Rules.active(op.s,op.Rules.DARK)
 			arena.half_length=54. if op.s.map==29 else 42.
-			world_limit=arena.half_length+1.
+			world_limit=arena.half_length+(7. if arena.layout_version>=4 else 1.)
 	arena.generate(room,map_id)
 	convoy=Convoy.new()
 	convoy.setup(self,map_id)
@@ -784,6 +790,11 @@ func screen(p,height=0.0):
 func within_map(p):
 	if arena.region<0:return p.limit_length(world_limit)
 	var axis=Vector2.from_angle(ROAD_ANGLE)
+	if arena.layout_version>=4:
+		var cross_axis=Vector2(-axis.y,axis.x)
+		var signed=p.dot(cross_axis)*arena.detour.side
+		if absf(p.dot(axis))<=world_limit and signed>=-20. and signed<=26.8:return p
+		return axis*clampf(p.dot(axis),-world_limit,world_limit)+cross_axis*arena.detour.side*clampf(signed,-20.,26.8)
 	var center=axis*clampf(p.dot(axis),20.-world_limit,world_limit-20.)
 	return center+(p-center).limit_length(20.)
 
@@ -895,6 +906,12 @@ func shop():
 	sound.play("start")
 
 func finish(won):
+	if drill.profile:
+		player.health=120.
+		hurt=2.
+		drill.message="OVERRUN"
+		op.panel(self,"drill")
+		return
 	state="victory" if won else "death"
 	if mode=="range":
 		menu()
@@ -1049,6 +1066,7 @@ func shoot():
 	if gun==12:sfx="click"
 	if gun in [29,30]:sfx="shotgun"
 	sound.play(sfx)
+	if op.enabled:op.threat.noise(start,"gun",5. if gun in [12,20] else 13.,1.,.8)
 	fx_field.fired(self,start,aim,shot_limit(start,aim,12.),sfx)
 	if ammo[gun]<=3 and gun!=12:sound.play("metal")
 	if gun in [15,30]:
@@ -1194,6 +1212,10 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	fx_field.stats.damage+=amount
 	z.knock+=dir*minf(amount*.126,5)/z.scale.x
 	z.stagger=.61
+	if z.has_meta("sleep"):z.remove_meta("sleep")
+	if op.enabled and z.has_meta("elite") and 12 in op.threat.Strains.list(z):
+		z.knock*=.34
+		z.stagger=.22
 	z.hit_side=dir.dot(Vector2(cos(z.rotation.y),-sin(z.rotation.y)))
 	add_float(flat(z),str(amount),"ffca51" if critical else "fff2d3",44 if critical else 37)
 	var p_hit=flat(z)
@@ -1265,7 +1287,9 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 		var limb=z.head if critical or z.injured_arm else z.arms[int(dir.cross(p_hit-flat(player))<0)]
 		limb.reparent(level)
 		arena.wreckage.launch(self,limb,dir.rotated(.56)*3,4.31,0.,.16)
-	if kills%5==1 or randf()<.056:drop(p,random_part())
+	if op.enabled and (z.has_meta("elite") or z.kind==7):
+		drop(p,Adapt.organ(self,z))
+	elif kills%5==1 or randf()<.056:drop(p,Adapt.organ(self,z) if op.enabled else random_part())
 	elif kills%11==0:drop(p,4)
 	for j in (blood*3):stain(p+dir*randf()+Vector2.from_angle(j)*randf()*.56,randf_range(.16,.56),"6b221e",10.)
 	combo=combo+1 if run_time-last_kill<2.7 else 1
@@ -1389,6 +1413,14 @@ func update_enemies(dt):
 			if next!=cell:walk=p.direction_to(nav_point(next))
 		var speed=[0,2.29,1.74,3.41,2.09,1.93,1.68,2.16,4.13][z.kind]*z.stride*(1+room*.033)
 		var distracted=false
+		if op.enabled:
+			var sound_pos=op.threat.hear(z,p,dist)
+			if z.has_meta("sleep"):speed=0.
+			elif sound_pos!=null:
+				var delta=sound_pos-p
+				if delta.length()<1.:speed=0.
+				elif shot_limit(p,delta.normalized(),delta.length())>=delta.length()-.4:walk=delta.normalized()
+			if z.has_meta("elite") and 22 in op.threat.Strains.list(z) and dist>4.:speed*=1.17
 		for a in fx_field.alarms:
 			var offset=a[0]-p
 			if offset.length()<8.6 and z.kind!=7 and dist>1.38:
@@ -1427,7 +1459,9 @@ func update_enemies(dt):
 			speed=0
 			if z.cooldown<=0:
 				z.swipe=.35
+				var before_bite=player.health
 				injure(19 if z.kind in [6,7] else (6 if z.injured_arm else 10),"BITE" if z.kind==8 else "INFECTED",p)
+				if op.enabled and z.has_meta("elite"):op.threat.Strains.strike(self,z,p,before_bite)
 				if z.mutation==15 and not parts.is_empty():
 					var stolen=parts.pop_back()
 					ranks.pop_back()
@@ -1491,7 +1525,7 @@ func adjacent_cells(pos):
 func rebuild_navigation():
 	var extent=floori(world_limit/(.8 if story_mode else 1.))
 	for x in range(-extent,extent+1):
-		var across=25 if arena.region>=0 else extent
+		var across=(34 if arena.layout_version>=4 else 25) if arena.region>=0 else extent
 		for y in range(-across,across+1):
 			var key=Vector2i(x,y)
 			var p=nav_point(key)
@@ -1586,12 +1620,63 @@ func throw_part():
 		traps.append({"kind":1,"pos":goal,"radius":2.7,"model":disc(goal,2.7,"aee63c",.21),"life":4.,"wait":0.})
 	if part==6:player.health=minf(120,player.health+15.)
 	if part==11:chain(goal,42,4)
+	if part in [14,15]:fx_field.fire(self,goal,4.5)
+	if part==12:armor+=1
+	if part==17:player.health=minf(120.,player.health+24.)
+	if part==19 and op.enabled:op.build.s.cool=0.
+	if part in [13,16,18]:
+		for z in enemies:
+			if flat(z).distance_to(goal)>4.:continue
+			if part==13:z.poison=4.
+			elif part==16:z.frozen=2.4
+			else:z.knock=goal.direction_to(flat(z))*17.
 	if part==7 and power(0) or gear==2:attach(part)
 	burst(goal,.62)
 	sound.play("boom")
 	for i in 20:particle(world(goal,.65),world(Vector2.from_angle(i*2.4)*6,3),.21,TINT[part],.59,true)
 
+# Only consider cells connected to the player's component. If a wall,
+# vehicle or a collapsed room hides the drop, search outward in grid order.
+func loot_position(p):
+	if not op.enabled or not is_instance_valid(player):return p
+	refresh_flow(flat(player))
+	var c=nav_cell(p)
+	if flow.has(c) and p.distance_squared_to(resolve(p,.38))<.00001:return p
+	for r in 9:
+		for x in range(-r,r+1):
+			for y in range(-r,r+1):
+				if maxi(absi(x),absi(y))!=r:continue
+				var cell=c+Vector2i(x,y)
+				if flow.has(cell) and walkable.has(cell):return nav_point(cell)
+	return flat(player)
+
+func offer_graft():
+	if story.near or convoy.driving or parts.size()<3 or state!="play":return
+	var limit=1.65*1.65
+	for d in drops:
+		if d[1]==4 or d[1] in parts:continue
+		var dist=flat(player).distance_squared_to(d[0])
+		if dist>=limit:continue
+		limit=dist
+		story.near={"kind":"graft","label":"TAKE "+PARTS[d[1]],"drop":d}
+
+func choose_graft(d):
+	if state!="play" or d not in drops or flat(player).distance_to(d[0])>1.65:return
+	if parts.size()<3 or d[1] in parts:return
+	pending_drop=d
+	pending_part=d[1]
+	previous_state=state
+	state="parts"
+	focus=0
+	release_controls()
+
+func remove_drop(d):
+	d[2].queue_free()
+	d[3].queue_free()
+	drops.erase(d)
+
 func drop(pos,part):
+	pos=loot_position(pos)
 	var tint=TINT[part]
 	var g=Geo.new()
 	match part:
@@ -1602,6 +1687,12 @@ func drop(pos,part):
 		1:
 			g.solid(Vector3(0,.27,0),Vector3(.396,.463,.37),tint,1.2)
 			for s in [-1,1]:g.box(Vector3(.114*s,.344,.208),Vector3(.127,.093,.05),"ffe877")
+		12,13,14,15,16,17,18,19:
+			g.solid(Vector3(0,.25,0),Vector3(.43,.47,.39),tint,.72,Vector3(.11,0,-.27),7)
+			for i in 4:
+				var offset=Vector3(sin(i*2.4),0,cos(i*2.4))*.163
+				g.rod(Vector3.UP*.18+offset,Vector3.UP*(.48+.07*(i%2))+offset*1.37,.056,tint,.28)
+			g.solid(Vector3.UP*.43,Vector3(.21,.18,.23),"eee5ab",.7)
 		2,3,5,6,7,8,9,10,11:g.solid(Vector3(0,.29,0),Vector3(.33,.523,.317),tint,.71,Vector3(0,0,-.37),6)
 		4:
 			g.box(Vector3(0,.261,0),Vector3(.49,.52,.273),tint)
@@ -1759,12 +1850,12 @@ func update_effects(dt):
 				if player.health>=120 and d[4]>0:continue
 				player.health=minf(120,player.health+(44 if pilot==2 or gear==7 else 26))
 				sound.play("pickup")
+			elif op.enabled and parts.size()>=3 and d[1] not in parts:
+				if d[4]>0:continue
 			elif state!="parts":attach(d[1])
 			else:continue
 		elif d[4]>0:continue
-		d[2].queue_free()
-		d[3].queue_free()
-		drops.erase(d)
+		remove_drop(d)
 	for pool in pools.duplicate():
 		pool[4]-=dt
 		var t=clampf(1-pool[4]/1.34,0,1)
@@ -1897,6 +1988,9 @@ func extra_choice(action):
 			parts.remove_at(selected)
 			ranks.remove_at(selected)
 			var swap=pending_part
+			if pending_drop:
+				remove_drop(pending_drop)
+				pending_drop=[]
 			pending_part=-1
 			attach(swap)
 			if previous_state=="shop":supply.refresh(self)
@@ -1929,6 +2023,7 @@ func extra_choice(action):
 		"back":
 			if state=="parts":
 				if previous_state=="shop":scrap+=supply.cost
+				pending_drop=[]
 				pending_part=-1
 				state=previous_state
 			else:state=option_origin
@@ -1997,6 +2092,7 @@ func notify_player(text):
 	message_time=2.14
 
 func unlock(title):
+	if drill.profile:return
 	if not achievements.has(title):
 		achievements.append(title)
 		notify_player(title)
@@ -2018,6 +2114,7 @@ func dash():
 	player.start_roll(dash_dir)
 	dash_wait=1.39 if gear==8 else 2.18
 	if op.enabled:
+		op.s.rolls+=1
 		dash_wait*=maxf(.43,1.-.09*(op.build.s.gear[2]-1)-.22*op.build.perk("dash"))
 		if op.build.s.gear[2]==4:hurt=maxf(hurt,.88)
 	if pilot==8:blast(flat(player)+dash_dir*1.4,2.38,49)
@@ -2066,6 +2163,7 @@ func detonate(p,r,amount,risky=false,source="BLAST"):
 	if op.enabled and not risky:
 		r*=1.+op.build.perk("radius")*.14
 		amount=roundi(amount*(1.+op.build.perk("breach")*.25+(.22 if op.build.job==7 else 0.)))
+	if op.enabled:op.threat.noise(p,"blast",18.,3.5,1.5)
 	fx_field.stats.explosions+=1
 	fx_field.ignite(self,p,r)
 	fx_field.smoke.append([p,1.78,.93])

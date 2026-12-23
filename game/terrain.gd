@@ -12,10 +12,11 @@ var dirty=false
 var changed=false
 
 var step=STEP
-func bind(ground,mat,expanded=false):
+func bind(ground,mat,expanded=false,detour=false):
 	if expanded:
-		step=STEP*2.5
-		ground.scale=Vector3(2.5,1.,2.5)
+		var factor=2.85 if detour else 2.5
+		step=STEP*factor
+		ground.scale=Vector3(factor,1.,factor)
 	if grid==null:
 		grid=PlaneMesh.new()
 		grid.size=Vector2.ONE*(2*HALF*STEP)

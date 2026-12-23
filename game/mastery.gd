@@ -4,6 +4,28 @@ const LOOKS=["STANDARD","FIELD STRIPES","VETERAN","COMMANDER"]
 const MINIMUM=[1,5,20,30]
 const LOADOUT=[5,9,18,10,2,23,21,16,19,14,27,3,25,26,22,28]
 
+const ORDERS=["KILLS","TURRET KILLS","DRONE KILLS","SUPPORT CALLS","ARMOR LEVEL","FUSIONS","CRITICAL HITS","ALPHA PARTS BROKEN","RESCUES","ELITES","MINION KILLS","STATUS KILLS","DODGE ROLLS","ALPHAS","CACHES","EVENTS"]
+const GOAL=[350,24,24,3,4,3,45,4,2,14,20,15,32,3,4,7]
+
+static func progress(g):
+	var s=g.op.s
+	var totals=s.sources
+	var crit=0
+	for row in totals.values():crit+=row[2]
+	return [g.kills,totals.get("TURRET",[0,0])[1],totals.get("DRONE",[0,0])[1],s.support_count,g.op.build.s.gear[1],s.mutations,crit,s.breaks,s.rescued,s.elite,totals.get("MINION",[0,0])[1],totals.get("STATUS",[0,0])[1],s.rolls,s.bosses,s.caches,s.events][s.job]
+
+static func evaluate(g):
+	var a=g.account
+	var s=g.op.s
+	if g.drill.profile or level(a,s.job)<10:return
+	var r=a.service.get(s.job,{})
+	r.order_best=maxi(r.get("order_best",0),progress(g))
+	if not r.get("cross",false) and s.cleared>=1 and progress(g)>=GOAL[s.job]:
+		s.order=true
+		r.cross=true
+		a.samples+=3
+	a.service[s.job]=r
+
 static func level(account,job):
 	return mini(30,1+int(account.mastery.get(job,0)/20))
 
@@ -27,14 +49,17 @@ static func equip(g):
 	if skin<=0 or skin>=LOOKS.size() or level(g.account,job)<MINIMUM[skin]:return
 	var actor=g.player
 	var c=COLORS[job]
+	var medal=g.account.service.get(job,{}).get("cross",false)
 	var gold="e7b84c" if skin==3 else "a99369"
-	var key="badge-%d-%d"%[job,skin]
+	var key="badge-%d-%d-%d"%[job,skin,int(medal)]
 	actor.piece(actor.torso,key,func(m):
 		m.box(Vector3(0,.418,-.59),Vector3(.416,.342,.073),c,Vector3(-.05,0,0))
 		for side in [-1,1]:
 			m.rod(Vector3(.19*side,.65,.134),Vector3(.19*side,.683,-.234),.052,c)
 			m.box(Vector3(.18*side,.413,-.63),Vector3(.036,.333,.025),"484334")
 			for i in skin:m.box(Vector3(.068*side,.326+.074*i,-.636),Vector3(.152,.029,.024),gold,Vector3(0,0,.46*side))
+		if medal:
+			for axis in 2:m.box(Vector3(0,.47,-.659),Vector3(.049,.182,.035),"f3df96",Vector3(0,0,axis*PI*.5))
 		m.rod(Vector3(-.142,.664,-.404),Vector3(.142,.664,-.404),.095,c))
 	if skin<2:return
 	actor.piece(actor.head,key+"-helm",func(m):
@@ -68,4 +93,9 @@ static func render(h,c,desk):
 		if rank<MINIMUM[i]:label+="   /   LV "+str(MINIMUM[i])
 		if a.uniforms.get(job,0)==i:label="✓  "+label
 		desk.key(h,c+Vector2(-504+254*i,73),245,label,"wear_"+str(i))
-	h.label("LV 25    /    "+g.GUNS[LOADOUT[job]],c+Vector2(0,175),23,h.LIME if rank>=25 else h.PAPER)
+	h.label("LV 25    /    "+g.GUNS[LOADOUT[job]],c+Vector2(0,156),23,h.LIME if rank>=25 else h.PAPER)
+
+	var order=ORDERS[job]
+	if g.language:order=h.Locale.vi(order)
+	h.label(order+"    %d / %d"%[r.get("order_best",0),GOAL[job]],c+Vector2(0,197),22,h.GOLD)
+	h.label("FIELD CROSS" if r.get("cross",false) else "LV 10  /  CLEAR ONE ZONE  /  +3 SAMPLES",c+Vector2(0,230),18,h.LIME if rank>=10 else h.PAPER)

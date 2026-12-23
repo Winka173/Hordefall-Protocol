@@ -149,6 +149,10 @@ func tick(game,dt):
 					foe=z
 					break
 		var dest=(anchor if command==1 else player)+Vector2.from_angle(i*2.4)*(1. if command==3 else 1.84)
+		if u.owner=="front":
+			var call=game.op.director.current()
+			if call and call.kind==game.op.director.REINFORCE:dest=call.pos
+			else:u.life=minf(u.life,3.)
 		var melee=u.family==3 and u.role not in ["toxin","shock"]
 		if melee and foe and command!=3:dest=game.flat(foe)
 		var speed=0.
@@ -157,7 +161,7 @@ func tick(game,dt):
 			if p.distance_to(dest)>.45:
 				speed=6.7 if u.role in ["pounce","special"] else (3.7 if u.role=="exo" else 5.2)
 				p=game.resolve(p+v*dt*speed,.29)
-			if command!=1 and p.distance_to(player)>10.5:p=game.resolve(player+Vector2.from_angle(i)*1.25,.32)
+			if u.owner!="front" and command!=1 and p.distance_to(player)>10.5:p=game.resolve(player+Vector2.from_angle(i)*1.25,.32)
 			n.position=game.surface(p,.71+sin(game.run_time*4+i)*.1 if u.family==1 else 0.)
 		u.ring.position=game.surface(p,.045)
 		var dir=p.direction_to(game.flat(foe) if foe else dest)

@@ -4,6 +4,7 @@ func run():
 	g.sound.settings(false,false)
 	g.setting_music=false
 	g.setting_fx=false
+	g.chosen_seed=4242
 	g.launching=true
 	g.start(false,"expedition")
 	g.choice("skip")
@@ -40,16 +41,15 @@ func run():
 		check(book.actor_mesh(key)!=null,"missing cold model "+key)
 	g.damage(w,9999,Vector2.DOWN,true,true,"MORTAR")
 	for i in 140:book.update(g,.04)
-	var dumped=book.export_state()
+	var count=book.targets.size()
+	g.checkpoint()
 	var expected=book.landed.size()
 	for key in meshkeys:
 		check(book.landed.any(func(item):return item[0][0]=="body" and item[0][1]==key) or key.begins_with("7socket"),"lost "+key)
 		g.Actor.models.erase(key)
 	g.menu()
-	g.launching=true
-	g.start(false,"expedition")
-	g.choice("skip")
-	g.arena.wreckage.restore(g,dumped)
+	g.choice("hq")
+	check(g.run_seed==4242 and g.arena.wreckage.targets.size()==count,"restored wrong map")
 	check(expected==g.arena.wreckage.landed.size() and expected>6,"cold debris restore")
 	print("Cold rig recovery ",expected," pieces")
 	await done()

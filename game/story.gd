@@ -179,7 +179,7 @@ func objective():
 func action_name():
 	if not near:return ""
 	match near.kind:
-		"signal","op_event":return near.label
+		"signal","fixture","op_event":return near.label
 		"salvage":return "SALVAGE SCRAP"
 		"relic":return Relics.NAMES[near.id]
 		"cache":return "TAKE "+preload("res://weapons.gd").NAMES[near.id]
@@ -198,6 +198,9 @@ func interact(game):
 	if not near or game.state!="play":return
 	var item=near
 	near=null
+	if item.kind=="fixture":
+		game.op.front.interact(game,item)
+		return
 	if item.kind=="op_event":
 		game.op.director.interact(game)
 		return

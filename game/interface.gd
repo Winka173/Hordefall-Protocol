@@ -1,8 +1,9 @@
 extends RefCounted
 const C=preload("res://catalog.gd")
 const Ops=preload("res://operation.gd")
-const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas"]
+const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas","service"]
 const Archive=preload("res://archive.gd")
+const Mastery=preload("res://mastery.gd")
 var favorites=false
 var breakdown=false
 const Research=preload("res://research.gd")
@@ -24,6 +25,7 @@ func back(g):
 	match g.state:
 		"atlas":g.op.panel(g,"play")
 		"brief","archive":g.menu()
+		"service":open(g,"brief")
 		"records18","database","research":open(g,"archive")
 		"skills","forge":
 			if not g.preview:g.checkpoint()
@@ -110,7 +112,7 @@ func choose(g,a):
 		"nextpage":page+=1
 		"supporttype":o.s.support=(o.s.support+1)%C.SUPPORT.size()
 		"newgroup":
-			filter=(filter+1)%11
+			filter=(filter+1)%12
 			page=0
 		"refit":
 			if g.scrap>=6:
@@ -135,7 +137,11 @@ func choose(g,a):
 				o.s.route[1]=n
 				if not g.preview:g.checkpoint()
 		_:
-			if a.begins_with("node_") and g.state=="skills":b.learn(g,i)
+			if a.begins_with("wear_") and g.state=="service":
+				if i>=0 and i<Mastery.LOOKS.size() and Research.level(ac,g.job)>=Mastery.MINIMUM[i]:
+					ac.uniforms[g.job]=i
+					g.save_game()
+			elif a.begins_with("node_") and g.state=="skills":b.learn(g,i)
 			elif a.begins_with("gear_") and g.state=="forge":b.upgrade(g,i)
 			elif a.begins_with("travel_") and g.state=="paths":o.departure.start(g,i)
 			elif a.begins_with("tech_") and g.state=="research":
@@ -157,7 +163,7 @@ func draw(h,c):
 	if not report and not g.state in PANELS:return false
 	h.rect(Vector2.ZERO,h.view.x,h.view.y,"100e11cc")
 	h.panel(c-Vector2(566,327),1132,655,11)
-	var titles=["EXPEDITION","HEADQUARTERS","SPECIALIZATION","WORKSHOP","NEXT SECTOR","DAWN FIELD","RESEARCH","RUN HISTORY","CODEX","FIELD MAP"]
+	var titles=["EXPEDITION","HEADQUARTERS","SPECIALIZATION","WORKSHOP","NEXT SECTOR","DAWN FIELD","RESEARCH","RUN HISTORY","CODEX","FIELD MAP","SERVICE RECORD"]
 	var title=("OPERATION CLEAR" if o.s.won else "OVERRUN") if report else titles[PANELS.find(g.state)]
 	h.banner(title,c-Vector2(0,302),45)
 	var hero=C.CLASSES[b.job if o.enabled else g.job]
@@ -175,6 +181,7 @@ func draw(h,c):
 		"atlas":
 			preload("res://atlas.gd").render(h,c)
 			if o.s.calls and o.s.condition!=o.Rules.ISOLATED:key(h,c+Vector2(238,248),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
+		"service":Mastery.render(h,c,self)
 		"brief":
 			h.label("%02d / 16"%[g.job+1]+"    •    "+hero.name,c-Vector2(0,204),43,h.GOLD)
 			key(h,c+Vector2(-496,-230),149,"<","prev")
@@ -193,6 +200,7 @@ func draw(h,c):
 			var next="ALT AT 40" if rank<3 else ("UTILITY AT 80" if rank<5 else ("BARRICADE AT 180" if rank<10 else "FIELD KIT"))
 			h.label(message if message else resources+"    /    "+progress+"    /    "+next,c+Vector2(0,149),21,h.GOLD)
 			key(h,c+Vector2(264,183),243,g.TOOL_NAMES[utility]+"  >","utility")
+			key(h,c+Vector2(-484,183),220,"MASTERY","service")
 			var ready=g.job in a.classes
 			if not eligible:key(h,c+Vector2(-242,183),484,"REQUIRES DANGER %d"%(rating-2),"condition")
 			else:key(h,c+Vector2(-242,183),484,"DEPLOY" if ready else "UNLOCK    /    35 CR","deploy" if ready else "unlock",true)
@@ -243,7 +251,7 @@ func draw(h,c):
 		"records18":Archive.render(h,c,self)
 		"database":
 			var rows=[]
-			var groups=["enemy","elite","boss","event","map","item","building","extraction","mutation","evolution","badges"]
+			var groups=["enemy","elite","boss","event","map","item","building","extraction","mutation","evolution","badges","sites"]
 			key(h,c+Vector2(-191,-243),382,groups[filter].to_upper()+"     >","newgroup")
 			if filter==10:rows.assign(g.achievements)
 			for id in a.codex:
@@ -252,6 +260,7 @@ func draw(h,c):
 				if filter==5:rows.append(b.LOOT[k]+"   /   "+b.DETAILS[k])
 				elif filter==8:rows.append(g.PARTS[k]+"    /    "+g.TRAITS[k])
 				elif filter==9:rows.append(b.KIT[k]+"    /    "+b.EVOLVED[k])
+				elif filter==11:rows.append(preload("res://fixtures.gd").SITES[k].to_upper())
 				elif filter==6:rows.append(C.BUILDINGS[k][0])
 				elif filter==7:rows.append("    /    ".join(C.EXTRACTIONS[k]))
 				else:rows.append("    /    ".join([C.ENEMIES,C.ELITES,C.BOSSES,C.EVENTS,C.MAPS][filter][k]))
@@ -288,8 +297,11 @@ func combat(h):
 		var shift=65 if is_instance_valid(g.current_boss) and g.current_boss.health>0 else 0
 		var label=C.EVENTS[j.id][0].to_upper()+"    /    %ds"%ceili(j.left)
 		h.label(label,Vector2(h.view.x*.5,h.top+181+shift),21,"88efff")
-		if j.status=="engaged" or j.kind==3:
-			h.label(o.director.ACTIONS[j.kind]+"  %d%%    /   %d HP"%[roundi(100*j.work/j.need),int(j.health)],Vector2(h.view.x*.5,h.top+207+shift),19)
+		if j.status=="engaged" or j.kind in [3,10,11]:
+			var progress="  %d%%"%roundi(100*j.work/j.need)
+			if j.kind in [o.director.INTERCEPT,o.director.DESTROY]:progress="   /   %d%% HP"%ceili(j.health)
+			elif j.kind!=o.director.SURVIVE:progress+="   /   %d HP"%ceili(j.health)
+			h.label(o.director.ACTIONS[j.kind]+progress,Vector2(h.view.x*.5,h.top+207+shift),19)
 		if j.kind!=3 and j.pos.distance_to(g.flat(g.player))>2.:
 			h.waypoint(j.pos,o.director.ACTIONS[j.kind],"88efff")
 	for z in g.enemies:

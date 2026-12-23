@@ -32,7 +32,7 @@ const signs = constant("region","SIGNS")
 const decks = constant("region","DECKS")
 const pools = constant("threat","POOLS")
 const roles = constant("squad","ROLES")
-const events = ["Phòng thủ","Giải cứu","Tiếp tế","Săn địch","Sửa chữa","Hộ tống","Cô lập"]
+const events = ["Phòng thủ","Giải cứu","Tiếp tế","Săn địch","Sửa chữa","Hộ tống","Kích hoạt","Thu hồi","Sống sót","Tiếp viện","Đánh chặn","Phá hủy"]
 const troops=constant("squad","SOLDIERS")
 const duties=constant("squad","DUTIES")
 const kits=constant("squad","KITS")
@@ -48,9 +48,9 @@ if(troops.length!==18 || units.length!==15 || new Set(rotations).size!==15 || re
 const out = [
   "# Hordefall Protocol • Đối chiếu danh mục",
   "",
-  "Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.9.md).",
+  "Tạo lại bằng `node qa/catalog-report.cjs`. Mã bắt đầu từ 0 theo thứ tự dữ liệu trong game. Cột mục tiêu lấy nguyên văn ngắn từ tài liệu thiết kế của dự án. Cột triển khai cho biết hành vi hoặc hình mẫu dùng chung. Việc có tên trong bảng chưa chứng minh độ hoàn thiện của hình ảnh, phần thưởng hay cân bằng. Xem [phạm vi chạy thử](Hordefall-Protocol-1.10.md).",
   "",
-  "Bảng ghi các nội dung có thể đối chiếu tự động. Các loại vật liệu, đạo cụ và địa điểm còn chờ đối chiếu thủ công được liệt kê trong báo cáo."
+  "Bảng ghi các nội dung có thể đối chiếu tự động. Vật liệu và đạo cụ trong bảng áp dụng cho các điểm khám phá ở hai bên đường. Nhà và xe giữ cơ chế phá hủy từng mảng."
 ]
 function table(title,key,heading,describe) {
   out.push("", "## "+title, "", "| Mã | Tên | Mục tiêu | "+heading+" |","| --- | --- | --- | --- |")
@@ -84,5 +84,28 @@ out.push("", "## Phương tiện yểm trợ trong Endless", "", "Đi theo thứ
 rotations.forEach(id=>out.push("| "+id+" | "+(id<6?"Mặt đất":"Trên không")+" | "+units[id]+" | "+life[id]+" |"))
 out.push("", "## Nghiên cứu", "", "Mỗi bậc yêu cầu mở bậc trước cùng nhánh. Mỗi phát hiện chỉ tính một lần trên tài khoản.", "", "| Mã | Nhánh | Lựa chọn | Phát hiện cần có | Mẫu |","| --- | --- | --- | --- | --- |")
 research.forEach((name,id)=>out.push("| "+id+" | "+branches[id%6]+" | "+name+" | "+(id<6?"—":need[id-6]+" "+targets[id])+" | "+(id<12?3:5)+" |"))
+const objects=constant("fixtures","NAMES")
+const materials=constant("fixtures","MATERIALS")
+const params=constant("fixtures","DATA")
+const mapping=constant("fixtures","MAT")
+const plans=constant("fixtures","PLANS")
+const sites=constant("fixtures","SITES")
+const states=constant("front","STATES")
+const rewards=constant("front","REWARDS")
+if(objects.length!==60 || materials.length!==12 || sites.length!==24 || states.length!==7 || groups.length!==12)throw Error("Incomplete world catalog")
+out.push("", "## Vật liệu tại các điểm khám phá", "", "| Mã | Vật liệu | Độ bền | Giáp | Hệ số nổ | Bắt lửa | Dẫn điện |","| --- | --- | --- | --- | --- | --- | --- |")
+materials.forEach((name,i)=>out.push("| "+i+" | "+name+" | "+params[i].join(" | ")+" |"))
+out.push("", "## Đạo cụ", "", "| Mã | Đạo cụ | Vật liệu | Có tại các điểm |","| --- | --- | --- | --- |")
+objects.forEach((name,i)=>{
+  const at=sites.filter((s,k)=>plans[k][0]===i || plans[k][2].includes(i) || (i===6 && plans[k][1]))
+  if(!at.length)throw Error("Missing fixture "+name)
+  out.push("| "+i+" | "+name+" | "+materials[mapping[i]]+" | "+at.join(", ")+" |")
+})
+out.push("", "## Điểm khám phá", "", "| Mã | Địa điểm | Thiết bị chính | Cần điện | Phần thưởng | Số lần thử gọi địch |","| --- | --- | --- | --- | --- | --- |")
+sites.forEach((name,i)=>{
+  const [main,power,,reward,hostile]=plans[i]
+  out.push("| "+i+" | "+name+" | "+objects[main]+" | "+(power?"Có":"Không")+" | "+rewards[reward]+" | "+hostile+" |")
+})
+out.push("", "## Trạng thái khu vực", "",states.join(" · "))
 if(out.some(line=>line.includes("undefined")))throw Error("Unresolved catalog entry")
 fs.writeFileSync(path.join(__dirname,"../docs/Hordefall-Catalog.md"),out.join("\n")+"\n")

@@ -818,7 +818,7 @@ func more_settings(c):
 	else:
 		banner("HORDEFALL PROTOCOL",c-Vector2(0,267),55)
 		for i in 6:
-			label(["FLIGHT 07    /    1.9.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
+			label(["FLIGHT 07    /    1.10.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
 	for i in rows.size():
 		small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
 	button(c+Vector2(-144,273),288,"BACK","settings")

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 uniform bool station;
+uniform float service_end;
 uniform bool runway;
 uniform bool fort;
 uniform bool night;
@@ -36,6 +37,17 @@ void fragment(){
 	bool pad = station && abs(road.x)<16.;
 	if (edge<1.1+ragged*1.9+(n(p*.65)-.5)*2.0) {
 		color = mix(vec3(.65,.454,.293),color,smoothstep(.28,1.7,edge-ragged));
+	}
+	// Delimit the work yards with worn aggregate and broken wheel ruts.
+	if(service_end>0. && abs(road.x)>18. && abs(road.x)<service_end && edge>0.) {
+		float d=abs(mod(abs(road.x)-23.1,12.)-6.);
+		float wear=smoothstep(.15,.96,grass+grit*.22);
+		float apron=1.-smoothstep(3.7,5.3,d+.43*ragged);
+		float gate=1.-smoothstep(3.6,4.7,edge+ragged);
+		vec3 soil=mix(vec3(.48,.36,.23),vec3(.67,.55,.35),wear);
+		color=mix(color,soil,apron*gate*(.48+.42*grit));
+		float track=abs(abs(road.y)-6.7);
+		color*=1.-.14*(1.-smoothstep(.04,.23,abs(track-.74)))*apron*patch;
 	}
 	if(edge < (pad ? .27 + ragged*.2 : ragged)) {
 		color = vec3(.36,.321,.337) + (patch-.5)*.019 + (n(p*.49)-.5)*.035;

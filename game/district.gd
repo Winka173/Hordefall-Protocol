@@ -215,7 +215,9 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 		cover.box(Vector3(0,3.17,2.951),Vector3(4.41,.933,.183),"362f29")
 		cover.box(Vector3(0,2.713,3.021),Vector3(4.52,.097,.189),"e2ba55")
 		preload("res://outposts.gd").dress(g,upper,cover,preload("res://outposts.gd").LOT[location])
-	if address>=0:preload("res://region.gd").interiors(g,upper,cover,address)
+	if address>=0:
+		if arena.layout_version>=3:cover=preload("res://facades.gd").roof(upper,cover,address,color)
+		preload("res://region.gd").interiors(g,upper,cover,address)
 	var size=custom if custom!=null else dimensions(index)
 	var footprint=Vector2(size.x,size.z)
 	if location in [4,11] and index<3:cover=Base.roof(location,index,cover)

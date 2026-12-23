@@ -14,12 +14,28 @@ static func render(h,c):
 	for y in range(-4,5):h.line(center+Vector2(-508,y*48),center+Vector2(508,y*48),"3c3e34")
 	h.rect(center-Vector2(510,4.7*k),1020,9.4*k,"454246")
 	for x in range(-12,13):h.rect(center+Vector2(x*40-11,-1),22,2,"ac9f87")
+	var f=o.front
 	for b in g.story.district.buildings:
 		var at=pin.call(b[0])
 		var wh=b[4].footprint*Vector2(7.5,5.6)*k
 		h.bevel(at-wh*.5,wh.x,wh.y,4,"91644a" if b[4].intact else "584136")
 		var door=pin.call(b[0]+Vector2.DOWN.rotated(-b[3])*b[4].footprint.y*2.8)
 		h.rect(door-Vector2(9,2),18,4,h.GOLD)
+	for v in f.sectors:
+		var loc=pin.call(v.p)
+		var y=signf((loc-center).y) if absf((loc-center).y)>5. else -1.
+		h.label(f.STATES[v.state],Vector2(loc.x,center.y+181*y),15,f.COLORS[v.state])
+	for a in f.sites:
+		var at=pin.call(a.p)
+		var lost=not a.s.done and (not f.alive(a.slots[0]) or a.slots.size()==3 and not f.alive(a.slots[1]))
+		var color="bf6d57" if lost else ("85dabe" if a.s.done else ("ffc859" if a.s.seen else "cbc5a6"))
+		h.draw_arc(at,7,0,TAU,12,Color(color),3.)
+		var title=f.F.SITES[a.s.id].to_upper() if a.s.seen else "?"
+		if lost:title="X"
+		if a.s.done:title="OK"
+		var row=Vector2(at.x,center.y+signf((at-center).y)*158)
+		h.bevel(row-Vector2(50,9),100,18,3,"252720")
+		h.label(title,row,13,color)
 	for spot in g.story.spots:
 		if not spot.done:h.draw_circle(pin.call(spot.pos),4,Color(h.LIME))
 	for i in e.sites.size():

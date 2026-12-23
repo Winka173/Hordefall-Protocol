@@ -88,6 +88,9 @@ func distance_to_wall(point,wall):
 	return (local-wall[2]).max(Vector2.ZERO).length()
 
 func shot(game,point,dir,amount):
+	if game.op.enabled:
+		var contact=game.op.front.shot(game,point,dir,amount)
+		if contact:return contact
 	var closest
 	var best=.023
 	for wall in game.arena.walls:

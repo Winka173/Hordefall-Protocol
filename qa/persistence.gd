@@ -15,7 +15,7 @@ func disk():
 	g.read_save()
 	g.preview=true
 	g.choice("hq")
-	check(g.op.enabled and g.op.s.version==2,"protocol missing")
+	check(g.op.enabled and g.op.s.version==preload("res://region.gd").VERSION,"protocol missing")
 	check(g.story.spots.map(func(item):return item.pos)==spots,"lots moved on disk")
 	check(g.expedition.evac.s.site==progress.site and is_equal_approx(g.expedition.evac.s.work,progress.work),"evac progress")
 	check(g.op.threat.cap==budget,"room budget")

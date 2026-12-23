@@ -49,6 +49,13 @@ func run():
 		if regions:
 			check(sites.buildings.size()>=10,"lot count")
 			for p in game.expedition.evac.sites:check(game.flow.has(game.nav_cell(p)),"evacuation access")
+			for obj in game.op.front.objects:
+				var reached=false
+				for key in game.flow:
+					if game.nav_point(key).distance_to(obj.pos)<1.95:
+						reached=true
+						break
+				check(reached,"out of reach "+str(obj.kind))
 			for event in game.op.director.jobs:check(game.flow.has(game.nav_cell(event.pos)),"radio objective")
 		for house in sites.buildings:
 			total+=1

@@ -223,7 +223,9 @@ func fired(game,start,dir,reach,key):
 			if delta.dot(dir)>0 and delta.dot(dir)<reach and absf(delta.cross(dir))<.91:ignite(game,spill[0],1.15)
 	if game.gun==18:
 		for w in wet:
-			if absf((w-start).cross(dir))<2.5 and (w-start).dot(dir)>0:game.chain(w,39,6)
+			var along=(w-start).dot(dir)
+			if along<=0. or along>reach or absf((w-start).cross(dir))>=2.5:continue
+			game.chain(w,39,6)
 
 
 var stage_seen=-1

@@ -403,6 +403,7 @@ func start(resume=false,kind="classic"):
 		if story_mode:
 			arena.terrain.restore(data.get("terrain",null))
 			convoy.restore(self,data)
+			if op.enabled:op.front.make(self,data.protocol.get("field_sites",{}))
 			arena.wreckage.restore(self,data)
 			player.position=surface(resolve(data.get("position",Vector2.ZERO),.34))
 			story.restore(self,data)
@@ -494,6 +495,7 @@ func load_level():
 		arena.layout_seed=run_seed+room*1301+op.s.map*13
 		if op.s.version>=2:
 			arena.region=op.s.map
+			arena.layout_version=op.s.version
 			arena.blackout=op.Rules.active(op.s,op.Rules.DARK)
 			arena.half_length=54. if op.s.map==29 else 42.
 			world_limit=arena.half_length+1.
@@ -501,6 +503,7 @@ func load_level():
 	convoy=Convoy.new()
 	convoy.setup(self,map_id)
 	player=make_actor(0,Vector2.ZERO)
+	preload("res://mastery.gd").equip(self)
 	aim=Vector2(.787,-.617)
 	player.rotation.y=atan2(aim.x,aim.y)
 	lamp.visible=arena.night
@@ -2072,6 +2075,7 @@ func detonate(p,r,amount,risky=false,source="BLAST"):
 	sound.play("boom")
 	var before=kills
 	arena.wreckage.pressure(self,p,r,amount)
+	if op.enabled:op.front.pressure(self,p,r,amount)
 	blast(p,r,amount,null,source)
 	if kills-before>=10:unlock("CHAIN REACTION")
 	if pilot==5:scrap+=kills-before

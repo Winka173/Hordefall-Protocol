@@ -1,7 +1,7 @@
 extends RefCounted
 # Lots occupy disjoint strips in road coordinates. The central sector keeps
 # its hand-authored encounters, aircraft clearances and destruction IDs.
-const VERSION=2
+const VERSION=3
 const SIGNS=["HOME","FLATS","GARAGE","MART","MARKET","DINER","OFFICE","SCHOOL","HOTEL","POLICE","RX","MEDIC","SURGERY","ISOLATE","MORGUE","REPAIRS","STORES","WORKS","GRID","FUEL","CHEM","SCRAP","WATER","GENSET","BUNKS","ARMORY","HQ","RADIO","GUARD","VAULT","MASH","MOTOR","FLIGHT","SUPPLY","BIO LAB","SCIENCE","TEST BAY","SEAL","CORE","R & D"]
 const DECKS=[
 	[0,1,2,3,4,5,7,9],[1,6,10,11,13,14,28,30],[10,11,12,13,14,22,23,30],
@@ -26,7 +26,7 @@ static func category(id):
 static func populate(arena):
 	var d=arena.get_meta("district")
 	var rng=RandomNumberGenerator.new()
-	rng.seed=arena.layout_seed*431+VERSION
+	rng.seed=arena.layout_seed*431+arena.layout_version
 	var deck=DECKS[arena.region].duplicate()
 	for slot in deck.size():
 		var id=deck.pop_at(rng.randi_range(0,deck.size()-1))
@@ -36,6 +36,12 @@ static func populate(arena):
 		var yaw=-d.FORWARD.angle()+(PI if side>0 else 0.)
 		var width=1.23 if id in [4,12,16,17,31,32] else rng.randf_range(.85,1.09)
 		var size=Vector3(width,rng.randf_range(.93,1.14),rng.randf_range(.83,1.06))
+		if arena.layout_version>=3:
+			x=(23.1+12.*(slot/4)+rng.randf_range(-.25,.25))*signf(x)
+			var hall=id in [4,12,16,17,31,32,36]
+			var kiosk=id in [3,10,15,23,27,28,37]
+			size=Vector3(1.33 if hall else (.69 if kiosk else width),1.25 if hall else (.89 if kiosk else size.y),1.17 if hall else (.76 if kiosk else size.z))
+			y=side*(13.5 if hall else rng.randf_range(11.95,13.1))
 		d.structure(arena,d.street(x,y),4,SIGNS[id],PALETTE[(id+arena.region)%8],yaw,size,id)
 		var b=d.buildings.back()[4]
 		b["address"]=id
@@ -48,7 +54,7 @@ static func populate(arena):
 			arena.stock.box(Vector3.ZERO,Vector3(1.67,.047,.61),"9d886a" if j%2 else "ae9874")
 	for side in [-1,1]:
 		arena.car(d.street(28.9*side,2.4*side),.83,PALETTE[rng.randi_range(0,7)],true)
-		arena.drum(d.street(29.*side,-5.9*side))
+		arena.drum(d.street((24.7 if arena.layout_version>=3 else 29.)*side,-5.9*side))
 		arena.lamp(d.street(18.2*side,5.4*side))
 		arena.bags(d.street(38.2*side,-2.4*side),-d.FORWARD.angle())
 

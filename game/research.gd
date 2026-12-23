@@ -14,7 +14,7 @@ const FIELD=[1,7,3,4,6,9,2,1,5,8,4,1,3,7,6,2]
 const TARGETS=["","","","","","","BUILDINGS","ELITES","EVENTS","ITEMS","MUTATIONS","MAPS","FIELD EVACS","ALPHAS","EVENTS","EVOLUTIONS","MUTATIONS","ITEMS"]
 
 static func level(account,job):
-	return mini(30,1+int(account.mastery.get(job,0)/20))
+	return preload("res://mastery.gd").level(account,job)
 
 static func progress(a,id):
 	if id<6:return 0
@@ -44,6 +44,9 @@ static func options(a,job,tools):
 	if rank>=(5 if tools else 3):
 		var alt=FIELD[job] if tools else Archive.ALT[job]
 		if alt not in choices:choices.append(alt)
+	if not tools and rank>=25:
+		var elite=preload("res://mastery.gd").LOADOUT[job]
+		if elite not in choices:choices.append(elite)
 	if tools and rank>=10 and 6 not in choices:choices.append(6)
 	for id in a.research:
 		if id in pool and pool[id] not in choices:choices.append(pool[id])

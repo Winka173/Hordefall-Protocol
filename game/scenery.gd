@@ -12,6 +12,7 @@ var night=false
 var station=false
 var layout_seed=0
 var region=-1
+var layout_version=2
 var half_length=0.
 var blackout=false
 
@@ -36,6 +37,7 @@ func generate(index,zone=-1):
 	mat.set_shader_parameter("runway",zone==11)
 	mat.set_shader_parameter("fort",zone==4)
 	mat.set_shader_parameter("night",night)
+	if layout_version>=3:mat.set_shader_parameter("service_end",half_length-4.)
 	terrain.bind(ground,mat,region>=0)
 	wreckage.terrain=terrain
 	ground.material_override=mat

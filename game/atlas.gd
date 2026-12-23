@@ -37,7 +37,7 @@ static func render(h,c):
 		var at=pin.call(a.p)
 		var lost=not a.s.done and (not f.alive(a.slots[0]) or a.slots.size()==3 and not f.alive(a.slots[1]))
 		var color="bf6d57" if lost else ("85dabe" if a.s.done else ("ffc859" if a.s.seen else "cbc5a6"))
-		h.draw_arc(at,7,0,TAU,12,Color(color),3.)
+		h.arc_band(at,7,0,TAU,12,Color(color),3.)
 		var title=f.F.SITES[a.s.id].to_upper() if a.s.seen else "?"
 		if lost:title="X"
 		if a.s.done:title="OK"
@@ -47,22 +47,22 @@ static func render(h,c):
 	for spot in g.story.spots:
 		if not spot.done:
 			var tint=g.story.Salvage.COLOR.get(spot.get("type",""),h.LIME)
-			h.draw_circle(pin.call(spot.pos),4,Color(tint))
+			h.disk(pin.call(spot.pos),4,Color(tint))
 	for r in f.grid.groups.values():
-		if r.fuses==3:h.draw_arc(pin.call(r.p),7.,0,TAU,14,Color("ffcd65" if r.mode<0 else f.grid.COLORS[r.mode]),2.)
+		if r.fuses==3:h.arc_band(pin.call(r.p),7.,0,TAU,14,Color("ffcd65" if r.mode<0 else f.grid.COLORS[r.mode]),2.)
 	for i in e.sites.size():
 		var pos=pin.call(e.sites[i])
-		h.draw_arc(pos,14,0,TAU,22,Color(h.GOLD),3.)
-		if f.grid.feeds(i):h.draw_arc(pos,19,0,TAU,22,Color("8cde86"),2.)
+		h.arc_band(pos,14,0,TAU,22,Color(h.GOLD),3.)
+		if f.grid.feeds(i):h.arc_band(pos,19,0,TAU,22,Color("8cde86"),2.)
 		h.label(e.NAMES[e.contracts[i]],pos-Vector2(0,29),17,h.GOLD)
 	var event=o.director.current()
-	if event and event.kind!=3:h.draw_arc(pin.call(event.pos),12,0,TAU,22,Color("88efff"),4.)
+	if event and event.kind!=3:h.arc_band(pin.call(event.pos),12,0,TAU,22,Color("88efff"),4.)
 	for foe in g.enemies:
 		if o.s.scan or foe.kind==7 or g.flat(foe).distance_to(g.flat(g.player))<10.:
-			h.draw_circle(pin.call(g.flat(foe)),6 if foe.kind==7 else 3,Color("f45a40"))
+			h.disk(pin.call(g.flat(foe)),6 if foe.kind==7 else 3,Color("f45a40"))
 	if branch.active and branch.s.phase<3:
 		var marker=pin.call(branch.nodes[0 if branch.s.phase<2 else 1])
-		h.draw_arc(marker,8.,0,TAU,14,Color("8adac0"),3.)
+		h.arc_band(marker,8.,0,TAU,14,Color("8adac0"),3.)
 		h.label(("BLACK BOX" if branch.s.phase==2 else "UNKNOWN SIGNAL") if branch.s.found else "?",marker-Vector2(0,branch.side*18),16,"8adac0")
 	var at=pin.call(g.flat(g.player))
 	var aim=g.aim.rotated(-ROAD.FORWARD.angle())

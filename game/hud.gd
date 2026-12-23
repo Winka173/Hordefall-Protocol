@@ -1,4 +1,4 @@
-extends Control
+extends "res://hud_shapes.gd"
 const Locale=preload("res://locale.gd")
 const BOLD=preload("res://BarlowCondensed-Bold.ttf")
 const HEAVY=preload("res://BarlowCondensed-ExtraBold.ttf")
@@ -44,18 +44,6 @@ func label(s,p,sz=22,tint=PAPER,anchor=.5,outline=3,opacity=1.):
 	if outline>0:draw_string_outline(font,pos,str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,sz,outline,Color("180f0c",opacity))
 	draw_string(font,pos,str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,sz,Color(tint)*Color(1,1,1,opacity))
 
-func rect(p,w,h,tint):
-	draw_rect(Rect2(p,Vector2(w,h)),Color(tint))
-
-func line(a,b,tint,w=2.):
-	draw_line(a,b,Color(tint),w,true)
-
-func poly(points,tint):
-	draw_colored_polygon(PackedVector2Array(points),Color(tint))
-
-func bevel(p,w,h,r,tint):
-	poly([p+Vector2(r,0),p+Vector2(w-r,0),p+Vector2(w,r),p+Vector2(w,h-r),p+Vector2(w-r,h),p+Vector2(r,h),p+Vector2(0,h-r),p+Vector2(0,r)],tint)
-
 func panel(p,w,h,r=9,lit=false):
 	bevel(p+Vector2(0,5),w,h,r,"161416")
 	bevel(p,w,h,r,"dfc9a1" if lit else "9d917d")
@@ -66,8 +54,8 @@ func panel(p,w,h,r=9,lit=false):
 	line(p+Vector2(r+2,2),p+Vector2(w*.58,2),"ffe7bf" if lit else "c5ba9f",1.5)
 
 func bolt(p):
-	draw_circle(p,7,Color("2b2420"))
-	draw_circle(p,5,Color("918476"))
+	disk(p,7,Color("2b2420"))
+	disk(p,5,Color("918476"))
 	line(p-Vector2(3,3),p+Vector2(3,3),INK)
 	line(p-Vector2(-3,3),p+Vector2(-3,3),INK)
 
@@ -93,10 +81,10 @@ func gear(p,r,tint,teeth):
 	for i in teeth:
 		var axis=Vector2.from_angle(TAU*i/teeth)
 		line(p+axis*(r-5),p+axis*(r+4),tint,r*.19)
-	draw_circle(p,r,Color(tint))
-	draw_circle(p,r*.89,Color("342e2d"))
-	draw_circle(p,r*.8,Color("827865"))
-	draw_circle(p,r*.64,Color("242123"))
+	disk(p,r,Color(tint))
+	disk(p,r*.89,Color("342e2d"))
+	disk(p,r*.8,Color("827865"))
+	disk(p,r*.64,Color("242123"))
 
 func octagon(p,r,tint,n=8):
 	var points=[]
@@ -104,10 +92,10 @@ func octagon(p,r,tint,n=8):
 	poly(points,tint)
 
 func skull(p,tint):
-	draw_circle(p,7.6,Color(tint))
+	disk(p,7.6,Color(tint))
 	rect(p+Vector2(-4,3),8,6,tint)
 	for s in [-1,1]:
-		draw_circle(p+Vector2(3.4*s,1.6),2.25,Color(INK))
+		disk(p+Vector2(3.4*s,1.6),2.25,Color(INK))
 		line(p+Vector2(1.4*s,6),p+Vector2(1.4*s,9),INK,1)
 
 func route():
@@ -115,7 +103,7 @@ func route():
 	draw_set_transform(start,-.51)
 	bevel(Vector2(-19,-13),36,31,4,"573630")
 	bevel(Vector2(-19,-17),34,29,4,"af6c56")
-	draw_arc(Vector2(-3,-2),10,0,TAU,16,Color("e8bb89"),2)
+	arc_band(Vector2(-3,-2),10,0,TAU,16,Color("e8bb89"),2)
 	line(Vector2(-10,4),Vector2(4,-9),"e3b98e",3)
 	draw_set_transform(Vector2.ZERO)
 	label(game.scrap,start+Vector2(32,-1),43,PAPER,0,5)
@@ -127,8 +115,8 @@ func route():
 			poly([p-Vector2(10,-1),p-Vector2(0,9),p+Vector2(10,1)],col)
 			rect(p+Vector2(-1,3),3,6,INK)
 		elif i==7:
-			for j in 3:draw_arc(p,7,j*2.094,j*2.094+1.05,8,Color(col),8)
-			draw_circle(p,2,Color(col))
+			for j in 3:arc_band(p,7,j*2.094,j*2.094+1.05,8,Color(col),8)
+			disk(p,2,Color(col))
 		else:skull(p,col)
 
 func counter():
@@ -157,7 +145,7 @@ func weapon_icon(p,index,k=1.):
 		rect(Vector2(-27,-10),56,4,metal)
 		line(Vector2(-16,-4),Vector2(-23,20),dark,13)
 		line(Vector2(-16,-3),Vector2(-22,17),"584936",6)
-		draw_arc(Vector2(-7,1),7,0,PI,12,Color(metal),2)
+		arc_band(Vector2(-7,1),7,0,PI,12,Color(metal),2)
 	else:
 		poly([Vector2(-72,-6),Vector2(-44,-6),Vector2(-35,0),Vector2(-68,14),Vector2(-73,14)],wood if index==1 else dark)
 		rect(Vector2(-46,-6),103,6,dark)
@@ -178,7 +166,7 @@ func weapon_icon(p,index,k=1.):
 				if index==28:
 					for side in [-1,1]:line(Vector2(43,-3),Vector2(66,-3+side*10),wood,4)
 			27,31:
-				draw_circle(Vector2(3,-1),11,Color(wood))
+				disk(Vector2(3,-1),11,Color(wood))
 				if index==31:line(Vector2(2,4),Vector2(-18,17),wood,5)
 			29,30:
 				bevel(Vector2(1,-15),58,24,5,"565345")
@@ -209,7 +197,7 @@ func part(p,index):
 		2:line(p+Vector2(-5,14),p+Vector2(5,-14),color,12)
 		3:
 			octagon(p,14,color)
-			draw_circle(p-Vector2(4,4),4,Color("deff7d"))
+			disk(p-Vector2(4,4),4,Color("deff7d"))
 
 func lower():
 	var hp=Vector2(left+24,bottom-79)
@@ -341,7 +329,8 @@ func overlay():
 		var stats=game.fx_field.stats
 		label(str(stats.damage)+" DAMAGE    /    "+str(stats.crits)+" CRITS    /    "+str(stats.explosions)+" BLASTS    /    SEED "+str(game.run_seed),c+Vector2(0,320),21,GOLD)
 	banner("PAUSED" if paused else (("LAST FILL REACHED" if game.mode=="expedition" and not game.op.enabled else "YOU SURVIVED") if game.state=="victory" else "OVERRUN"),c-Vector2(0,225))
-	label("ROOM "+str(game.room+1)+"     /     "+str(game.kills)+" KILLS     /     "+str(game.score)+" PTS",c-Vector2(0,108),28)
+	var summary="PHÒNG %d     /     HẠ %d     /     %d ĐIỂM" if game.language else "ROOM %d     /     %d KILLS     /     %d PTS"
+	label(summary%[game.room+1,game.kills,game.score],c-Vector2(0,108),28)
 	button(c+Vector2(-201,-45),402,"RESUME" if paused else "NEW RUN","pause" if paused else "retry",true)
 	button(c+Vector2(-201,38),402,"MAIN MENU","menu")
 	button(c+Vector2(-201,121),402,"SETTINGS","options")
@@ -386,7 +375,7 @@ func draw_drops(p):
 			if medical:
 				line(pin-Vector2(6,0),pin+Vector2(6,0),"ffeace",4)
 				line(pin-Vector2(0,6),pin+Vector2(0,6),"ffeace",4)
-			elif d[1]>=12:draw_circle(pin,4.,Color(GOLD))
+			elif d[1]>=12:disk(pin,4.,Color(GOLD))
 			continue
 		options.append([distance,pin,d[1]])
 	options.sort_custom(func(a,b):return a[0]<b[0])
@@ -449,7 +438,7 @@ func _draw():
 		var dir=game.aim if game.throw_vec.length()<28 else Vector2(game.throw_vec.x,game.throw_vec.y*1.48).normalized()
 		var end=game.screen(p+dir*5.3,.39)
 		line(game.screen(p,1.),end,"ffeb84b9",4)
-		draw_arc(end,42,0,TAU,26,GOLD,4,true)
+		arc_band(end,42,0,TAU,26,GOLD,4,true)
 	var reach=game.shot_limit(p,game.aim,14)
 	var muzzle=game.player.barrel_position(game.aim)
 	var from=game.camera.unproject_position(muzzle)
@@ -502,7 +491,7 @@ func _draw():
 	accessory_bar()
 	transport()
 	var pause_pos=Vector2(right-51,top+49)
-	draw_circle(pause_pos,30,Color("191516a1"))
+	disk(pause_pos,30,Color("191516a1"))
 	for s in [-1,1]:line(pause_pos+Vector2(6*s,-11),pause_pos+Vector2(6*s,11),PAPER,7)
 	actions.append([Rect2(pause_pos-Vector2.ONE*45,Vector2.ONE*90),"pause"])
 	if game.mobile:
@@ -558,27 +547,27 @@ func draw_stick(side):
 			origin.y=minf(origin.y,safe.y+maxf(0.,bottom-safe.y-241.-r))
 	var accent=Color("f6ca57cb" if held else "ffefd78e")
 	var cap=origin+v*57.*k
-	draw_circle(origin,r,Color("19141139"))
-	draw_arc(origin,r,0,TAU,48,Color("fff0d267"),2.5,true)
+	disk(origin,r,Color("19141139"))
+	arc_band(origin,r,0,TAU,48,Color("fff0d267"),2.5,true)
 	for i in 4:
 		var d=Vector2.from_angle(i*PI*.5)
-		draw_arc(origin,r-3.,d.angle()-.18,d.angle()+.18,6,accent,4.,true)
+		arc_band(origin,r-3.,d.angle()-.18,d.angle()+.18,6,accent,4.,true)
 		if not held:
 			var a=origin+d*(r-13.)
 			if side==0:
-				for j in [-1,1]:draw_line(a,a-d*7.+d.orthogonal()*6.*j,accent,3.,true)
-			else:draw_line(a,a-d*12.,accent,3.,true)
-	draw_circle(cap,32.*k,Color("231d19ab" if held else "e8dfc43d"))
-	draw_arc(cap,32.*k,0,TAU,32,accent,2.3,true)
+				for j in [-1,1]:line(a,a-d*7.+d.orthogonal()*6.*j,accent,3.)
+			else:line(a,a-d*12.,accent,3.)
+	disk(cap,32.*k,Color("231d19ab" if held else "e8dfc43d"))
+	arc_band(cap,32.*k,0,TAU,32,accent,2.3,true)
 	if side:
-		draw_circle(cap,4.5*k,accent)
+		disk(cap,4.5*k,accent)
 		for i in 4:
 			var d=Vector2.from_angle(i*PI*.5)
-			draw_line(cap+d*10.*k,cap+d*21.*k,accent,3.,true)
+			line(cap+d*10.*k,cap+d*21.*k,accent,3.)
 	else:
 		for i in 4:
 			var d=Vector2.from_angle(i*PI*.5)
-			draw_colored_polygon(PackedVector2Array([cap+d*22.*k,cap+d*10.*k+d.orthogonal()*6.*k,cap+d*10.*k-d.orthogonal()*6.*k]),accent)
+			poly([cap+d*22.*k,cap+d*10.*k+d.orthogonal()*6.*k,cap+d*10.*k-d.orthogonal()*6.*k],accent)
 
 # Mark damaging fuel only. Decorative embers and wreck fires never get a warning.
 func draw_heat(p):
@@ -674,8 +663,8 @@ func sector():
 	if dir==Vector2.ZERO:dir=game.screen(player,1.36).direction_to(anchor)
 	if outside or (not guarding and (data.stage<3 or not data.boss_sent) and player.distance_to(goal)>1.74):
 		var mark=edge+dir*sin(data.clock*4)*4
-		draw_circle(mark,23,Color("211d1be6"))
-		draw_arc(mark,21,0,TAU,28,Color(GOLD),2)
+		disk(mark,23,Color("211d1be6"))
+		arc_band(mark,21,0,TAU,28,Color(GOLD),2)
 		poly([mark+dir*13,mark-dir*9+dir.orthogonal()*9,mark-dir*3,mark-dir*9-dir.orthogonal()*9],GOLD)
 		label(str(ceili(goal.distance_to(player)))+" m",mark+Vector2(0,-35),19)
 	sector_items(data,player,x)
@@ -687,8 +676,8 @@ func sector_items(data,player,x):
 			var spot=game.screen(item.pos,1.48)
 			var color={"cache":GOLD,"weapon":GOLD,"gear":"88efff","survivor":"88efff","part":"e79aff"}.get(item.kind,LIME)
 			if item.has("type"):color=game.story.Salvage.COLOR[item.type]
-			draw_circle(spot,14.+sin(game.run_time*4.)*2.,Color(color,.24))
-			draw_arc(spot,12.,0,TAU,24,Color(color),2.)
+			disk(spot,14.+sin(game.run_time*4.)*2.,Color(color,.24))
+			arc_band(spot,12.,0,TAU,24,Color(color),2.)
 			var symbol={"med":"+","fuse":"A" if item.get("side",0)<0 else "B","power":"*","intel":"?","organ":"X"}.get(item.get("type",""),"+" if item.kind=="supplies" else "!")
 			label(symbol,spot,22,"fff4cc")
 		else:label("+" if item!=data.near else "",game.screen(item.pos,1.46),30,LIME)
@@ -761,7 +750,7 @@ func accessory_bar():
 	if game.combo>2 and game.run_time-game.last_kill<2.7:label("x"+str(game.combo),Vector2(left+209,top+37),31,GOLD)
 	if game.reload_time>0:
 		var c=game.screen(game.flat(game.player))
-		draw_arc(c,34,-PI*.5,TAU*(1.-game.reload_time/game.reload_duration())-PI*.5,42,Color(GOLD),4,true)
+		arc_band(c,34,-PI*.5,TAU*(1.-game.reload_time/game.reload_duration())-PI*.5,42,Color(GOLD),4,true)
 	var boss=game.current_boss
 	if is_instance_valid(boss) and boss.health>0:
 		var y=top+176
@@ -907,7 +896,7 @@ func more_settings(c):
 	else:
 		banner("HORDEFALL PROTOCOL",c-Vector2(0,267),55)
 		for i in 6:
-			label(["FLIGHT 07    /    1.12.1","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
+			label(["FLIGHT 07    /    "+str(ProjectSettings.get_setting("application/config/version")),"HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
 	for i in rows.size():
 		small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
 	button(c+Vector2(-144,273),288,"BACK","settings")
@@ -990,7 +979,7 @@ func waypoint(goal,title,tint,offscreen=false):
 		if absf(edge.x-view.x*.5)<237. and edge.y<top+264:edge.y=top+264
 	var dir=game.screen(game.flat(game.player),1.36).direction_to(at)
 	var mark=edge+dir*sin(game.story.clock*4)*4
-	draw_circle(mark,23,Color("211d1be6"))
-	draw_arc(mark,21,0,TAU,28,Color(tint),2)
+	disk(mark,23,Color("211d1be6"))
+	arc_band(mark,21,0,TAU,28,Color(tint),2)
 	poly([mark+dir*13,mark-dir*9+dir.orthogonal()*9,mark-dir*3,mark-dir*9-dir.orthogonal()*9],tint)
 	label(title,mark+Vector2(0,-36),19,tint)

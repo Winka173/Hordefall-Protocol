@@ -2,21 +2,30 @@
 # Uses a disposable, read-only AVD session. Coordinates target 2400x1080 in landscape.
 param(
  [switch]$Touch,
+ [switch]$Probe,
  [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9_.-]+$')][string]$Avd,
  [ValidateRange(5554,5682)][int]$Port=5578,
  [string]$Sdk="$env:LOCALAPPDATA/Android/Sdk"
 )
 if ($Port % 2 -ne 0) { throw "An even emulator port is required" }
-if (!(Test-Path -LiteralPath "build/HordefallProtocol.apk")) { throw "Build the debug APK first" }
+if ($Touch -and $Probe) {throw "Choose either touch or rendering checks"}
+$apk=if($Probe){"qa/render-probe.apk"}else{"build/HordefallProtocol.apk"}
+if (!(Test-Path -LiteralPath $apk)) { throw "Build $apk first" }
 $adb="$sdk/platform-tools/adb.exe"
 $serial="emulator-$Port"
-$pkg="com.rotgun.survival"
+$pkg=if($Probe){"com.hordefall.renderprobe"}else{"com.rotgun.survival"}
 if (!((& "$sdk/emulator/emulator.exe" -list-avds) -contains $Avd)) {throw "Missing AVD"}
 if((& $adb devices) -match $serial){throw "Port $Port in use"}
 function Save-QAScreen([string]$name) {
  Start-Sleep -Milliseconds 900
- $result=Start-Process -WindowStyle Hidden -FilePath $adb -ArgumentList "-s $serial exec-out screencap -p" -RedirectStandardOutput "$PWD/qa/android113-$name.png" -PassThru -Wait
- if((Get-Item "$PWD/qa/android113-$name.png").Length -lt 100){throw "Screenshot failed"}
+ for($attempt=0;$attempt -lt 4;$attempt++){
+  $result=Start-Process -WindowStyle Hidden -FilePath $adb -ArgumentList "-s $serial exec-out screencap -p" -RedirectStandardOutput "$PWD/qa/android113-$name.png" -PassThru
+  # Wait only for the client. A reconnected adb server lives beyond this command.
+  $result.WaitForExit()
+  if((Get-Item "$PWD/qa/android113-$name.png").Length -gt 100){return}
+  Start-Sleep -Seconds 2
+ }
+ throw "Screenshot failed"
 }
 function Invoke-QATap([int]$x,[int]$y) {
  & $adb -s $serial shell input tap $x $y
@@ -35,11 +44,28 @@ try {
  # boot_completed can precede the package manager on a cold boot.
  for ($attempt=0;$attempt -lt 3;$attempt++){
   Start-Sleep -Seconds 3
-  & $adb -s $serial install --no-incremental --no-streaming -r build/HordefallProtocol.apk
+  & $adb -s $serial install --no-incremental --no-streaming -r $apk
   if($LASTEXITCODE -eq 0){break}
  }
  if($attempt -eq 3){throw "Install failed"}
  & $adb -s $serial shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 *> qa/monkey113.log
+ if($Probe){
+  Start-Sleep -Seconds 3
+  $probePid=& $adb -s $serial shell pidof $pkg
+  if(!$probePid){throw "Probe did not launch"}
+  for($i=0;$i -lt 90;$i++){
+   Start-Sleep -Seconds 2
+   $logs=& $adb -s $serial logcat -d --pid=$probePid -s godot AndroidRuntime
+   if($logs -match "Probe finished|SCRIPT ERROR|FATAL EXCEPTION|ERROR:"){break}
+  }
+  $logs |Set-Content qa/render-android.log
+  $logs |Select-String 'Probe|ERROR:|FATAL EXCEPTION'
+  if(!($logs -match "Probe finished") -or ($logs -match "SCRIPT ERROR|FATAL EXCEPTION|ERROR:")){throw "Inspect qa/render-android.log"}
+  $shot=Start-Process -WindowStyle Hidden -FilePath $adb -ArgumentList "-s $serial exec-out run-as $pkg cat files/probe.png" -RedirectStandardOutput "$PWD/qa/render-android.png" -PassThru
+  $shot.WaitForExit()
+  if((Get-Item qa/render-android.png).Length -lt 100){throw "Missing probe screenshot"}
+  return
+ }
  for($i=0;$i -lt 24;$i++){
   Start-Sleep -Seconds 2
   Save-QAScreen "menu"
@@ -126,5 +152,17 @@ try {
  & $adb -s $serial logcat -d -s godot AndroidRuntime *> qa/avd113app.log
  Get-Content qa/avd113app.log|Select-String "SCRIPT ERROR|FATAL EXCEPTION|ERROR:|WARNING:"|Select-Object -Last 8
  if (Select-String -Quiet -Path qa/avd113app.log -Pattern "SCRIPT ERROR|FATAL EXCEPTION|ERROR:"){throw "Inspect qa/avd113app.log"}
+ if($Touch){
+  $training=Get-Content qa/avd113app.log |Select-String 'Training .*FPS'
+  foreach($scale in 100,70){
+   $values=@($training|ForEach-Object {
+    if($_.Line -match "Training +([0-9.]+) FPS .* $scale% 3D"){[double]::Parse($Matches[1],[Globalization.CultureInfo]::InvariantCulture)}
+   } |Sort-Object)
+   if($values.Count -lt 3){throw "Missing training samples at $scale%"}
+   $middle=[Math]::Floor($values.Count/2)
+   $median=($values[$middle]+$values[$values.Count-1-$middle])/2
+   Write-Output "$scale% 3D, $($values.Count) samples, median $median FPS"
+  }
+ }
  Write-Output "App running after relaunch. Review qa/android113-*.png for UI and gameplay."
 }finally{ & $adb -s $serial emu kill }

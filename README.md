@@ -2,9 +2,9 @@
 
 Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở `game/project.godot` trong Godot 4.7.2. Các tài liệu và mốc thử cũ giữ tên RotGun để tiện đối chiếu.
 
-## Bản chơi thử 1.12.1
+## Bản chơi thử 1.12.2
 
-[Kiểm tra trên Android](docs/Hordefall-Protocol-1.12.1.md) · [Ảnh điều khiển](qa/hordefall-1121-android.png) · [Gameplay 1.12](docs/Hordefall-Protocol-1.12.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-112.png)
+[Hiệu năng Android](docs/Hordefall-Protocol-1.12.2.md) · [Ảnh trong trận](qa/hordefall-1122-android.png) · [Điều khiển cảm ứng](docs/Hordefall-Protocol-1.12.1.md) · [Gameplay 1.12](docs/Hordefall-Protocol-1.12.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-112.png)
 
 Trên điện thoại, kéo cần có mũi tên để di chuyển và cần có tâm ngắm để bắn. Chạm nhanh để dùng kỹ năng hoặc đổi súng. Nếu đặt ngón tay nhầm lên nút rồi vuốt, game vẫn nhận hướng kéo. Chế độ thuận tay trái đổi vị trí hai cần.
 

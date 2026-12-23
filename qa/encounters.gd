@@ -39,6 +39,8 @@ func run():
 	check(o.threat.count(g)<=o.threat.budget and g.enemies.size()<=o.threat.cap,"cap")
 	g.choice("return")
 	g.tick(.033)
+	for frame in 30:lab.sample(g,.034,4000)
+	check(lab.metrics.contains("FPS") and lab.metrics.contains("4.0 MS SIM"),"frame sampling")
 	await snap("inspect")
 	g.damage(boss,5000,Vector2.UP,true)
 	g.choice("drill")

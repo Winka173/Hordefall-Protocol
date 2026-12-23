@@ -254,7 +254,7 @@ func lower():
 		weapon_icon(b+Vector2(48,36),game.primary if i else 0,.47 if i else .81)
 		rect(b+Vector2(38,60),22,20,PAPER if active else "796f65")
 		label(i+1,b+Vector2(49,70),17,INK,.5,0)
-		if not active:actions.append([Rect2(b,Vector2(96,81)),"switch"])
+		if not active or game.mobile:actions.append([Rect2(b,Vector2(96,81)),"current_gun" if active else "switch"])
 	actions.append([Rect2(card,Vector2(330,133)),"reload"])
 	var rack=card+Vector2(-316,58)
 	panel(rack,322,73)
@@ -346,7 +346,7 @@ func overlay():
 	button(c+Vector2(-201,38),402,"MAIN MENU","menu")
 	button(c+Vector2(-201,121),402,"SETTINGS","options")
 	if game.state=="victory" and game.mode!="expedition":small(c+Vector2(235,38),263,"KEEP GOING    +","loop",game.focus==3)
-	label("Move with the left stick. Aim and fire with the right." if game.mobile or game.controller else "WASD   Move     E   Search     G   Tool     R   Reload     Q   Switch     F   Slot     Space   Throw     Tab   Log",c+Vector2(0,261),24)
+	label(stick_hint(false) if game.mobile or game.controller else "WASD   Move     E   Search     G   Tool     R   Reload     Q   Switch     F   Slot     Space   Throw     Tab   Log",c+Vector2(0,261),24)
 
 func title_screen():
 	var c=view*.5
@@ -421,6 +421,11 @@ func _draw():
 			right=minf(right,safe.end.x*scale_factor.x)
 			top=safe.position.y*scale_factor.y
 			bottom=minf(bottom,safe.end.y*scale_factor.y)
+	if game.loading_action:
+		rect(Vector2.ZERO,view.x,view.y,"110f10b8")
+		var title="DEPLOYING" if game.loading_action in ["deploy","hq","continue"] else "LOADING RANGE"
+		banner(title,view*.5,48)
+		return
 	if game.state=="departure":
 		var d=game.op.departure
 		rect(Vector2.ZERO,view.x,72,"100f12")
@@ -501,13 +506,7 @@ func _draw():
 	for s in [-1,1]:line(pause_pos+Vector2(6*s,-11),pause_pos+Vector2(6*s,11),PAPER,7)
 	actions.append([Rect2(pause_pos-Vector2.ONE*45,Vector2.ONE*90),"pause"])
 	if game.mobile:
-		for side in 2:
-			var held=game.aim_id>=0 if side else game.move_id>=0
-			var pos=stick_pos(side)
-			if held:pos=game.aim_base if side else game.move_base
-			draw_circle(pos,89*game.stick_scale,Color("14101336"))
-			draw_arc(pos,88*game.stick_scale,0,TAU,48,Color("fff0d26b"),3)
-			draw_circle(pos+(game.cross if side else game.stick)*72*game.stick_scale,34,Color("fff4de78"))
+		for side in 2:draw_stick(side)
 	if game.toast>0 and not (game.story_mode and game.story.near) and not game.convoy.nearby(game):
 		var base=Vector2(view.x*.5-235,bottom-238)
 		rect(base+Vector2(67,4),399,71,INK)
@@ -519,11 +518,67 @@ func _draw():
 	if game.banner>.48:banner(game.MISSION[game.room],Vector2(view.x*.5,top+224),65)
 	elif game.banner>0:label(game.MISSION[game.room],Vector2(view.x*.5,top+195),26,GOLD)
 	elif not game.story_mode and game.mode!="range" and game.room==0 and game.run_time<6:
-		label("LEFT   MOVE       /       RIGHT   AIM + FIRE" if game.mobile or game.controller else "WASD   MOVE      /      LEFT CLICK   FIRE      /      Q   SWITCH",Vector2(view.x*.5,top+188),20,GOLD)
+		label(stick_hint(true) if game.mobile or game.controller else "WASD   MOVE      /      LEFT CLICK   FIRE      /      Q   SWITCH",Vector2(view.x*.5,top+188),20,GOLD)
+
+func stick_hint(short_form):
+	var swapped=game.mobile and game.left_handed and not game.controller
+	if short_form:
+		return "RIGHT   MOVE       /       LEFT   AIM + FIRE" if swapped else "LEFT   MOVE       /       RIGHT   AIM + FIRE"
+	return "Move with the right stick. Aim and fire with the left." if swapped else "Move with the left stick. Aim and fire with the right."
 
 func stick_pos(side):
-	var x=right-168 if (side==1)!=game.left_handed else left+168
-	return Vector2(x,bottom-(345 if side else 257))+game.stick_offset[side]
+	var on_left=(side==0)!=game.left_handed
+	var r=89.*game.stick_scale
+	var inset=168.
+	if on_left and game.mode=="range":inset=270.+r
+	var x=left+inset if on_left else right-inset
+	var p=Vector2(x,bottom-350.)+game.stick_offset[side]
+	# Reserve space on the physical side of the phone. Southpaw mode
+	# swaps only the stick roles, not the HUD buttons.
+	var above=top+180.
+	if game.mode=="range":above=top+290.
+	elif on_left and game.op.enabled:above=top+(320. if game.drill.profile else 253.)
+	var below=bottom-(227. if on_left and game.op.enabled else (155. if on_left else 231.))
+	var margin=r+10.
+	p.x=clampf(p.x,left+margin,right-margin)
+	p.y=clampf(p.y,above+margin,below-margin) if below-above>=margin*2. else (below+above)*.5
+	return p
+
+func draw_stick(side):
+	var held=(game.move_id if side==0 else game.aim_id)>=0
+	var origin=stick_pos(side)
+	var v=game.stick if side==0 else game.cross
+	var k=game.stick_scale
+	var r=88.*k
+	if held:
+		origin=game.move_base if side==0 else game.aim_base
+		# Keep floating-stick artwork clear of the weapon and ability cards.
+		var safe=stick_pos(side)
+		if absf(origin.x-safe.x)<r+205.:
+			origin.y=minf(origin.y,safe.y+maxf(0.,bottom-safe.y-241.-r))
+	var accent=Color("f6ca57cb" if held else "ffefd78e")
+	var cap=origin+v*57.*k
+	draw_circle(origin,r,Color("19141139"))
+	draw_arc(origin,r,0,TAU,48,Color("fff0d267"),2.5,true)
+	for i in 4:
+		var d=Vector2.from_angle(i*PI*.5)
+		draw_arc(origin,r-3.,d.angle()-.18,d.angle()+.18,6,accent,4.,true)
+		if not held:
+			var a=origin+d*(r-13.)
+			if side==0:
+				for j in [-1,1]:draw_line(a,a-d*7.+d.orthogonal()*6.*j,accent,3.,true)
+			else:draw_line(a,a-d*12.,accent,3.,true)
+	draw_circle(cap,32.*k,Color("231d19ab" if held else "e8dfc43d"))
+	draw_arc(cap,32.*k,0,TAU,32,accent,2.3,true)
+	if side:
+		draw_circle(cap,4.5*k,accent)
+		for i in 4:
+			var d=Vector2.from_angle(i*PI*.5)
+			draw_line(cap+d*10.*k,cap+d*21.*k,accent,3.,true)
+	else:
+		for i in 4:
+			var d=Vector2.from_angle(i*PI*.5)
+			draw_colored_polygon(PackedVector2Array([cap+d*22.*k,cap+d*10.*k+d.orthogonal()*6.*k,cap+d*10.*k-d.orthogonal()*6.*k]),accent)
 
 # Mark damaging fuel only. Decorative embers and wreck fires never get a warning.
 func draw_heat(p):
@@ -852,7 +907,7 @@ func more_settings(c):
 	else:
 		banner("HORDEFALL PROTOCOL",c-Vector2(0,267),55)
 		for i in 6:
-			label(["FLIGHT 07    /    1.12.0","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
+			label(["FLIGHT 07    /    1.12.1","HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
 	for i in rows.size():
 		small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
 	button(c+Vector2(-144,273),288,"BACK","settings")

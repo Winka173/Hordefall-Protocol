@@ -3,6 +3,10 @@ extends RefCounted
 const C=preload("res://catalog.gd")
 var page=false
 var inspect=false
+var sample_time=0.
+var samples=0
+var cpu=0
+var metrics=""
 var wave=0
 var lane=0
 var elite=0
@@ -92,6 +96,19 @@ func render(h,c,desk,d):
 		var msg=("ÁP LỰC" if vi else "THREAT")+"    %d / %d     •     "%[t.count(g),t.budget]+STAGES[o.director.stage]
 		h.label(msg,c-Vector2(0,158),20,h.GOLD)
 
+func sample(g,dt,micros):
+	if not inspect or dt<=0.:return
+	sample_time+=dt
+	cpu+=micros
+	samples+=1
+	if sample_time<1.:return
+	var calls=Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	metrics="%.1f FPS    /    %.1f MS SIM    /    %d DRAW    /    %d%% 3D"%[samples/sample_time,cpu*.001/samples,calls,roundi(100.*g.get_viewport().scaling_3d_scale)]
+	if OS.is_debug_build() and OS.has_feature("android"):print("Training   ",metrics)
+	sample_time=0.
+	samples=0
+	cpu=0
+
 func overlay(h):
 	var g=h.game
 	if not inspect or not g.drill.profile:return
@@ -102,6 +119,7 @@ func overlay(h):
 	var heading=horde.entry(lane)-p
 	var mark=h.view*.5+Vector2(heading.x,heading.y*.65).normalized()*195.
 	h.label("▲  "+horde.HEADINGS[lane],mark,20,h.LIME)
+	if metrics:h.label(metrics,Vector2(h.view.x*.5,h.bottom-139),18,h.PAPER)
 	var z=g.nearest(p,22.)
 	var text="THREAT    %d / %d    •    %d / %d    •    "%[t.count(g),t.budget,g.enemies.size(),t.cap]+STAGES[o.director.stage]
 	h.label(text,Vector2(h.view.x*.5,h.bottom-169),20,h.GOLD)

@@ -177,6 +177,7 @@ var move_id=-1
 var aim_id=-1
 var move_base=Vector2.ZERO
 var aim_base=Vector2.ZERO
+var touch=preload("res://touch.gd").new()
 var stick=Vector2.ZERO
 var cross=Vector2.ZERO
 var mobile=OS.has_feature("mobile")
@@ -301,6 +302,9 @@ func apply_options():
 	sound.settings(setting_fx,setting_music)
 	Engine.max_fps=frame_limit
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if reduced else Viewport.MSAA_2X
+	# Limit fill rate on high-density phones, keeping touch and HUD at native resolution.
+	var height=maxi(DisplayServer.window_get_size().y,1)
+	get_viewport().scaling_3d_scale=clampf(756./height,.625,1.) if reduced and mobile else 1.
 
 func save_game():
 	if preview or drill.profile:return
@@ -561,6 +565,7 @@ func spawn_pack(count):
 		spawn(8 if room>=2 and i%7==0 else randi_range(1,5 if room<2 else 6),pos)
 
 func release_controls():
+	touch.taps.clear()
 	throw_id=-1
 	throw_vec=Vector2.ZERO
 	binding=-1
@@ -572,6 +577,7 @@ func release_controls():
 	firing=false
 
 func pause():
+	if loading_action:return
 	if state=="departure":
 		op.departure.finish(self)
 		return
@@ -603,8 +609,20 @@ func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		pause()
 
+var loading_action=""
+
 func choice(action):
+	if loading_action:return
 	sound.play("click")
+	if mobile and not preview and (action in ["deploy","practice_build","mode_range","continue"] or (action=="hq" and not expedition_saved.is_empty())):
+		loading_action=action
+		hud.actions.clear()
+		hud.queue_redraw()
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree():return
+		await get_tree().process_frame
+		loading_action=""
+		hud.queue_redraw()
 	if desk.choose(self,action):return
 	if state=="relic":
 		if action.begins_with("digit_"):story.relics.change_digit(int(action.right(1)))
@@ -650,7 +668,7 @@ func choice(action):
 		_:extra_choice(action)
 
 func _input(e):
-	if not hud.game:return
+	if not hud.game or loading_action:return
 	if binding>=0 and e is InputEventKey and e.pressed and not e.is_echo():
 		if e.keycode!=KEY_ESCAPE:
 			var duplicate=binds.find(e.keycode)
@@ -707,46 +725,8 @@ func _input(e):
 		if e.button_index==MOUSE_BUTTON_LEFT:firing=e.pressed
 		if e.pressed and e.button_index==MOUSE_BUTTON_RIGHT:throw_part()
 		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:switch_gun()
-	elif e is InputEventScreenTouch:
-		mobile=true
-		if state=="play" and e.pressed:
-			if three_pause and move_id>=0 and aim_id>=0 and not hud.actions.any(func(a):return a[0].has_point(e.position)):
-				pause()
-				return
-			for a in hud.actions:
-				if a[1]=="throw" and a[0].has_point(e.position):
-					throw_id=e.index
-					throw_origin=e.position
-					throw_vec=Vector2.ZERO
-					return
-		if e.index==throw_id and not e.pressed:
-			var old=aim
-			if throw_vec.length()>28:aim=Vector2(throw_vec.x,throw_vec.y*1.48).normalized()
-			throw_id=-1
-			throw_part()
-			aim=old
-			return
-		if e.pressed and hud.hit(e.position):return
-		if state!="play":return
-		if e.pressed:
-			if (e.position.x<get_viewport().get_visible_rect().size.x*.5)!=left_handed and move_id<0:
-				move_id=e.index
-				move_base=hud.stick_pos(0) if fixed_sticks else e.position
-			elif aim_id<0:
-				aim_id=e.index
-				aim_base=hud.stick_pos(1) if fixed_sticks else e.position
-				mouse_mode=false
-		else:
-			if e.index==move_id:
-				move_id=-1
-				stick=Vector2.ZERO
-			if e.index==aim_id:
-				aim_id=-1
-				cross=Vector2.ZERO
-	elif e is InputEventScreenDrag:
-		if e.index==throw_id:throw_vec=e.position-throw_origin
-		if e.index==move_id:stick=((e.position-move_base)/(84*stick_scale)).limit_length()
-		if e.index==aim_id:cross=((e.position-aim_base)/(84*stick_scale)).limit_length()
+	elif e is InputEventScreenTouch or e is InputEventScreenDrag:
+		touch.handle(self,e)
 
 func switch_gun(which=-1):
 	if state!="play":return
@@ -826,7 +806,10 @@ func _process(dt):
 		if op.enabled:op.review.sample(self,last_frame)
 		if firing or aim_id>=0 or burst_left>0:fx_field.stats.max_ms=maxf(last_frame*1000.,fx_field.stats.max_ms)
 		slow_time=maxf(0,slow_time-dt)
+		var measuring=not drill.profile.is_empty() and drill.lab.inspect
+		var started=Time.get_ticks_usec() if measuring else 0
 		tick(dt*.46 if slow_time>0 else dt)
+		if measuring:drill.lab.sample(self,last_frame,Time.get_ticks_usec()-started)
 	elif state=="flight":
 		story.craft.fly(self,dt)
 		update_effects(dt)
@@ -2044,7 +2027,8 @@ func extra_choice(action):
 			focus=0
 		"defaults":
 			binds=KEY_DEFAULT.duplicate()
-			stick_offset=[Vector2.ZERO,Vector2.ZERO]
+			for key in ["stick_offset","left_handed","fixed_sticks","stick_scale","zone_dead","aim_assist","three_pause","pad_dead"]:
+				set(key,defaults[key].duplicate() if defaults[key] is Array else defaults[key])
 			binding=-1
 		"profile":
 			if option_origin=="menu":change_profile()

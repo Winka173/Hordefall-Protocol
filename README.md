@@ -2,9 +2,11 @@
 
 Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở `game/project.godot` trong Godot 4.7.2. Các tài liệu và mốc thử cũ giữ tên RotGun để tiện đối chiếu.
 
-## Bản chơi thử 1.12.0
+## Bản chơi thử 1.12.1
 
-[Gameplay và kết quả kiểm tra](docs/Hordefall-Protocol-1.12.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-112.png) · [Android](qa/hordefall-112-android.png)
+[Kiểm tra trên Android](docs/Hordefall-Protocol-1.12.1.md) · [Ảnh điều khiển](qa/hordefall-1121-android.png) · [Gameplay 1.12](docs/Hordefall-Protocol-1.12.md) · [Đối chiếu nội dung](docs/Hordefall-Catalog.md) · [Ảnh trong game](qa/hordefall-112.png)
+
+Trên điện thoại, kéo cần có mũi tên để di chuyển và cần có tâm ngắm để bắn. Chạm nhanh để dùng kỹ năng hoặc đổi súng. Nếu đặt ngón tay nhầm lên nút rồi vuốt, game vẫn nhận hướng kéo. Chế độ thuận tay trái đổi vị trí hai cần.
 
 Chọn **Viễn chinh → Xuất phát**. Sau cú rơi ở Black Pine, hãy mở **Bản đồ** để tìm hòm đồ, tín hiệu cứu hộ và ba điểm gọi rút quân. Trạm giữa đường mở sau 30 giây. Hai điểm ngoài rìa có nhiệm vụ kèm thưởng. Hạ boss, chọn tuyến tiếp theo và tiến đến Dawn Field. Sau khi thắng, có thể rút quân hoặc ở lại trên chính chiến trường đó.
 

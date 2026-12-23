@@ -199,8 +199,15 @@ func part(p,index):
 			octagon(p,14,color)
 			disk(p-Vector2(4,4),4,Color("deff7d"))
 
+func southpaw():
+	return game.mobile and game.left_handed
+
+func action_edge():
+	return right-359 if southpaw() else left+19
+
 func lower():
-	var hp=Vector2(left+24,bottom-79)
+	var flip=southpaw()
+	var hp=Vector2(right-352 if flip else left+24,bottom-79)
 	panel(hp,346,71,9)
 	rect(hp+Vector2(12,12),(game.player.health/120.)*322,46,"811911")
 	rect(hp+Vector2(12,12),(game.player.health/120.)*322,12,"b3331c")
@@ -212,7 +219,7 @@ func lower():
 	rect(hp+Vector2(7,27),38,12,PAPER)
 	label(ceili(game.player.health),hp+Vector2(193,34),38,PAPER,.5,5)
 	for y in [19,53]:bolt(hp+Vector2(332,y))
-	var card=Vector2(right-336,bottom-140)
+	var card=Vector2(left+6 if flip else right-336,bottom-140)
 	panel(card,330,134,10,true)
 	label(game.GUNS[game.gun],card+Vector2(22,25),15,PAPER,0)
 	weapon_icon(card+Vector2(101,57),game.gun)
@@ -235,7 +242,7 @@ func lower():
 		rect(card+Vector2(22,92),282*progress,4,GOLD)
 		label("RELOADING",card+Vector2(163,107),18,GOLD)
 	for i in 2:
-		var b=card+Vector2(128+101*i,-91)
+		var b=card+Vector2(5+101*(1-i) if flip else 128+101*i,-91)
 		var active=(game.gun>0)==(i==1)
 		panel(b,96,74,14,active)
 		if active:bevel(b+Vector2(11,11),74,52,9,"60391c")
@@ -244,11 +251,11 @@ func lower():
 		label(i+1,b+Vector2(49,70),17,INK,.5,0)
 		if not active or game.mobile:actions.append([Rect2(b,Vector2(96,81)),"current_gun" if active else "switch"])
 	actions.append([Rect2(card,Vector2(330,133)),"reload"])
-	var rack=card+Vector2(-316,58)
+	var rack=card+Vector2(324 if flip else -316,58)
 	panel(rack,322,73)
-	label("ON GUN",rack+Vector2(35,-19),20)
+	label("ON GUN",rack+Vector2(287 if flip else 35,-19),20)
 	for i in 3:
-		var c=rack+Vector2(102+86*i,36)
+		var c=rack+Vector2(220-86*i if flip else 102+86*i,36)
 		for pair in [[44,"948975"],[40,"4b4440"],[34,"292526"],[30,"100f10"]]:octagon(c,pair[0],pair[1])
 		if i<game.parts.size():
 			octagon(c,27,GOLD if i==game.selected else LIME)
@@ -256,10 +263,10 @@ func lower():
 			octagon(c,23,INK)
 			part(c,game.parts[i])
 			if game.ranks[i]>1:label("x"+str(game.ranks[i]),c+Vector2(20,17),17,GOLD)
-	for j in 4:rect(rack+Vector2(11,14+j*12),31,7,"806040")
+	for j in 4:rect(rack+Vector2(280 if flip else 11,14+j*12),31,7,"806040")
 	if game.parts.size():
-		label("THROW" if game.mobile else ("RB   THROW" if game.controller else OS.get_keycode_string(game.binds[12])+"   THROW"),rack+Vector2(-76,36),20)
-		actions.append([Rect2(rack-Vector2(146,0),Vector2(188,80)),"throw"])
+		label("THROW" if game.mobile else ("RB   THROW" if game.controller else OS.get_keycode_string(game.binds[12])+"   THROW"),rack+Vector2(395 if flip else -76,36),20)
+		actions.append([Rect2(rack+Vector2(280 if flip else -146,0),Vector2(188,80)),"throw"])
 
 func button(p,w,text,action,primary=false):
 	var area=Rect2(p,Vector2(w,65))
@@ -329,7 +336,8 @@ func overlay():
 		var stats=game.fx_field.stats
 		label(str(stats.damage)+" DAMAGE    /    "+str(stats.crits)+" CRITS    /    "+str(stats.explosions)+" BLASTS    /    SEED "+str(game.run_seed),c+Vector2(0,320),21,GOLD)
 	banner("PAUSED" if paused else (("LAST FILL REACHED" if game.mode=="expedition" and not game.op.enabled else "YOU SURVIVED") if game.state=="victory" else "OVERRUN"),c-Vector2(0,225))
-	var summary="PHÒNG %d     /     HẠ %d     /     %d ĐIỂM" if game.language else "ROOM %d     /     %d KILLS     /     %d PTS"
+	var summary="ROOM %d     /     %d "+("KILL" if game.kills==1 else "KILLS")+"     /     %d PTS"
+	if game.language:summary="PHÒNG %d     /     HẠ %d     /     %d ĐIỂM"
 	label(summary%[game.room+1,game.kills,game.score],c-Vector2(0,108),28)
 	button(c+Vector2(-201,-45),402,"RESUME" if paused else "NEW RUN","pause" if paused else "retry",true)
 	button(c+Vector2(-201,38),402,"MAIN MENU","menu")
@@ -415,6 +423,9 @@ func _draw():
 		var title="DEPLOYING" if game.loading_action in ["deploy","hq","continue"] else "LOADING RANGE"
 		banner(title,view*.5,48)
 		return
+	if game.state=="touch_layout":
+		layout_editor()
+		return
 	if game.state=="departure":
 		var d=game.op.departure
 		rect(Vector2.ZERO,view.x,72,"100f12")
@@ -434,11 +445,7 @@ func _draw():
 		return
 	var p=game.flat(game.player)
 	draw_heat(p)
-	if game.throw_id>=0:
-		var dir=game.aim if game.throw_vec.length()<28 else Vector2(game.throw_vec.x,game.throw_vec.y*1.48).normalized()
-		var end=game.screen(p+dir*5.3,.39)
-		line(game.screen(p,1.),end,"ffeb84b9",4)
-		arc_band(end,42,0,TAU,26,GOLD,4,true)
+	if game.touch.throwing(game):throw_preview(p)
 	var reach=game.shot_limit(p,game.aim,14)
 	var muzzle=game.player.barrel_position(game.aim)
 	var from=game.camera.unproject_position(muzzle)
@@ -496,7 +503,8 @@ func _draw():
 	actions.append([Rect2(pause_pos-Vector2.ONE*45,Vector2.ONE*90),"pause"])
 	if game.mobile:
 		for side in 2:draw_stick(side)
-	if game.toast>0 and not (game.story_mode and game.story.near) and not game.convoy.nearby(game):
+	if game.touch.throwing(game):throw_prompt()
+	elif game.toast>0 and not (game.story_mode and game.story.near) and not game.convoy.nearby(game):
 		var base=Vector2(view.x*.5-235,bottom-238)
 		rect(base+Vector2(67,4),399,71,INK)
 		rect(base+Vector2(67,3),399,5,"f9b243")
@@ -515,23 +523,84 @@ func stick_hint(short_form):
 		return "RIGHT   MOVE       /       LEFT   AIM + FIRE" if swapped else "LEFT   MOVE       /       RIGHT   AIM + FIRE"
 	return "Move with the right stick. Aim and fire with the left." if swapped else "Move with the left stick. Aim and fire with the right."
 
-func stick_pos(side):
+func throw_preview(player_pos):
+	var touch=game.touch
+	var dest=game.throw_target(touch.throw_direction(game))
+	var radius=game.throw_radius(touch.throw_kind)
+	var center=game.screen(dest,.05)
+	var rx=radius*view.y/game.camera.size
+	var ry=rx*absf(game.camera.basis.z.y)
+	var armed=game.throw_vec.length()>=28.
+	var tint=Color(LIME if armed else ("f87356" if touch.throw_pulled else GOLD))
+	var shade=PackedColorArray([Color(tint,.12)])
+	var points=unit_circle(48)
+	for i in range(48):
+		var a=center+points[i]*Vector2(rx,ry)
+		var b=center+points[i+1]*Vector2(rx,ry)
+		quad(center,a,b,center,shade)
+		if armed or i%2==0:line(a,b,tint,2.)
+	line(game.screen(player_pos,1.),center,Color(tint,.76),3)
+	disk(center,5.,tint)
+
+func throw_prompt():
+	var touch=game.touch
+	var armed=game.throw_vec.length()>=28.
+	var tint=Color(LIME if armed else ("f87356" if touch.throw_pulled else GOLD))
+	arc_band(game.throw_origin,28.,0,TAU,28,tint,2.,true)
+	var hint="RELEASE TO THROW" if armed else ("CANCEL" if touch.throw_pulled else "DRAG TO THROW")
+	var center=Vector2(view.x*.5,bottom-119)
+	bevel(center-Vector2(122,23),244,46,7,tint)
+	bevel(center-Vector2(120,21),240,42,6,INK)
+	label(hint,center,21,tint)
+
+func stick_home(side):
 	var on_left=(side==0)!=game.left_handed
-	var r=89.*game.stick_scale
 	var inset=168.
-	if on_left and game.mode=="range":inset=270.+r
-	var x=left+inset if on_left else right-inset
-	var p=Vector2(x,bottom-350.)+game.stick_offset[side]
-	# Reserve space on the physical side of the phone. Southpaw mode
-	# swaps only the stick roles, not the HUD buttons.
+	if on_left and game.mode=="range":inset=270.+89.*game.stick_scale
+	return Vector2(left+inset if on_left else right-inset,bottom-350.)
+
+func limit_stick(side,p):
+	var on_left=(side==0)!=game.left_handed
+	var margin=89.*game.stick_scale+10.
 	var above=top+180.
-	if game.mode=="range":above=top+290.
+	var inset=margin
+	if game.mode=="range":
+		above=top+290.
+		if on_left:inset=204.+margin
 	elif on_left and game.op.enabled:above=top+(320. if game.drill.profile else 253.)
-	var below=bottom-(227. if on_left and game.op.enabled else (155. if on_left else 231.))
-	var margin=r+10.
-	p.x=clampf(p.x,left+margin,right-margin)
+	var below=bottom-(231. if side==1 else (227. if game.op.enabled else 155.))
+	var limit=minf(430.,view.x*.5-190.-margin)
+	var dist=p.x-left if on_left else right-p.x
+	dist=clampf(dist,inset,maxf(inset,limit))
+	p.x=left+dist if on_left else right-dist
 	p.y=clampf(p.y,above+margin,below-margin) if below-above>=margin*2. else (below+above)*.5
 	return p
+
+func stick_pos(side):
+	return limit_stick(side,stick_home(side)+game.stick_offset[side])
+
+func layout_editor():
+	rect(Vector2.ZERO,view.x,view.y,"100f11bd")
+	var c=Vector2(view.x*.5,top+56)
+	label("DRAG THE STICKS",c,36,GOLD)
+	label("ARROWS   /   MOVE        CROSSHAIR   /   FIRE",c+Vector2(0,41),18)
+	for side in 2:
+		var center=stick_pos(side)
+		arc_band(center,99.*game.stick_scale,0,TAU,48,Color("edbf474a"),1.)
+		draw_stick(side)
+	var y=view.y*.5-136.
+	var opacity=("ĐỘ RÕ" if game.language else "OPACITY")+"    %d%%"%roundi(game.stick_opacity*100)
+	var size_text=("CỠ CẦN" if game.language else "STICK SIZE")+"    %d%%"%roundi(game.stick_scale*100)
+	var hand=("TAY TRÁI" if game.language else "LEFT HAND")+"   "+(["TẮT","BẬT"] if game.language else ["OFF","ON"])[int(game.left_handed)]
+	for item in [[size_text,"stick_size"],[opacity,"stick_opacity"],[hand,"hand"],["RESET LAYOUT","reset_layout"]]:
+		small(Vector2(c.x-159,y),318,item[0],item[1],actions.size()==game.focus)
+		y+=68.
+	button(Vector2(c.x-159,y+4),318,"DONE","close_layout",true)
+
+func stick_color(color):
+	var tint=Color(color)
+	tint.a*=game.stick_opacity
+	return tint
 
 func draw_stick(side):
 	var held=(game.move_id if side==0 else game.aim_id)>=0
@@ -545,10 +614,10 @@ func draw_stick(side):
 		var safe=stick_pos(side)
 		if absf(origin.x-safe.x)<r+205.:
 			origin.y=minf(origin.y,safe.y+maxf(0.,bottom-safe.y-241.-r))
-	var accent=Color("f6ca57cb" if held else "ffefd78e")
+	var accent=stick_color("f6ca57cb" if held else "ffefd78e")
 	var cap=origin+v*57.*k
-	disk(origin,r,Color("19141139"))
-	arc_band(origin,r,0,TAU,48,Color("fff0d267"),2.5,true)
+	disk(origin,r,stick_color("19141139"))
+	arc_band(origin,r,0,TAU,48,stick_color("fff0d267"),2.5,true)
 	for i in 4:
 		var d=Vector2.from_angle(i*PI*.5)
 		arc_band(origin,r-3.,d.angle()-.18,d.angle()+.18,6,accent,4.,true)
@@ -557,7 +626,7 @@ func draw_stick(side):
 			if side==0:
 				for j in [-1,1]:line(a,a-d*7.+d.orthogonal()*6.*j,accent,3.)
 			else:line(a,a-d*12.,accent,3.)
-	disk(cap,32.*k,Color("231d19ab" if held else "e8dfc43d"))
+	disk(cap,32.*k,stick_color("231d19ab" if held else "e8dfc43d"))
 	arc_band(cap,32.*k,0,TAU,32,accent,2.3,true)
 	if side:
 		disk(cap,4.5*k,accent)
@@ -725,7 +794,7 @@ func transport():
 			y+=61
 
 func accessory_bar():
-	var p=Vector2(left+19,bottom-155)
+	var p=Vector2(action_edge(),bottom-155)
 	if game.convoy.driving:
 		small(Vector2(right-204,top+23),104,"MAP" if game.op.enabled else "LOG","journal")
 		return
@@ -794,7 +863,7 @@ func extra_panel(c):
 				["FIXED STICKS     "+on[int(game.fixed_sticks)],"fixed"],
 				["STICK SIZE     "+str(roundi(game.stick_scale*100))+"%","stick_size"],
 				["DEAD ZONE     "+str(roundi(game.zone_dead*100))+"%","dead"],
-				["ASSIST     "+on[int(game.aim_assist)],"assist"],
+				[("TRỢ NGẮM     "+["TẮT","NHẸ","MẠNH"][int(game.aim_assist)] if game.language else "ASSIST     "+["OFF","LIGHT","STRONG"][int(game.aim_assist)]),"assist"],
 				["DETAIL     "+("LOW" if game.reduced else "HIGH"),"quality"],
 				["FPS     "+(str(game.frame_limit) if game.frame_limit else "AUTO"),"limit"],
 				["SFX     "+on[int(game.setting_fx)],"effects"],
@@ -881,8 +950,12 @@ func more_settings(c):
 		rows=[["LANGUAGE   /   "+("VI" if game.language else "EN"),"lang"],["TEXT   "+str(roundi(game.text_scale*100))+"%","text_scale"],
 		["CAPTIONS   "+on[int(game.captions)],"captions"],["3 FINGER PAUSE   "+on[int(game.three_pause)],"three_pause"],
 		["PAD DEAD ZONE   "+str(roundi(game.pad_dead*100))+"%","pad_dead"],["BARREL SAFETY   "+on[int(game.barrel_safe)],"safe_aim"]]
-		for i in 4:
-			rows.append([("MOVE" if i<2 else "AIM")+(" X   " if i%2==0 else " Y   ")+str(int(game.stick_offset[i/2][i%2])),"shift_"+str(i)])
+		if game.mobile:
+			rows.append(["STICK LAYOUT","touch_layout"])
+			rows.append([("ĐỘ RÕ" if game.language else "OPACITY")+"    %d%%"%roundi(game.stick_opacity*100),"stick_opacity"])
+		else:
+			for i in 4:
+				rows.append([("MOVE" if i<2 else "AIM")+(" X   " if i%2==0 else " Y   ")+str(int(game.stick_offset[i/2][i%2])),"shift_"+str(i)])
 		rows.append(["KEY BINDINGS","keys"])
 		rows.append(["CREDITS","credits"])
 		if game.option_origin=="menu":

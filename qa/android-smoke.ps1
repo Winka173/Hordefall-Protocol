@@ -3,12 +3,13 @@
 param(
  [switch]$Touch,
  [switch]$Probe,
+ [switch]$Layout,
  [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9_.-]+$')][string]$Avd,
  [ValidateRange(5554,5682)][int]$Port=5578,
  [string]$Sdk="$env:LOCALAPPDATA/Android/Sdk"
 )
 if ($Port % 2 -ne 0) { throw "An even emulator port is required" }
-if ($Touch -and $Probe) {throw "Choose either touch or rendering checks"}
+if (($Touch -and $Probe) -or ($Layout -and ($Touch -or $Probe))) {throw "Choose one smoke test"}
 $apk=if($Probe){"qa/render-probe.apk"}else{"build/HordefallProtocol.apk"}
 if (!(Test-Path -LiteralPath $apk)) { throw "Build $apk first" }
 $adb="$sdk/platform-tools/adb.exe"
@@ -73,6 +74,50 @@ try {
   if((Get-Item qa/android113-menu.png).Length -gt 700000){break}
  }
  Start-Sleep -Seconds 2
+ if($Layout){
+  # Use a clean AVD. Menu to settings,  fixed sticks, strong assist and Vietnamese.
+  Invoke-QATap 635 712
+  Invoke-QATap 876 438
+  Invoke-QATap 1469 530
+  Invoke-QATap 1469 790
+  Save-QAScreen "advanced"
+  Invoke-QATap 950 257
+  Invoke-QATap 945 530
+  Save-QAScreen "editor"
+  Invoke-QATap 1200 395
+  Invoke-QATap 1200 483
+  Invoke-QATap 1200 573
+  & $adb -s $serial shell input swipe 2176 613 2058 526 820
+  Save-QAScreen "layout"
+  Invoke-QATap 1200 772
+  Invoke-QATap 1193 942
+  Save-QAScreen "layout-options"
+  Invoke-QATap 1193 942
+  Invoke-QATap 635 613
+  Start-Sleep -Seconds 13
+  Save-QAScreen "range"
+  # The API 36 image reserves about 136 px at the left edge in landscape.
+  Invoke-QATap 133 292
+  Save-QAScreen "margin"
+  Invoke-QATap 211 292
+  Save-QAScreen "graft"
+  $swipe=Start-Process -WindowStyle Hidden -FilePath $adb -ArgumentList "-s $serial shell input swipe 868 1016 1050 589 4200" -PassThru
+  Start-Sleep -Milliseconds 900
+  Save-QAScreen "aim-throw"
+  $swipe.WaitForExit()
+  Save-QAScreen "thrown"
+  & $adb -s $serial shell input swipe 638 612 836 515 1500
+  Save-QAScreen "rocket"
+  & $adb -s $serial shell input keyevent KEYCODE_HOME
+  Start-Sleep -Seconds 3
+  & $adb -s $serial shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 *> qa/return115.log
+  Start-Sleep -Seconds 3
+  Save-QAScreen "refocus"
+  & $adb -s $serial logcat -d -s godot AndroidRuntime *> qa/avd115app.log
+  if (!(& $adb -s $serial shell pidof $pkg) -or (Select-String -Quiet -Path qa/avd115app.log -Pattern "SCRIPT ERROR|FATAL EXCEPTION|ERROR:")){throw "Inspect qa/avd115app.log"}
+  Write-Output "Review qa/android113-{layout,graft,aim-throw,thrown,rocket,refocus}.png"
+  return
+ }
  Invoke-QATap 635 404
  Save-QAScreen "brief"
  Invoke-QATap 1176 912

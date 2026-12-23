@@ -60,7 +60,9 @@ var left_handed=false
 var fixed_sticks=false
 var stick_scale=1.
 var zone_dead=.14
-var aim_assist=true
+var aim_assist=1
+var stick_opacity=1.
+var last_walk=Vector2.ZERO
 var reduced=false
 var tool_wait=0.
 var combo=0
@@ -254,7 +256,7 @@ func _ready():
 	if OS.is_debug_build() and "--frames" in OS.get_cmdline_user_args():
 		frames()
 
-const OPTIONS=["setting_fx","setting_music","shake_setting","blood","vibration","left_handed","fixed_sticks","stick_scale","zone_dead","aim_assist","reduced","frame_limit","pilot","tool","achievements","bestiary","recovered","unlocked","high_combo","mastery","records","album","finds","insured","language","text_scale","stick_offset","captions","pad_dead","binds","three_pause","barrel_safe"]
+const OPTIONS=["setting_fx","setting_music","shake_setting","blood","vibration","left_handed","fixed_sticks","stick_scale","stick_opacity","zone_dead","aim_assist","reduced","frame_limit","pilot","tool","achievements","bestiary","recovered","unlocked","high_combo","mastery","records","album","finds","insured","language","text_scale","stick_offset","captions","pad_dead","binds","three_pause","barrel_safe"]
 func pad_changed(_id,connected):
 	if not connected and controller:
 		controller=false
@@ -296,6 +298,9 @@ func read_save():
 	saved=cfg.get_value("profile","run",{})
 	for key in OPTIONS:
 		if cfg.has_section_key("options",key):set(key,cfg.get_value("options",key))
+	# Older profiles stored assist as a boolean.
+	aim_assist=clampi(int(aim_assist),0,2)
+	stick_opacity=clampf(stick_opacity,.4,1.)
 	apply_options()
 
 func apply_options():
@@ -565,7 +570,10 @@ func spawn_pack(count):
 		spawn(8 if room>=2 and i%7==0 else randi_range(1,5 if room<2 else 6),pos)
 
 func release_controls():
-	touch.taps.clear()
+	touch.reset(self)
+	locked_target=null
+	last_walk=Vector2.ZERO
+	walking=Vector2.ZERO
 	throw_id=-1
 	throw_vec=Vector2.ZERO
 	binding=-1
@@ -584,6 +592,9 @@ func pause():
 	if desk.back(self):return
 	if state=="relic":
 		story.relics.select(self,-1)
+		return
+	if state=="touch_layout":
+		choice("close_layout")
 		return
 	if state in ["advanced","keys","credits"]:
 		choice("settings")
@@ -604,8 +615,9 @@ func pause():
 		release_controls()
 
 func _notification(what):
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED] and state=="play" and not preview:
-		pause()
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
+		if state=="play" and not preview:pause()
+		elif state=="touch_layout":touch.reset(self)
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		pause()
 
@@ -931,6 +943,7 @@ func handle_player(dt):
 		controller=true
 	if move_id>=0:input_dir=stick
 	walking=Vector2(input_dir.x,input_dir.y*1.48).normalized()*minf(1,input_dir.length())
+	if move_id>=0 and walking.length()>.15:last_walk=walking.normalized()
 	if convoy.driving:
 		convoy.drive(self,dt)
 		return
@@ -947,16 +960,13 @@ func handle_player(dt):
 		controller=true
 		mouse_mode=false
 		aim=Vector2(right.x,right.y*1.48).normalized()
-	elif cross.length()>zone_dead:aim=Vector2(cross.x,cross.y*1.48).normalized()
+	elif aim_id>=0 and cross.length()>zone_dead:
+		aim=touch.assisted(self,p,Vector2(cross.x,cross.y*1.48).normalized())
 	elif mouse_mode and not mobile:
 		# Unproject against this frame's follow position without last frame's shake.
 		var origin=camera.position+Vector3(0.,player.position.y+1.23-23.,-27.)
 		var delta=get_viewport().get_mouse_position()-camera.unproject_position(origin)
 		if delta.length()>6:aim=Vector2(delta.x,delta.y/maxf(.1,absf(camera.basis.y.z))).normalized()
-	elif mobile and aim_id>=0 and aim_assist:
-		if not is_instance_valid(locked_target) or locked_target.health<=0 or flat(locked_target).distance_to(p)>11 or shot_limit(p,p.direction_to(flat(locked_target)),12)<flat(locked_target).distance_to(p)-.26:
-			locked_target=nearest(p,15)
-		if locked_target:aim=p.direction_to(flat(locked_target))
 	var phase=1.-clampf(reload_time/reload_duration(),0,1)
 	player.load_motion=smoothstep(0.,.34,phase)*(1.-smoothstep(.58,.98,phase))
 	player.draw_motion=move_toward(player.draw_motion,0.,dt*4.)
@@ -964,11 +974,11 @@ func handle_player(dt):
 	player.rotation.y=atan2(aim.x,aim.y)
 	var velocity=(p-before)/maxf(.0001,dt)
 	var angle=atan2(velocity.x,velocity.y)-player.rotation.y if velocity.length_squared()>.03 else 0.
-	player.firing_pose=shot_time>.0 or firing or aim_id>=0 or right.length()>pad_dead or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT)>.4
+	player.firing_pose=shot_time>.0 or firing or (aim_id>=0 and cross.length()>zone_dead) or right.length()>pad_dead or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT)>.4
 	player.animate(dt,minf(5.85,velocity.length()*.936),angle)
 	if player.step_contact and dash_time<=0.:
 		sound.warning("crush",Vector2.ZERO,-26. if firing else -21.,.86+.07*signf(sin(player.clock)))
-	if (firing or burst_left>0 or right.length()>pad_dead or (aim_id>=0 and (aim_assist or cross.length()>zone_dead)) or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT)>.4) and shot_time<=0 and reload_time<=0 and banner<1.3:shoot()
+	if (firing or burst_left>0 or right.length()>pad_dead or (aim_id>=0 and cross.length()>zone_dead) or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT)>.4) and shot_time<=0 and reload_time<=0 and banner<1.3:shoot()
 
 func track(_dt):
 	if convoy.driving:camera.size=lerpf(camera.size,16.7,1.-exp(-_dt*4.6))
@@ -1084,7 +1094,9 @@ func shoot():
 		for barrel in arena.barrels:
 			var diff=barrel[0]-start
 			var distance=diff.dot(dir)
-			if barrel_safe and aim_id>=0 and cross.length()<zone_dead and distance<3.6:continue
+			if barrel_safe and aim_id>=0 and diff.length_squared()<12.96:
+				var raw=Vector2(cross.x,cross.y*1.48).normalized()
+				if cross.length()<=zone_dead or not touch.barrel_in_line(diff,raw):continue
 			if absf(diff.cross(dir))<.46 and distance>0 and distance<reach:hits.append([distance,barrel])
 		hits.sort_custom(func(a,b):return a[0]<b[0])
 		var count=0
@@ -1587,7 +1599,23 @@ func attach(part):
 	toast=2.16
 	sound.play("pickup")
 
-func throw_part():
+func throw_target(direction):
+	var from=flat(player)
+	var goal=from+direction*5.3
+	var best=1.87
+	for z in enemies:
+		if not z.visible or z.health<=0:continue
+		var delta=flat(z)-from
+		var offset=absf(direction.cross(delta))
+		if delta.dot(direction)>0 and offset<best and delta.length()<7:
+			best=offset
+			goal=flat(z)
+	return goal
+
+func throw_radius(part):
+	return 4.66 if part==1 else 3.63
+
+func throw_part(direction=aim):
 	if convoy.driving:return
 	if parts.is_empty() or state!="play":return
 	selected=mini(selected,parts.size()-1)
@@ -1596,12 +1624,9 @@ func throw_part():
 	var rank=ranks.pop_at(selected)
 	selected=0
 	player.equip(gun,parts)
-	var goal=flat(player)+aim*5.3
-	for z in enemies:
-		var delta=flat(z)-flat(player)
-		if delta.dot(aim)>0 and absf(aim.cross(delta))<1.87 and delta.length()<7:goal=flat(z)
+	var goal=throw_target(direction)
 	beam(player.position+Vector3.UP,world(goal,.68),.135,TINT[part],.16)
-	blast(goal,4.66 if part==1 else 3.63,(134 if part==2 else 99)*rank,null,"MUTATION")
+	blast(goal,throw_radius(part),(134 if part==2 else 99)*rank,null,"MUTATION")
 	if part==0:
 		for z in enemies:
 			if flat(z).distance_to(goal)<4.4:z.knock=goal.direction_to(flat(z))*16
@@ -2025,9 +2050,21 @@ func extra_choice(action):
 			state="options" if action=="settings" else action
 			binding=-1
 			focus=0
+		"touch_layout":
+			release_controls()
+			state="touch_layout"
+			focus=0
+		"close_layout":
+			touch.reset(self)
+			state="advanced"
+			focus=0
+		"stick_opacity":stick_opacity=.4 if stick_opacity>.95 else stick_opacity+.2
+		"reset_layout":
+			for key in ["stick_offset","stick_scale","stick_opacity","fixed_sticks","left_handed"]:
+				set(key,defaults[key].duplicate() if defaults[key] is Array else defaults[key])
 		"defaults":
 			binds=KEY_DEFAULT.duplicate()
-			for key in ["stick_offset","left_handed","fixed_sticks","stick_scale","zone_dead","aim_assist","three_pause","pad_dead"]:
+			for key in ["stick_offset","left_handed","fixed_sticks","stick_scale","stick_opacity","zone_dead","aim_assist","barrel_safe","three_pause","pad_dead"]:
 				set(key,defaults[key].duplicate() if defaults[key] is Array else defaults[key])
 			binding=-1
 		"profile":
@@ -2052,7 +2089,7 @@ func extra_choice(action):
 		"fixed":fixed_sticks=not fixed_sticks
 		"stick_size":stick_scale=.8 if stick_scale>1.15 else stick_scale+.2
 		"dead":zone_dead=.07 if zone_dead>.24 else zone_dead+.07
-		"assist":aim_assist=not aim_assist
+		"assist":aim_assist=(aim_assist+1)%3
 		"quality":reduced=not reduced
 		"limit":frame_limit=[30,60,90,120,0][([30,60,90,120,0].find(frame_limit)+1)%5]
 		"fullscreen":
@@ -2101,6 +2138,9 @@ func dash():
 	dash_time=.186
 	dash_dust=0.
 	dash_dir=walking.normalized() if walking.length()>.15 else aim
+	if mobile and not controller:
+		if stick.length()>.15:dash_dir=Vector2(stick.x,stick.y*1.48).normalized()
+		elif last_walk!=Vector2.ZERO:dash_dir=last_walk
 	player.start_roll(dash_dir)
 	dash_wait=1.39 if gear==8 else 2.18
 	if op.enabled:

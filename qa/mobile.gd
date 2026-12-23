@@ -24,6 +24,7 @@ func clear_of_buttons():
 	var h=g.hud
 	for left in [true,false]:
 		g.left_handed=left
+		await snap("touch-bounds")
 		for k in [.8,1.,1.2]:
 			g.stick_scale=k
 			for dx in [-48,0,48]:
@@ -49,7 +50,7 @@ func run():
 	g.choice("practice_build")
 	g.choice("return")
 	await snap("touch")
-	clear_of_buttons()
+	await clear_of_buttons()
 	var cast=spot("cast")
 	var b=g.op.build
 	var gun=g.gun
@@ -82,8 +83,23 @@ func run():
 	g.controller=true
 	check(g.hud.stick_hint(false).contains("with the left stick") and g.hud.stick_hint(true).begins_with("LEFT"),"gamepad tips")
 	g.controller=false
+	var middle=g.hud.view.x*.5
+	check(spot("switch").x<middle and spot("reload").x<middle,"mirrored guns")
+	check(spot("tool").x>middle and spot("dash").x>middle and spot("cast").x>middle,"mirrored abilities")
 	var move=g.hud.stick_pos(0)
 	var aim=g.hud.stick_pos(1)
+	var outside=Vector2(g.hud.left+3,aim.y)
+	finger(7,outside,true)
+	check(g.aim_id==-1,"off-stick tap fired")
+	finger(7,outside,false)
+	g.fixed_sticks=false
+	var saved_left=g.hud.left
+	g.hud.left=outside.x+40
+	finger(7,outside,true)
+	check(g.aim_id==-1,"unsafe-area tap fired")
+	finger(7,outside,false)
+	g.hud.left=saved_left
+	g.fixed_sticks=true
 	finger(2,move+Vector2(60,0),true)
 	finger(3,move+Vector2(30,0),true)
 	check(g.aim_id<0 and g.stick.x>.5,"second movement touch became a shot")
@@ -96,6 +112,31 @@ func run():
 	g.pause()
 	finger(0,cast,false)
 	check(g.touch.taps.is_empty(),"pending tap survived pause")
+	g.choice("options")
+	g.choice("advanced")
+	g.choice("touch_layout")
+	var home=g.hud.stick_pos(0)
+	finger(1,home,true)
+	drag(1,home+Vector2(-90,10))
+	finger(1,home+Vector2(-90,10),false)
+	check(g.hud.stick_pos(0).x<home.x-80,"layout drag")
+	g.choice("stick_opacity")
+	g.language=1
+	await snap("touch-editor")
+	check(is_equal_approx(g.stick_opacity,.4),"opacity")
+	var offset=g.stick_offset[0]
+	finger(1,g.hud.stick_pos(0),true)
+	drag(1,home)
+	finger(1,home,false,true)
+	check(g.stick_offset[0]==offset,"interrupted layout drag")
+	g.choice("reset_layout")
+	check(g.stick_offset[0]==Vector2.ZERO and g.stick_opacity==1.,"reset layout")
+	g.pause()
+	check(g.state=="advanced","exit layout")
+	g.pause()
+	g.pause()
+	g.language=0
+	check(g.state=="pause","settings exit")
 	g.choice("defaults")
 	check(not g.left_handed and not g.fixed_sticks and g.stick_scale==1.,"reset touch")
 	g.pause()
@@ -116,7 +157,7 @@ func run():
 	check(g.throw_id==-1 and g.parts.size()==1,"canceled throw consumed a part")
 	finger(2,toss,true)
 	drag(2,toss+Vector2(90,0))
-	finger(2,toss,false)
+	finger(2,toss+Vector2(90,0),false)
 	check(g.throw_id==-1 and g.parts.is_empty() and g.stick==Vector2.RIGHT and g.cross==Vector2.UP,"independent throw")
 	var other=spot("switch")
 	finger(2,other,true)
@@ -126,9 +167,40 @@ func run():
 	check(g.cross==Vector2.ZERO and g.stick==Vector2.RIGHT,"release aim only")
 	finger(0,origin,false)
 	check(g.stick==Vector2.ZERO,"release movement")
+	g.parts.assign([0,1])
+	g.ranks.assign([1,1])
+	g.left_handed=true
+	await snap("touch-equipped")
+	var slot=spot("slot_1")
+	check(spot("throw").x<g.hud.view.x*.5,"mirrored throw")
+	finger(4,slot,true)
+	finger(4,slot,false)
+	check(g.selected==1 and g.parts.size()==2,"slot tap")
+	var goal=slot+Vector2(92,-123)
+	finger(4,slot,true)
+	drag(4,goal)
+	await snap("touch-throw")
+	check(g.touch.throwing(g) and g.throw_radius(g.touch.throw_kind)==4.66,"preview radius")
+	drag(4,slot)
+	await snap("touch-cancel")
+	finger(4,slot,false)
+	check(g.parts.size()==2 and g.throw_id==-1,"drag back consumed part")
+	finger(4,slot,true)
+	drag(4,goal)
+	g.preview=false
+	g._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	g.preview=true
+	finger(4,goal,false)
+	check(g.state=="pause" and g.parts.size()==2 and g.throw_id==-1,"focus cancels throw")
+	g.pause()
+	await snap("touch-unpaused")
+	finger(4,slot,true)
+	drag(4,goal)
+	finger(4,goal,false)
+	check(g.parts==[0],"slot drag threw wrong part")
 	g.menu()
 	g.choice("mode_range")
 	await snap("touch-range")
-	clear_of_buttons()
+	await clear_of_buttons()
 	print("Mobile action bounds, twin sticks, swipes, taps, cancel, pause, fixed, left hand and range")
 	await done()

@@ -43,7 +43,7 @@ try {
     foreach ($name in "contracts","consequences","roster","regions","endless","survive") {
         Invoke-HordefallTest $name
     }
-    foreach ($name in "layout","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","alpha_art","lab","departure","military","front","service","drill","builds","bypass","rooms","reactions","preferences","specimens","encounters","specialists","mobile","startup") {
+    foreach ($name in "layout","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","alpha_art","lab","departure","military","front","service","drill","builds","bypass","rooms","reactions","preferences","specimens","encounters","specialists","mobile","phone","startup") {
         Invoke-HordefallTest $name -Window
     }
     if ($Extended) {

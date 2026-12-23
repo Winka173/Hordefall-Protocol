@@ -286,16 +286,16 @@ Các con số về thời gian, góc giật và hiệu năng là mục tiêu th�
 
 ## Điều khiển điện thoại
 
-- [ ] **211 · P0 · Chỉnh vị trí hai cần** — Cho kéo, đổi kích thước, đổi độ mờ và khôi phục bố cục gốc.
-- [ ] **212 · P0 · Chế độ thuận tay trái** — Đảo cả hai cần lẫn nút ném, đổi súng và nạp đạn. Giữ HUD ngoài vùng ngón tay.
+- [x] **211 · P0 · Chỉnh vị trí hai cần** — Cho kéo, đổi kích thước, đổi độ mờ và khôi phục bố cục gốc. [Điều khiển 1.12.3](docs/Hordefall-Protocol-1.12.3.md).
+- [x] **212 · P0 · Chế độ thuận tay trái** — Đảo cả hai cần lẫn nút ném, đổi súng và nạp đạn. Giữ HUD ngoài vùng ngón tay. [Điều khiển 1.12.3](docs/Hordefall-Protocol-1.12.3.md).
 - [x] **213 · P0 · Cần di chuyển cố định hoặc nổi** — Cho chọn điểm gốc tại vị trí chạm hay vị trí đặt sẵn. Kéo ra xa vẫn giữ hướng. [Thử cảm ứng ở bản 1.12.1](docs/Hordefall-Protocol-1.12.1.md).
-- [ ] **214 · P0 · Vùng chết khi ngắm** — Kéo ngắn để giữ hướng hiện tại, vượt ngưỡng mới xoay súng. Tránh đổi hướng do tay run.
-- [ ] **215 · P0 · Hỗ trợ ngắm có thể chỉnh** — Chọn tắt, nhẹ hoặc mạnh. Khi tự ngắm, giữ mục tiêu tới khi ra khỏi góc bắt mục tiêu.
-- [ ] **216 · P0 · Chống bắn nhầm thùng** — Tự ngắm ưu tiên zombie. Thùng phuy cạnh người chỉ bị nhắm khi chủ động kéo cần về phía đó.
+- [x] **214 · P0 · Vùng chết khi ngắm** — Kéo ngắn để giữ hướng hiện tại, vượt ngưỡng mới xoay súng. Tránh đổi hướng do tay run. [Điều khiển 1.12.3](docs/Hordefall-Protocol-1.12.3.md).
+- [x] **215 · P0 · Hỗ trợ ngắm có thể chỉnh** — Chọn tắt, nhẹ hoặc mạnh. Khi tự ngắm, giữ mục tiêu tới khi ra khỏi góc bắt mục tiêu. [Điều khiển 1.12.3](docs/Hordefall-Protocol-1.12.3.md).
+- [x] **216 · P0 · Chống bắn nhầm thùng** — Tự ngắm ưu tiên zombie. Thùng phuy cạnh người chỉ bị nhắm khi chủ động kéo cần về phía đó. [Điều khiển 1.12.3](docs/Hordefall-Protocol-1.12.3.md).
 - [x] **217 · P0 · Chạm ba ngón** — Vừa di chuyển vừa bắn vẫn bấm được ném và đổi súng. Nhả từng ngón phải dừng đúng hành động. [Thử cảm ứng ở bản 1.12.1](docs/Hordefall-Protocol-1.12.1.md).
-- [ ] **218 · P0 · Chống kẹt cò** — Sau cuộc gọi, khoá máy hay đổi ứng dụng, trả cả hai cần về giữa và tạm dừng.
-- [ ] **219 · P1 · Nút lướt ngắn** — Có một lần tích sẵn, hiện rõ thời gian hồi. Hướng lướt theo cần trái hoặc hướng chạy gần nhất.
-- [ ] **220 · P1 · Ngắm ném bằng kéo thả** — Giữ ô bộ phận để xem vùng nổ, kéo ra để ném, kéo về tâm để huỷ.
+- [x] **218 · P0 · Chống kẹt cò** — Sau cuộc gọi, khoá máy hay đổi ứng dụng, trả cả hai cần về giữa và tạm dừng. [Điều khiển 1.12.3](docs/Hordefall-Protocol-1.12.3.md).
+- [x] **219 · P1 · Nút lướt ngắn** — Có một lần tích sẵn, hiện rõ thời gian hồi. Hướng lướt theo cần trái hoặc hướng chạy gần nhất. [Điều khiển 1.12.3](docs/Hordefall-Protocol-1.12.3.md).
+- [x] **220 · P1 · Ngắm ném bằng kéo thả** — Giữ ô bộ phận để xem vùng nổ, kéo ra để ném, kéo về tâm để huỷ. [Điều khiển 1.12.3](docs/Hordefall-Protocol-1.12.3.md).
 
 ## PC và tay cầm
 

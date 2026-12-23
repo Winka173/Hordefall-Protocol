@@ -322,10 +322,10 @@ func combat(h):
 	h.rect(p,234*minf(1.,float(b.s.xp)/b.need()),6,h.LIME)
 	key(h,p+Vector2(0,13),236,"LV %d    /    %d SP"%[b.s.level,b.s.points]+("" if g.mobile or g.controller else "   [B]"),"skills",b.s.points>0)
 	if not g.convoy.driving:
-		key(h,Vector2(h.left+19,h.bottom-227),292,(hero.ultimate if b.s.ultimate else hero.active)+("    %.1f"%b.s.cool if b.s.cool>0 else ("" if g.mobile or g.controller else "   [C]")),"cast",b.s.cool<=0)
+		key(h,Vector2(h.action_edge(),h.bottom-227),292,(hero.ultimate if b.s.ultimate else hero.active)+("    %.1f"%b.s.cool if b.s.cool>0 else ("" if g.mobile or g.controller else "   [C]")),"cast",b.s.cool<=0)
 	if b.job==13 or b.job==10:
 		var meter=b.s.energy/12. if b.job==13 else b.s.raises/9.
-		var pos=Vector2(h.left+23,h.bottom-166)
+		var pos=Vector2(h.action_edge()+4,h.bottom-166)
 		h.rect(pos,284,5,"211c1b")
 		h.rect(pos,284*meter,5,"6bcfec" if b.job==13 else "b887e1")
 	if g.drill.profile:

@@ -20,7 +20,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 ## 3. Chạy mượt
 
-- [ ] Phát súng, vụ nổ và quái đầu tiên không khựng (từng đo một lần 4.974 ms)
+- [ ] Phát súng, vụ nổ và quái đầu tiên không khựng. 25/12, CPU bị ghìm ở 22%: phát súng săn đầu tiên từ 12.510 ms (lần chạy sau 1.248 ms) còn 27 ms, 7 trên 34 thao tác còn quá 50 ms, tệ nhất 239 ms (`qa/stall.gd`). Chưa đo lại trên máy có bộ nhớ đệm đồ họa trống
 - [ ] Giữ 60 FPS với 25 zombie trên Windows; đo cả mức đồ họa thấp
 - [ ] Giảm thời gian vào khu đầu tiên (khoảng 13 giây)
 - [ ] Đo trên điện thoại Android thật: FPS, nhiệt, bộ nhớ, cỡ chữ, nút bấm

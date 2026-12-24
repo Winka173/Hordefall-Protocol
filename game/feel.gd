@@ -101,6 +101,9 @@ func kindle(g):
 		mat.shader=load("res://"+row[0]+".gdshader")
 		speck(room,mat,row[1],row[2])
 	speck(room,shine(),false,false)
+	# Plain and glowing dirt thrown up by the combinations
+	for kind in [0,2]:speck(room,preload("res://combo_look.gd").dirt()[kind],false,false)
+	sweep(g)
 	# A lamp that gives no light, wide enough to touch everything in sight.
 	g.flash_light.omni_range=45.
 	# The level may be gone before the timer ends, so the timer keeps a number.
@@ -108,6 +111,31 @@ func kindle(g):
 	g.get_tree().create_timer(.6).timeout.connect(func():
 		if is_instance_id_valid(id):instance_from_id(id).queue_free()
 		if g.flash_light.light_energy<=0.:g.flash_light.omni_range=3.5)
+
+# The big guns light the ground with a cone, with shadows for a few foes and
+# without for many. The driver builds every surface in sight anew for each, and
+# that once held the first shotgun blast for seconds. So shine both for a few
+# frames, too weak to see. Frames, not seconds: the first may take that long.
+func sweep(g):
+	var cone=g.air.flare
+	var flash=g.flash_light
+	if cone==null:return
+	g.air.hold=true
+	cone.position=g.player.position+Vector3(0.,14.,0.)
+	cone.rotation=Vector3(-PI/2.,0.,0.)
+	cone.spot_range=45.
+	cone.spot_angle=80.
+	cone.light_energy=.002
+	cone.visible=not g.reduced
+	for i in 8:
+		cone.shadow_enabled=i<4 and not OS.has_feature("mobile")
+		flash.light_energy=maxf(flash.light_energy,.002)
+		await g.get_tree().process_frame
+		if not is_instance_valid(cone):return
+	cone.visible=false
+	cone.spot_range=8.5
+	cone.spot_angle=68.
+	g.air.hold=false
 
 func speck(room,mat,many,shadow):
 	var mesh=QuadMesh.new()

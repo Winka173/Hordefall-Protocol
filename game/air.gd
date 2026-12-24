@@ -109,6 +109,7 @@ var damp=[]
 var smoulder={}
 var spill=0.
 var flare
+var hold=false      # feel.gd sweep() has the cone
 var beam=[Vector4.ZERO,Vector4.ZERO]
 
 # Three stacked sheets in one mesh, drawn from the ground up.
@@ -208,6 +209,7 @@ func setup(g):
 	flare.shadow_enabled=true
 	flare.shadow_bias=.06
 	flare.visible=false
+	hold=false
 	g.level.add_child(flare)
 	trail=g.flat(g.player) if g.player else Vector2.ZERO
 	settle(g)
@@ -758,8 +760,9 @@ func shaft(at,axis,from,to,energy,kind,tint,s,soft=1.):
 func fires(g,p):
 	# Order matters: a flash or a fire must never lose its place to a lamp.
 	var flash=g.flash_light
-	flare.visible=flash.light_energy>.05 and not low and not skip.has("flare")
-	if flare.visible:
+	var lit=flash.light_energy>.05 and not low and not skip.has("flare")
+	if not hold:flare.visible=lit
+	if lit and not hold:
 		flare.position=flash.position-g.world(g.aim*.35,-.25)
 		flare.look_at(flare.position+g.world(g.aim,-.13))
 		flare.light_color=flash.light_color

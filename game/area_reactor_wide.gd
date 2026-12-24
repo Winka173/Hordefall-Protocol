@@ -115,6 +115,18 @@ func height(p):
 	return -.42*(1.-smoothstep(.45,1.,p.distance_to(PIT.get_center())/9.))
 
 func _init():
+	# Poured ground ends at the outline, beyond it lies the open country.
+	var land=Geometry2D.offset_polygon(PackedVector2Array(LAND.map(func(q):return Vector2(q[0],q[1]))),1.2)[0]
+	for i in [3,4,5,7]:
+		var most=[]
+		var size=0.
+		for part in Geometry2D.intersect_polygons(land,PackedVector2Array(DISTRICTS[i].poly.map(func(q):return Vector2(q[0],q[1])))):
+			var area=0.
+			for k in part.size():area+=part[k].cross(part[(k+1)%part.size()])
+			if absf(area)>size:
+				size=absf(area)
+				most=Array(part).map(func(q):return [q.x,q.y])
+		DISTRICTS[i].poly=most
 	for v in PLOTS:GROUND.append({"tint":v[0],"pattern":v[1],"poly":v[2]})
 	# Paved walks along the streets of the town and the plaza.
 	for r in ROADS:

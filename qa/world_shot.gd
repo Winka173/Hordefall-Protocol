@@ -42,6 +42,8 @@ func run():
 	var columns=int(option("QA_COLUMNS","2"))
 	var cell=int(option("QA_CELL","960"))
 	var folder=option("QA_DIR",ProjectSettings.globalize_path("res://../qa"))
+	# QA_PLAN="19=res://area_fort_wide.gd,22=…" looks at drafts
+	for pair in option("QA_PLAN","").split(",",false):load("res://area.gd").swap[int(pair.get_slice("=",0))]=pair.get_slice("=",1)
 	for id in Array(option("QA_MAPS","0").split(",")).map(func(v):return int(v)):
 		visit(id)
 		var shots=[]

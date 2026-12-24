@@ -129,7 +129,8 @@ func _init():
 	GROUND.push_front({"tint":"77734a","pattern":GRASS,"soft":1.2,"poly":all.duplicate()+foot})
 	all.pop_back()
 	var land=Geometry2D.offset_polygon(PackedVector2Array(LAND.map(func(q):return Vector2(q[0],q[1]))),1.2)[0]
-	DISTRICTS[3].poly=cut(land,DISTRICTS[3].poly)
+	# Poured ground ends at the outline, beyond it lies the open country.
+	for i in [3,6]:DISTRICTS[i].poly=cut(land,DISTRICTS[i].poly)
 	GROUND.push_front({"tint":"6b5c42","pattern":BALLAST,"poly":outer+near})
 	if relief.is_empty():dig(star)
 

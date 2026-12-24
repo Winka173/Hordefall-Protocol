@@ -23,7 +23,7 @@ vec3 bend(vec3 w){
 	float phase=sky_wind.w*1.5-dot(w.xz,sky_wind.xy)*.5;
 	vec2 d=sky_wind.xy*sky_wind.z*(.2+.3*sin(phase)+.14*sin(phase*2.7+w.x*.6));
 	d+=vec2(sin(sky_wind.w*6.+w.x*3.1),cos(sky_wind.w*5.3+w.z*2.7))*.06*sky_wind.z;
-	d+=1.6*(shove(sky_push0,w.xz)+shove(sky_push1,w.xz)+shove(sky_push2,w.xz));
+	d+=2.2*(shove(sky_push0,w.xz)+shove(sky_push1,w.xz)+shove(sky_push2,w.xz));
 	if(h<1.3){
 		vec2 q=w.xz-sky_walk.xy;
 		float gap=length(q)+.01;

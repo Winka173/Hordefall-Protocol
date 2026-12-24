@@ -14,21 +14,59 @@ func frame():
 	await process_frame
 	return [(Time.get_ticks_usec()-a)*.001,(b-a)*.001]
 
+# Every kind of material in sight: a shader or the switches of a standard one,
+# drawn alone or in a batch, with or without a shadow. What a step adds here is
+# what the driver may have to build at that moment.
+var seen={}
+func look(node,out):
+	if node is Node3D and not node.visible:return
+	if node is GeometryInstance3D:
+		var many=node is MultiMeshInstance3D
+		var idle=many and node.multimesh and node.multimesh.visible_instance_count==0
+		var mesh=(node.multimesh.mesh if node.multimesh else null) if many else (node.mesh if node is MeshInstance3D else null)
+		var mats=[node.material_override,node.material_overlay]
+		if mesh:
+			for i in mesh.get_surface_count():
+				mats.append(node.get_active_material(i) if node is MeshInstance3D else mesh.surface_get_material(i))
+		if not idle:
+			for m in mats:
+				if m==null:continue
+				var name=""
+				if m is ShaderMaterial:name=m.shader.resource_path if m.shader and m.shader.resource_path else "code %d"%hash(m.shader.code if m.shader else "")
+				elif m is BaseMaterial3D:name="standard t%d b%d s%d c%d v%d e%d n%d x%d bb%d dd%d %s"%[m.transparency,m.blend_mode,m.shading_mode,m.cull_mode,int(m.vertex_color_use_as_albedo),int(m.emission_enabled),int(m.no_depth_test),int(m.albedo_texture!=null),m.billboard_mode,m.depth_draw_mode,node.get_class()]
+				out[name+(" batch" if many else "")+(" shadow" if node.cast_shadow else "")]=node.name
+	if node is Light3D and node.light_energy>0.:out["light "+node.get_class()+(" shadow" if node.shadow_enabled else "")]=node.name
+	for c2 in node.get_children():look(c2,out)
+
+func fresh_looks():
+	var now={}
+	look(g,now)
+	var out=[]
+	for k in now:
+		if not seen.has(k):
+			seen[k]=true
+			out.append(k)
+	return out
+
 func once(label,act,n=12):
+	fresh_looks()
 	var calm=0.
 	for i in 4:calm=maxf(calm,(await frame())[0])
 	var a=Time.get_ticks_usec()
 	act.call()
 	var own=(Time.get_ticks_usec()-a)*.001
 	var worst=[own,own]
+	var new=[]
 	for i in n:
 		var t=await frame()
 		if i==0:
 			t[0]+=own
 			t[1]+=own
 		if t[0]>worst[0]:worst=t
+		new.append_array(fresh_looks())
 	rows.append([label,worst[0],worst[1],calm])
 	print("%-28s worst %6.0f ms, script %6.0f, calm %4.0f"%rows.back())
+	for k in new:print("    first time in sight: ",k)
 
 func fresh(n=7,health=400.):
 	pack(n,health)

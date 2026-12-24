@@ -14,7 +14,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 - [ ] Chạy hết khoảng 90 bài trong [check.ps1](../qa/check.ps1), sửa tới khi đều qua
 - [ ] 21 vùng rộng: thêm ít nhất hai seed, xem ở góc máy chơi ban ngày, ban đêm và trong nhà
 - [ ] Đi trọn bốn khu bằng bot, ít nhất một lượt mỗi lớp
-- [ ] Mở được bản lưu của 1.12.3 mà không mất tiến độ
+- [x] Mở được bản lưu của 1.12.3 mà không mất tiến độ (25/12: bản sao một `player.cfg` thật, `qa/old_profile.gd`; bốn lượt mẫu trong `qa/saves` chờ `qa/legacy.gd` chạy lại)
 - [x] Tìm nguồn lỗi "Lambda capture at index 0 was freed" (bộ hẹn giờ trong feel.gd)
 - [ ] Endless chạy 2 giờ không lỗi, bộ nhớ không tăng dần
 

@@ -14,14 +14,21 @@ static func options(seed_id,room,id):
 	var roll=(seed_id+id*17+room*3)%11
 	return [1+roll,1+(roll+5)%11]
 
+# The route card warns of a second Alpha by looking at options() alone, so the
+# further fields never hold that one.
+static func other(sum):
+	var kind=1+sum%11
+	return kind if kind!=11 else 1+(sum/11)%10
+
 func setup(game):
 	if game.arena.region<0:return
 	var id=game.op.s.map
 	contracts.append_array(options(game.run_seed,game.room,id))
 	var area=game.arena.area
-	if area:contracts.append(1+(contracts[1]+contracts[2]+game.room)%11)
-	# A region may have more fields than that. Each needs its own contract.
-	if area:for i in range(contracts.size(),area.plan.EVACS.size()+1):contracts.append(1+(contracts[i-1]+contracts[1]+game.room)%11)
+	if area:
+		contracts.append(other(contracts[1]+contracts[2]+game.room))
+		# A region may have more fields than that. Each needs its own contract.
+		for i in range(contracts.size(),area.plan.EVACS.size()+1):contracts.append(other(contracts[i-1]+contracts[1]+game.room))
 	for side in (range(area.plan.EVACS.size()) if area else [-1,1]):
 		var p=Vector2(area.plan.EVACS[side][0],area.plan.EVACS[side][1]) if area else Road.street(side*(game.arena.half_length-10.),0)
 		sites.append(p)

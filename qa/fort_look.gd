@@ -17,6 +17,7 @@ func run():
 	arena.layout_seed=int(option("LOOK_SEED","4415"))
 	arena.region=id
 	arena.layout_version=6
+	if option("LOOK_PLAN",""):load("res://area.gd").swap[id]=option("LOOK_PLAN","")
 	arena.area=load("res://area.gd").new()
 	arena.generate(1,forms[id])
 	print("built ms ",Time.get_ticks_msec()-t," walls ",arena.walls.size()," houses ",arena.get_meta("district").buildings.size())

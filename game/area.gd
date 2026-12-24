@@ -17,6 +17,7 @@ var sheet=SHEET      # what the plan needs, see measure()
 var pitch=STEP
 var detail=FINE
 var limit=180.       # no ground lies farther from the middle
+static var swap={}   # a draft in the place of a plan, for tests only
 static var made={}   # finished sheets per region, the ground never changes
 var id=-1
 var plan
@@ -54,7 +55,7 @@ static func known(map,frame):return frame>=(1 if map==8 else (2 if map==12 else 
 func start(a):
 	arena=a
 	id=a.region
-	plan=(load(PLANS[id]) if PLANS[id] is String else PLANS[id]).new()
+	plan=load(swap.get(id,PLANS[id])).new()
 	rng.seed=a.layout_seed*613+id*31+5
 	lay()
 	drawing=bounds

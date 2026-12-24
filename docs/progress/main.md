@@ -96,7 +96,7 @@ Chưa chạy: events_mix (quá 2 phút), feel, guns, combos_*, reactions, mobile
 
 ### Music (25/12/2026)
 
-Nhạc cũ (ba vòng lặp mono 24 giây) được thay bằng 12 file trong `game/music/`, 44,1 kHz stereo, khoảng 9,5 MB. `node qa/score.cjs` soạn và tổng hợp lại toàn bộ trong khoảng 2,5 phút; `node qa/score.cjs day` chỉ dựng một bài; `node qa/score.cjs check` giải mã và đo.
+Nhạc cũ (ba vòng lặp mono 24 giây) được thay bằng 12 file trong `game/music/`, 44,1 kHz stereo, khoảng 10 MB. `node qa/score.cjs` soạn và tổng hợp lại toàn bộ trong khoảng 2,5 phút; `node qa/score.cjs day` chỉ dựng một bài; `node qa/score.cjs check` giải mã và đo.
 
 - **Chủ đề:** D E F rồi rơi xuống A, hai nốt ngắn và một nốt dài. Có trong mọi bài.
 - **Bốn lớp khi chơi:** day, night, tense, assault. Cùng 120 nhịp/phút, 48 ô nhịp, đúng 4.233.600 mẫu, cùng hợp âm. Chạy trong một `AudioStreamSynchronized` nên không lệch nhau.

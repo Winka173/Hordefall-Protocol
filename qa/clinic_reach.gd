@@ -8,6 +8,8 @@ func run():
 	g.sound.settings(false,false)
 	var single=OS.has_environment("QA_ID")
 	if single:id=int(OS.get_environment("QA_ID"))
+	# QA_PLAN tries a draft in the place of that region
+	if OS.has_environment("QA_PLAN"):preload("res://area.gd").swap[id]=OS.get_environment("QA_PLAN")
 	var bad=[]
 	for k in Array((OS.get_environment("QA_SEEDS") if OS.has_environment("QA_SEEDS") else "4415,53808,9021").split(",")):
 		g.chosen_seed=int(k)

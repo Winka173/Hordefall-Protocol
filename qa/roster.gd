@@ -42,7 +42,7 @@ func run():
 	var o=g.op
 	var c=o.C
 	g.player.health=100000
-	check(c.CLASSES.size()==16 and c.ENEMIES.size()==80 and c.BOSSES.size()==40 and c.ELITES.size()==32 and c.HORDES.size()==20 and c.EVENTS.size()==80,"catalog")
+	check(c.CLASSES.size()==16 and c.ENEMIES.size()==110 and c.BOSSES.size()==46 and c.ELITES.size()==32 and c.HORDES.size()==22 and c.EVENTS.size()==80,"catalog")
 	for job in 16:
 		o.build=o.Skills.new()
 		var b=o.build
@@ -76,7 +76,7 @@ func run():
 		await process_frame
 	print("44 friendly definitions / 12 support calls")
 	g.blood=0
-	for i in 80:
+	for i in 110:
 		kill()
 		check(o.threat.spawn(g,g.resolve(Vector2(4,1),.42),2,false,i),"spawn "+str(i))
 		var z=g.enemies.back()
@@ -92,7 +92,7 @@ func run():
 		g.advance(.2)
 		if i%6==0:await process_frame
 	kill()
-	for i in 40:
+	for i in 46:
 		o.s.boss=i
 		o.threat.boss(g,Vector2(2,1),i)
 		var z=g.current_boss
@@ -105,7 +105,7 @@ func run():
 		kill()
 		check(g.account.encounters["boss."+str(i)].down>0,"missing boss record "+str(i))
 		await process_frame
-	print("80 enemy profiles / 40 bosses")
+	print("110 enemy profiles / 46 bosses")
 	for id in 80:
 		var e=o.director
 		e.make(g,[id])

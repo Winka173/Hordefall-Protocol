@@ -7,6 +7,7 @@ const TIN="938469"
 const GLASS="4a6567"
 
 static func roof(w,old,id,c):
+	if id==40:return quonset(w,c)
 	if id in [0,1,7,8,24]:
 		old.box(Vector3(-2.6,3.63,-1.46),Vector3(.69,1.48,.58),"86503c")
 		old.box(Vector3(-2.6,4.37,-1.46),Vector3(.79,.16,.67),TRIM)
@@ -82,3 +83,70 @@ static func antenna(r):
 		var p=tip-Vector3.UP*(.4+i*.41)
 		r.rod(p-Vector3.RIGHT*.62,p+Vector3.RIGHT*.62,.037,TIN)
 	r.solid(tip,Vector3(.23,.27,.23),"d84b28")
+
+# Corrugated half-round store with sliding doors and welded end walls.
+static func quonset(w,c):
+	var r=Geo.new()
+	var tint=Color(c)
+	for i in 11:
+		var a=(i-5.)*.281
+		var h=1.72+cos(a)*2.05
+		var z=sin(a)*2.98
+		var tilt=Vector3(atan2(sin(a)*2.05,cos(a)*2.98),0,0)
+		r.box(Vector3(0,h,z),Vector3(7.9,.13,.98),tint.darkened(.06*(i%3)),tilt)
+		for j in 12:r.box(Vector3(j*.7-3.85,h+.07,z),Vector3(.09,.1,1.),tint.darkened(.22),tilt)
+		if i in [3,7]:
+			for x in [-2.1,1.9]:r.box(Vector3(x,h+.09,z),Vector3(1.25,.06,.7),GLASS,tilt)
+		for s in [-1,1]:
+			if h>2.72:r.box(Vector3(s*3.72,(h+2.62)*.5,z),Vector3(.15,h-2.58,.86),tint.darkened(.3))
+	for s in [-1,1]:
+		r.box(Vector3(s*2.36,1.4,3.03),Vector3(2.4,2.66,.13),tint.darkened(.12))
+		for j in 7:r.box(Vector3(s*2.36+(j-3)*.34,1.4,3.11),Vector3(.05,2.6,.04),tint.darkened(.3))
+		r.rod(Vector3(s*2.6,3.55,-.9),Vector3(s*2.6,4.1,-.9),.2,TIN)
+		r.solid(Vector3(s*2.6,4.16,-.9),Vector3(.62,.18,.62),TRIM,.4)
+	for j in 6:r.box(Vector3((j-2.5)*1.24,3.74-.02*(j%2),.4*sin(j*3.)),Vector3(.7,.03,.24),"7b4a30",Vector3(0,.1*j,0))
+	r.box(Vector3(0,3.19,3.02),Vector3(4.39,.98,.1),"322e28")
+	r.box(Vector3(0,2.75,3.08),Vector3(4.39,.066,.054),"d39c3e")
+	w.box(Vector3(0,2.6,2.9),Vector3(7.2,.1,.12),TRIM)
+	return r
+
+# Roof height at a local point, matching the shapes built above.
+static func ridge(id,x,z):
+	if id in [2,16,17,21,31,32,33,36]:return 3.24+tan(.31)*(x-2.64*clampf(roundf(x/2.64),-1.,1.))
+	if id==40:return 1.8+2.05*sqrt(maxf(0.,1.-pow(z/2.98,2.)))
+	if id in [0,1,7,8,24]:return 3.73-absf(z)*.264
+	return 3.
+
+# Weather that settles on every roof of a region: snow, ash or hive growth.
+static func coat(w,r,id,kind):
+	if kind in ["adobe","brine","tile"]:return load("res://far_town.gd").coat(w,r,id,kind)
+	var gable=id in [0,1,7,8,24]
+	for i in 26:
+		var x=sin(i*2.4+id)*3.3
+		var z=cos(i*3.3+id*.7)*2.5
+		# Snow slides clear of the name boards on both eaves.
+		if kind=="snow" and absf(x)<3.:z=clampf(z,-1.75,1.75)
+		var y=ridge(id,x,z)
+		var tilt=Vector3(signf(z)*.259 if gable else 0.,0,0)
+		if id in [2,16,17,21,31,32,33,36]:tilt=Vector3(0,0,.31)
+		if kind=="snow":r.solid(Vector3(x,y+.04,z),Vector3(1.5+.5*sin(i*5.),.15,1.15+.3*cos(i*3.)),["d3dbde","c4ced4","dfe5e6"][i%3],.78,tilt+Vector3(0,0,.01*sin(i)),8)
+		elif kind=="ash":
+			r.solid(Vector3(x,y+.02,z),Vector3(1.3+.6*sin(i*5.),.05,.9+.3*cos(i*3.)),["231f1e","332c2a","4a423d"][i%3],.8,tilt,7)
+			if i%5==0:r.box(Vector3(x*.8,y+.1,z*.7),Vector3(1.7,.1,.15),"2b2422",tilt+Vector3(0,i,.12))
+		elif i<15:
+			r.solid(Vector3(x,y+.05,z),Vector3(1.1+.5*sin(i*5.),.2,.9),["5f2a32","7a3a3c","4b2228"][i%3],.6,tilt,7)
+			var tip=Vector3(sin(i*2.4+id+.5)*3.3,ridge(id,sin(i*2.4+id+.5)*3.3,z*.7)+.1,z*.7)
+			r.rod(Vector3(x,y+.08,z),tip,.13,"6a2c34",.6,6)
+			if i%4==0:r.solid(Vector3(x,y+.24,z),Vector3(.42,.4,.42),"b3b54c",.4)
+	for s in [-1,1]:
+		for i in 6:
+			var x=(i-2.5)*1.28
+			match kind:
+				"snow":
+					if absf(x)<2.4:continue
+					r.solid(Vector3(x,2.92 if gable else 3.2,s*2.98),Vector3(1.1,.18,.4),"dfe5e6",.7,Vector3.ZERO,6)
+					if (i+s)%2:w.solid(Vector3(x,2.66,s*3.1),Vector3(.09,.42,.09),"a9c3cc",1.,Vector3(PI,0,0),5)
+				"ash":
+					if absf(x)>1.3:w.box(Vector3(x,2.05-.2*(i%2),s*2.86),Vector3(.8,.9,.05),"2b2523",Vector3(0,0,.1*sin(i*4.)))
+				"hive":
+					if absf(x)>1.3:w.rod(Vector3(x,.2,s*2.95),Vector3(x+.4*sin(i*3.),2.8,s*2.9),.12,"6a2c34",.6,6)

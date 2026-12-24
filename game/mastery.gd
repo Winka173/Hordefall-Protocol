@@ -1,10 +1,15 @@
 extends RefCounted
-const COLORS=["a94329","c38532","467a78","7c7243","70645a","829351","576951","b4683e","b7c7a4","995837","875975","99823e","507279","508396","8e7341","904535"]
+const Post=preload("res://post.gd")
+const COLORS=["a94329","c38532","467a78","7c7243","70645a","829351","576951","9a5a3c","b7c7a4","995837","875975","99823e","507279","508396","a89c7e","2f8a62"]
 const LOOKS=["STANDARD","FIELD STRIPES","VETERAN","COMMANDER"]
-const MINIMUM=[1,5,20,30]
+# Class rewards open with the regions cleared by that class.
+const MINIMUM=[0,4,12,24]
+const CROSS=8
+const GUN=20
+const SPARE=[2,5,12]
 const LOADOUT=[5,9,18,10,2,23,21,16,19,14,27,3,25,26,22,28]
 
-const ORDERS=["KILLS","TURRET KILLS","DRONE KILLS","SUPPORT CALLS","ARMOR LEVEL","FUSIONS","CRITICAL HITS","ALPHA PARTS BROKEN","RESCUES","ELITES","MINION KILLS","STATUS KILLS","DODGE ROLLS","ALPHAS","CACHES","EVENTS"]
+const ORDERS=["KILLS","TURRET KILLS","DRONE KILLS","SUPPORT CALLS","ARMOR UPGRADES","FUSIONS","CRITICAL HITS","ALPHA PARTS BROKEN","RESCUES","ELITES","MINION KILLS","STATUS KILLS","DASHES","ALPHAS","CACHES","EVENTS"]
 const GOAL=[350,24,24,3,4,3,45,4,2,14,20,15,32,3,4,7]
 
 static func progress(g):
@@ -17,7 +22,7 @@ static func progress(g):
 static func evaluate(g):
 	var a=g.account
 	var s=g.op.s
-	if g.drill.profile or level(a,s.job)<10:return
+	if g.drill.profile or zones(a,s.job)<CROSS:return
 	var r=a.service.get(s.job,{})
 	r.order_best=maxi(r.get("order_best",0),progress(g))
 	if not r.get("cross",false) and s.cleared>=1 and progress(g)>=GOAL[s.job]:
@@ -26,8 +31,8 @@ static func evaluate(g):
 		a.samples+=3
 	a.service[s.job]=r
 
-static func level(account,job):
-	return mini(30,1+int(account.mastery.get(job,0)/20))
+static func zones(account,job):
+	return int(account.mastery.get(job,0)/10)
 
 static func finish(g):
 	var a=g.account
@@ -42,51 +47,25 @@ static func finish(g):
 	if s.won and s.won_at>0:r.fastest=mini(r.get("fastest",s.won_at),s.won_at)
 	a.service[s.job]=r
 
-const Outfit=preload("res://outfit.gd")
+const Wardrobe=preload("res://wardrobe.gd")
 
 static func equip(g):
 	var a=g.player
-	Outfit.clear(a)
-	if not g.op.enabled:
-		Outfit.kit(a,g.gear)
-		return
-	var job=g.op.s.job
-	var skin=g.account.uniforms.get(job,0)
-	if skin<0 or skin>=LOOKS.size() or level(g.account,job)<MINIMUM[skin]:skin=0
-	dress(a,job,skin,g.account.service.get(job,{}).get("cross",false))
+	if a.wear.is_empty():Wardrobe.restore(g)
+	Wardrobe.dress(a,Wardrobe.spec(g))
+	if not g.op.enabled:return
 	var build=g.op.build.s
-	Outfit.armor(a,build.gear[1],build.gear[2])
-	Outfit.pack(a,build.gear[3],build.gear[4])
 	a.gun_tier=build.gear[0]
+	a.gun_long=g.op.build.perk("magazine")>0 or a.gun_tier>=3
+	var paint=g.Prestige
+	a.gun_finish=paint.FINISH_TINT[paint.pick(g.account,"finish",paint.finishes(g.account))]
 	a.gun_mod=build.mod
 
 static func dress(actor,job,skin,medal):
-	var c=COLORS[job]
-	Outfit.jacket(actor,c,skin)
-	Outfit.layer(actor,actor.head,"specialty%d-%d"%[job,skin],func(m):preload("res://art/headgear.gd").operator_gear(m,job,c,skin))
-	if not skin:return
-	var gold="e7b84c" if skin==3 else "a99369"
-	var key="badge-%d-%d-%d"%[job,skin,int(medal)]
-	Outfit.layer(actor,actor.torso,key,func(m):
-		m.box(Vector3(0,.418,-.59),Vector3(.416,.342,.073),c,Vector3(-.05,0,0))
-		for side in [-1,1]:
-			m.rod(Vector3(.19*side,.65,.134),Vector3(.19*side,.683,-.234),.052,c)
-			m.box(Vector3(.18*side,.413,-.63),Vector3(.036,.333,.025),"484334")
-			for i in skin:m.box(Vector3(.068*side,.326+.074*i,-.636),Vector3(.152,.029,.024),gold,Vector3(0,0,.46*side))
-		if medal:
-			for axis in 2:m.box(Vector3(0,.47,-.659),Vector3(.049,.182,.035),"f3df96",Vector3(0,0,axis*PI*.5))
-		m.rod(Vector3(-.142,.664,-.404),Vector3(.142,.664,-.404),.095,c))
-	if skin<2:return
-	Outfit.layer(actor,actor.head,key+"-helm",func(m):
-		m.loft([[.108,.47,.493,0],[.187,.454,.472,-.016],[.285,.324,.388,-.023],[.322,.215,.25,-.057]],c,10)
-		m.solid(Vector3(0,.145,0),Vector3(.481,.048,.508),"363635",.99,Vector3.ZERO,10)
-		m.box(Vector3(0,.144,.233),Vector3(.328,.042,.15),"433d32",Vector3(.124,0,0))
-		m.box(Vector3(0,.318,-.05),Vector3(.075,.034,.259),gold)
-		for side in [-1,1]:
-			m.box(Vector3(.223*side,.116,-.04),Vector3(.062,.164,.18),"524c41")
-			m.solid(Vector3(.234*side,.212,.031),Vector3(.041,.039,.044),gold)
-			m.rod(Vector3(.187*side,.177,-.152),Vector3(.064*side,.295,-.167),.013,"3c4139")
-			m.box(Vector3(.145*side,.207,-.168),Vector3(.065,.051,.033),gold,Vector3(-.37,-side*.46,.31)))
+	var o=Wardrobe.bare("j%d"%job)
+	o.rank=skin
+	o.medal=medal
+	Wardrobe.dress(actor,o)
 
 # One transparent render for the four uniforms. Released when leaving Service.
 static func preview(g):
@@ -126,36 +105,49 @@ static func preview(g):
 		a.animate(0.,0.,0.)
 	return view
 
+# One class at a time: hire it, dress it.
 static func render(h,c,desk):
 	var g=h.game
 	var a=g.account
 	var job=g.job
-	var rank=level(a,job)
-	var r=a.service.get(job,{})
-	h.label(desk.C.CLASSES[job].name+"    /    LV "+str(rank),c-Vector2(0,218),34,h.GOLD)
-	for i in 30:h.rect(c+Vector2(-450+30*i,-177),26,7,COLORS[job] if i<rank else "595345")
-	desk.Gallery.portrait(h,"operators",job,c+Vector2(-508,-265),75,h.GOLD)
-	var stats=["RUNS","WINS","BEST SCORE","MOST KILLS","FASTEST WIN","BEST ENDLESS"]
-	var values=[r.get("runs",0),r.get("wins",0),r.get("score",0),r.get("kills",0),("%ds"%r.fastest) if r.has("fastest") else "—","%ds"%r.get("time",0)]
-	for i in 6:
-		var p=c+Vector2(-425+i*170,-146)
-		h.label(stats[i],p,18)
-		h.label(str(values[i]),p+Vector2(0,32),28,h.LIME)
+	var hero=desk.C.CLASSES[job]
+	var ready=job in a.classes
+	var done=zones(a,job)
+	var vi=g.language==1
+	Post.purse(h,c,[["credit",a.credits]])
+	var p=c+Vector2(-526,-236)
+	for i in 2:
+		var at=p+Vector2(i*310,80)
+		Post.slab(h,at,58,110,["prev","forward"][i])
+		Post.chevron(h,at+Vector2(29,54),Post.PEN,i*2-1,1.6)
+	Post.photo(h,p+Vector2(66,0),Vector2(236,270),"operators",job)
+	if not ready:
+		h.rect(p+Vector2(67.5,1.5),233,267,Color(.07,.065,.06,.6))
+		Post.icon(h,p+Vector2(184,130),"lock",3.4)
+	h.fit(h.caps(hero.name),p+Vector2(184,306),366,36,Post.PEN,.5,0)
+	if ready:
+		Post.words(h,hero.summary,p+Vector2(184,346),360,21,Post.FADED,2,.5)
+		h.fit(("%d khu đã dọn" if vi else "%d zones cleared")%done,p+Vector2(184,420),360,22,h.GOLD,.5,0)
+	else:
+		var rich=a.credits>=35
+		var at=p+Vector2(0,342)
+		var tint=Post.slab(h,at,368,72,"unlock",rich,false,not rich)
+		h.fit(Post.w(h,"HIRE","TUYỂN"),at+Vector2(24,35),200,30,tint,0,0)
+		Post.icon(h,at+Vector2(290,35),"credit",1.2)
+		h.label("35",at+Vector2(346,35),30,tint if rich else Post.RED,1,0)
+		var note=preload("res://feats.gd").line(g,job)
+		if note:Post.words(h,Post.w(h,"Or: ","Hoặc: ")+note.replace("    •    "," (").replace(" / ","/")+(")" if "•" in note else ""),p+Vector2(184,436),366,19,Post.FADED,2,.5)
 	var worn=a.uniforms.get(job,0)
+	var tex=desk.fitting_room.get_texture() if is_instance_valid(desk.fitting_room) else null
 	for i in 4:
-		var plate=c+Vector2(-504+254*i,-86)
-		h.rect(plate,245,155,"403a30" if i==worn else "252325")
-		h.rect(plate,245,3,"e4b749" if i==worn else "574e45")
-	if is_instance_valid(desk.fitting_room):
-		h.draw_texture_rect(desk.fitting_room.get_texture(),Rect2(c+Vector2(-508,-84),Vector2(1016,152)),false)
-	for i in 4:
-		var label=h.Locale.vi(LOOKS[i]) if g.language else LOOKS[i]
-		if rank<MINIMUM[i]:label+="   /   LV "+str(MINIMUM[i])
-		if a.uniforms.get(job,0)==i:label="✓  "+label
-		desk.key(h,c+Vector2(-504+254*i,73),245,label,"wear_"+str(i))
-	h.label("LV 25    /    "+g.GUNS[LOADOUT[job]],c+Vector2(0,156),23,h.LIME if rank>=25 else h.PAPER)
-
-	var order=ORDERS[job]
-	if g.language:order=h.Locale.vi(order)
-	h.label(order+"    %d / %d"%[r.get("order_best",0),GOAL[job]],c+Vector2(0,197),22,h.GOLD)
-	h.label("FIELD CROSS" if r.get("cross",false) else "LV 10  /  CLEAR ONE ZONE  /  +3 SAMPLES",c+Vector2(0,230),18,h.LIME if rank>=10 else h.PAPER)
+		var at=c+Vector2(-134+(i%2)*336,-236+(i/2)*238)
+		var open=done>=MINIMUM[i]
+		var tint=Post.slab(h,at,324,226,"wear_%d"%i,false,worn==i,not open)
+		if tex:
+			var cell=tex.get_size()/Vector2(4,1)
+			h.draw_texture_rect_region(tex,Rect2(at+Vector2(26,6),Vector2(272,163)),Rect2(Vector2(cell.x*i,0),cell),Color(1,1,1,1. if open else .35))
+		if open:h.fit(h.caps(h.Locale.vi(LOOKS[i]) if vi else LOOKS[i]),at+Vector2(162,197),300,24,tint,.5,0)
+		else:
+			Post.icon(h,at+Vector2(162,88),"lock",2.)
+			h.fit(("Dọn %d khu để mở" if vi else "Clear %d zones to open")%MINIMUM[i],at+Vector2(162,197),300,21,Post.FADED,.5,0)
+	Post.key(h,c+Vector2(202,248),324,Post.w(h,"EFFECTS AND BADGES","HIỆU ỨNG VÀ HUY HIỆU"),"looks",false,58)

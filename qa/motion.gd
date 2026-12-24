@@ -68,10 +68,14 @@ func run():
 	game.gun=1
 	game.aim=Vector2.DOWN
 	game.shoot()
-	var casing=game.sparks.filter(func(s):return s.size()==9)
-	check(not casing.is_empty(),"shell")
-	for i in 86:game.update_effects(1./60)
-	if casing:check(casing[0][8]==2 and not casing[0][3],"two bounces")
+	# Cases are real objects now: thrown by the gun model, then left on the ground.
+	var litter=game.gun_fx.litter
+	var thrown=0
+	for i in 120:
+		game.tick(1./60)
+		thrown=maxi(thrown,litter.flying.size())
+	check(thrown>0,"shell")
+	check(litter.landed>0,"shell on the ground")
 	check(game.DAMAGE[15]==131,"launcher")
 	game.fx_field.fire(game,Vector2(1.49,.26),4.)
 	game.tick(.033)

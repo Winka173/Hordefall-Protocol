@@ -24,7 +24,7 @@ func shop(game):
 	recovered=0
 	for item in game.drops:
 		if item[1]==4:
-			game.player.health=minf(120,game.player.health+12)
+			game.heal(12)
 		else:
 			recovered+=1
 			game.scrap+=1

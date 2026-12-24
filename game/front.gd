@@ -6,6 +6,10 @@ const COLORS=["8bcada","efaf43","d56850","ea4236","999686","c2cd45","7fd88d"]
 const REWARDS=["WEAPON KIT","ARMOR","MEDICAL KIT","SUPPLIES","UPGRADE","MUTATION","INTEL","SUPPORT"]
 enum {FRIENDLY,CONTESTED,HOSTILE,OVERRUN,NEUTRAL,HAZARDOUS,SECURED}
 var grid=preload("res://grid.gd").new()
+var lots=preload("res://lots.gd").new()
+var elements=preload("res://elements.gd").new()
+var perils=preload("res://perils.gd").new()
+var annex
 var sprinklers=[]
 var bypass
 var sites=[]
@@ -31,12 +35,16 @@ func make(g,saved={}):
 	for p in sprinklers:water(g,p)
 	grid.setup(g,saved.get("grid",{}))
 	bypass=g.arena.detour
+	annex=g.arena.annex
 	if g.arena.layout_version>=4:bypass.enter(g,saved.get("bypass",{}))
 	sites.clear()
 	objects.clear()
 	sectors.clear()
-	if g.op.s.version<3:return
-	for x in [-13,0,13]:add_sector(Road.street(x,0))
+	if g.op.s.version<3:
+		elements.setup(g,{},false)
+		return
+	var area=g.arena.area
+	for p in (area.plan.DISTRICTS.map(func(d):return Vector2(d.at[0],d.at[1])) if area else [-13,0,13].map(func(x):return Road.street(x,0))):add_sector(p)
 	var plans=g.op.Routes.sites(g.run_seed,g.room,g.op.s.map)
 	for i in plans.size():
 		var side=1 if i%2 else -1
@@ -46,16 +54,23 @@ func make(g,saved={}):
 		var id=plans[i][0]
 		var aux=plans[i][1]
 		var p=Road.street(x,side*7.22)
+		var right=Road.FORWARD.normalized()*along
+		var ahead=Road.street(0.,-side)
+		if area:
+			p=area.works[i][0]
+			yaw=area.works[i][1]
+			right=Vector2(cos(yaw),-sin(yaw))*along
+			ahead=Vector2(sin(yaw),cos(yaw))
 		add_sector(p)
 		var data={"id":id,"on":false,"done":false,"seen":false,"alert":false,"cool":0.,"hp":[],"aux":aux,"spill":false}
 		if saved:data=saved.sites[i].duplicate(true)
-		var site={"p":p,"s":data,"slots":[],"ring":null,"light":null}
+		var site={"p":p,"ahead":ahead,"s":data,"slots":[],"ring":null,"light":null}
 		sites.append(site)
 		var plan=F.PLANS[data.id]
 		for slot in 3:
 			if slot==1 and not plan[1]:continue
 			var kind=[plan[0],6,data.aux][slot]
-			var at=Road.street(x+along*[0.,-2.62,2.79][slot],side*(7.22 if slot==0 else 6.86))
+			var at=Road.street(x+along*[0.,-2.62,2.79][slot],side*(7.22 if slot==0 else 6.86)) if not area else p+right*[0.,-2.62,2.79][slot]+ahead*(0. if slot==0 else .36)
 			var wall=[at,yaw,F.size(kind)]
 			var hp=F.DATA[F.MAT[kind]][0]
 			if not saved:data.hp.append(hp)
@@ -72,16 +87,20 @@ func make(g,saved={}):
 					wall[2]=Vector2(wall[2].y,wall[2].x)
 					obj["target"]=g.arena.wreckage.register(g.arena,g.arena.walls.size()-1,[obj.node],"car",hp,F.tint(kind),at)
 			elif kind in range(12,18):water(g,at)
-		if data.spill:site["toxic"]=g.disc(site.slots.back().pos,2.5,"b6db41",.24)
+		if data.spill:site["toxic"]=g.disc(site.slots.back().pos,2.5,"b6db41",.24,"pool")
 		indicate(g,site)
-	g.walkable.clear()
+	lots.setup(g,saved.get("lots",[]))
+	perils.enter(g,saved)
+	if annex:annex.enter(g,saved.get("annex",{}))
+	elements.setup(g,saved.get("elements",{}),saved.is_empty())
+	g.reroute()
 	g.origin=Vector2i(99,99)
 	if saved:
 		for i in sectors.size():sectors[i].secured=saved.secured[i]
 	assess(g)
 
 func pack():
-	return {"grid":grid.pack(),"sprinklers":sprinklers.duplicate(),"bypass":bypass.s.duplicate(true) if bypass else {},"sites":sites.map(func(a):return a.s.duplicate(true)),"secured":sectors.map(func(a):return a.secured)}
+	return {"elements":elements.pack(),"annex":annex.pack() if annex else {},"lots":lots.pack(),"grid":grid.pack(),"sprinklers":sprinklers.duplicate(),"bypass":bypass.s.duplicate(true) if bypass else {},"sites":sites.map(func(a):return a.s.duplicate(true)),"secured":sectors.map(func(a):return a.secured)}
 
 func alive(o):
 	if o.has("target"):return o.target.intact
@@ -103,9 +122,12 @@ func indicate(g,a):
 func water(g,p):
 	g.fx_field.wet.append(p)
 	g.fx_field.extinguish(p,3.5)
-	g.disc(p,3.45,"6196ac",.18)
+	g.disc(p,3.45,"6196ac",.3,"pool")
 
 func shot(g,p,dir,damage):
+	var boards=lots.shot(g,p,dir,damage)
+	if boards:return boards
+	if elements.shot(p,dir,damage):return "plate"
 	for o in objects:
 		if not o.has("target") and alive(o) and g.arena.wreckage.distance_to_wall(p+dir*.004,o.wall)<.023:
 			if g.gun==18 and F.DATA[F.MAT[o.kind]][4]:g.chain(p,27,3)
@@ -118,6 +140,10 @@ func shot(g,p,dir,damage):
 	return ""
 
 func pressure(g,p,r,damage):
+	lots.pressure(g,p,r,damage)
+	elements.pressure(p,r,damage)
+	g.op.auxiliary.pressure(g,p,r,damage)
+	if annex:annex.pressure(g,p,r,damage)
 	for o in objects:
 		if o.has("target") or not alive(o):continue
 		var d=g.arena.wreckage.distance_to_wall(p,o.wall)
@@ -137,7 +163,7 @@ func hit(g,o,amount,dir,blast):
 	var p=o.pos
 	o.node.queue_free()
 	g.arena.walls.erase(o.wall)
-	g.walkable.clear()
+	g.reroute()
 	g.origin=Vector2i(99,99)
 	g.arena.wreckage.scatter(g,g.surface(p),dir,"prop",F.tint(id),9)
 	g.stain(p,1.41,"473c35",29.)
@@ -155,9 +181,10 @@ func hit(g,o,amount,dir,blast):
 				if g.flat(z).distance_to(p)<4.:z.frozen=2.
 		elif o.slot==2:
 			s.spill=true
-			a["toxic"]=g.disc(p,2.5,"b6db41",.24)
+			a["toxic"]=g.disc(p,2.5,"b6db41",.24,"pool")
 	elif blast and mat[3]:g.fx_field.fire(g,p,9.)
 	elif id>=52:g.op.threat.send(g,0,38)
+	elements.fixture(id,p,dir)
 	g.expedition.dirty=true
 
 func interact(g,item):
@@ -184,19 +211,19 @@ func complete(g,a):
 	match reward:
 		0:
 			g.op.build.loot(g,0)
-			g.ammo[g.primary]=g.CAPACITY[g.primary]
+			g.ammo[g.gun]=g.capacity(g.gun)
 		1:g.armor+=1
-		2:g.player.health=minf(120.,g.player.health+42.)
+		2:g.heal(42.)
 		3:
 			g.tools+=1
 			g.scrap+=9
 		4:g.op.build.smart_loot(g)
-		5:g.drop(a.p+Road.street(0,-signf(a.p.dot(Road.street(0,1)))*1.32),g.random_part())
+		5:g.drop(a.p+a.ahead*1.32,g.random_part())
 		6:
 			g.op.s.scan=24.
-			g.op.build.gain(g,50)
+			g.scrap+=8
 		7:
-			if g.op.s.condition==g.op.Rules.ISOLATED:g.scrap+=15
+			if g.op.Rules.active(g.op.s,g.op.Rules.ISOLATED):g.scrap+=15
 			else:g.op.s.calls+=1
 	indicate(g,a)
 	g.story.say(g,F.SITES[s.id].to_upper()+"  /  "+REWARDS[reward])
@@ -220,12 +247,17 @@ func assess(g):
 	for f in g.fx_field.fires:sectors[sector(f[0])].danger=true
 	for a in sites:
 		if a.s.spill:sectors[sector(a.p)].danger=true
+	for lot in lots.list:
+		if lot.state==lots.CONTAMINATED and not lot.s.done:sectors[sector(lot.p)].danger=true
 	for v in sectors:v.state=state_for(v.friend,v.foe,v.danger,v.secured)
 
 func tick(g,dt):
 	if sites.is_empty():return
 	if bypass.active:bypass.tick(g,dt)
 	grid.tick(g,dt)
+	lots.tick(g,dt)
+	perils.tick(g,dt)
+	if annex:annex.tick(g,dt)
 	interval-=dt
 	var pulse=interval<=0.
 	if pulse:
@@ -267,7 +299,7 @@ func tick(g,dt):
 			if alive(device) and device.kind in [8,9,10]:
 				g.chain(device.pos,32,3)
 			elif s.id in [5,8,19,22]:g.chain(a.p,27,2)
-			if s.id==18 and dist<4.:g.player.health=minf(120.,g.player.health+2.)
+			if s.id==18 and dist<4.:g.heal(2.)
 			if s.id==23 and dist<5.:g.op.s.scan=maxf(g.op.s.scan,3.)
 		if dist>5. or g.story.near or g.convoy.driving:continue
 		for o in a.slots:
@@ -289,13 +321,39 @@ func next_event(g):
 	var pool=[16,39,28,67,29,30,73,20,65]
 	if sectors.any(func(v):return v.state in [CONTESTED,OVERRUN]):
 		pool.append_array([9,39,0,40])
-		if g.op.s.condition!=g.op.Rules.ISOLATED:pool.append_array([3,5,76])
+		if not g.op.Rules.active(g.op.s,g.op.Rules.ISOLATED):pool.append_array([3,5,76])
 	if sectors.any(func(v):return v.state==HAZARDOUS):pool.append_array([56,57,63])
 	if sites.any(func(a):return a.slots.size()==3 and alive(a.slots[1]) and not a.s.on):
 		pool.append_array([55,72])
 	if g.player.health<60:pool.append_array([16,23,46,68])
-	if g.op.s.condition==g.op.Rules.ISOLATED:pool.erase(73)
-	return pool[g.op.rng.randi_range(0,pool.size()-1)]
+	if g.op.Rules.active(g.op.s,g.op.Rules.ISOLATED):pool.erase(73)
+	if g.bag.on:pool.append_array(preload("res://variety.gd").calls(g))
+	g.op.s.chain=g.op.director.plain(g,g.op.s.chain)
+	if g.op.s.chain:return g.op.s.chain.pop_front()
+	var stand_in=replacement(g)
+	if stand_in>=0 and g.op.director.plain(g,[stand_in]):
+		g.op.s.heard.append(stand_in)
+		return stand_in
+	pool=g.op.tactics.calls(g.op,g.op.director.plain(g,pool))
+	var id=pool[g.op.rng.randi_range(0,pool.size()-1)]
+	g.op.s.heard.append(id)
+	return id
+
+# Endless never rebuilds what was lost. A travelling service takes its place.
+func replacement(g):
+	if not g.op.s.endless or sites.is_empty() or g.op.rng.randf()>.5:return -1
+	var options=[]
+	for a in sites:
+		if alive(a.slots[0]) or a.s.id in [11,12,13]:continue
+		match a.s.id:
+			4,5:options.append(47)
+			2,18:options.append(5)
+			9,22:options.append(3)
+			10:options.append(69)
+	if sites.all(func(a):return a.s.done or not alive(a.slots[0])):options.append(23)
+	var recent=g.op.s.heard.slice(-3)
+	options=options.filter(func(id):return id not in recent)
+	return options[g.op.rng.randi_range(0,options.size()-1)] if options else -1
 
 func restore_local(g,p):
 	var nearest=null
@@ -317,7 +375,7 @@ func consequence(g,j):
 	if j.status=="success":
 		if sectors:sectors[sector(j.pos)].secured=true
 		if j.id in [6,54,55,60,72] and restore_local(g,j.pos):g.notify_player("GRID ONLINE")
-		if j.id==73 and g.op.s.condition!=g.op.Rules.ISOLATED:
+		if j.id==73 and not g.op.Rules.active(g.op.s,g.op.Rules.ISOLATED):
 			g.op.s.calls+=1
 			g.op.s.support=4
 		if j.id in [57,63]:

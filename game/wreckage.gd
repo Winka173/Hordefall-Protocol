@@ -9,10 +9,14 @@ var loose_cells={}
 var bouncing={}
 var resting_batches={}
 const Actor=preload("res://actor.gd")
+const Garage=preload("res://garage.gd")
+const Sever=preload("res://sever.gd")
 var targets=[]
 var rng=RandomNumberGenerator.new()
 var broken_drums=[]
 var dirty=false
+# Region landmarks give way without a fuel explosion.
+const LANDMARKS=["rig","works","timber","growth"]
 const MATERIALS=["473a31","ae885c","b18553","806146","b9cbc8","76999d","3b4248","a79575","964226","5d6048"]
 
 func register(arena,first,parts,kind,health,paint,p):
@@ -42,7 +46,7 @@ func register(arena,first,parts,kind,health,paint,p):
 			t.seeds.append(rng.randf_range(1.,89.))
 	var paint_material=Geo.Paint.surface(Geo.Paint.object_type(kind))
 	for part in parts:
-		if part is MeshInstance3D:part.material_override=paint_material
+		if part is MeshInstance3D and not part.has_meta("coat"):part.material_override=paint_material
 	targets.append(t)
 	return t
 
@@ -78,7 +82,8 @@ func restore(game,data):
 		var entries=bytes_to_var(data.salvage)
 		if entries is Array:
 			for entry in entries:
-				if entry[0][0]=="body" and game.blood<2:continue
+				# With blood off, parts from an older save lie there dry.
+				if entry[0][0]=="body" and not game.blood and entry[0].size()<3 and not entry[0][1].begins_with("#"):entry[0]=["body",entry[0][1],"dry"]
 				store_mesh(game,entry[0],entry[1])
 	for item in game.arena.barrels.duplicate():
 		if data.get("drums",[]).has(item[0]):
@@ -93,6 +98,8 @@ func distance_to_wall(point,wall):
 func shot(game,point,dir,amount):
 	if game.op.enabled:
 		var contact=game.op.front.shot(game,point,dir,amount)
+		if contact:return contact
+		contact=game.op.threat.alpha.moves.struck(game,point,dir,amount)
 		if contact:return contact
 	var closest
 	var best=.023
@@ -109,6 +116,7 @@ func shot(game,point,dir,amount):
 	return "stone"
 
 func pressure(game,point,r,amount):
+	if game.op.enabled:game.op.threat.alpha.moves.pressure(game,point,r,amount)
 	for t in targets:
 		if not t.intact or t.pos.distance_to(point)>r+8:continue
 		var dist=r
@@ -170,11 +178,13 @@ func refresh(t):
 	if not t.surface:
 		t.surface=ShaderMaterial.new()
 		t.surface.shader=preload("res://breach.gdshader")
-		Geo.Paint.bind(t.surface,Geo.Paint.object_type(t.kind))
-		t.surface.set_shader_parameter("axis",Vector2.from_angle(-t.yaw))
-		t.surface.set_shader_parameter("anchor",t.pos)
+		Geo.Paint.bind(t.surface,t.get("finish",Geo.Paint.object_type(t.kind)))
 		for part in t.parts:
-			if part is MeshInstance3D:part.material_override=t.surface
+			if not part is MeshInstance3D:continue
+			part.material_override=t.surface
+			if part.has_meta("coat"):Garage.dress(t.surface,part.get_meta("coat"))
+	t.surface.set_shader_parameter("axis",Vector2.from_angle(-t.yaw))
+	t.surface.set_shader_parameter("anchor",t.pos)
 	var cuts=PackedVector4Array()
 	var strikes=PackedVector4Array()
 	var n=0
@@ -212,21 +222,22 @@ func hit(game,t,index,point,amount,dir,silent=false):
 	if t.hp[index]>0:return
 	var section=bay(t,index)
 	var box=cut_box(t,index)
-	if not silent and (building or t.kind in ["car","pump","plane"]):
+	if not silent and (building or t.kind in ["car","pump","plane"] or t.kind in LANDMARKS):
 		eject(game,t,box,dir,t.seeds[section[0]])
+		if t.has("model"):Garage.spill(self,game,t,box,index,dir)
 	for j in section:
 		t.hp[j]=0.
 		game.arena.walls.erase(t.bounds[j])
 	if building and section[0] in [0,3]:
 		game.arena.walls.erase(t.cabinets[0 if section[0]==0 else 1])
 	refresh(t)
-	reveal_frame(game,t,box,index)
+	if not t.has("tiny"):reveal_frame(game,t,box,index)
 	dirty=true
 	var rubble=Geo.new()
 	var along=Vector2.RIGHT if w[2].x>w[2].y else Vector2.DOWN
 	for i in 13:
 		var v=along*rng.randf_range(-.85,.85)+along.orthogonal()*rng.randf_range(-.41,.41)
-		var size=rng.randf_range(.09,.344)
+		var size=rng.randf_range(.09,.344)*(.5 if t.has("tiny") else 1.)
 		rubble.solid(Vector3(v.x,.096,v.y),Vector3(size,.19,size*.73),t.paint if i%3==0 else MATERIALS[i%7],.46,Vector3(.18,i*.73,.21),5)
 	if building:
 		for s in [-1,1]:
@@ -245,7 +256,7 @@ func hit(game,t,index,point,amount,dir,silent=false):
 	scatter(game,source,dir,t.kind,t.paint,29 if building else 18)
 	var linked=game.pyro.recent.any(func(entry):return entry[0].distance_to(game.world(point,.49))<6.)
 	game.burst(point,.79 if building else .55,linked or t.kind not in ["house","car","pump"])
-	if building or t.kind in ["car","pump"]:
+	if (building or t.kind in ["car","pump"]) and t.get("state",0)!=Garage.BURNT and not t.has("tiny"):
 		game.fx_field.kindle(game,point,1.38 if building else .93,16. if building else 10.)
 		if building:
 			var axis=along.rotated(-t.yaw)
@@ -265,7 +276,7 @@ func breached(t):
 		for group in BAYS:
 			if t.hp[group[0]]<=0:lost+=1
 		return lost>=4
-	return t.kind in ["car","plane"] and t.hp.count(0.)*2>=t.hp.size()
+	return (t.kind in ["car","plane"] or t.kind in LANDMARKS) and t.hp.count(0.)*2>=t.hp.size()
 
 func collapse(game,t,silent):
 	if not t.intact:return
@@ -278,9 +289,21 @@ func collapse(game,t,silent):
 		if not silent:
 			eject(game,t,cut_box(t,i),dir,t.seeds[bay(t,i)[0]])
 			scatter(game,game.surface(point,1.),dir,t.kind,t.paint,6 if game.reduced else 12)
-			if house or i%2==0:game.fx_field.kindle(game,point,1.23,12.)
+			if (house or i%2==0) and not t.kind in LANDMARKS and t.get("state",0)!=Garage.BURNT and not t.has("tiny"):game.fx_field.kindle(game,point,1.23,12.)
 		hit(game,t,i,point,t.max,dir,true)
 	if silent:return
+	game.air.collapse(game,t)
+	if t.kind in LANDMARKS:
+		game.sound.play("metal")
+		return
+	# Nothing is left to burn in a bicycle or a wreck that already burnt out.
+	if t.get("state",0)==Garage.BURNT or t.get("model","") in ["bicycle","drone"]:
+		game.sound.play("crush")
+		return
+	if t.has("tiny"):
+		game.fx_field.kindle(game,t.pos,.9,9.)
+		game.detonate(t.pos,2.1,74,true)
+		return
 	game.fx_field.kindle(game,t.pos,1.77,17.)
 	game.detonate(t.pos,radius,149,true)
 
@@ -351,6 +374,7 @@ func model(style,paint):
 				geo.box(Vector3.ZERO,Vector3(.237,.051,1.96),"2e3034")
 				geo.box(Vector3(0,0,.918),Vector3(.243,.058,.168),"ffd339")
 			4:geo.solid(Vector3.ZERO,Vector3(.45,.078,.659),paint,.09,Vector3(.18,.3,.12),3)
+			6,7,8:Garage.panel(geo,style,paint)
 			5:
 				geo.box(Vector3.ZERO,Vector3(.224,.211,2.166),paint)
 				geo.box(Vector3(0,0,.671),Vector3(.247,.23,.187),"433a30")
@@ -402,6 +426,8 @@ func settle(game,f):
 	f[0].queue_free()
 
 func actor_mesh(id):
+	if id.contains("#"):return Sever.mesh(self,id)
+	if not Actor.models.has(id) and id.contains("/") and id.get_slice("/",1).count(".")==2:preload("res://rags.gd").restore(id)
 	if not Actor.models.has(id):
 		var temp=Actor.new()
 		temp.create(int(id.left(1)))
@@ -409,7 +435,11 @@ func actor_mesh(id):
 		if key.begins_with("boss"):temp.alpha(key.to_int())
 		elif key.begins_with("mantle") or key.begins_with("socket") or key=="riot":
 			var alpha_id=1 if key=="riot" else key.get_slice("/",0).to_int()
-			if alpha_id in range(40):preload("res://alpha_rig.gd").attach(temp,alpha_id)
+			if alpha_id in range(46):preload("res://alpha_rig.gd").attach(temp,alpha_id)
+		elif key.begins_with("breed"):
+			var type=key.get_slice("/",0).to_int()
+			(preload("res://breed_rig.gd") if type<90 else (preload("res://beast_rig.gd") if type<100 else preload("res://horror_rig.gd"))).dress(temp,type)
+		elif key.begins_with("form") or key.begins_with("crest"):temp.Forms.rebuild(temp,key)
 		elif key.begins_with("hat") or key.begins_with("armor") or key.begins_with("gear"):temp.costume(key.to_int())
 		temp.free()
 	return Actor.models.get(id)
@@ -438,6 +468,7 @@ func store_mesh(game,spec,pose):
 		buffer.instance_count=256
 		buffer.visible_instance_count=0
 		batch.multimesh=buffer
+		if spec[0]=="body" and spec.size()>2:batch.material_override=Sever.coat(spec[2])
 		piles[key]=buffer
 	var mm=piles[key]
 	if spec[0]=="fragment":
@@ -452,7 +483,7 @@ func store_mesh(game,spec,pose):
 func update(game,dt):
 	bounce(dt)
 	if dirty:
-		game.walkable.clear()
+		game.reroute()
 		game.origin=Vector2i(99,99)
 		dirty=false
 	for i in range(flying.size()-1,-1,-1):
@@ -477,13 +508,14 @@ func clipped(t,index,box,fracture):
 	copy.mesh=source.mesh
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://breach.gdshader")
-	Geo.Paint.bind(mat,Geo.Paint.object_type(t.kind))
+	Geo.Paint.bind(mat,t.get("finish",Geo.Paint.object_type(t.kind)))
 	mat.set_shader_parameter("axis",Vector2.from_angle(-t.yaw))
 	mat.set_shader_parameter("anchor",t.pos)
 	mat.set_shader_parameter("assembled",source.global_transform)
 	mat.set_shader_parameter("detached",true)
 	mat.set_shader_parameter("piece",box)
 	mat.set_shader_parameter("fracture",fracture)
+	if source.has_meta("coat"):Garage.dress(mat,source.get_meta("coat"))
 	copy.material_override=mat
 	return copy
 
@@ -516,6 +548,7 @@ func reveal_frame(game,t,box,index):
 	var charcoal="40332d"
 	var beam="845534"
 	var p=Vector2(box.x,box.y)
+	var tips=[]
 	if t.kind=="house":
 		var along=absf(p.y)>.1
 		var edge=-signf(p.y) if along else -signf(p.x)
@@ -531,6 +564,7 @@ func reveal_frame(game,t,box,index):
 			var post=Vector3(side*(width-rng.randf_range(.03,.28)),0,edge*(half-rng.randf_range(.17,.63)))
 			var height=rng.randf_range(.68,1.59)
 			g.rod(post,post+Vector3(.154*side,height,-.136),.094,charcoal,.61,5)
+			tips.append(g.frame*(post+Vector3(.154*side,height,-.136)))
 			g.rod(post+Vector3(0,.16,0),post+Vector3(-side*.68,.11,-.83*edge),.101,beam,.71,5)
 			for i in 3:
 				var end=Vector3(side*(width-.129),.17,-.179+.35*i)
@@ -562,6 +596,7 @@ func reveal_frame(game,t,box,index):
 	if t.kind=="car":model.scale.x=.48
 	model.position=game.world(t.pos+p.rotated(-t.yaw))
 	model.rotation.y=t.yaw
+	for tip in tips:game.feel.spectacle.stake(model.transform*tip)
 
 
 func loose_near(p,r,limit=42):

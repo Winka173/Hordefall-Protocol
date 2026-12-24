@@ -1,5 +1,6 @@
 extends RefCounted
 const Geo=preload("res://geometry.gd")
+const Garage=preload("res://garage.gd")
 const MODELS=["FIRE ENGINE","FUEL TANKER","AMBULANCE","RECOVERY TRUCK","PATROL"]
 const PAINT=["a43924","bd672b","c8ba96","cc8d32","435159"]
 const RUBBER="262329"
@@ -9,6 +10,7 @@ const RUST="78432e"
 const WHITE="e6d6b8"
 
 static func park(arena,p,yaw,id):
+	if arena.region>=0 and arena.layout_version>=6 and Garage.service(arena,p,yaw,id):return
 	var g=Geo.new()
 	var start=arena.walls.size()
 	arena.walls.append([p,yaw,Vector2(1.14,2.525)])
@@ -102,5 +104,8 @@ static func park(arena,p,yaw,id):
 			for j in 7:
 				var a=j*.59
 				g.rod(Vector3(.172*sin(a),1.453+.172*cos(a),-2.48),Vector3(.172*sin(a+.59),1.453+.172*cos(a+.59),-2.48),.043,paint)
-	var body=arena.wreckage.register(arena,start,[g.build(arena)],"car",119,paint,p)
+	var node=g.build(arena)
+	var state=Garage.weather(arena,node,p,id) if arena.region>=0 and arena.layout_version>=6 else 0
+	var body=arena.wreckage.register(arena,start,[node],"car",119,paint,p)
 	body["fleet"]=id
+	if state:body["state"]=state

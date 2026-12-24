@@ -135,7 +135,7 @@ func run():
 	g.player.health=2.
 	var walker=spawn_at(0,p+Vector2(.58,0))
 	walker.cooldown=0.
-	g.update_enemies(.02)
+	for i in 12:g.update_enemies(.02)
 	check(d.incoming.get("enemy.0")==2 and d.contact.get(0)==2 and g.player.health==0,"melee overkill")
 	check(sum_hp(d.incoming)==g.op.s.damage_taken and sum_hp(d.injuries)==g.op.s.damage_taken,"sum vs health")
 	g.finish(false)

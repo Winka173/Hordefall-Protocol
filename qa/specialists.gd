@@ -34,11 +34,11 @@ func run():
 		b.activate(g)
 		check(g.scrap==scrap and tools==g.tools,"reward farm")
 	var necro=build(10)
-	necro.s.raises=8
+	necro.s.raises=necro.RAISE-1
 	g.op.threat.spawn(g,p+Vector2.RIGHT*3.,0,false,6)
 	var n=g.op.team.units.size()
 	g.damage(g.enemies.back(),5000,Vector2.LEFT,false,false,"MINION")
-	check(necro.s.raises==8 and g.op.team.units.size()==n,"recursive minion")
+	check(necro.s.raises==necro.RAISE-1 and g.op.team.units.size()==n,"recursive minion")
 	g.op.threat.spawn(g,p+Vector2.RIGHT*3.,0,false,6)
 	g.damage(g.enemies.back(),5000,Vector2.LEFT,false,false,"RIFLE")
 	check(necro.s.raises==0 and g.op.team.units.size()==n+1,"raised")

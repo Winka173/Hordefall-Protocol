@@ -9,9 +9,13 @@ var noise=RandomNumberGenerator.new()
 var low=false
 var casing_delay=0.
 var eye=Vector3(0,23,27).normalized()
+const Litter=preload("res://litter.gd")
+var litter=Litter.new()
+var owned=-1
 
 func setup(game):
 	noise.seed=8643
+	litter.setup(game)
 	var node=MultiMeshInstance3D.new()
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	game.level.add_child(node)
@@ -45,13 +49,18 @@ func tone(gun,ammo):
 	return "ffae32"
 
 func muzzle(game,p,dir,gun,shotgun):
+	var rig=game.player.action
+	if rig:
+		rig.game=game
+		rig.fire(game.ammo[gun])
 	low=game.reduced
 	var tint=tone(gun,game.ammo[gun])
+	game.air.muzzle(game,p,dir,shotgun)
 	var power=1.36 if shotgun or gun in [5,10,15,16] else (.46 if gun in [3,12,17,20,22] else .85)
 	game.flash_light.position=p
 	game.flash_light.light_color=Color(tint)
-	game.flash_light.light_energy=1.75*power
-	game.flash_light.omni_range=2.65+power*1.45
+	game.flash_light.light_energy=3.1*power
+	game.flash_light.omni_range=4.1+power*1.9
 	var axis=game.world(dir)
 	if gun in [18,19,23,24,25,28,31]:
 		flare(RING,p,.68*power,tint,.19)
@@ -61,10 +70,6 @@ func muzzle(game,p,dir,gun,shotgun):
 	for i in (2 if low else 5):
 		var v=game.world(dir.rotated(noise.randf_range(-.45,.45)),noise.randf_range(-.32,.49))*noise.randf_range(2.,6.)*power
 		ribbon(TRACE,p,p+v*.053,.056,tint,.128,.92,0.,v)
-	if gun<=17 and gun!=16 and game.sparks.size()<(152 if low else 398):
-		var vel=game.world(dir.orthogonal()*noise.randf_range(1.86,2.91)-dir*.49,2.63)
-		var casing="c23d23" if shotgun else "edb351"
-		game.sparks.append([casing,vel,1.76,true,1.76,Vector3(.067,.184,.067),p-axis*.57,Basis(Vector3.UP,.44),0])
 
 func trail(game,p,q,gun,pellet):
 	var tint=tone(gun,game.ammo[gun])
@@ -97,8 +102,10 @@ func trail(game,p,q,gun,pellet):
 		if gun==10:ribbon(TRACE,p,q,.235,"ff801c",.184,.38)
 
 func contact(game,p,dir,kind,pellet):
-	var metal=kind in ["car","pump","pole","fence","plate","barrel"]
+	var metal=kind in ["car","pump","pole","fence","plate","barrel","rig","works"]
 	var tint="ff9b28" if metal else "efbd7a"
+	game.air.contact(game,p,dir,kind,pellet)
+	game.feel.stains.shot(game,p,dir,kind,pellet)
 	flare(IMPACT,p,.34 if pellet else (.73 if metal else .48),tint,.104)
 	var count=3 if pellet or low else (11 if metal else 6)
 	for i in count:
@@ -125,7 +132,21 @@ func bounce(game,fx,ground):
 		fx[1]=Vector3.ZERO
 		fx[3]=false
 
+# Feed the gun in hand, the one on the back and whatever they drop.
+func handle(game,dt):
+	var a=game.player
+	if a.action:a.action.game=game
+	a.load_phase=1.-clampf(game.reload_time/game.reload_duration(),0.,1.) if game.reload_time>0. else -1.
+	var single=game.op.enabled and game.op.Rules.active(game.op.s,game.op.Rules.SINGLE)
+	a.carry(-1 if single else (game.bag.next_gun(game) if game.bag.on else (game.primary if game.gun==0 else 0)))
+	if owned>0 and owned!=game.primary and not game.bag.on and game.mode!="range" and game.state=="play":
+		var side=game.world(game.aim.orthogonal()*.7)
+		litter.gun(owned,a.position+Vector3(0,1.05,0)+side*.5,side*1.6+Vector3(0,1.6,0),a.rotation.y+1.1)
+	owned=game.primary
+	litter.tick(game,dt)
+
 func tick(game,dt):
+	handle(game,dt)
 	casing_delay=maxf(0.,casing_delay-dt)
 	low=game.reduced
 	var n=0

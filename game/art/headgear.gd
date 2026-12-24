@@ -71,10 +71,11 @@ static func operator_gear(g,job,c,rank):
 		g.rod(Vector3(.255,.054,-.037),Vector3(.279,.438,-.147),.013,EDGE)
 
 static func infected(z,id,boss):
+	if boss:return # Alphas bring their own heads, see alpha_forms.gd.
 	# Feral variants already have jaw, hood and eye pieces of their own.
 	if not boss and (z.mutation>=21 or z.mutation in [1,3,8,11,16,17,20]):return
 	var style=-1
-	if boss:style=[0,1,2,3,3,4,2,2,5,6,5,3,4,2,6,7,7,4,3,7,4,7,6,4,3,7,2,0,6,0,4,4,2,1,1,6,3,7,6,4][id]
+	if boss and id<40:style=[0,1,2,3,3,4,2,2,5,6,5,3,4,2,6,7,7,4,3,7,4,7,6,4,3,7,2,0,6,0,4,4,2,1,1,6,3,7,6,4][id]
 	elif id in [3,13,17,50,51,61]:style=0
 	elif id in [5,6,22,25,28,52,76,77]:style=1
 	elif id in [18,19,26,27,57,64]:style=3

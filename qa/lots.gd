@@ -1,88 +1,143 @@
-extends SceneTree
-var game
-var errors=[]
-var seen={}
-var fleet={}
-func _initialize():
-	game=preload("res://main.tscn").instantiate()
-	game.preview=true
-	root.add_child(game)
-	run.call_deferred()
-func check(ok,msg):
-	if not ok:errors.append([game.story.zone,msg])
-func snap(tag):
-	game.hud.queue_redraw()
-	await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../qa/lot16-"+str(tag)+".png"))
+extends "operation.gd"
+# Building states: spread, signs, consequences, damage limits, save and reload.
+const L=preload("res://lots.gd")
+
+func at(room,map,state):
+	for n in 400:
+		var ids=range(8)
+		var states=L.roll(n,room,map,ids)
+		if state in states:return n
+	return -1
+
+func look(lot,label):
+	g.player.position=g.surface(lot.porch+Vector2(1.6,1.1).rotated(-lot.yaw))
+	for i in 40:g.track(.1)
+	await snap(label)
+
+func stage(state):
+	# Force one state on a real house of a real region.
+	var f=g.op.front
+	var lots=f.lots
+	for lot in lots.list:
+		if lot.wall:g.arena.walls.erase(lot.wall)
+		lots.clear(lot)
+		lot.state=L.QUIET
+		lot.wall=null
+		lot.s={"seen":false,"woken":false,"done":false,"hp":L.BOARDS,"wait":0.}
+	var lot=lots.list.filter(func(l):return l.address not in [18,23])[0]
+	lot.state=state
+	lots.dress(g,lot)
+	g.enemies.map(func(z):z.queue_free())
+	g.enemies.clear()
+	g.player.health=100.
+	lots.pulse=0.
+	return lot
+
+# In a run with a bag haunt.gd fills and clears the dark houses.
+func quiet_life(lots):
+	lots.pulse=0.
+	lots.tick(g,.1)
+	g.feel.haunt.notes(g).herd=2
+	g.feel.haunt.scan=0.
+	g.feel.haunt.tick(g,.1)
+
 func run():
-	game.setting_fx=false
-	game.setting_music=false
-	game.sound.settings(false,false)
-	game.language=1
-	game.start(false,"story")
-	game.choice("skip")
-	for zone in [0,1,2,3,4,6,7,10,11]:
-		game.room=mini(zone,7)
-		game.story.zone=zone
-		game.begin(120)
-		game.mouse_mode=false
-		game.mobile=true
-		var d=game.story.district
-		var item=game.story.spots[9]
-		var t=d.buildings[3][4]
-		var id=t.outpost
-		var front=Vector2.DOWN.rotated(-t.yaw)
-		check(item.kind=="cache" and t.kind=="house","registered")
-		game.player.position=game.world(t.pos+front*6.1)
-		game.track(.01)
-		game.hud.visible=false
-		if not seen.has(id):
-			game.camera.size=10.5
-			game.camera.position+=game.world(-front*5.)
-			await snap("roof"+str(id))
-		game.player.position=game.surface(item.pos)
-		game.story.update(game,.32)
-		game.track(.01)
-		game.hud.visible=true
-		check(game.story.near==item and not t.parts[0].visible,"enter")
-		if not seen.has(id):
-			await snap("inside"+str(id))
-		seen[id]=true
-		game.choice("interact")
-		check(game.primary==item.id and game.gun==item.id and item.done,"cache reward")
-		game.hud.visible=false
-		var wreck=game.arena.wreckage
-		for car in wreck.targets:
-			if not car.has("fleet") or fleet.has(car.fleet):continue
-			fleet[car.fleet]=true
-			game.camera.position=game.world(car.pos)+Vector3(0,23,27)
-			game.camera.size=7.51
-			await snap("car"+str(car.fleet))
-			check(car.hp.size()==6,"car sections")
-			wreck.hit(game,car,0,car.bounds[0][0],125.,Vector2.RIGHT)
-			check(car.hp[0]==0. and car.hp[1]>0. and car.hp[2]>0.,"partial")
-			game.update_effects(.033)
-			await snap("hit"+str(car.fleet))
-			for i in 100:game.update_effects(.033)
-			await snap("after"+str(car.fleet))
-		wreck.hit(game,t,6,t.bounds[6][0],240.,Vector2.RIGHT)
-		game.update_effects(.033)
-		check(t.hp[6]==0. and t.hp[0]>0.,"bay")
-		game.checkpoint()
-		var data=game.saved.duplicate(true)
-		game.start(true)
-		check(game.story.spots[9].done and game.gun==item.id and game.story.district.buildings[3][4].hp[6]==0.,"save")
-		if zone==0:
-			data.sections.resize(t.bounds[0][3])
-			data.erase("transport")
-			data.visited.erase(9)
-			game.saved=data
-			game.start(true)
-			check(not game.story.spots[9].done and game.story.district.buildings[3][4].hp[6]>0.,"legacy lot")
-			var car=game.arena.wreckage.targets[3]
-			check(car.hp[0]==0.,"legacy car")
-		await process_frame
-	check(seen.size()==4 and fleet.size()==5,"coverage")
-	print("New lots ",seen.keys()," Fleet ",fleet.keys()," errors ",errors)
-	quit(int(not errors.is_empty()))
+	if not "profile-exp19" in OS.get_user_data_dir():
+		push_error("Use isolated profile-exp19 APPDATA")
+		quit(1)
+		return
+	g.sound.settings(false,false)
+	g.setting_music=false
+	g.setting_fx=false
+	var seen={}
+	for n in 300:
+		for room in 4:
+			var states=L.roll(n,room,12,range(8))
+			check(states==L.roll(n,room,12,range(8)),"seed")
+			var count=[0,0,0,0,0,0,0]
+			for v in states:
+				count[v]+=1
+				seen[v]=true
+			for i in range(1,7):check(count[i]<=L.CAP[i],"cap")
+			if room==0:check(count[L.CONTAMINATED]==0 and count[L.INFESTED]<=1,"first region")
+	check(seen.size()==7,"states never used")
+	g.chosen_seed=5247
+	g.choice("hq")
+	g.choice("deploy")
+	g.choice("skip")
+	var o=g.op
+	var lots=o.front.lots
+	check(lots.list.size()>=6,"side buildings %d"%lots.list.size())
+	print("first region ",lots.list.map(func(l):return l.state))
+	# Boards block the door, then open for bullets and for a blast.
+	for blast in [false,true]:
+		var lot=stage(L.BARRICADED)
+		lots.rebuild(g)
+		g.refresh_flow(lot.porch)
+		check(lot.wall in g.arena.walls and not g.flow.has(g.nav_cell(lot.p)),"boards did not close the door")
+		await look(lot,"lot-boards")
+		var steps=0
+		if blast:lots.pressure(g,lot.porch,4.,160.)
+		else:
+			while lot.s.hp>0. and steps<40:
+				steps+=1
+				check(o.front.shot(g,lot.door+Vector2(0,.16).rotated(-lot.yaw),Vector2(0,-1).rotated(-lot.yaw),18.)=="prop","shot missed boards")
+		check(lot.s.hp<=0. and lot.wall==null,"boards held %d"%steps)
+		g.refresh_flow(lot.porch)
+		check(g.flow.has(g.nav_cell(lot.p)),"open door blocked")
+	var pay=g.scrap
+	var lot=stage(L.INFESTED)
+	g.player.position=g.surface(lot.porch)
+	quiet_life(lots)
+	check(lot.s.seen and lot.s.woken and g.enemies.size()>=2,"infested %d"%g.enemies.size())
+	for z in g.enemies:check(g.flat(z).distance_to(lot.p)<4.,"spawn place")
+	await look(lot,"lot-infested")
+	kill()
+	for i in 10:
+		quiet_life(lots)
+	check(lot.s.done and g.scrap>pay,"infested reward")
+	pay=g.scrap
+	check(lots.bonus(g,lot.address) and g.scrap==pay+6,"loot bonus")
+	lot=stage(L.CONTAMINATED)
+	g.player.position=g.surface(lot.porch)
+	lots.tick(g,.1)
+	check(g.player.health<100. or g.armor>=0,"spill harmless")
+	await look(lot,"lot-spill")
+	o.front.water(g,lot.porch)
+	lots.pulse=0.
+	lots.tick(g,.1)
+	check(lot.s.done,"water did not clear the spill")
+	lot=stage(L.HELD)
+	var team=o.team.units.size()
+	await look(lot,"lot-held")
+	g.player.position=g.surface(lot.porch)
+	lots.tick(g,.1)
+	check(o.team.units.size()>team and lot.s.done,"soldiers")
+	lot=stage(L.POWERED)
+	g.ammo[g.primary]=0
+	await look(lot,"lot-powered")
+	g.player.position=g.surface(lot.p)
+	lots.tick(g,.1)
+	check(g.ammo[g.primary]==g.capacity(g.primary) and lot.s.done,"power")
+	var before=lots.pack()
+	resume()
+	await process_frame
+	# stage() wiped the mark a flooded house gets as it is built. Loading builds it again.
+	for i in before.size():
+		if g.op.front.lots.list[i].state==L.FLOODED:before[i].woken=true
+	check(g.op.front.lots.pack()==before,"reload")
+	# A destroyed service is replaced by a travelling one, only in Endless.
+	var f=g.op.front
+	for i in 60:check(f.replacement(g)==-1,"replacement before Endless")
+	g.op.s.endless=true
+	if f.sites:
+		f.sites[0].s.id=4
+		f.sites[0].s.hp[0]=0.
+		if f.sites[0].slots[0].has("target"):f.sites[0].slots[0].target.intact=false
+		var got={}
+		for i in 60:got[f.replacement(g)]=true
+		check(got.has(47),"mobile workshop "+str(got.keys()))
+	g.op.s.endless=false
+	var Logs=preload("res://logs.gd")
+	check(Logs.EN.size()==preload("res://catalog.gd").MAPS.size() and Logs.VI.size()==preload("res://catalog.gd").MAPS.size(),"logs")
+	await done()

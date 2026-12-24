@@ -1,4 +1,5 @@
 extends Control
+const Worn=preload("res://skin.gd")
 
 # The GLES canvas batches draw_primitive calls. Avoid uploading new polygon
 # buffers for every chamfer, gauge tick and stick on every frame.
@@ -28,6 +29,22 @@ func bevel(p,w,h,r,tint):
 	quad(p+Vector2(r,0),p+Vector2(w-r,0),b,a,colors)
 	quad(a,b,d,c,colors)
 	quad(c,d,p+Vector2(w-r,h),p+Vector2(r,h),colors)
+
+# The same chamfered shape with a worn surface on it. The grain starts from the
+# shape, so it stays still while a panel moves.
+func skin(p,w,h,r,tint,kind=0,grain=1.):
+	r=minf(r,minf(w,h)*.5)
+	var tex=Worn.page(kind)
+	var colors=PackedColorArray([Color(tint)])
+	var from=Vector2(fposmod(w*.37+h*.71,1.),fposmod(w*.53+h*.29,1.))
+	var points=[p+Vector2(r,0),p+Vector2(w-r,0),p+Vector2(w,r),p+Vector2(0,r),p+Vector2(w,h-r),p+Vector2(0,h-r),p+Vector2(w-r,h),p+Vector2(r,h)]
+	for face in [[0,1,2,3],[3,2,4,5],[5,4,6,7]]:
+		var a=PackedVector2Array()
+		var uv=PackedVector2Array()
+		for i in face:
+			a.append(points[i])
+			uv.append(from+(points[i]-p)*grain/Worn.EDGE)
+		draw_primitive(a,colors,uv,tex)
 
 func line(a,b,tint,w=2.):
 	var normal=(b-a).orthogonal().normalized()

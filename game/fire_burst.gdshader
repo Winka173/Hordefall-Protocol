@@ -57,5 +57,5 @@ void fragment(){
 	fire+=vec3(.19,.046,.014)*rim*(1.-t);
 	if(layer==0)fire*=mix(vec3(.46,.43,.45),vec3(.94),smoothstep(.28,.51,heat));
 	ALBEDO=fire;
-	ALPHA=fade*(1.-smoothstep(layer==0?.32:.58,1.,t))*(.19+.81*smoothstep(.37,1.19,length(screen_offset)));
+	ALPHA=fade*(1.-smoothstep(layer==0?.32:.58,1.,t))*(layer==0?.02+.98*smoothstep(.8,2.,length(screen_offset*vec2(1.,.8))):.12+.88*smoothstep(.45,1.3,length(screen_offset)));
 }

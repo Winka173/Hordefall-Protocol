@@ -122,6 +122,7 @@ func track(game,dt):
 			f[2]=.26
 			game.blast(f[0],1.16,17)
 			if game.pilot!=3 and pos.distance_to(f[0])<FIRE_RADIUS:game.injure(6,"FIRE",f[0],f[3])
+			game.op.team.strike(game,f[0],FIRE_RADIUS,6,"fire",f[3])
 			ignite(game,f[0],1.42,f[3])
 			for barrel in game.arena.barrels.duplicate():
 				if barrel[0].distance_to(f[0])<1.13:game.explode(barrel,f[3])
@@ -144,6 +145,7 @@ func track(game,dt):
 					var node=w[3]
 					node.rotation.z=-1.48
 					game.blast(w[2]+Vector2.RIGHT*2.27,2.49,86)
+					game.op.elements.cable(w[2]+Vector2.RIGHT*.6)
 					game.sound.play("metal")
 		elif w[1]=="pole":w[3].rotation.z=-1.48*pow(1-w[0]/.64,2)
 	if power_cut>0:
@@ -196,7 +198,8 @@ func leak(game,p,dir):
 
 func impact(game,t,index,p,dir,broken):
 	var id=t.bounds[0][3]
-	if t.kind=="car" and not alarmed.has(id):
+	if broken:game.air.breach(game,t,p)
+	if t.kind=="car" and not alarmed.has(id) and t.get("state",0)!=3 and not t.has("tiny"):
 		alarmed[id]=true
 		alarms.append([t.pos,marker(game,t.pos,"ff6524",2.14),4.7])
 		hint(game,"CAR ALARM","alarm",p)
@@ -238,10 +241,12 @@ func fired(game,start,dir,reach,key):
 		Input.start_joy_vibration(0,.031,.195 if key=="shotgun" else .084,.045)
 		rumble=.069
 	if region in [2,4,7,8] and warnings.size()<8:warnings.append([.12,"echo",start,key])
-	if game.gun in [3,13,15,16]:
+	var hot=game.mix.live(game) and game.mix.elements(game.gun).any(func(r):return r[0]==0)
+	if hot or game.gun in [3,13,15,16]:
 		for spill in oil.duplicate():
 			var delta=spill[0]-start
 			if delta.dot(dir)>0 and delta.dot(dir)<reach and absf(delta.cross(dir))<.91:ignite(game,spill[0],1.15)
+	if game.op.enabled:game.op.elements.fired(start,dir,reach,hot or game.gun in [3,13,15,16,18,25,27,28] or game.op.build.s.mod==3 or game.power(14) or game.power(11))
 	if game.op.enabled and not wet.is_empty():
 		reactions.fire(game,start,dir,reach,wet)
 	elif game.gun==18:

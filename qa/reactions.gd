@@ -24,6 +24,7 @@ func run():
 			if aux in [18,19,20,22,23,54]:good=true
 		if good:break
 	g.expedition=g.Expedition.new()
+	g.op.team=g.op.Squad.new()
 	g.op.director=g.op.Events.new()
 	g.op.threat=g.op.Threat.new()
 	g.begin(120)

@@ -1,8 +1,12 @@
 extends RefCounted
 const Catalog=preload("res://catalog.gd")
 const Road=preload("res://district.gd")
-# One major radio call at a time. Every objective has a terminal outcome,
-# including a call abandoned by starting extraction.
+const Play=preload("res://encounters.gd")
+const Deals=preload("res://deals.gd")
+# The queue of radio calls: who is on the air, how long, and how it ended. A
+# second call may overlap the first when the field can carry it (see overlap).
+# Every objective has a terminal outcome, including a call abandoned by starting
+# extraction. What happens on site lives in encounters.gd.
 # Preserve indices 0..6 for active objectives in older checkpoints.
 enum {DEFEND,RESCUE,CLAIM,HUNT,REPAIR,ESCORT,ACTIVATE,RECOVER,SURVIVE,REINFORCE,INTERCEPT,DESTROY}
 const ACTIONS=["SECURE OUTPOST","RESCUE","OPEN DROP","HUNT","RESTORE POWER","ESCORT","ACTIVATE","RECOVER","SURVIVE","REINFORCE","INTERCEPT","DESTROY"]
@@ -26,52 +30,150 @@ var pressure=0.
 var recovery=0.
 var stage=0
 var has_call=false
+# Nodes of the current call beyond its marker and main prop.
+var scene={}
+# A second Events that runs one overlapping call. Its host is a weak reference.
+var twin
+var host
+# Traders and benches that stay open after their call: [state, nodes].
+var stations=[]
+var counter={}
+# Nodes walking, driving or flying off. See encounters.gd depart().
+var leaving=[]
 
-func make(game,ids):
+func root():
+	var h=host.get_ref() if host else null
+	return h if h else self
+
+# In a run with a bag the event waits on a road, well away from the start and
+# away from the guns, inside the ground the flow already covers.
+func away(game,id):
+	if game.arena.region<0:return null
+	var me=game.flat(game.player)
+	var r=game.op.stream(game,611+id)
+	var ranked=[]
+	var pool=game.story.spots.filter(func(item):return item.has("address"))
+	for item in pool if pool else game.story.spots:
+		var p=game.arena.area.near_road(item.pos,2.5).p if game.arena.area else item.pos
+		p=game.resolve(p,.9)
+		var gap=p.distance_to(me)
+		if gap<19. or gap>43. or not game.flow.has(game.nav_cell(p)):continue
+		if game.expedition.evac.sites.any(func(s):return s.distance_to(p)<7.):continue
+		var busy=game.bag.s.ground.any(func(row):return row.pos.distance_to(p)<8.) if game.bag.on else false
+		ranked.append([absf(gap-30.)+r.randf()*9.+20.*float(busy),p])
+	if not ranked:return null
+	ranked.sort_custom(func(a,b):return a[0]<b[0])
+	return ranked[0][1]
+
+func place(game,id,kind,i):
+	if game.bag.on:
+		game.recent_flow(game.flat(game.player))
+		var p=away(game,id)
+		if p!=null:
+			for j in 30:
+				var q=game.resolve(p+Vector2.from_angle(j*2.4)*(.13*j),.7)
+				if game.flow.has(game.nav_cell(q)) and not game.arena.barrels.any(func(b):return b[0].distance_to(q)<1.6):return q
+	var p=Road.street([8.,-9.,4.][i%3],[-1.,2.,-3.][i%3])
+	if kind==RESCUE:p=game.story.spots[5].pos
+	if kind==REPAIR:p=game.story.spots[2].pos
+	if game.arena.region>=0 and game.room>0:
+		var extra=game.story.spots.filter(func(item):return item.has("address"))
+		var k=(i*3+game.story.zone+game.run_seed)%extra.size()
+		var f=game.op.front
+		if f.sites:
+			# Prefer endangered flanks for combat and safe ones for civilian calls.
+			var ranked=[]
+			for n in extra.size():
+				var point=extra[(n+k)%extra.size()].pos
+				var v=f.sectors[f.sector(point)]
+				var weight=v.foe-v.friend+int(v.danger)*2
+				ranked.append([weight if kind in [DEFEND,REINFORCE,HUNT,SURVIVE] else -weight,(n+k)%extra.size()])
+			ranked.sort_custom(func(a,b):return a[0]>b[0])
+			k=ranked[0][1]
+		var loc=extra[k].pos
+		p=loc if kind in [RESCUE,REPAIR] else game.arena.area.near_road(loc,2.5).p if game.arena.area else Road.street(loc.dot(Road.FORWARD.normalized()),-2.+(i%3)*2.)
+	game.recent_flow(game.flat(game.player))
+	var found=null
+	for j in 40:
+		var point=game.resolve(p+Vector2.from_angle(j*2.4)*(.13*j),.56)
+		if not game.flow.has(game.nav_cell(point)) or point.length()<3.:continue
+		if game.arena.barrels.any(func(b):return b[0].distance_to(point)<1.45):continue
+		found=point
+		break
+	if found==null:found=game.story.spots[6+i%2].pos
+	return found
+
+func kind_of(id):
+	for k in GROUPS.size():
+		if id in GROUPS[k]:return k
+	return 0
+
+func row(game,id,i):
+	var kind=kind_of(id)
+	return {"id":id,"kind":kind,"pos":place(game,id,kind,i),"status":"waiting","left":65.,"work":0.,"health":100.,"need":[16.,1.,1.,7.,4.,7.,2.,1.,18.,5.,1.,1.][kind],"reinforce":0.}
+
+# `far` lets the first call wait where it is until the player comes near.
+func make(game,ids,far=false):
+	clear_call()
+	if twin:twin.clear_call()
+	twin=null
 	jobs=[]
 	index=0
 	gap=0.
 	for i in ids.size():
-		var id=ids[i]
-		var kind=0
-		for k in GROUPS.size():
-			if id in GROUPS[k]:kind=k
-		var p=Road.street([8.,-9.,4.][i],[-1.,2.,-3.][i])
-		if kind==RESCUE:p=game.story.spots[5].pos
-		if kind==REPAIR:p=game.story.spots[2].pos
-		if game.arena.region>=0 and game.room>0:
-			var extra=game.story.spots.filter(func(item):return item.has("address"))
-			var k=(i*3+game.story.zone+game.run_seed)%extra.size()
-			var f=game.op.front
-			if f.sites:
-				# Prefer endangered flanks for combat and safe ones for civilian calls.
-				var ranked=[]
-				for n in extra.size():
-					var point=extra[(n+k)%extra.size()].pos
-					var v=f.sectors[f.sector(point)]
-					var weight=v.foe-v.friend+int(v.danger)*2
-					ranked.append([weight if kind in [DEFEND,REINFORCE,HUNT,SURVIVE] else -weight,(n+k)%extra.size()])
-				ranked.sort_custom(func(a,b):return a[0]>b[0])
-				k=ranked[0][1]
-			var loc=extra[k].pos
-			p=loc if kind in [RESCUE,REPAIR] else Road.street(loc.dot(Road.FORWARD.normalized()),-2.+i*2.)
-		game.refresh_flow(game.flat(game.player))
-		var found=null
-		for j in 40:
-			var point=game.resolve(p+Vector2.from_angle(j*2.4)*(.13*j),.56)
-			if not game.flow.has(game.nav_cell(point)) or point.length()<3.:continue
-			if game.arena.barrels.any(func(b):return b[0].distance_to(point)<1.45):continue
-			found=point
-			break
-		if found==null:found=game.story.spots[6+i%2].pos
-		jobs.append({"id":id,"kind":kind,"pos":found,"status":"waiting","left":65.,"work":0.,"health":100.,"need":[16.,1.,1.,7.,4.,7.,2.,1.,18.,5.,1.,1.][kind],"reinforce":0.})
+		jobs.append(row(game,ids[i],i))
+		if far:jobs[i]["far"]=true
 	start_call(game)
+
+# A run with a bag draws one event from the short list in encounters.gd. What
+# the region is, what the run has already seen and the verb of the last event
+# weigh in. No traders on the field: buying happens between regions only.
+static func plain(game,ids):
+	if not game.bag.on:return ids
+	# Endless keeps its chains and its own list. Only the traders stay away.
+	if game.op.s.endless:return ids.filter(func(id):return Play.PLAN[id][1]!=Play.DEAL)
+	return [pick(game)]
+
+static func pick(game):
+	var op=game.op
+	var r=op.stream(game,733)
+	var home=op.tactics.HABITAT[op.s.map]
+	var native=game.bag.NATIVE.get(op.s.map,-1)
+	var heard=op.s.heard
+	var last=Play.PLAN[heard[-1]][1] if heard else -1
+	var verbs=heard.map(func(i):return Play.PLAN[i][1])
+	var total=0.
+	var rows=[]
+	for id in Play.POOL:
+		var row=Play.POOL[id]
+		if game.room<row[0] or game.room>row[1] or id in heard:continue
+		if op.Rules.active(op.s,op.Rules.ISOLATED) and id in Play.AIR:continue
+		var w=1.
+		if row[2]:w=2.6 if home in row[2] else .25
+		if native in row[3]:w*=1.7
+		if Play.PLAN[id][1]==last:w*=.12
+		elif Play.PLAN[id][1] in verbs:w*=.45
+		total+=w
+		rows.append([id,total])
+	var roll=r.randf()*total
+	for row in rows:
+		if roll<=row[1]:return row[0]
+	return rows[-1][0] if rows else 66
 
 func current():
 	return jobs[index] if index<jobs.size() and gap<=0. else null
 
+# Every call on the air, the main one first.
+func active():
+	var out=[]
+	for e in [self,twin]:
+		if e and e.current() and e.current().has("goal"):out.append(e.current())
+	return out
+
 func pack():
-	return [jobs.duplicate(true),index,gap,pressure,recovery,stage]
+	var out=[jobs.duplicate(true),index,gap,pressure,recovery,stage]
+	if twin or stations:out.append({"twin":twin.pack() if twin else [],"desks":stations.map(func(d):return d[0].duplicate(true))})
+	return out
 
 func restore(game,data):
 	jobs=data[0].duplicate(true)
@@ -80,121 +182,133 @@ func restore(game,data):
 	pressure=data[3]
 	recovery=data[4]
 	stage=data[5]
+	if data.size()>6:
+		if data[6].twin:
+			twin=get_script().new()
+			twin.host=weakref(self)
+			twin.restore(game,data[6].twin)
+		for st in data[6].desks:stations.append([st.duplicate(true),Play.dress(game,st.kind,st.pos)])
+	# Soldiers holding a position find their call again.
+	if not host:
+		for u in game.op.team.units:
+			if u.owner!="front":continue
+			var best=INF
+			for j in active():
+				var d=game.flat(u.node).distance_to(j.pos)
+				if d<best:
+					best=d
+					u["call"]=j.id
 	if current():show_call(game)
 
 func clear_call():
 	for node in [marker,prop]:
 		if is_instance_valid(node):node.queue_free()
+	for key in scene:
+		for node in (scene[key] if scene[key] is Array else [scene[key]]):
+			if node is Node and is_instance_valid(node):node.queue_free()
+	scene={}
 	prop=null
 	marker=null
 
 func show_call(game):
 	clear_call()
 	var j=current()
-	if not j:return
-	marker=game.disc(j.pos,1.38,"79e9f9",.19)
-	if j.kind in [RESCUE,ESCORT]:
-		prop=game.make_actor(0,j.pos)
-		prop.equip(0,[])
-		prop.scale=Vector3.ONE*.88
-		prop.rotation.y=-1.68
-	elif j.kind in [DESTROY,INTERCEPT]:
-		return
-	elif j.kind in [CLAIM,RECOVER]:
-		prop=game.story.stash(game,j.pos,1,true)
-	elif j.kind==HUNT:
-		marker.visible=false
-	else:
-		var g=preload("res://geometry.gd").new()
-		g.solid(Vector3(0,.42,0),Vector3(.92,.84,.58),"495642")
-		for y in [.13,.64]:g.box(Vector3(0,y,0),Vector3(1.,.053,.65),"292929")
-		for i in 4:g.box(Vector3(-.24+.15*i,.46,.3),Vector3(.08,.17,.04),"f3b93b" if i else "aaff81")
-		g.rod(Vector3(.31,.8,0),Vector3(.31,2.12,0),.034,"676960")
-		g.box(Vector3(.32,2.,0),Vector3(.15,.09,.15),"89ecff")
-		prop=g.build(game.level)
-		prop.position=game.surface(j.pos)
+	# A row from an older checkpoint is completed on its first step.
+	if j and j.has("goal"):Play.show(game,self,j)
+	elif j and j.get("far",false):Play.mark_far(game,self,j)
 
 func start_call(game):
 	var j=current()
 	if not j:return
 	j.status="active"
+	if j.get("far",false):
+		show_call(game)
+		return
+	if not j.has("goal"):Play.fit(game,j)
+	Play.begin(game,self,j)
 	show_call(game)
-	game.story.say(game,Catalog.EVENTS[j.id][0].to_upper()+"    /    "+ACTIONS[j.kind])
-	if j.id in [56,57,61,63]:
-		game.fx_field.fire(game,j.pos+Vector2(1.8,0),18.)
-	if j.id in [54,55,60,65]:game.dark_time=maxf(25.,game.dark_time)
-	if j.kind==HUNT:
-		if j.id in [26,27,32,33,41,75]:
-			j.need=2 if j.id in [33,41] else 1
-			j["alpha"]=true
-		else:j.need=10 if j.id in [29,39,40,79] else 7
-		j["sent"]=0
-	if j.kind==REINFORCE and game.op.s.condition!=game.op.Rules.ISOLATED:
-		game.op.team.add(game,2,0,j.pos,62.,"front")
-	if j.id in [5,6,7,11,76]:
-		game.op.team.add(game,2,{5:4,6:5,7:2,11:6,76:9}[j.id],j.pos,44.,"military")
+	# The site speaks for itself when there is a bag to fill.
+	if game.bag.on:game.sound.warning("radio",j.pos-game.flat(game.player),-9.)
+	else:game.story.say(game,Catalog.EVENTS[j.id][0].to_upper()+"    /    "+Play.PLAN[j.id][0])
 
 func resolve_call(game,status):
 	var j=current()
 	if not j or j.status not in ["active","engaged"]:return
+	if j.get("far",false):
+		# Never found. It costs nothing.
+		j.status="skipped"
+		game.op.review.add("outcomes","skipped")
+		clear_call()
+		index+=1
+		gap=9.
+		return
+	if not j.has("goal"):Play.fit(game,j,true)
 	j.status=status
 	game.op.review.add("outcomes",status)
-	if j.kind in [INTERCEPT,DESTROY]:
-		for z in game.enemies:
-			if z.get_meta("objective",-1)==j.id:z.remove_meta("objective")
+	for z in game.enemies:
+		if z.get_meta("objective",-1)==j.id:z.remove_meta("objective")
 	var op=game.op
 	op.front.consequence(game,j)
 	if status=="success":
 		op.s.events+=1
-		game.scrap+=9
-		op.build.gain(game,35)
+		if not game.bag.on:game.scrap+=9
+		if op.s.get("taught",-1)!=game.room:
+			op.s.taught=game.room
+			op.build.train(game)
 		op.discover(game,"event",j.id)
 		match j.kind:
 			DEFEND,REINFORCE:
 				op.s.defense=true
 				op.s.support=0
 				op.s.calls+=1
-			RESCUE,ESCORT:
-				op.s.rescued+=1
-				op.team.add(game,2,4 if j.id in [68,71] else 0,j.pos,-1.,"rescue")
-			CLAIM,RECOVER:
-				game.tools+=1 if op.s.condition==op.Rules.LIMITED else 2
-				op.build.loot(game,j.id%8)
-				op.s.support={17:2,18:0,20:7,24:1,25:11,14:8,13:4,19:10,23:5}.get(j.id,3)
-				op.s.calls+=1
-				if j.id==52:
-					op.s.risk+=1
-					op.build.smart_loot(game)
-				if j.id in [43,53,77] and op.s.condition!=op.Rules.SINGLE:
-					op.s.switches+=1
-					var gun=game.op.loot_rng.randi_range(15,game.CAPACITY.size()-1)
-					game.primary=gun
-					game.ammo[gun]=game.CAPACITY[gun]
-					game.switch_gun(gun)
-				if j.id in [47,48]:game.scrap+=18
-				if j.id==49:game.drop(j.pos,game.random_part())
-				if j.id in [50,51]:op.build.gain(game,75)
-			HUNT,DESTROY,INTERCEPT,SURVIVE:
-				op.s.thinned=true
-				op.build.loot(game,5)
-			ACTIVATE,REPAIR:
-				if j.id in [17,18,19,20,24,25]:
-					op.s.support={17:2,18:0,19:10,20:7,24:1,25:11}[j.id]
-					op.s.calls+=1
-				if j.id in [54,55,60,65] and not game.arena.blackout:game.dark_time=0.
-				game.fx_field.extinguish(j.pos,5.)
-				op.s.defense=true
-		game.story.say(game,"OBJECTIVE COMPLETE    /    +9 SCRAP")
-	elif status=="partial":
-		game.scrap+=3
-		game.story.say(game,"PARTIAL    /    +3 SCRAP")
-	elif status=="failed":
-		op.s.risk+=1
-		game.story.say(game,"SIGNAL LOST")
+			RESCUE,ESCORT:op.s.rescued+=1
+			HUNT,DESTROY,INTERCEPT,SURVIVE:op.s.thinned=true
+			REPAIR,ACTIVATE:op.s.defense=true
+		Play.won(game,self,j)
+		op.auxiliary.grant(game,j.id)
+		if not game.bag.on:game.story.say(game,"OBJECTIVE COMPLETE    /    +9 SCRAP")
+	else:
+		Play.lost(game,self,j,status)
+		if status=="partial":
+			game.scrap+=3
+			if not game.bag.on:game.story.say(game,"PARTIAL    /    +3 SCRAP")
+		elif status=="failed":
+			op.s.risk+=2 if op.s.danger>=6 else 1
+			if game.bag.on:game.sound.play("pressure")
+			else:game.story.say(game,"SIGNAL LOST")
+	Play.farewell(game,self,j,status)
 	clear_call()
 	index+=1
 	gap=9.
+	follow(game,j,status)
 	game.expedition.dirty=true
+
+# What a call sets in motion. Endless queues it, a normal zone answers at once.
+func follow(game,j,status):
+	var op=game.op
+	var id=-1
+	if status=="success":id=Play.opt(j,"ok",op.tactics.NEXT.get(j.id,-1))
+	elif status=="failed":id=Play.opt(j,"bad",-1)
+	if id<0:return
+	# One side event in a region, and never a trader
+	if game.bag.on and (not op.s.endless or Play.PLAN[id][1]==Play.DEAL):return
+	if op.s.endless:
+		if id not in op.s.chain:op.s.chain.append(id)
+		return
+	var ex=game.expedition
+	if game.drill.profile or not op.tactics.paired(game) or j.get("depth",0)>0 or id in op.s.heard.slice(-4) or ex.phase>2 or ex.explored+85.>ex.deadline:return
+	if op.Rules.active(op.s,op.Rules.ISOLATED) and (id in Play.AIR or id in GROUPS[REINFORCE]):return
+	var r=root()
+	var next=row(game,id,r.jobs.size())
+	# The trail leads on from here, so the walk to the next one is short.
+	var near=Play.clear_spot(game,j.pos+j.pos.direction_to(Vector2.ZERO)*(0. if status=="failed" else 8.),.56,[],60)
+	if near!=null:next.pos=near
+	next["depth"]=1
+	op.s.heard.append(id)
+	if op.s.map==12:r.jobs.append(next)
+	else:
+		r.jobs.insert(mini(r.index+int(r!=self),r.jobs.size()),next)
+		if r==self:gap=5.
 
 func withdraw(game):
 	if current():resolve_call(game,"partial" if current().work>0 else "skipped")
@@ -204,116 +318,184 @@ func withdraw(game):
 			game.op.review.add("outcomes","skipped")
 	index=jobs.size()
 	clear_call()
+	if twin:
+		twin.withdraw(game)
+		twin=null
+
+func done(j):return j.work>=j.need and (j.id!=79 or j.u>1)
 
 func kill(game,z):
-	var j=current()
-	if j and j.kind in [INTERCEPT,DESTROY,REINFORCE]:
-		if j.kind==REINFORCE:
-			if j.status!="engaged" or game.flat(z).distance_to(j.pos)>10.:return
-		elif z.get_meta("objective",-1)!=j.id:return
-		j.work+=1
-		if j.work>=j.need:resolve_call(game,"success")
-	elif j and j.kind==HUNT:
-		if j.get("alpha",false) and z.get_meta("incursion",-1)!=j.id:return
-		j.work+=1
-		if j.work>=j.need:resolve_call(game,"success")
+	game.feel.haunt.fallen(game,z)
+	for e in [self,twin]:
+		var j=e.current() if e else null
+		if not j or not j.has("goal"):continue
+		Play.killed(game,e,j,z)
+		if done(j):e.resolve_call(game,"success")
 
 func interact(game):
+	if game.convoy.driving:return
+	var p=game.flat(game.player)
+	for e in [self,twin]:
+		var j=e.current() if e else null
+		if not j or not j.has("goal") or not j.seen or p.distance_to(j.pos)>2.:continue
+		var was=j.status
+		var out=Play.press(game,e,j)
+		if out:e.resolve_call(game,out)
+		if out or j.status!=was:return
+	for d in stations:
+		if p.distance_to(d[0].pos)<2.:
+			open(game,d[0])
+			return
+
+# --- shops and benches ---------------------------------------------------------
+
+func station(game,kind,p,nodes):
+	var st=Deals.make(game,kind,p)
+	stations.append([st,nodes])
+	open(game,st)
+
+func open(game,st):
+	counter=st
+	game.sound.play("servo")
+	game.op.panel(game,"deal")
+
+func desks(game,dt):
+	var p=game.flat(game.player)
+	for i in range(stations.size()-1,-1,-1):
+		var d=stations[i]
+		d[0].left-=dt
+		if d[0].left<=0.:
+			for n in d[1]:
+				if is_instance_valid(n):leaving.append([n,"stay" if not n.has_method("animate") else "walk",0.])
+			stations.remove_at(i)
+			game.expedition.dirty=true
+		elif p.distance_to(d[0].pos)<1.95 and not game.convoy.driving:
+			game.story.near={"kind":"op_event","label":Deals.TITLE[d[0].kind]}
+
+# --- answers for the soldiers and infected of a call -----------------------------
+
+func post(u,p):
+	for j in active():
+		if j.id==u.get("call",-1):return j.pos
+	# Nobody left to hold for.
+	u.life=minf(u.life,3.)
+	return p
+
+func bait():
+	for j in active():
+		if j.status=="engaged" and j.goal in Play.LURE:return j.pos
+	return null
+
+func steer(game,z,p,dist):
+	var led=game.feel.haunt.steer(game,z,p,dist)
+	if led!=null:return led
+	if not z.has_meta("objective"):return null
+	for j in active():
+		if j.id==z.get_meta("objective"):return Play.steer(game,j,z,p,dist)
+	return null
+
+func hush(game):
+	var birds=[scene.get("bird"),twin.scene.get("bird") if twin else null]
+	for item in leaving:
+		if item[1]=="lift":birds.append(item[0])
+	for b in birds:
+		if is_instance_valid(b):b.engine.stream_paused=game.state!="play" or not game.setting_fx or not b.visible
+
+# --- the clock --------------------------------------------------------------------
+
+# A second call needs room for its infected and must not fight the first for the
+# same stretch of road, the same sky or the same darkness.
+func overlap(game):
+	var op=game.op
 	var j=current()
-	if not j or game.convoy.driving or game.flat(game.player).distance_to(j.pos)>2.:return
-	match j.kind:
-		HUNT,INTERCEPT,DESTROY:return
-		RESCUE,CLAIM,RECOVER:
-			if j.kind!=CLAIM or j.left<=62.:resolve_call(game,"success")
-		_:j.status="engaged"
+	if game.drill.profile or not op.tactics.paired(game) or not j or not j.has("goal") or j.age<10. or stage>=2 or recovery>0.:return
+	if index+1>=jobs.size() or game.enemies.size()>op.threat.cap*.65:return
+	if not op.s.endless and game.room<1 and op.s.danger<2:return
+	var next=jobs[index+1]
+	if next.status!="waiting" or not Play.compatible(j,next):return
+	jobs.remove_at(index+1)
+	second(game,next)
+
+func second(game,next):
+	twin=get_script().new()
+	twin.host=weakref(self)
+	twin.jobs=[next]
+	twin.start_call(game)
+	game.expedition.dirty=true
+
+# The rarest calls come up less than half as often as the rest.
+func thin(game,ids):
+	var r=game.op.stream(game,733)
+	for i in ids.size():
+		if ids[i] not in Play.RARE or r.randf()>.6:continue
+		var pool=GROUPS[kind_of(ids[i])].filter(func(id):return id not in Play.RARE and id not in game.op.s.heard.slice(-9))
+		if pool:ids[i]=pool[r.randi_range(0,pool.size()-1)]
+
+func spare(game):
+	var j=current()
+	return j and not twin and game.op.tactics.paired(game) and game.op.s.tier>=2 and stage<2 and j.has("goal") and j.age>=10. and game.enemies.size()<=game.op.threat.cap*.65
+
+# Endless asks for one more call. It joins a running one from tier 2 on.
+func summon(game,id):
+	var j=current()
+	if not j:
+		if index<jobs.size():return false
+		jobs=[row(game,id,0)]
+		index=0
+		gap=0.
+		start_call(game)
+		return true
+	if not spare(game):return false
+	var next=row(game,id,1)
+	if not Play.compatible(j,next):return false
+	second(game,next)
+	return true
 
 func tick(game,dt):
-	var ex=game.expedition
-	var danger=game.op.s.danger
-	pressure=lerpf(pressure,clampf(game.enemies.size()/12.+(120.-game.player.health)/220.,0.,1.),1.-exp(-dt*.35))
+	# Sleepers do not press anyone.
+	var foes=game.enemies.filter(func(z):return not z.has_meta("habit")).size() if game.bag.on else game.enemies.size()
+	pressure=lerpf(pressure,clampf(foes/12.+(120.-game.player.health)/220.,0.,1.),1.-exp(-dt*.35))
 	if recovery>0:
 		recovery-=dt
 		stage=3
 	elif pressure>.84:
 		stage=2
-		recovery=6.
+		recovery=11. if game.bag.on else 6.
 	elif pressure>.32:stage=1
 	else:stage=0
+	Play.depart(game,leaving,dt)
+	desks(game,dt)
+	step(game,dt)
+	if twin:
+		twin.step(game,dt)
+		if twin and twin.index>=twin.jobs.size():twin=null
+	else:overlap(game)
+
+func step(game,dt):
 	if gap>0:
 		gap-=dt
 		if gap<=0:start_call(game)
 	var j=current()
 	if not j:return
-	var p=game.flat(game.player)
-	var distance=p.distance_to(j.pos)
-	var hostile=game.enemies.filter(func(z):return game.flat(z).distance_to(j.pos)<3.3).size()
-	j.left-=dt
+	if j.get("far",false):
+		if game.flat(game.player).distance_to(j.pos)>Play.WAKE:
+			Play.beckon(game,self,j,dt)
+			return
+		j.erase("far")
+		j["calm"]=true
+		start_call(game)
+		game.expedition.dirty=true
+		return
+	if not j.has("goal"):
+		Play.fit(game,j,true)
+		show_call(game)
+	# A place that has not been reached yet does not run out.
+	if not (j.get("calm",false) and j.status=="active"):j.left-=dt
 	if j.left<=0 or j.health<=0:
-		resolve_call(game,"partial" if j.work>=j.need*.5 else ("failed" if j.status=="engaged" else "skipped"))
+		resolve_call(game,"partial" if j.work>=j.need*.5 else ("failed" if j.status=="engaged" or j.health<=0 else "skipped"))
 		return
-	if j.kind in [DESTROY,INTERCEPT]:
-		var targets=game.enemies.filter(func(z):return z.get_meta("objective",-1)==j.id)
-		if not targets:
-			if game.op.threat.spawn(game,j.pos,0,false,0 if j.kind==DESTROY else (11 if j.id==29 else 38)):
-				var z=game.enemies.back()
-				z.set_meta("objective",j.id)
-				z.health=160
-				z.vitality=z.health
-				if j.kind==DESTROY:
-					z.set_meta("nest",[3.4,4])
-					game.op.threat.alpha.nest_mesh(z)
-		else:
-			j.pos=game.flat(targets[0])
-			marker.position=game.surface(j.pos,.04)
-			j.health=100.*targets[0].health/targets[0].vitality
-		return
-	if j.kind==CLAIM and j.left>62.:
-		prop.position.y=game.arena.terrain.height(j.pos)+.07+pow((j.left-62.)/3.,2)*8.
-		return
-	if j.kind==HUNT:
-		j.reinforce-=dt
-		if j.reinforce<=0:
-			j.reinforce=4.5
-			if j.get("alpha",false):
-				if j.sent<j.need and game.enemies.size()<game.op.threat.cap:
-					var h=ex.horde
-					var entry=null
-					for i in 8:
-						entry=h.point(game,(j.id+j.sent+i)%8)
-						if entry!=null:break
-					if entry!=null:
-						var id=(game.op.s.map+j.sent+j.id)%36
-						game.op.threat.boss(game,entry,id,j.id)
-						j.sent+=1
-			elif j.get("sent",0)<j.need:
-				var variant={28:29,29:11,30:49,31:69,34:17,35:20,36:50,37:43,38:48,39:23,40:10,74:34,78:45}.get(j.id,3)
-				if game.op.threat.send(game,1,variant,"hunt"):j.sent+=1
-	if j.kind==SURVIVE and j.status=="engaged":j.work+=dt
-	elif j.kind==ESCORT and j.status=="engaged":
-		var goal=Vector2.ZERO
-		var dir=j.pos.direction_to(goal)
-		if distance<5. and hostile==0:
-			game.refresh_flow(goal)
-			var cell=game.nav_cell(j.pos)
-			if game.flow.has(cell) and game.flow[cell]!=cell:dir=j.pos.direction_to(game.nav_point(game.flow[cell]))
-			j.pos=game.resolve(j.pos+dir*dt*2.3,.32)
-			prop.position=game.surface(j.pos)
-			prop.rotation.y=dir.angle_to(Vector2.DOWN)
-			prop.animate(dt,2.3,0.)
-			marker.position=game.surface(j.pos,.04)
-			j.work=j.need if j.pos.length()<2.2 else minf(j.need-.1,j.work+dt)
-	elif j.kind==DEFEND and j.status=="engaged":
-		if hostile<3 and distance<=6.:j.work+=dt
-	elif j.kind in [REPAIR,ACTIVATE] and distance<2.5 and j.status=="engaged":j.work+=dt
-	if j.status=="engaged":
-		if j.kind!=SURVIVE:j.health-=hostile*dt*(2.5+danger*.17)
-		j.reinforce-=dt
-		if j.reinforce<=0 and game.enemies.size()<12:
-			j.reinforce=2.2
-			if j.kind==REINFORCE:
-				var entry=game.resolve(j.pos+Vector2.from_angle(j.left*1.86)*6.4,.45)
-				if game.flat(game.player).distance_to(entry)>3.:game.op.threat.spawn(game,entry,0,false,-1,-1,"event")
-			else:game.op.threat.send(game,0,-1,"event")
-	elif j.kind!=HUNT and distance<1.95 and not game.convoy.driving:
-		game.story.near={"kind":"op_event","label":ACTIONS[j.kind]}
-	if j.work>=j.need:resolve_call(game,"success")
+	Play.tick(game,self,j,dt)
+	if is_same(j,current()) and game.bag.on and Play.arrived(game,j,dt):
+		var out=Play.press(game,self,j)
+		if out:resolve_call(game,out)
+	if is_same(j,current()) and done(j):resolve_call(game,"success")

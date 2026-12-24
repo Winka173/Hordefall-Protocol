@@ -10,10 +10,11 @@ static func roll(g,id,spare):
 	var r=g.op.rng
 	var s=g.op.s
 	var ids=[id]
-	if spare<1 or (not s.endless and (g.room<2 or r.randf()>.21)):return ids
+	var limit=preload("res://tactics.gd").tier(s.tier)[2] if s.endless else 2
+	if limit<2 or spare<1 or (not s.endless and (g.room<2 and s.danger<7 or r.randf()>(.45 if s.danger>=7 else .21))):return ids
 	var plate=PLATE[r.randi_range(0,PLATE.size()-1)]
 	var rush=RUSH[r.randi_range(0,RUSH.size()-1)]
-	if s.endless and s.tier>=6 and spare>=2 and id not in PLATE and id not in RUSH:
+	if limit>=3 and spare>=2 and id not in PLATE and id not in RUSH:
 		ids.append(plate)
 		ids.append(rush)
 	elif id in PLATE:ids.append(rush)
@@ -37,6 +38,9 @@ static func mark(z,ids,restore=false):
 	for i in ids.size():
 		var id=ids[i]
 		label.append(LABELS[id])
+		if i==0:
+			z.piece(z.torso,"crest%d"%id,func(m):z.Forms.crest(m,id))
+			continue
 		var node=z.piece(z.torso,"strain-%d-%d"%[id,i],func(m):
 			var c=HUES[id]
 			var x=(i-1)*.205

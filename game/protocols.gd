@@ -1,5 +1,6 @@
 extends RefCounted
-# Stable IDs preserve old 1.8 saves. One optional rule can be selected per run.
+# Stable IDs preserve old 1.8 saves. s.condition is the first rule of a run and
+# s.mods holds up to two more. rulebook.gd is the screen that combines them.
 enum {BASE, BLOOD, GLASS, DARK, LIMITED, FAST, ARMORED, ELITES, DOUBLE, PURSUIT, UNSTABLE, TOXIC, FIRE, ISOLATED, SINGLE, BIO, MACHINE, RANDOM, CHAOS, STAND, INVASION, NIGHTMARE}
 const NAMES=["STANDARD","BLOOD MOON","GLASS CANNON","BLACKOUT","LIMITED SUPPLIES","FAST INFECTION","ARMORED OUTBREAK","ELITE INFESTATION","DOUBLE ALPHA","ENDLESS PURSUIT","UNSTABLE MUTATIONS","TOXIC WORLD","BURNING WORLD","NO REINFORCEMENT","ONE WEAPON","BIOLOGICAL WAR","MACHINE WAR","RANDOM ARSENAL","CHAOS PROTOCOL","LAST STAND","BOSS INVASION","NIGHTMARE PROTOCOL"]
 const DETAILS=[
@@ -19,8 +20,39 @@ const RATING=[0,1,1,2,1,1,2,2,3,2,2,2,2,3,1,2,2,1,3,3,3,4]
 static func unlocked(account,id):
 	return RATING[id]<=2 or account.danger>=RATING[id]-2
 
+const MOST=3
+const PART_OF_NIGHTMARE=[DARK,FAST,ARMORED,ELITES]
+# Pairs that cancel out, repeat each other or leave no way to answer them.
+const CLASH=[[NIGHTMARE,DARK],[NIGHTMARE,FAST],[NIGHTMARE,ARMORED],[NIGHTMARE,ELITES],[BIO,MACHINE],[BIO,CHAOS],[MACHINE,CHAOS],
+	[DOUBLE,INVASION],[SINGLE,LIMITED],[ISOLATED,MACHINE],[BLOOD,PURSUIT],[TOXIC,FIRE],[GLASS,NIGHTMARE]]
+
 static func active(s,id):
-	return s.condition==id or (s.condition==NIGHTMARE and id in [DARK,FAST,ARMORED,ELITES])
+	var more=s.get("mods",[])
+	if s.condition==id or id in more:return true
+	return id in PART_OF_NIGHTMARE and (s.condition==NIGHTMARE or NIGHTMARE in more)
+
+static func enemies(id):
+	var out=[]
+	for pair in CLASH:
+		if id in pair:out.append(pair[0] if pair[1]==id else pair[1])
+	return out
+
+# The first chosen rule that forbids this one, or 0.
+static func clash(ids,id):
+	for other in ids:
+		if other!=id and other in enemies(id):return other
+	return 0
+
+static func ids(s):return ([s.condition] if s.condition else [])+s.get("mods",[])
+# Rules multiply the danger of each other a little, so a set pays one step more.
+static func weight(list):
+	if not list:return 0
+	return list.reduce(func(sum,id):return sum+RATING[id],0)+list.size()-1
+
+static func valid(account,list):
+	for i in list.size():
+		if not unlocked(account,list[i]) or list.count(list[i])>1 or clash(list,list[i]):return false
+	return list.size()<=MOST
 
 static func setup(game):
 	var o=game.op

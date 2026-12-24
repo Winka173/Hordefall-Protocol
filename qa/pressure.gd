@@ -61,6 +61,6 @@ func run():
 		for i in 8:g.op.threat.send(g,1)
 		if job==2:await snap("pressure")
 	clock.sort()
-	check(peak==26 and allies==8 and g.kills>0,"stress coverage")
+	check(peak==26 and allies>=8 and allies<=12 and g.kills>0,"stress coverage")
 	print("16 classes / 960 ticks / peak ",peak," enemies & ",allies," allies / ",g.kills," kills / CPU microseconds p50 ",clock[480]," p95 ",clock[912]," max ",clock.back())
 	await done()

@@ -134,7 +134,11 @@ func run():
 	game.blood=0
 	game.spawn(4,Vector2(2,0))
 	game.shoot()
-	check(game.enemies.is_empty() and game.fallen.back().visible and game.fallen.back().head.get_parent()==game.fallen.back().torso,"gore setting")
+	# With blood off a body still breaks, but only into dry parts.
+	var wet=game.arena.wreckage.flying.any(func(f):
+		var spec=f[0].get_meta("salvage",[""])
+		return spec[0]=="body" and spec.size()<3)
+	check(game.enemies.is_empty() and not wet,"gore setting")
 	game.choice("reset_range")
 	check(game.gun==16,"rocket in range")
 	await snap("range")

@@ -1,21 +1,31 @@
 extends RefCounted
 
 const C=preload("res://catalog.gd")
+const Post=preload("res://post.gd")
 const LIMIT=4
 const WINDOW=12.
 const RED="ff8060"
 const MUTED="c7bca7"
 const MOVES={
-	"slam":"NỆN ĐẤT","wave":"SÓNG XUNG KÍCH","sweep":"QUÉT","execute":"KẾT LIỄU",
-	"drain":"HÚT MÁU","bleed":"RẠCH","jam":"NHIỄU","freeze":"ĐÓNG BĂNG",
-	"charge":"HÚC","rush":"LAO TỚI","leap":"NHẢY VỒ","ambush":"PHỤC KÍCH",
-	"blink":"DỊCH CHUYỂN","burrow":"ĐÀO ĐẤT","bash":"ĐẬP","breach":"PHÁ VỠ",
-	"siege":"CÔNG PHÁ","crush":"NGHIỀN","bolt":"TIA ĐIỆN","shock":"ĐIỆN GIẬT",
-	"chain":"NỔ LIÊN HOÀN","fuel":"NHIÊN LIỆU","ignite":"CHÂM LỬA","inferno":"BIỂN LỬA",
+	"slam":"NỆN ĐẤT","wave":"SÓNG CHẤN ĐỘNG","sweep":"QUÉT NGANG","execute":"KẾT LIỄU",
+	"drain":"HÚT MÁU","bleed":"RẠCH","jam":"GÂY NHIỄU","freeze":"ĐÓNG BĂNG",
+	"charge":"LAO HÚC","rush":"XÔNG TỚI","leap":"VỒ","ambush":"PHỤC KÍCH",
+	"blink":"DỊCH CHUYỂN","burrow":"ĐỘN THỔ","bash":"HÚC KHIÊN","breach":"PHÁ TƯỜNG",
+	"siege":"CÔNG PHÁ","crush":"NGHIỀN NÁT","bolt":"TIA ĐIỆN","shock":"GIẬT ĐIỆN",
+	"chain":"NỔ DÂY CHUYỀN","fuel":"NHIÊN LIỆU","ignite":"CHÂM LỬA","inferno":"BIỂN LỬA",
 	"acid":"AXIT","corrode":"ĂN MÒN","spore":"BÀO TỬ","plague":"DỊCH BỆNH",
 	"frost":"BĂNG GIÁ","hail":"MƯA ĐÁ","fire":"LỬA","spores":"BÀO TỬ",
 	"rupture":"NỨT ĐẤT","pull":"KÉO","impact":"VA ĐẬP","melee":"CẬN CHIẾN",
-	"volley":"ĐẠN MÁU","emp":"EMP"
+	"screech":"TIẾNG THÉT","bone":"GAI XƯƠNG","gas":"KHÍ ĐỘC",
+	"volley":"ĐẠN MÁU","emp":"EMP",
+	"quake":"ĐỊA CHẤN","grab":"TÓM","trail":"VỆT CHÁY","hurl":"NÉM ĐỒ VẬT","drum":"NÉM THÙNG XĂNG",
+	"rain":"MƯA ĐÁ TẢNG","spikes":"GAI ĐẤT","spike":"GAI ĐẤT","fan":"ĐẠN QUẠT","beam":"TIA QUÉT",
+	"hook":"MÓC CÂU","grip":"GHÌ CHẶT","burst":"PHUN NƯỚC","rake":"CÀO","lure":"MỒI SÁNG","ram":"HÚC GIÁP","jet":"GIÁNG XUỐNG",
+	"arc":"DÒNG ĐIỆN","foam":"BỌT ĂN MÒN","shell":"NỔ","soak":"CỘT NƯỚC",
+	"pounce":"VỒ","gnaw":"GẶM","gore":"HÚC NANH","maul":"TÁT","snap":"KẸP","web":"TƠ NHỆN","gulp":"NUỐT","gallop":"HÚC GẠC","swoop":"BỔ NHÀO",
+	"anchor":"QUĂNG NEO","tide":"SÓNG DỮ","maw":"NGOẠM","geyser":"PHUN TRÀO","flak":"PHÁO CHÙM","barrage":"PHÁO DÃ CHIẾN","pylon":"CỌC ĐIỆN","skyfall":"GIÁNG THẾ",
+	"clasp":"ÔM SIẾT","cross":"NHẢY CHÉO","topple":"ĐỔ ẬP","reach":"VƯƠN TAY","birth":"NHẢ ẤU TRÙNG","wail":"TIẾNG KHÓC","roll":"LĂN","timber":"BỔ CỘT",
+	"flurry":"BẦY QUẠ","drop":"RƠI XUỐNG","lash":"QUẬT XÍCH","press":"ĐÈ BẸP","triple":"BA HÀM","heave":"SÓNG XÁC","bodies":"MƯA XÁC"
 }
 var hits=[]
 var fatal={}
@@ -53,35 +63,7 @@ static func killer_name(recap):
 	var killer=recap.hits[0]
 	return source_name(killer.attacker) if killer.attacker else killer.reason
 
-static func results(h,c):
-	var g=h.game
-	var o=g.op
-	var vi=g.language==1
-	var r=g.last_hits.fatal
-	var name=killer_name(r)
-	var title="ĐÒN KẾT LIỄU" if vi else "KILLING BLOW"
-	h.label(title,c-Vector2(0,226),19,RED)
-	h.label(name,c-Vector2(0,186),43,h.PAPER)
-	var clock="%d:%02d"%[int(g.run_time_total)/60,int(g.run_time_total)%60]
-	var info="PHÒNG %d    /    HẠ %d    /    %d ĐIỂM" if vi else "ROOM %d    /    %d KILLS    /    %d PTS"
-	var stats=info%[g.room+1,g.kills,g.score]
-	var footer=("%d SÁT THƯƠNG    /    %d CHÍ MẠNG    /    %d VỤ NỔ" if vi else "%d DMG    /    %d CRIT    /    %d BLASTS")%[g.fx_field.stats.damage,g.fx_field.stats.crits,g.fx_field.stats.explosions]
-	if o.enabled:
-		info="%d KHU    /    HẠ %d    /    %d BOSS    /    %d SỰ KIỆN" if vi else "%d ZONES    /    %d KILLS    /    %d ALPHAS    /    %d EVENTS"
-		stats=C.CLASSES[o.s.job].name+"    /    "+info%[o.s.cleared,g.kills,o.s.bosses,o.s.events]
-		if o.s.endless:stats+=("    /    VÔ TẬN %ds" if vi else "    /    ENDLESS %ds")%int(o.s.overtime)
-		footer=("+%d CR     /     TỔNG %d CR    •    %d MẪU" if vi else "+%d CR     /     TOTAL %d CR    •    %d SAMPLES")%[o.s.reward,g.account.credits,g.account.samples]
-		if o.s.order:footer+="    /    HUÂN CHƯƠNG   +3 MẪU" if vi else "    /    FIELD CROSS   +3 SAMPLES"
-	h.label(stats+"    /    "+clock+("    /    MÃ " if vi else "    /    SEED ")+str(g.run_seed),c-Vector2(0,140),21,h.GOLD)
-	h.rect(c-Vector2(505,110),1010,2,"50443a")
-	render(h,c+Vector2(-505,-80),r)
-	h.rect(c+Vector2(-505,131),1010,2,"50443a")
-	h.label(footer,c+Vector2(0,170),23,h.LIME)
-	var w=430 if o.enabled else 296
-	var start=c+Vector2(-w-12 if o.enabled else -w*1.5-24,220)
-	g.desk.key(h,start,w,"NEW RUN","retry")
-	g.desk.key(h,start+Vector2(w+24,0),w,"MAIN MENU","menu")
-	if not o.enabled:g.desk.key(h,start+Vector2(2*w+48,0),w,"SETTINGS","options")
+static func results(h,c):preload("res://post_front.gd").ending(h,c)
 
 static func render(h,p,recap):
 	var g=h.game

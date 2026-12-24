@@ -18,7 +18,7 @@ func setup(g,data):
 		if not groups.has(id):
 			var pos=house[0]
 			var size=house[4].footprint
-			var near_side=1 if pos.dot(Road.FORWARD)<0 else 2
+			var near_side=(1 if pos.dot(Road.FORWARD)<0 else 2) if not g.arena.area else maxi(1,g.expedition.evac.nearest(pos))
 			var width=size.x*1.74
 			var start=pos+Vector2(-width,2.32*size.y).rotated(-house[3])
 			var end=pos+Vector2(width,2.32*size.y).rotated(-house[3])
@@ -49,7 +49,16 @@ func indicate(g,id):
 	var r=groups[id]
 	if r.fuses!=3:return
 	if r.mode<0:
-		nodes.append(g.disc(r.p,3.25,"ffc34d",.12))
+		var board=preload("res://geometry.gd").new()
+		board.box(Vector3(0,.55,0),Vector3(.74,1.1,.34),"4b4f49")
+		board.box(Vector3(0,.72,.18),Vector3(.58,.52,.04),"2c2f2d")
+		for k in 4:board.box(Vector3(-.2+.13*k,.72,.21),Vector3(.06,.26,.04),"ffc34d")
+		board.rod(Vector3(.3,1.1,0),Vector3(.3,1.72,0),.024,"6c6a60")
+		board.solid(Vector3(.3,1.77,0),Vector3(.13,.13,.13),"ffb52e")
+		var stand=board.build(g.level)
+		stand.position=g.surface(r.p,.06)
+		nodes.append(stand)
+		nodes.append(g.fx_field.marker(g,r.p,"ffc34d",2.2))
 		return
 	var color=COLORS[r.mode]
 	var geo=preload("res://geometry.gd").new()

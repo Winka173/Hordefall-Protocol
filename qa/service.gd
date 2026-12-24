@@ -30,7 +30,7 @@ func run():
 	g.choice("deploy")
 	g.choice("skip")
 	g.tick(.01)
-	check(g.player.head.get_child_count()>0,"missing helmet")
+	check(crowned(),"missing helmet")
 	var drone=g.op.team.units[0]
 	drone.hp=20
 	drone["rounds"]=7
@@ -41,7 +41,7 @@ func run():
 	g.camera.size=4.1
 	await snap("field-commander")
 	resume()
-	check(g.player.head.get_child_count()>0,"helmet after restore")
+	check(crowned(),"helmet after restore")
 	check(g.op.team.units[0].id==1 and g.op.team.units[0].rounds==7,"refit after restore")
 	g.kills=346
 	g.op.s.won=true
@@ -58,3 +58,12 @@ func run():
 	check(g.state=="brief","return to loadout")
 	print("16 classes, uniform gates, elite loadouts, restore, personal best")
 	await done()
+
+# The headgear is part of the one mesh drawn on the head. The commander set
+# must be worn and must differ from a recruit's.
+func crowned():
+	var a=g.player
+	if a.look.is_empty() or a.head.mesh==null or a.look.rank!=3:return false
+	var plain=a.look.duplicate(true)
+	plain.rank=0
+	return a.head.mesh.surface_get_array_len(0)>preload("res://wardrobe.gd").mesh("head",plain).surface_get_array_len(0)

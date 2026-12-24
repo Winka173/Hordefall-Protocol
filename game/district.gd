@@ -13,6 +13,15 @@ var sites=[]
 var events=[]
 var trains=[]
 var location=-1
+# Set by sector.gd. Older layouts keep these defaults.
+var lot=-1
+var lot_sign=""
+var lot_yaw=PI-FORWARD.angle()
+var lot_spot=street(10.46,11.99)
+var cache=street(10.46,11.78)
+var look={}
+var annex
+var rear_door=false
 const Base=preload("res://airbase.gd")
 
 static func build(arena,zone):
@@ -30,6 +39,9 @@ static func street(along,across):
 	return axis*along+Vector2(-axis.y,axis.x)*across
 
 func render(arena,zone):
+	lot=preload("res://outposts.gd").LOT[zone]
+	if arena.area:return arena.area.raise(self)
+	if arena.sector:return arena.sector.build(self,arena)
 	var g=arena.stock
 	var rng=arena.rng
 	var distance=SETBACK+.23*(zone%3)
@@ -175,7 +187,7 @@ func stretcher(g,p):
 
 func dimensions(i):
 	if location<0:return Vector3.ONE
-	if i==3:return [Vector3(1.08,1.,.86),Vector3(.85,1.12,1.),Vector3(1.06,.9,.95),Vector3(.91,1.09,1.)][preload("res://outposts.gd").LOT[location]]
+	if i==3:return [Vector3(1.08,1.,.86),Vector3(.85,1.12,1.),Vector3(1.06,.9,.95),Vector3(.91,1.09,1.)][lot]
 	if location==11:return [Vector3(1.72,1.32,1.48),Vector3(.74,1.,.76),Vector3(.81,1.,.87)][i]
 	if location==4:return [Vector3(1.6,1.,1.38),Vector3(.78,.96,.92),Vector3(1.23,.93,1.17)][i]
 	if location==0:return [Vector3(.81,.98,.86),Vector3.ONE,Vector3(1.28,1.04,1.05)][i]
@@ -194,7 +206,9 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 	var base=Geo.new()
 	var upper=Geo.new()
 	var cover=Geo.new()
-	for wall in [[0,-2.67*sign,7.37,.22],[-3.57,0,.225,5.52],[3.57,0,.225,5.52],[-2.452,2.67*sign,2.406,.22],[2.452,2.67*sign,2.406,.22]]:
+	var shell=[[0,-2.67*sign,7.37,.22],[-3.57,0,.225,5.52],[3.57,0,.225,5.52],[-2.452,2.67*sign,2.406,.22],[2.452,2.67*sign,2.406,.22]]
+	if arena.annex:shell=arena.annex.shell(self,shell,index,address)
+	for wall in shell:
 		var pos=Vector2(wall[0],wall[1])
 		arena.walls.append([p+pos.rotated(-yaw),yaw,Vector2(wall[2],wall[3])*.5])
 		base.box(Vector3(pos.x,.24,pos.y),Vector3(wall[2],.486,wall[3]),color)
@@ -214,14 +228,33 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 		cover=Geo.new()
 		cover.box(Vector3(0,3.17,2.951),Vector3(4.41,.933,.183),"362f29")
 		cover.box(Vector3(0,2.713,3.021),Vector3(4.52,.097,.189),"e2ba55")
-		preload("res://outposts.gd").dress(g,upper,cover,preload("res://outposts.gd").LOT[location])
+		preload("res://outposts.gd").dress(g,upper,cover,lot)
+	if look:
+		if look.roof!=-2:cover=preload("res://facades.gd").roof(upper,cover,look.roof,color)
+		preload("res://rooms.gd").dress(g,look.room)
 	if address>=0:
 		if arena.layout_version>=3:cover=preload("res://facades.gd").roof(upper,cover,address,color)
 		if arena.layout_version>=5:preload("res://rooms.gd").dress(g,address)
 		else:preload("res://region.gd").interiors(g,upper,cover,address)
+	if arena.annex:arena.annex.dress(self,g,upper,cover,color)
 	var size=custom if custom!=null else dimensions(index)
 	var footprint=Vector2(size.x,size.z)
-	if location in [4,11] and index<3:cover=Base.roof(location,index,cover)
+	if location in [4,11] and index<3 and (not look or look.roof==-2):cover=Base.roof(location,index,cover)
+	if arena.sector and arena.sector.coat:preload("res://facades.gd").coat(upper,cover,look.roof if look else (address if address>=0 else 9),arena.sector.coat)
+	# Planned maps may ask for concrete and glass instead of boards.
+	var modern=""
+	var Modern
+	var extra={}
+	if arena.area and arena.area.plan.get("MODERN"):
+		Modern=load("res://area_modern.gd")
+		var room=address if address>=0 else (look.room if look else -1)
+		modern=Modern.style(arena,p,room)
+		if modern:
+			var skin=Modern.house(self,arena,p,yaw,modern,room,index,shell,size,extra)
+			g=skin[0]
+			base=skin[1]
+			upper=skin[2]
+			cover=skin[3]
 	var roof=cover.build(arena)
 	roof.rotation.y=yaw
 	roof.position=Vector3(p.x,0,p.y)
@@ -233,6 +266,13 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 	label.modulate=Color("ffe898")
 	label.text=title
 	label.position=Vector3(0,3.205,3.056)
+	if modern:
+		if address>=0 and extra.label.text:label.text=extra.label.text
+		label.position=extra.label.p
+		label.modulate=Color(extra.label.tint)
+		var glow=extra.glow.build(roof)
+		glow.material_override=Modern.lit()
+		glow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var high=upper.build(arena)
 	high.position=roof.position
 	high.rotation.y=yaw
@@ -241,7 +281,7 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 	curb.rotation.y=yaw
 	var cabinets=[]
 	for s in [-1,1]:
-		if address>=0 and arena.layout_version>=5:
+		if look or address>=0 and arena.layout_version>=5:
 			cabinets.append([p+Vector2(s*2.77,-1.26).rotated(-yaw),yaw,Vector2(.46,.91)])
 			continue
 		g.box(Vector3(s*2.77,.456,-1.26*sign),Vector3(.94,.88,1.89),"594630")
@@ -260,10 +300,13 @@ func structure(arena,p,index,title,color,yaw,custom=null,address=-1):
 	var origin=Vector3(p.x,0,p.y)
 	var basis=Basis(Vector3.UP,yaw)
 	var warp=basis*Basis.from_scale(Vector3(size.x,1.,size.z))*basis.transposed()
-	for i in g.vertices.size():g.vertices[i]=origin+warp*(g.vertices[i]-origin)
+	g.bend(origin,warp)
 	var interior=g.build(arena)
 	var structure_data=arena.wreckage.register(arena,first,[roof,high,curb,interior],"house",215,color,p)
 	structure_data.footprint=footprint
+	if modern:
+		structure_data.finish=Geo.Paint.CONCRETE
+		for part in [roof,high,curb,interior]:part.material_override=Geo.Paint.surface(Geo.Paint.CONCRETE)
 	for w in structure_data.bounds+cabinets:
 		w[0]=p+(((w[0]-p).rotated(yaw))*footprint).rotated(-yaw)
 		w[2]*=footprint
@@ -282,6 +325,7 @@ func reveal(p,dt):
 		for obj in [b[1],b[2]]:
 			obj.transparency=alpha
 			obj.visible=alpha<.987
+	if annex:annex.reveal(p,dt)
 
 
 func weather_building(floor_mesh,wall,roof,color,index,title,rng):
@@ -295,7 +339,7 @@ func weather_building(floor_mesh,wall,roof,color,index,title,rng):
 	# Each section shares its local entrance at +Z.
 	for side in [-1,1]:
 		wall.box(Vector3(3.675*side,.64,0),Vector3(.09,.36,5.54),color)
-		wall.box(Vector3(0,.618,-2.807),Vector3(7.23,.281,.061),color)
+		if not rear_door:wall.box(Vector3(0,.618,-2.807),Vector3(7.23,.281,.061),color)
 		for i in 10:
 			var y=.88+i*.194
 			wall.box(Vector3(3.696*side,y,0),Vector3(.053,.18,5.45),Color(siding).darkened(rng.randf_range(0,.15)))

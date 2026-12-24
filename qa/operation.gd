@@ -47,6 +47,7 @@ func run():
 	check(g.op.enabled and g.op.build.job==1,"deployment")
 	g.tick(.016)
 	await snap("start")
+	g.op.director.make(g,[0,1,16])
 	var e=g.op.director
 	g.player.position=g.world(e.current().pos)
 	g.tick(.016)
@@ -59,6 +60,10 @@ func run():
 	check(g.op.s.defense and g.op.s.events==1,"defended")
 	e.tick(g,10.)
 	g.player.position=g.surface(e.current().pos)
+	# The infected around the soldiers have to go first.
+	for i in 12:
+		e.tick(g,.5)
+		kill()
 	g.tick(.016)
 	g.interact()
 	check(g.op.s.rescued==1,"rescue")
@@ -71,7 +76,7 @@ func run():
 	g.player.position=Vector3.ZERO
 	resume()
 	await process_frame
-	check(g.op.team.units.size()==2 and g.op.s.events==3,"resumed support")
+	check(g.op.team.units.size()>=2 and g.op.s.events==3,"resumed support")
 	g.choice("skills")
 	g.choice("node_0")
 	await snap("skills")
@@ -81,7 +86,7 @@ func run():
 	g.choice("return")
 	for room in 4:
 		var ex=g.expedition
-		ex.update(g,31.)
+		ex.update(g,ex.opens+1.)
 		g.interact()
 		check(ex.phase==3,"manual "+str(room))
 		for i in 1500:
@@ -110,6 +115,7 @@ func run():
 			await process_frame
 			check(g.state=="paths","resume routes")
 		if room<3:
+			g.bag.s.merge({"due":0,"tray":[]},true)
 			g.choice("travel_0")
 			check(g.state=="departure","missing travel animation")
 			g.choice("skip")

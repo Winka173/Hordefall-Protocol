@@ -44,6 +44,8 @@ func run():
 	g.pause()
 	check(g.state=="play","map paused forever")
 	g.choice("call")
+	# Someone within its reach: a wide region may be empty this early
+	g.op.threat.spawn(g,g.resolve(g.flat(g.player)+Vector2(6,0),.4),0,false,0)
 	for i in 75:g.tick(.04)
 	check(is_instance_valid(g.op.gunship.chopper) and g.op.gunship.s.burst>0,"gunship missed")
 	await snap("support")
@@ -71,7 +73,7 @@ func run():
 	var site=ex.evac.sites[1]
 	g.player.position=g.surface(site)
 	g.track(0.)
-	ex.update(g,31.)
+	ex.update(g,ex.opens+1.)
 	g.interact()
 	check(ex.evac.s.site==1 and ex.phase==3,"wrong contract")
 	for i in 42:ex.update(g,.05)
@@ -97,6 +99,7 @@ func run():
 	g.pause()
 	g.op.leave(g)
 	check(route==g.op.s.route and g.op.s.rerolls==0,"route rerolled on resume")
+	g.bag.s.merge({"due":0,"tray":[]},true)
 	g.choice("travel_0")
 	check(g.state=="departure","missing travel animation")
 	g.choice("skip")
@@ -104,6 +107,7 @@ func run():
 	check(g.room==1 and g.op.s.map==route[0],"room lost")
 	g.op.leave(g)
 	g.op.s.route=[19]
+	g.bag.s.merge({"due":0,"tray":[]},true)
 	g.choice("travel_0")
 	check(g.state=="departure","missing travel animation")
 	g.choice("skip")

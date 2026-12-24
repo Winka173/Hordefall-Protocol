@@ -13,6 +13,7 @@ func run():
 	g.choice("hq")
 	g.choice("deploy")
 	g.choice("skip")
+	g.bag.on=false
 	g.tick(.02)
 	var count=0
 	for k in Book.HOSTS.size():
@@ -43,6 +44,7 @@ func run():
 	z.set_meta("ability",0.)
 	g.op.threat.tick(g,.01)
 	check(g.op.threat.pending.size()==before,"disabled pulse")
+	g.bag.on=false
 	var n=g.drops.size()
 	g.damage(z,5000,Vector2.UP)
 	check(g.drops.size()>n,"organ drop")
@@ -54,9 +56,9 @@ func run():
 	g.menu()
 	g.choice("archive")
 	g.choice("database")
+	g.desk.filter=0
 	g.desk.page=g.account.codex.filter(func(key):return key.begins_with("enemy.")).find("enemy.34")
 	await snap("guide")
-	g.choice("newgroup")
 	g.choice("newgroup")
 	await snap("guide-alpha")
 	g.choice("prevpage")

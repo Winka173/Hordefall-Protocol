@@ -13,16 +13,18 @@ func run():
 	g.choice("hq")
 	g.choice("deploy")
 	g.choice("skip")
+	g.bag.on=false
 	g.tick(.01)
 	kill()
 	var t=g.op.threat
 	var s=g.op.s
 	var b=g.op.build
 	check(A.GUN_TAG.size()==g.GUNS.size() and A.PART_TAG.size()==g.PARTS.size(),"tag dimensions")
-	for i in 80:
+	for i in 90:
 		t.spawn(g,Vector2(6,0),0,false,i)
 		var z=g.enemies.back()
-		check(A.organ(g,z) in A.FAMILIES[A.LINEAGE[i]],"organ lineage")
+		var pool=[g.op.tactics.CORES[t.Specimens.core(i)]] if z.get_meta("core_hp",-1)>0 else A.FAMILIES[A.LINEAGE[i]]
+		check(A.organ(g,z) in pool,"organ lineage")
 		g.enemies.erase(z)
 		z.queue_free()
 	for i in 20:
@@ -71,8 +73,24 @@ func run():
 	check(g.player.health==89,"bleed heal")
 	g.enemies.erase(target)
 	target.queue_free()
+	b.s.loot[1]=2
+	b.reloaded()
+	check(b.s.loaded==0.,"early threshold")
+	b.s.loot[1]=3
+	b.reloaded()
+	check(b.s.loaded==3.,"reload threshold")
+	b.s.loot[6]=3
+	g.spawn(1,g.flat(g.player)+Vector2(1.2,0),0,true)
+	var near=g.enemies.back()
+	b.shove(g)
+	check(near.health<=0. or near.knock.length()>1.,"dash threshold")
+	if g.enemies.has(near):
+		g.enemies.erase(near)
+		near.queue_free()
 	s.endless=true
-	s.tier=6
+	s.tier=4
+	check(Strains.roll(g,0,2).size()==2,"two traits before the Apex tier")
+	s.tier=8
 	for i in 32:
 		check(Strains.roll(g,i,0)==[i],"budget")
 		var combo=Strains.roll(g,i,2)
@@ -106,7 +124,7 @@ func run():
 	var nests=g.enemies.filter(func(z):return z.has_meta("nest"))
 	check(nests.size()==1,"event nest")
 	if nests:
-		g.op.threat.alpha.tick_nest(g,nests[0],4.)
+		g.op.threat.alpha.tick_nest(g,nests[0],8.)
 		check(nests[0].get_meta("nest")[1]==3 and g.op.s.boss_adds==0,"standalone nest budget")
 	g.account.mastery[0]=180
 	g.kills=360
@@ -116,8 +134,8 @@ func run():
 	var samples=g.account.samples
 	g.op.finish(g,false)
 	g.op.finish(g,false)
-	check(g.op.s.order and g.account.samples==samples+3 and g.account.service[0].cross,"unique medal")
+	check(g.op.s.order and g.account.samples==0 and g.op.s.reward>=2*(samples+3) and g.account.service[0].cross,"unique medal")
 	M.evaluate(g)
-	check(g.account.samples==samples+3,"persistent medal")
-	print("80 organ pools, 19 grafts, 8 synergies, 32 strains, sound, nest, rewards")
+	check(g.account.samples==0,"persistent medal")
+	print("90 organ pools, 19 grafts, 8 synergies, 32 strains, sound, nest, rewards")
 	await done()

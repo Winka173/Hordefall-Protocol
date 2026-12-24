@@ -11,6 +11,7 @@ func visit(map_id):
 	g.op.director=g.op.Events.new()
 	g.op.threat=g.op.Threat.new()
 	g.op.military=preload("res://reinforcement.gd").new()
+	g.bag.on=false
 	g.begin(120)
 	if g.state=="flight":g.choice("skip")
 
@@ -23,6 +24,7 @@ func frame(p,name,zoom=9.8):
 func touch(spot):
 	g.player.position=g.surface(spot.pos)
 	g.story.find_near(g,spot.pos)
+	if g.story.near!=spot:printerr("NEAR ",[g.op.s.map,spot.pos,spot.kind,spot.done,g.flat(g.player),g.story.near.pos if g.story.near else null,g.story.near.kind if g.story.near else null])
 	check(g.story.near==spot,"select "+str(spot.address))
 	g.interact()
 	check(spot.done,"use "+str(spot.address))
@@ -57,7 +59,7 @@ func run():
 	for i in 2:
 		g.story.near=salvage
 		g.interact()
-		check(g.scrap==scrap+12,"scrap payout %d"%i)
+		check(g.scrap==scrap+6,"scrap payout %d"%i)
 	var pairs={}
 	for pair in Rooms.KITS:pairs[str(pair)]=true
 	check(pairs.size()==40,"duplicate room")
@@ -66,7 +68,8 @@ func run():
 		for spot in g.story.spots:
 			if not spot.has("address"):continue
 			var id=spot.address
-			if id in seen:continue
+			# bag.gd clears the caches near the landing for its guns.
+			if id in seen or spot.done:continue
 			seen[id]=true
 			g.player.position=g.surface(spot.pos+Road.street(0.,.78))
 			g.story.find_near(g,g.flat(g.player))

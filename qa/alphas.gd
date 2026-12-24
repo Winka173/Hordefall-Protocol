@@ -49,20 +49,33 @@ func run():
 	g.player.health=100000
 	g.blood=0
 	var seen=[]
-	for id in 40:
+	var alpha_kinds=g.op.threat.alpha.Moves.KINDS
+	for id in 44:
 		g.op.threat.boss(g,place,id)
 		var z=g.current_boss
 		var alpha=g.op.threat.alpha
 		var a=z.get_meta("alpha_state")
 		for phase in 3:
 			z.health=z.vitality*[1.,.58,.23][phase]
-			for cycle in (2 if not phase else 3):
-				z.position=g.surface(Vector2(1.94,-.61))
+			for cycle in ([2,3,8][phase]):
+				z.position=g.surface(Vector2(1.94,-.61) if phase<2 else Vector2(3.1,-1.2))
 				z.set_meta("ability",0.)
 				a.rest=0.
 				if id==18 and cycle==0:g.op.threat.spawn(g,Vector2(3,0),0,false,0)
 				alpha.shared=0.
+				g.fx_field.fires=[]
+				for puddle in g.pools:
+					puddle[2].queue_free()
+					puddle[3].queue_free()
+				g.pools=[]
 				g.op.s.boss_adds=4
+				z.set_meta("alpha_state",a)
+				a.age=0.
+				a.kin=0.
+				a.meals=2
+				a.regrown=0
+				a.mutes=0
+				alpha.moves.clear(g)
 				alpha.tick(g,z,.03)
 				check(a.phase==phase and not a.cast.is_empty(),"schedule %d/%d/%d"%[id,phase,cycle])
 				if a.cast not in seen:seen.append(a.cast)
@@ -73,7 +86,12 @@ func run():
 					if i==5 and phase==0 and cycle==0 and id in [0,1,8,9,16,24,30,37,39]:
 						g.camera.size=7.9
 						await snap("alpha"+str(id))
-				alpha.tick(g,z,.45)
+				# A wide blow gives more time to walk out.
+				check(a.time<1.35,"windup too long "+str(id))
+				alpha.tick(g,z,a.time+.01)
+				for i in 200:
+					if a.cast=="":break
+					alpha.tick(g,z,.03)
 				check(a.cast=="" and a.rest>0 and not is_instance_valid(z.marker),"recover "+str(id))
 				for alarm in g.op.threat.pending:alarm[5].queue_free()
 				g.op.threat.pending=[]
@@ -81,8 +99,9 @@ func run():
 				g.player.health=100000
 		kill()
 		await process_frame
-	check(seen.size()==44,"missing attacks")
-	print("40 Alphas x 3 phases, 320 attacks, unique actions ",seen.size()," ",seen)
+	alpha_kinds=alpha_kinds+g.op.threat.alpha.Titan.KINDS
+	check(seen.size()==44+alpha_kinds.size() and alpha_kinds.all(func(m):return m in seen),"missing attacks "+str(alpha_kinds.filter(func(m):return m not in seen)))
+	print("44 Alphas x 3 phases, 572 attacks, unique actions ",seen.size()," ",seen)
 	g.op.finish(g,false)
 	g.desk.open(g,"records18")
 	g.choice("breakdown")

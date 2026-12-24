@@ -82,19 +82,21 @@ func render(h,c,desk,d):
 	var o=g.op
 	var t=o.threat
 	var vi=g.language==1
-	var slots=[
-		[C.ENEMIES[d.enemy][0]+"  >","testenemy"],[C.ELITES[elite][0]+"  >","teststrain"],["SPAWN ELITE","testelite"],
-		[C.BOSSES[d.boss][0]+"  >","testboss"],["SPAWN ALPHA","testalpha"],["TIER    %d    >"%o.s.tier,"testtier"],
-		["PHASE   %d    >"%(phase+1),"testphase"],["SET PHASE","testadvance"],[STAGES[pace]+"  >","testpace"],
-		[C.HORDES[wave][0]+"  >","testpack"],[g.expedition.horde.HEADINGS[lane]+"  >","testlane"],["SEND HORDE","testsend"],
-		[C.EVENTS[event][0]+"  >","testevent"],["START EVENT","testradio"],["INSPECT ON" if inspect else "INSPECT OFF","testinspect"],
-		[C.EXTRACTIONS[evacuation][0]+"  >","testevac"],["TEST EXTRACTION","testsignal"],["RESET STATS","testreset"]]
-	for i in slots.size():
-		var v=slots[i]
-		desk.key(h,c+Vector2(-509+345*(i%3),-138+63*(i/3)),327,v[0],v[1],inspect and i==14)
+	d.bench(h,c+Vector2(-526,-236),"MỤC TIÊU" if vi else "TARGETS",[
+		[["ENEMY",C.ENEMIES[d.enemy][0],"testenemy"]],
+		[["ELITE",C.ELITES[elite][0],"teststrain"],["SPAWN ELITE","testelite"]],
+		[["ALPHA",C.BOSSES[d.boss][0],"testboss"],["SPAWN ALPHA","testalpha"]],
+		[["PHASE",str(phase+1),"testphase"],["SET PHASE","testadvance"]],
+		[["TIER",str(o.s.tier),"testtier"],["RESET STATS","testreset"]]])
+	d.bench(h,c+Vector2(8,-236),"TÌNH HUỐNG" if vi else "ENCOUNTER",[
+		[["HORDE",C.HORDES[wave][0],"testpack"],["SEND HORDE","testsend"]],
+		[["HƯỚNG" if vi else "DIRECTION",g.expedition.horde.HEADINGS[lane],"testlane"]],
+		[["EVENT",C.EVENTS[event][0],"testevent"],["START EVENT","testradio"]],
+		[["EXTRACTION",C.EXTRACTIONS[evacuation][0],"testevac"],["TEST EXTRACTION","testsignal"]],
+		[["NHỊP TRẬN" if vi else "PACE",STAGES[pace],"testpace"],["INSPECT ON" if inspect else "INSPECT OFF","testinspect",inspect]]])
 	if not d.message:
-		var msg=("ÁP LỰC" if vi else "THREAT")+"    %d / %d     •     "%[t.count(g),t.budget]+STAGES[o.director.stage]
-		h.label(msg,c-Vector2(0,158),20,h.GOLD)
+		var msg=("ĐE DỌA" if vi else "THREAT")+"    %d / %d     •     "%[t.count(g),t.budget]+STAGES[o.director.stage]
+		h.label(msg,c+Vector2(0,208),20,h.GOLD)
 
 func sample(g,dt,micros):
 	if not inspect or dt<=0.:return

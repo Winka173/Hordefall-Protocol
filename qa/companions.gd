@@ -22,6 +22,11 @@ func run():
 	kill()
 	g.player.position=g.surface(Vector2.ZERO)
 	g.aim=Vector2.RIGHT
+	# Soldiers of a radio call may already stand on the field.
+	for u in g.op.team.units:
+		u.node.queue_free()
+		u.ring.queue_free()
+	g.op.team.units.clear()
 	g.op.team.add(g,2,3,Vector2(1,0),-1.,"class")
 	g.op.team.add(g,2,4,Vector2(-1,0),-1.,"class")
 	g.op.team.add(g,2,7,Vector2(0,1),-1.,"class")
@@ -89,6 +94,7 @@ func run():
 	g.op.threat.spawn(g,Vector2(5,.45),0,false,0)
 	var z=g.enemies.back()
 	z.cooldown=0.
+	u.shield=0. # The shield bearer may have covered this one.
 	var hp=u.hp
 	for i in 36:g.update_enemies(.033)
 	check(u.hp==hp-14,"second strike after cooldown")

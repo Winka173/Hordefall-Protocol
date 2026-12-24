@@ -4,6 +4,7 @@ render_mode unshaded, cull_back, blend_mix, depth_draw_never;
 // One batch per layer. Instance data = age, spin, heat and density.
 uniform int layer;
 uniform vec3 focus;
+uniform vec3 tone=vec3(1.);
 varying vec4 data;
 varying vec3 sample_pos;
 varying vec2 offset;
@@ -39,10 +40,12 @@ void fragment(){
 	float curl=sin(v.x*5.+v.y*4.-t*5.+a)*cos(v.z*5.6+v.y*2.8+t*3.+a);
 	float light=clamp(dot(face,vec3(-.46,.75,.48))*.5+.5,0.,1.);
 	float reveal=smoothstep(.49,1.42,length(offset*vec2(1.,.8)));
+	// Many puffs lie over each other, so smoke leaves the hero nearly clear.
+	if(layer==0 || layer==3)reveal=smoothstep(.8,2.05,length(offset*vec2(1.,.78)))-.12;
 	float opacity=data.w*(.13+.87*reveal)*smoothstep(.0,.28,edge);
 	if(layer==3){
 		float h=clamp(.22+light*.53+.12*curl+.21*t,0.,1.);
-		ALBEDO=mix(vec3(.19,.144,.126),vec3(.84,.66,.419),h);
+		ALBEDO=mix(vec3(.19,.144,.126),vec3(.84,.66,.419),h)*tone;
 		ALPHA=opacity*(1.-smoothstep(.33,1.,t))*(.47+.53*edge);
 	}else if(layer==0){
 		float ash=clamp(.075+light*.57+.15*edge+.15*curl+.17*t,0.,1.);

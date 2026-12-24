@@ -1,4 +1,5 @@
 extends RefCounted
+const Post=preload("res://post.gd")
 const District=preload("res://district.gd")
 const Geo=preload("res://geometry.gd")
 const IDS=[2,5,4,0,6,3,1,7,9,8,6,7]
@@ -9,10 +10,11 @@ const EN=[
 	["CUT DEFENSE TIME IN HALF","CALL AN ELITE FOR A BOUNTY"],["RECORD THE NEXT ALPHA KILL","TRADE FOR TWO TOOLS"],["ANSWER THE DISTRESS CALL","DISMANTLE RADIO   +12"],
 	["CALL A FREIGHT TRAIN","CLAIM STATION SUPPLIES"]]
 const VI=[
-	["LẤY TÚI CỨU THƯƠNG","BẬT CÒI XE"],["NGHE BĂNG","THÁO LẤY LINH KIỆN   +9"],["XEM ĐƯỜNG PHÍA TRƯỚC","ĐỔI LẤY GIÁVector2"],
+	["LẤY TÚI CỨU THƯƠNG","BẬT CÒI XE"],["NGHE BĂNG","THÁO LẤY LINH KIỆN   +9"],["XEM ĐƯỜNG PHÍA TRƯỚC","ĐỔI LẤY GIÁP"],
 	["HỒI MÁU   +50","NÉM MỒI NHỬ CHÓ"],["NƯỚC TĂNG LỰC","NÉM LON GÂY ỒN"],["MỞ KÉT","PHÁ KHÓA GÂY TIẾNG ĐỘNG"],
-	["GIẢM NỬA THỜI GIAN PHÒNG THỦ","GỌI TINH ANH SĂN THƯỞNG"],["GHI LẠI LẦN HẠ TRÙM SAU","ĐỔI LẤY HAI DỤNG CỤ"],["ĐÁVector2 LỜI CẦU CỨU","THÁO BỘ ĐÀM   +12"],
-	["GỌI TÀU HÀNG","LẤY ĐỒ TIẾVector2 TẾ"]]
+	["GIẢM NỬA THỜI GIAN PHÒNG THỦ","GỌI TINH ANH SĂN THƯỞNG"],["GHI LẠI LẦN HẠ ALPHA SAU","ĐỔI LẤY HAI DỤNG CỤ"],["ĐÁP LỜI CẦU CỨU","THÁO BỘ ĐÀM   +12"],
+	["GỌI TÀU HÀNG","LẤY ĐỒ TIẾP TẾ"]]
+const PICTURE=[3,17,-1,21,26,12,25,2,17,-1]
 var slot=-1
 var active=null
 var pending=false
@@ -83,7 +85,7 @@ func select(game,choice):
 				game.fx_field.hint(game,"DECOY","alarm",p)
 			elif slot==4:energy=34.
 			else:
-				game.player.health=minf(120,game.player.health+50)
+				game.heal(50)
 				if slot==0:game.tools+=2
 		1:
 			if choice==0:
@@ -140,16 +142,21 @@ func select(game,choice):
 
 func draw(h,c):
 	var game=h.game
-	h.banner(NAMES[slot],c-Vector2(0,205),55)
+	Post.panel(h,c,800,520)
+	h.fit(h.caps(NAMES[slot]),c+Vector2(0,-212),700,42,Post.PEN,.5,0)
 	var rows=VI[slot] if game.language else EN[slot]
 	if slot==5:
 		for i in 3:
-			h.small(c+Vector2(-155+i*107,-116),97,("%03d"%dial)[i],"digit_"+str(i),game.focus==i)
-		h.label(("MÃ TRÊN HÓA ĐƠN    " if game.language else "RECEIPT    ")+str(code),c-Vector2(0,27),22,h.GOLD)
-	for i in 2:h.button(c+Vector2(-282,8+81*i),564,rows[i],"take_"+str(i),i==0)
-	h.small(c+Vector2(-109,185),218,"BACK","leave",game.focus==h.actions.size())
+			var at=c+Vector2(-155+i*107,-168)
+			var tint=Post.slab(h,at,97,104,"digit_"+str(i))
+			h.label(("%03d"%dial)[i],at+Vector2(48,50),64,tint,.5,0)
+		h.label(Post.w(h,"RECEIPT    ","MÃ TRÊN HÓA ĐƠN    ")+str(code),c+Vector2(0,-24),25,h.GOLD,.5,0)
+	else:
+		var art=PICTURE[slot]
+		Post.photo(h,c+Vector2(-86,-172),Vector2(172,172),"scene" if art<0 else "items",game.op.s.map if art<0 else art)
+	for i in 2:Post.key(h,c+Vector2(-360,24+80*i),720,rows[i],"take_"+str(i),i==0,70,26)
+	Post.key(h,c+Vector2(-360,186),200,"BACK","leave")
 
 func change_digit(i):
 	var place=[100,10,1][i]
 	dial+=place if (dial/place)%10<9 else -9*place
-

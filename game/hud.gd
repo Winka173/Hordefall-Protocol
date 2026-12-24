@@ -1,6 +1,9 @@
 extends "res://hud_shapes.gd"
 const Gallery=preload("res://art/gallery.gd")
 const Locale=preload("res://locale.gd")
+const Front=preload("res://post_front.gd")
+const Options=preload("res://post_options.gd")
+const Card=preload("res://post_card.gd")
 const BOLD=preload("res://BarlowCondensed-Bold.ttf")
 const HEAVY=preload("res://BarlowCondensed-ExtraBold.ttf")
 const GOLD="ffe85c"
@@ -16,10 +19,17 @@ var bottom=810.
 var top=0.
 var mouse=Vector2.ZERO
 var vignette
+# Menus are drawn larger than the fight HUD: their panels leave room to spare.
+var zoom=1.
+var sharp=0.
+var motion=preload("res://post_motion.gd").new()
+var loading_card=Card.new()
 
 func _ready():
+	texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	motion.setup(self)
 	var grad=Gradient.new()
 	grad.colors=PackedColorArray([Color(0,0,0,0),Color(0,0,0,0),Color.WHITE])
 	grad.offsets=PackedFloat32Array([0.,.59,1.])
@@ -30,29 +40,172 @@ func _ready():
 	vignette.fill_to=Vector2(.51,1.09)
 
 func hit(p):
-	for entry in actions:
-		if entry[0].has_point(p):
-			game.choice(entry[1])
-			return true
-	return false
+	p/=zoom
+	var best=-1
+	for i in actions.size():
+		if actions[i][0].has_point(p):
+			best=i
+			break
+	if best<0 and not game.state in ["play","touch_layout"]:best=close_to(p)
+	if best<0:return false
+	motion.keyed=false
+	press(best)
+	return true
+
+# A finger is wide: every menu button answers in at least 88 px at 1280 x 720.
+func close_to(p):
+	var need=99./zoom
+	var best=-1
+	var score=INF
+	for i in actions.size():
+		var box=actions[i][0]
+		var more=Vector2(maxf(0.,need-box.size.x),maxf(0.,need-box.size.y))*.5
+		if not box.grow_individual(more.x,more.y,more.x,more.y).has_point(p):continue
+		var far=p.distance_squared_to(p.clamp(box.position,box.end))
+		if far<score:
+			score=far
+			best=i
+	return best
+
+# The player pressed button i, by hand, key or pad.
+func press(i):
+	var entry=actions[i]
+	if game.state!="play":
+		game.focus=i
+		motion.touch(entry[0])
+	motion.asked=true
+	game.choice(entry[1])
+	motion.asked=false
+
+func text_size(sz):
+	if zoom>1.:sz=maxi(sz,18)
+	return roundi(sz*game.text_scale) if sz<=24 else sz
+
+func text_width(s,sz):
+	if s is String and game.language==1:s=Locale.vi(s)
+	return (HEAVY if sz>25 else BOLD).get_string_size(str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,text_size(sz)).x
+
+# Same as label, but a long text steps down in size until it fits.
+func fit(s,p,w,sz=22,tint=PAPER,anchor=.5,outline=3):
+	while sz>15 and text_width(s,sz)>w:sz-=1
+	label(s,p,sz,tint,anchor,outline)
+
+# Button titles are all capitals. Numbers keep their unit: 12s, 3.1 km/h.
+func caps(text):
+	text=str(Locale.vi(text) if text is String and game.language==1 else text)
+	return " ".join(Array(text.split(" ")).map(func(w):return w if w.trim_prefix("x").left(1).is_valid_int() else w.to_upper()))
+
+func clock(t):
+	return "%d:%02d"%[int(t)/60,int(t)%60]
+
+func screen_zoom():
+	if game.loading_action or game.state in ["play","menu","touch_layout","departure","flight","evac"]:return 1.
+	var size=get_viewport_rect().size
+	var desk=game.state in game.desk.PANELS or game.state in ["death","victory"] and game.op.enabled or game.state=="death" and game.last_hits.fatal
+	return maxf(1.,minf(size.y/(696. if desk else 740.),size.x/(1160. if desk else 1330.)))
 
 func label(s,p,sz=22,tint=PAPER,anchor=.5,outline=3,opacity=1.):
 	var font=HEAVY if sz>25 else BOLD
-	if sz<=24:sz=roundi(sz*game.text_scale)
+	sz=text_size(sz)
 	if s is String and game.language==1:s=Locale.vi(s)
 	var w=font.get_string_size(str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
 	var pos=(p+Vector2(-w*anchor,sz*.345)).round()
-	if outline>0:draw_string_outline(font,pos,str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,sz,outline,Color("180f0c",opacity))
-	draw_string(font,pos,str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,sz,Color(tint)*Color(1,1,1,opacity))
+	if outline>0:draw_string_outline(font,pos,str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,sz,outline,Color("180f0c",opacity),3,0,0,sharp)
+	draw_string(font,pos,str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,sz,Color(tint)*Color(1,1,1,opacity),3,0,0,sharp)
 
+# One flat dark plate with a thin border.
 func panel(p,w,h,r=9,lit=false):
-	bevel(p+Vector2(0,5),w,h,r,"161416")
-	bevel(p,w,h,r,"dfc9a1" if lit else "9d917d")
-	bevel(p+Vector2(1,2),w-2,h-2,r,"594334" if lit else "494442")
-	bevel(p+Vector2(4,4),w-8,h-9,r-2,"91633d" if lit else "6f6558")
-	bevel(p+Vector2(8,8),w-16,h-16,r-4,"241e1b")
-	bevel(p+Vector2(11,11),w-22,h-22,maxf(r-6,1),"171414")
-	line(p+Vector2(r+2,2),p+Vector2(w*.58,2),"ffe7bf" if lit else "c5ba9f",1.5)
+	r=minf(r,7.)
+	bevel(p,w,h,r,"d9a63a" if lit else "57503f")
+	bevel(p+Vector2(1.5,1.5),w-3,h-3,r-.8,"1c1a17f2")
+
+func rivet(p,r=4.):
+	disk(p+Vector2(0,1.4),r+1.,Color("0b0909"))
+	disk(p,r,Color("80786a"))
+	disk(p-Vector2(1,1.2),r*.45,Color("c9c0a9"))
+
+# The name of a part of a panel.
+func tape(p,w,text,tint="d9cba6",anchor=.5):
+	fit(text,p+Vector2(2,15),w,19,GOLD,0,0)
+
+func sheet(p,w,h,tint="cfc19c",clip=true):
+	bevel(p,w,h,5,"24211c")
+
+func stamp(p,text,tint="a8321f",sz=30,turn=0.):
+	label(text,p,sz,Color(tint).lightened(.2),.5,0)
+
+func plate(p,w,h,hot,quiet=false):
+	if hot:
+		bevel(p,w,h,6,"f0b932")
+		return
+	bevel(p,w,h,6,"57503f" if quiet else "7d745c")
+	bevel(p+Vector2(1.5,1.5),w-3,h-3,5,"2a2721")
+
+# A round control with a picture. Yellow edge: ready. The dark wedge and the
+# number run out as it recharges.
+func badge(p,r,icon,caption,action,ready=true,left_over=0.,seconds=0.,count=-1,hint=""):
+	var active=Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2.).has_point(mouse)
+	disk(p,r,Color("332d24e0" if active else "1c1a17c8"))
+	arc_band(p,r-1.,0.,TAU,40,Color("f0b932" if ready else "7d745c"),2.5)
+	if seconds<=0.:glyph(icon,p,r*.54,PAPER if ready else "a39a86")
+	if left_over>0.:arc_band(p,r-1.,-PI*.5,-PI*.5+TAU*left_over,40,Color(INK),3.5)
+	if seconds>0.:label("%.1f"%seconds if seconds<10. else str(ceili(seconds)),p,roundi(r*.66),PAPER,.5,4)
+	if count>=0:
+		var q=p+Vector2(r*.72,-r*.7)
+		disk(q,12,Color(GOLD if count>0 else "7a7263"))
+		label(count,q,18,INK,.5,0)
+	if hint and not game.mobile:label(hint,p+Vector2(0,r+13),17,"d3c8b2",.5,4)
+	actions.append([Rect2(p-Vector2(r+3,r+3),Vector2(r*2+6,r*2+6)),action])
+
+# Plain silhouettes, k is half the width.
+func glyph(id,p,k,tint):
+	if id is int:
+		part(p,id,k*2.5)
+		return
+	match id:
+		"dash":
+			for i in 3:
+				var q=p+Vector2((i-1)*k*.62+k*.2,0)
+				poly([q+Vector2(k*.3,0),q+Vector2(-k*.3,k*.72),q+Vector2(-k*.02,0),q+Vector2(-k*.3,-k*.72)],Color(tint,[.4,.7,1.][i]))
+		"skill","ultimate":
+			if id=="ultimate":
+				for i in 8:
+					var a=Vector2.from_angle(i*TAU/8.+.2)
+					line(p+a*k*.95,p+a*k*1.25,GOLD,3.)
+			poly([p+Vector2(k*.3,-k),p+Vector2(-k*.62,k*.18),p+Vector2(-k*.02,k*.18)],tint)
+			poly([p+Vector2(-k*.3,k),p+Vector2(k*.62,-k*.18),p+Vector2(k*.02,-k*.18)],tint)
+			poly([p+Vector2(-k*.1,-k*.2),p+Vector2(k*.3,-k*.2),p+Vector2(k*.1,k*.2),p+Vector2(-k*.3,k*.2)],tint)
+		"air":
+			poly([p+Vector2(0,-k),p+Vector2(k*.17,-k*.5),p+Vector2(k*.17,k*.8),p+Vector2(-k*.17,k*.8),p+Vector2(-k*.17,-k*.5)],tint)
+			for s in [-1,1]:
+				poly([p+Vector2(0,-k*.35),p+Vector2(s*k,k*.25),p+Vector2(s*k,k*.45),p+Vector2(0,k*.2)],tint)
+				poly([p+Vector2(0,k*.5),p+Vector2(s*k*.46,k*.82),p+Vector2(s*k*.46,k*.96),p+Vector2(0,k*.82)],tint)
+		"order0":
+			for i in 2:poly([p+Vector2(0,-k*.8+i*k*.7),p+Vector2(k*.72,-k*.1+i*k*.7),p+Vector2(0,-k*.4+i*k*.7),p+Vector2(-k*.72,-k*.1+i*k*.7)],tint)
+		"order1":
+			line(p+Vector2(-k*.5,-k*.9),p+Vector2(-k*.5,k*.9),tint,4.)
+			poly([p+Vector2(-k*.4,-k*.9),p+Vector2(k*.85,-k*.42),p+Vector2(-k*.4,k*.06)],tint)
+		"order2":
+			for i in 4:
+				var a=Vector2.from_angle(i*PI*.5+PI*.25)
+				poly([p+a*k*.28,p+a*k+a.orthogonal()*k*.3,p+a*k-a.orthogonal()*k*.3],tint)
+		"order3":
+			poly([p+Vector2(-k*.9,0),p+Vector2(-k*.1,-k*.72),p+Vector2(-k*.1,k*.72)],tint)
+			rect(p+Vector2(-k*.15,-k*.24),k,k*.48,tint)
+		"map":
+			for i in 3:
+				var x=(i-1.5)*k*.66
+				var y=k*.16*(1 if i%2 else -1)
+				poly([p+Vector2(x,-k*.7+y),p+Vector2(x+k*.62,-k*.7-y),p+Vector2(x+k*.62,k*.7-y),p+Vector2(x,k*.7+y)],Color(tint).darkened(.22*(i%2)))
+			line(p+Vector2(-k*.7,k*.3),p+Vector2(k*.1,-k*.1),"b23a22",2.5)
+			line(p+Vector2(k*.1,-k*.1),p+Vector2(k*.6,-k*.4),"b23a22",2.5)
+		"skillpoint":
+			rect(p+Vector2(-k*.2,-k*.85),k*.4,k*1.7,tint)
+			rect(p+Vector2(-k*.85,-k*.2),k*1.7,k*.4,tint)
+		"gift":
+			rect(p+Vector2(-k*.8,-k*.2),k*1.6,k,tint)
+			rect(p+Vector2(-k*.95,-k*.55),k*1.9,k*.42,tint)
+			rect(p+Vector2(-k*.14,-k*.55),k*.28,k*1.35,"b23a22")
 
 func bolt(p):
 	disk(p,7,Color("2b2420"))
@@ -68,15 +221,7 @@ func stripe(p,w):
 
 func banner(title,p,sz=69):
 	if game.language==1:title=Locale.vi(title)
-	var w=HEAVY.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x+122
-	draw_set_transform(p,-.025)
-	var base=Vector2(-w*.5,-sz*.83)
-	bevel(base+Vector2(3,6),w,sz*1.72,4,"15121289")
-	bevel(base,w,sz*1.72,4,"1b1816")
-	stripe(base,w)
-	stripe(base+Vector2(0,sz*1.72-10),w)
-	label(title,Vector2.ZERO,sz,GOLD)
-	draw_set_transform(Vector2.ZERO)
+	label(title,p,sz,GOLD,.5,6)
 
 func gear(p,r,tint,teeth):
 	for i in teeth:
@@ -100,40 +245,19 @@ func skull(p,tint):
 		line(p+Vector2(1.4*s,6),p+Vector2(1.4*s,9),INK,1)
 
 func route():
-	var start=Vector2(left+35,top+39)
-	draw_set_transform(start,-.51)
-	bevel(Vector2(-19,-13),36,31,4,"573630")
-	bevel(Vector2(-19,-17),34,29,4,"af6c56")
-	arc_band(Vector2(-3,-2),10,0,TAU,16,Color("e8bb89"),2)
-	line(Vector2(-10,4),Vector2(4,-9),"e3b98e",3)
-	draw_set_transform(Vector2.ZERO)
-	label(game.scrap,start+Vector2(32,-1),43,PAPER,0,5)
-	for i in (4 if game.op.enabled else (2 if game.mode=="expedition" else 8)):
-		var p=start+Vector2(34*i-12,49)
-		var col="8c8283" if i<game.room else (LIME if i==game.room else PAPER)
-		if i in [1,5]:
-			rect(p-Vector2(6,1),12,9,col)
-			poly([p-Vector2(10,-1),p-Vector2(0,9),p+Vector2(10,1)],col)
-			rect(p+Vector2(-1,3),3,6,INK)
-		elif i==7:
-			for j in 3:arc_band(p,7,j*2.094,j*2.094+1.05,8,Color(col),8)
-			disk(p,2,Color(col))
-		else:skull(p,col)
+	if game.mode=="range" or game.op.enabled:return
+	label(str(game.scrap),Vector2(left+28,top+39),34,GOLD,0,5)
+	for i in (2 if game.mode=="expedition" else 8):
+		disk(Vector2(left+34+22*i,top+76),6.,Color("8c8283" if i<game.room else (LIME if i==game.room else PAPER)))
 
 func counter():
-	var p=Vector2(view.x*.5,top+56)
-	panel(p+Vector2(-121,40),242,56,6)
-	var text=str(game.pending+game.enemies.size())+" LEFT"
+	var p=Vector2(view.x*.5,top+20)
+	var text=str(game.pending+game.enemies.size())+" INFECTED LEFT"
 	if game.room==4:text=str(maxi(0,ceili(48-game.timer)))+" SECONDS"
 	if game.room==5:text=str(mini(100,int(game.timer*100/26)))+"%"
 	if game.room==7:text="THE BUTCHER"
-	label(text,p+Vector2(0,67),19)
-	gear(p+Vector2(-58,2),34,"a49471",22)
-	gear(p+Vector2(58,1),29,"817968",17)
-	gear(p,51,"897b69",18)
-	for item in [[49,"393335"],[45,"70635f"],[42,"211e21"],[37,"bd3929"],[34,"191516"]]:octagon(p,item[0],item[1],10)
-	label("ROOM",p-Vector2(0,19),12)
-	label(game.room+1,p+Vector2(0,5),36)
+	panel(p+Vector2(-140,0),280,50)
+	label(text,p+Vector2(0,25),25)
 	if game.room==5 and game.banner==0 and game.player.position.length()>4.65:label("GET INSIDE THE ZONE",p+Vector2(0,120),24,GOLD)
 
 const ARMORY=preload("res://armory.png")
@@ -157,80 +281,148 @@ func southpaw():
 func action_edge():
 	return right-359 if southpaw() else left+19
 
+# Health on one side, the gun in hand on the other. Nothing else stays there.
 func lower():
 	var flip=southpaw()
-	var hp=Vector2(right-352 if flip else left+24,bottom-79)
-	panel(hp,346,71,9)
-	rect(hp+Vector2(12,12),(game.player.health/120.)*322,46,"811911")
-	rect(hp+Vector2(12,12),(game.player.health/120.)*322,12,"b3331c")
-	line(hp+Vector2(9,10),hp+Vector2(322,10),"f2c58c")
-	octagon(hp+Vector2(26,33),44,"877b68")
-	octagon(hp+Vector2(26,33),39,"292222")
-	octagon(hp+Vector2(26,33),31,"9c2115")
-	rect(hp+Vector2(20,14),12,38,PAPER)
-	rect(hp+Vector2(7,27),38,12,PAPER)
-	label(ceili(game.player.health),hp+Vector2(193,34),38,PAPER,.5,5)
-	for y in [19,53]:bolt(hp+Vector2(332,y))
-	var card=Vector2(left+6 if flip else right-336,bottom-140)
-	panel(card,330,134,10,true)
-	label(game.GUNS[game.gun],card+Vector2(22,25),15,PAPER,0)
-	weapon_art(card+Vector2(106,62),game.gun)
+	var hp=Vector2(right-324 if flip else left+24,bottom-62)
+	panel(hp,300,40)
+	var life=clampf(game.player.health/game.max_health(),0.,1.)
+	rect(hp+Vector2(5,5),life*290,30,"d23a1f" if life<.3 else "a32a19")
+	label(ceili(game.player.health),hp+Vector2(16,20),28,PAPER,0,5)
+	# Each armor plate stands at the end of the bar.
+	for i in mini(game.armor,5):
+		var q=hp+Vector2(282-i*23,20)
+		for size in [1.2,1.]:poly([q+Vector2(0,12)*size,q+Vector2(-9,4)*size,q+Vector2(-9,-10)*size,q+Vector2(9,-10)*size,q+Vector2(9,4)*size],INK if size>1. else "c9d3d6")
+	if game.bag.on:
+		carried(hp,flip)
+		return
+	var card=Vector2(left+20 if flip else right-272,bottom-96)
+	panel(card,252,74)
+	bevel(card+Vector2(1.5,1.5),249,71,6,"110f0e")
+	weapon_art(card+Vector2(82,37),game.gun,.84)
 	var count=game.ammo[game.gun]
-	var cap=game.CAPACITY[game.gun]
-	label(count,card+Vector2(308,46),46,PAPER if count>cap*.22 else "ee6242",1)
-	label("/ "+str(cap),card+Vector2(306,75),20,PAPER,1)
-	var pitch=278./minf(cap,42)
-	for j in mini(cap,42):
-		var a=card+Vector2(22+j*pitch,95)
-		var w=minf(pitch-2,10)
-		rect(a,w,23,"0d0c0d")
-		if j<count*minf(1,42./cap):
-			bevel(a,w,23,2,"b54235" if game.gun in [2,4] else "bb925f")
-			rect(a+Vector2(1,1),1.5,22,"ffe3a5")
-			rect(a+Vector2(0,18),w,4,"e8ca8a")
-	if game.reload_time>0:
-		var progress=1-game.reload_time/game.reload_duration()
-		rect(card+Vector2(22,92),282,28,INK)
-		rect(card+Vector2(22,92),282*progress,4,GOLD)
-		label("RELOADING",card+Vector2(163,107),18,GOLD)
-	for i in 2:
-		var b=card+Vector2(5+101*(1-i) if flip else 128+101*i,-91)
-		var active=(game.gun>0)==(i==1)
-		panel(b,96,74,14,active)
-		if active:bevel(b+Vector2(11,11),74,52,9,"60391c")
-		weapon_icon(b+Vector2(48,36),game.primary if i else 0,.47 if i else .81)
-		rect(b+Vector2(38,60),22,20,PAPER if active else "796f65")
-		label(i+1,b+Vector2(49,70),17,INK,.5,0)
-		if not active or game.mobile:actions.append([Rect2(b,Vector2(96,81)),"current_gun" if active else "switch"])
-	actions.append([Rect2(card,Vector2(330,133)),"reload"])
-	var rack=card+Vector2(324 if flip else -316,58)
-	panel(rack,322,73)
-	label("ON GUN",rack+Vector2(287 if flip else 35,-19),20)
-	for i in 3:
-		var c=rack+Vector2(220-86*i if flip else 102+86*i,36)
-		for pair in [[44,"948975"],[40,"4b4440"],[34,"292526"],[30,"100f10"]]:octagon(c,pair[0],pair[1])
-		if i<game.parts.size():
-			octagon(c,27,GOLD if i==game.selected else LIME)
-			actions.append([Rect2(c-Vector2.ONE*40,Vector2.ONE*80),"slot_"+str(i)])
-			octagon(c,23,INK)
-			part(c,game.parts[i])
-			if game.ranks[i]>1:label("x"+str(game.ranks[i]),c+Vector2(20,17),17,GOLD)
-	for j in 4:rect(rack+Vector2(280 if flip else 11,14+j*12),31,7,"806040")
-	if game.parts.size():
-		label("THROW" if game.mobile else ("RB   THROW" if game.controller else OS.get_keycode_string(game.binds[12])+"   THROW"),rack+Vector2(395 if flip else -76,36),20)
-		actions.append([Rect2(rack+Vector2(280 if flip else -146,0),Vector2(188,80)),"throw"])
+	var cap=game.capacity(game.gun)
+	label(count,card+Vector2(202,33),42,(PAPER if count>cap*.22 else "ee6242") if game.reload_time<=0. else "8d8673",1,4)
+	label("/"+str(cap),card+Vector2(206,39),20,"c9bfa8",0,3)
+	actions.append([Rect2(card,Vector2(252,74)),"reload"])
+	# The other gun waits above. A press swaps.
+	var spare=0 if game.gun>0 else game.primary
+	var b=Vector2(card.x if flip else card.x+162,card.y-66)
+	panel(b,90,58)
+	weapon_icon(b+Vector2(45,29),spare,.44 if spare else .76)
+	actions.append([Rect2(b-Vector2(2,6),Vector2(94,66)),"switch"])
+	if game.mix.live(game):
+		var c=game.mix
+		var at=b+Vector2(45+(1. if flip else -1.)*92,27)
+		disk(at,33,Color("1c1a17c8"))
+		var fill=1.-c.ready/c.REGEN
+		var tint=c.look.TINT[c.nade] if c.nade in [0,1,2,3] else "e8c98a"
+		arc_band(at,32.,-PI*.5,-PI*.5+TAU*maxf(fill,.001),40,Color(tint if fill>=1. else "8d8673"),3.5)
+		disk(at+Vector2(0,3),12,Color("6f7d45" if fill>=1. else "4a4b41"))
+		rect(at+Vector2(-4,-16),8,8,"c9c7b4" if fill>=1. else "6a6a60")
+		if fill<1.:label(ceili(c.ready),at+Vector2(0,2),24,PAPER,.5,4)
+		elif not game.mobile:label("RB" if game.controller else OS.get_keycode_string(game.binds[12]),at+Vector2(0,46),17,"d3c8b2",.5,4)
+		actions.append([Rect2(at-Vector2.ONE*38,Vector2.ONE*76),"throw"])
+		if c.mine(game):fit(c.title(game),Vector2(card.x+(0. if flip else 252.),card.y-86),430,22,GOLD,0. if flip else 1.,4)
+	# A carried part is thrown with a press. The rest wait as small pictures.
+	elif game.parts.size():
+		var side=1. if flip else -1.
+		var at=b+Vector2(45+side*92,27)
+		var now=clampi(game.selected,0,game.parts.size()-1)
+		disk(at,33,Color("1c1a17c8"))
+		arc_band(at,32.,0.,TAU,40,Color("9cd13c"),2.5)
+		part(at,game.parts[now],38.)
+		if not game.mobile:label("RB" if game.controller else OS.get_keycode_string(game.binds[12]),at+Vector2(0,46),17,"d3c8b2",.5,4)
+		actions.append([Rect2(at-Vector2.ONE*38,Vector2.ONE*76),"throw"])
+		var step=0
+		for i in game.parts.size():
+			if i==now:continue
+			var c=at+Vector2(side*(62+step*50),6)
+			disk(c,21,Color("1c1a17a8"))
+			part(c,game.parts[i],27.)
+			actions.append([Rect2(c-Vector2.ONE*25,Vector2.ONE*50),"slot_"+str(i)])
+			step+=1
+
+# A run with a bag: medkits and scrap, the gun in hand, the next one, a grenade.
+func carried(hp,flip):
+	var kit=game.bag
+	var mix=game.mix
+	for i in kit.s.med:
+		var q=hp+Vector2(-20-i*30 if flip else 320+i*30,20)
+		disk(q,14,Color("1c1a17c8"))
+		Front.Post.icon(self,q,"health",.9)
+	Front.Post.icon(self,Vector2(left+40,top+46),"scrap",1.3)
+	label(game.scrap,Vector2(left+62,top+46),28,PAPER,0,5)
+	var card=Vector2(left+20 if flip else right-292,bottom-100)
+	panel(card,272,80)
+	bevel(card+Vector2(1.5,1.5),269,77,6,"110f0e")
+	weapon_art(card+Vector2(86,40),game.gun,.96)
+	var count=game.ammo[game.gun]
+	var cap=game.capacity(game.gun)
+	label(count,card+Vector2(222,36),42,(PAPER if count>cap*.22 else "ee6242") if game.reload_time<=0. else "8d8673",1,4)
+	label("/"+str(cap),card+Vector2(226,42),20,"c9bfa8",0,3)
+	var side=1. if flip else -1.
+	var next=kit.next_gun(game)
+	var edge=card.x+(0. if flip else 272.)
+	fit(mix.title(game),Vector2(edge,card.y-(20. if next==game.gun else 86.)),400,22,GOLD if mix.mine(game) else PAPER,0. if flip else 1.,4)
+	var at=Vector2(edge+side*(50. if next==game.gun else 144.),card.y-(76. if next==game.gun else 38.))
+	if next!=game.gun:
+		var b=Vector2(edge if flip else edge-96.,card.y-68)
+		panel(b,96,60)
+		weapon_icon(b+Vector2(48,30),next,.47 if next else .8)
+		if not game.mobile:label("Y" if game.controller else OS.get_keycode_string(game.binds[11]),b+Vector2(14,12),16,"d3c8b2",.5,3)
+		actions.append([Rect2(b-Vector2(2,6),Vector2(100,68)),"switch"])
+		actions.append([Rect2(card,Vector2(166,80)),"switch"])
+		actions.append([Rect2(card+Vector2(166,0),Vector2(106,80)),"reload"])
+	else:actions.append([Rect2(card,Vector2(272,80)),"reload"])
+	if game.touch.single(game):return
+	# The wedge fills while the next grenade regrows.
+	var ready=mix.stock>0
+	var most=mix.limit(game)
+	var fill=1. if mix.stock>=most else 1.-clampf(mix.ready/mix.pause(game),0.,1.)
+	var tint=mix.look.TINT[mix.nade] if mix.nade in [0,1,2,3] else "f0b932"
+	disk(at,36,Color("1c1a17c8"))
+	arc_band(at,35.,-PI*.5,-PI*.5+TAU*maxf(fill,.001),40,Color(tint if ready else "8d8673"),3.5)
+	disk(at+Vector2(0,4),13,Color("6f7d45" if ready else "4a4b41"))
+	rect(at+Vector2(-4,-17),8,8,"c9c7b4" if ready else "6a6a60")
+	if not ready:label(ceili(mix.ready),at+Vector2(0,2),26,PAPER,.5,4)
+	elif most>1:
+		disk(at+Vector2(26,-25),12,Color(GOLD))
+		label(mix.stock,at+Vector2(26,-25),18,INK,.5,0)
+	if not game.mobile:label("RB" if game.controller else OS.get_keycode_string(game.binds[12]),at+Vector2(side*46.,24),17,"d3c8b2",1. if flip==false else 0.,4)
+	actions.append([Rect2(at-Vector2.ONE*39,Vector2.ONE*78),"throw"])
+
+# The nearest thing to press in a direction, for keys and the pad. Falls back
+# to the next in order when nothing lies that way.
+func step(way):
+	if actions.is_empty():return 0
+	var now=clampi(game.focus,0,actions.size()-1)
+	var here=actions[now][0].get_center()
+	var best=-1
+	var score=INF
+	for i in actions.size():
+		if i==now:continue
+		var box=actions[i][0]
+		# Measured to the closest edge, so a wide button below is still below.
+		var gap=box.get_center()-here
+		var ahead=gap.dot(way)
+		if ahead<8.:continue
+		var near=here.clamp(box.position,box.end)-here
+		var aside=absf(near.dot(way.orthogonal()))
+		var far=maxf(near.dot(way),0.)+aside*2.6+absf(gap.dot(way.orthogonal()))*.05
+		if far<score:
+			score=far
+			best=i
+	motion.moved(game)
+	return best if best>=0 else wrapi(now+(1 if way.x+way.y>0. else -1),0,actions.size())
 
 func button(p,w,text,action,primary=false):
 	var area=Rect2(p,Vector2(w,65))
 	var active=area.has_point(mouse) or actions.size()==game.focus
 	actions.append([area,action])
 	var light=primary or active
-	bevel(p+Vector2(0,5),w,65,7,"171315")
-	bevel(p,w,65,7,GOLD if light else "958876")
-	bevel(p+Vector2(2,2),w-4,61,6,("ffef84" if active else "edbf3f") if light else "201d1c")
-	label(text,p+Vector2(w*.5,31),29,INK if light else PAPER,.5,0)
-	if active:
-		for x in [12,w-12]:bolt(p+Vector2(x,32))
+	plate(p,w,65,light)
+	fit(caps(text),p+Vector2(w*.5,32),w-22,29,INK if light else PAPER,.5,0)
 
 func options(p):
 	button(p,195,"SFX   "+("ON" if game.setting_fx else "OFF"),"effects")
@@ -239,7 +431,6 @@ func options(p):
 func overlay():
 	var c=view*.5
 	if game.desk.draw(self,c):return
-	rect(Vector2.ZERO,view.x,view.y,"100e1128" if game.state=="menu" else "100e11bd")
 	if game.state=="menu":
 		title_screen()
 		return
@@ -257,7 +448,7 @@ func overlay():
 			label("SCAVENGE   /   FIELD LOOT ONLY",c,27)
 			return
 		button(c+Vector2(-310,-195),620,"ARMORY      /      "+game.GUNS[game.primary],"armory")
-		var full=game.player.health>=120
+		var full=game.player.health>=game.max_health()
 		small(c+Vector2(-310,-116),300,("HEALTH FULL" if full else "HEAL  +45    /    12"),"heal",game.focus==2)
 		small(c+Vector2(0,-116),310,"TOOLS  +3    /    5","restock",game.focus==3)
 		var item=game.selections[0]
@@ -285,24 +476,10 @@ func overlay():
 		if stock.notice:label(stock.notice,c+Vector2(0,233),21,GOLD)
 		return
 	if game.state=="death" and game.last_hits.fatal:
-		panel(c-Vector2(566,327),1132,655,11)
-		banner("OVERRUN",c-Vector2(0,302),45)
 		game.LastHits.results(self,c)
 		return
-	var paused=game.state=="pause"
-	if game.state=="death":label("FINAL HIT    /    "+game.death_reason,c+Vector2(0,-69),19,"ff9073")
-	if not paused:
-		var stats=game.fx_field.stats
-		label(str(stats.damage)+" DAMAGE    /    "+str(stats.crits)+" CRITS    /    "+str(stats.explosions)+" BLASTS    /    SEED "+str(game.run_seed),c+Vector2(0,320),21,GOLD)
-	banner("PAUSED" if paused else (("LAST FILL REACHED" if game.mode=="expedition" and not game.op.enabled else "YOU SURVIVED") if game.state=="victory" else "OVERRUN"),c-Vector2(0,225))
-	var summary="ROOM %d     /     %d "+("KILL" if game.kills==1 else "KILLS")+"     /     %d PTS"
-	if game.language:summary="PHÒNG %d     /     HẠ %d     /     %d ĐIỂM"
-	label(summary%[game.room+1,game.kills,game.score],c-Vector2(0,108),28)
-	button(c+Vector2(-201,-45),402,"RESUME" if paused else "NEW RUN","pause" if paused else "retry",true)
-	button(c+Vector2(-201,38),402,"MAIN MENU","menu")
-	button(c+Vector2(-201,121),402,"SETTINGS","options")
-	if game.state=="victory" and game.mode!="expedition":small(c+Vector2(235,38),263,"KEEP GOING    +","loop",game.focus==3)
-	label(stick_hint(false) if game.mobile or game.controller else "WASD   Move     E   Search     G   Tool     R   Reload     Q   Switch     F   Slot     Space   Throw     Tab   Log",c+Vector2(0,261),24)
+	if game.state=="pause":Front.pause(self)
+	else:Front.result(self)
 
 const COVER=preload("res://art/lastflight.jpg")
 func cover(opacity):
@@ -312,28 +489,9 @@ func cover(opacity):
 	draw_texture_rect(COVER,Rect2((view-size)*Vector2(.68,.39),size),false,Color(1,1,1,opacity))
 
 func title_screen():
-	cover(1.-smoothstep(5.,6.4,game.title_time))
-	var c=view*.5
-	var x=c.x-435
-	for i in 40:
-		rect(Vector2(0,0),x+70+i*11,view.y,"15121412")
-	draw_set_transform(Vector2(x,c.y-246),-.048)
-	label("HORDEFALL",Vector2(10,-42),98,GOLD,.5,10)
-	label("PROTOCOL",Vector2(10,35),74,PAPER,.5,9)
-	stripe(Vector2(-194,88),426)
-	draw_set_transform(Vector2.ZERO)
-	var p=Vector2(x-188,c.y-130)
-	button(p,402,"EXPEDITION" if game.expedition_saved.is_empty() else "RESUME EXPEDITION","hq",true)
-	p.y+=77
-	button(p,402,"HEADQUARTERS","archive")
-	p.y+=77
-	if not game.saved.is_empty():
-		button(p,402,"CONTINUE   /   "+str(game.saved.room+1),"continue")
-		p.y+=77
-	button(p,402,"FIRING RANGE","mode_range")
-	button(p+Vector2(0,77),402,"SETTINGS","options")
-	if not game.mobile:small(p+Vector2(0,154),402,"QUIT","quit",game.focus==actions.size())
-	if game.best:label("BEST   "+str(game.best),Vector2(x,c.y+359),22,GOLD)
+	if not game.stage.on(game):cover(1.)
+	elif not game.preview and game.title_time<.8:rect(Vector2.ZERO,view.x,view.y,Color(.03,.03,.04,1.-smoothstep(.1,.8,game.title_time)))
+	Front.title(self)
 
 func draw_drops(p):
 	# Preserve the ground rings. Only annotate unobstructed nearby items,
@@ -366,14 +524,26 @@ func draw_drops(p):
 		part(bounds.position+Vector2(17,16),item[2],24.)
 		label(nameplate,pin+Vector2(13,0),18,GOLD if item[2]>=12 else PAPER)
 		taken.append(bounds)
-		if taken.size()>=(2 if crowded else 5):break
+		break
 
 func _draw():
 	if not game or not game.player:return
-	view=get_viewport_rect().size
-	mouse=get_global_mouse_position()
+	compose()
+	if game.loading_action:return
+	loading_card.leave(self)
+	# A page that shrank must not lose the marker.
+	if game.state!="play" and not game.preview and actions and game.focus>=actions.size():game.focus=0
+
+func compose():
+	zoom=screen_zoom()
+	sharp=get_viewport().get_oversampling()*zoom if zoom>1. else 0.
+	scale=Vector2.ONE*zoom
+	view=get_viewport_rect().size/zoom
+	mouse=get_global_mouse_position()/zoom
 	actions.clear()
-	self_modulate.a=1.-smoothstep(0.,.25,game.hud_arrival) if game.state=="play" else 1.
+	if game.mourning():return
+	var shown=motion.step(self)
+	self_modulate.a=1.-smoothstep(0.,.25,game.hud_arrival) if game.state=="play" else shown
 	left=0.
 	top=0.
 	right=view.x
@@ -387,24 +557,13 @@ func _draw():
 			top=safe.position.y*scale_factor.y
 			bottom=minf(bottom,safe.end.y*scale_factor.y)
 	if game.loading_action:
-		cover(1.)
-		rect(Vector2.ZERO,view.x,view.y,"110f105c")
-		var title="DEPLOYING" if game.loading_action in ["deploy","hq","continue"] else "LOADING RANGE"
-		banner(title,view*Vector2(.29,.62),48)
+		loading_card.render(self)
 		return
 	if game.state=="touch_layout":
 		layout_editor()
 		return
 	if game.state=="departure":
-		var d=game.op.departure
-		rect(Vector2.ZERO,view.x,72,"100f12")
-		rect(Vector2(0,view.y-72),view.x,72,"100f12")
-		label(game.op.C.MAPS[game.op.s.map][0].to_upper()+"    /    "+d.Names[d.kind],Vector2(left+36,36),24,GOLD,0)
-		var skip=Vector2(right-111,36)
-		label("SKIP   >>",skip,22)
-		actions.append([Rect2(skip-Vector2(99,34),Vector2(196,69)),"skip"])
-		var dest=game.op.C.MAPS[game.op.s.route[d.route]][0].to_upper() if d.route>=0 else "HEADQUARTERS"
-		label("NEXT SECTOR    /    "+dest,Vector2(view.x*.5,view.y-35),28)
+		loading_card.travel(self)
 		return
 	if game.state in ["flight","evac"]:
 		film()
@@ -420,7 +579,7 @@ func _draw():
 	var from=game.camera.unproject_position(muzzle)
 	var end_point=p+game.aim*reach
 	var to=game.camera.unproject_position(game.surface(end_point,1.23))
-	if not game.convoy.driving and reach>game.player.muzzle_length and game.reload_time<=0.:
+	if (not game.convoy.driving or game.convoy.gunner()) and reach>game.player.muzzle_length and game.reload_time<=0.:
 		line(from,to,"ff294576",2)
 		if game.gun in [2,4,11,14,26,32]:
 			for sign_value in [-1.,1.]:
@@ -433,23 +592,26 @@ func _draw():
 	if not game.mobile and game.mouse_mode:mark=mouse
 	var fx=game.fx_field
 	var gap=6+fx.spread*8
-	for s in ([] if game.convoy.driving else [-1,1]):
+	for s in ([] if game.convoy.driving and not game.convoy.gunner() else [-1,1]):
 		for j in [-1,1]:
 			var arm=Vector2(s,j)
 			line(mark+arm*gap,mark+arm*(gap+6),"ff533e",3)
 			if fx.hit_time>0:line(mark+arm*2,mark+arm*6,"fff6c1",3)
-	if game.hurt>0 and fx.injury!=Vector2.ZERO:
-		var a=view*.5+fx.injury*154
-		var wing=fx.injury.orthogonal()*27
-		poly([a+fx.injury*14,a-wing,a+wing],"f95336")
+	game.feel.draw(self)
 	if fx.caption_time>0 and game.captions and game.story.train_time<0:
 		label(fx.warning,Vector2(view.x*.5,top+249),20,"ffd17c")
 	draw_drops(p)
-	for n in game.numbers:
+	# In a crowd the player keeps a mark overhead, and only the latest hits count.
+	var near=0
+	for z in game.enemies:near+=int(z.health>0 and game.flat(z).distance_squared_to(p)<12.)
+	if near>=4 and not game.convoy.driving:
+		var top_at=game.screen(p,2.75)
+		for size in [1.45,1.]:poly([top_at+Vector2(0,9)*size,top_at+Vector2(-12,-7)*size,top_at+Vector2(0,-2)*size,top_at+Vector2(12,-7)*size],INK if size>1. else "7fe9ff")
+	for n in game.numbers.slice(-7):
 		var age=.61-n[4]
 		var bump=1.+.13*sin(clampf(age/.14,0.,1.)*PI)
 		var pos=game.screen(n[0],1.97+.36*(1.-exp(-age*9.))+age*1.66)+Vector2(n[5],0.)
-		label(n[1],pos,roundi(n[3]*bump),n[2],.5,5,smoothstep(0.,.165,n[4]))
+		label(n[1],pos,roundi(n[3]*bump*(.76 if game.numbers.size()>8 else 1.)),n[2],.5,5,smoothstep(0.,.165,n[4]))
 	if game.mode!="expedition" and (game.enemies.size()<5 or game.room==7):
 		for z in game.enemies:
 			if game.room==7 and z.kind!=7:continue
@@ -467,20 +629,17 @@ func _draw():
 	accessory_bar()
 	transport()
 	var pause_pos=Vector2(right-51,top+49)
-	disk(pause_pos,30,Color("191516a1"))
+	disk(pause_pos,28,Color("1c1a17c8"))
 	for s in [-1,1]:line(pause_pos+Vector2(6*s,-11),pause_pos+Vector2(6*s,11),PAPER,7)
 	actions.append([Rect2(pause_pos-Vector2.ONE*45,Vector2.ONE*90),"pause"])
 	if game.mobile:
-		for side in 2:draw_stick(side)
+		for side in (1 if game.touch.single(game) else 2):draw_stick(side)
+		if game.touch.single(game):big_button()
 	if game.touch.throwing(game):throw_prompt()
 	elif game.toast>0 and not (game.story_mode and game.story.near) and not game.convoy.nearby(game):
-		var base=Vector2(view.x*.5-235,bottom-238)
-		rect(base+Vector2(67,4),399,71,INK)
-		rect(base+Vector2(67,3),399,5,"f9b243")
-		panel(base,83,82)
-		part(base+Vector2(41,41),game.part_icon,58.)
-		label(game.note,base+Vector2(94,26),25,PAPER,0)
-		label(game.detail,base+Vector2(94,53),19,PAPER,0)
+		var words=Locale.vi(game.note) if game.language else game.note
+		label(words,Vector2(view.x*.5,bottom-206),24,GOLD)
+		if game.detail:label(game.detail,Vector2(view.x*.5,bottom-180),18,PAPER)
 	if game.banner>.48:banner(game.MISSION[game.room],Vector2(view.x*.5,top+224),65)
 	elif game.banner>0:label(game.MISSION[game.room],Vector2(view.x*.5,top+195),26,GOLD)
 	elif not game.story_mode and game.mode!="range" and game.room==0 and game.run_time<6:
@@ -501,15 +660,16 @@ func throw_preview(player_pos):
 	var ry=rx*absf(game.camera.basis.z.y)
 	var armed=game.throw_vec.length()>=28.
 	var tint=Color(LIME if armed else ("f87356" if touch.throw_pulled else GOLD))
-	var shade=PackedColorArray([Color(tint,.12)])
-	var points=unit_circle(48)
-	for i in range(48):
-		var a=center+points[i]*Vector2(rx,ry)
-		var b=center+points[i+1]*Vector2(rx,ry)
-		quad(center,a,b,center,shade)
-		if armed or i%2==0:line(a,b,tint,2.)
+	# Four ticks sit at the reach of the blast. The cross is where it lands.
+	for i in 4:
+		var way=Vector2.from_angle(i*PI*.5)
+		var tip=center+way*Vector2(rx,ry)
+		var wing=way.orthogonal()*9.
+		if armed or i%2==0:poly([tip,tip+way*13.+wing,tip+way*13.-wing],tint)
 	line(game.screen(player_pos,1.),center,Color(tint,.76),3)
-	disk(center,5.,tint)
+	for i in 2:
+		var arm=Vector2(9,9 if i else -9)
+		line(center-arm,center+arm,tint,3.)
 
 func throw_prompt():
 	var touch=game.touch
@@ -553,7 +713,7 @@ func layout_editor():
 	var c=Vector2(view.x*.5,top+56)
 	label("DRAG THE STICKS",c,36,GOLD)
 	label("ARROWS   /   MOVE        CROSSHAIR   /   FIRE",c+Vector2(0,41),18)
-	for side in 2:
+	for side in (1 if game.one_hand else 2):
 		var center=stick_pos(side)
 		arc_band(center,99.*game.stick_scale,0,TAU,48,Color("edbf474a"),1.)
 		draw_stick(side)
@@ -565,6 +725,25 @@ func layout_editor():
 		small(Vector2(c.x-159,y),318,item[0],item[1],actions.size()==game.focus)
 		y+=68.
 	button(Vector2(c.x-159,y+4),318,"DONE","close_layout",true)
+
+# One hand: next to the stick, within reach of the same thumb.
+func big_button():
+	var home=stick_pos(0)
+	var at=home+Vector2((-1. if game.left_handed else 1.)*(88.*game.stick_scale+92.),52.)
+	at.y=minf(at.y,bottom-138.)
+	var nade=game.touch.pack(game)
+	var full=1.39 if game.gear==8 else 2.18
+	disk(at,58,Color("1c1a17c8"))
+	if nade:
+		arc_band(at,57.,0.,TAU,48,Color("f0b932"),4.)
+		disk(at+Vector2(0,7),23,Color("6f7d45"))
+		rect(at+Vector2(-7,-29),14,15,"c9c7b4")
+		line(at+Vector2(7,-27),at+Vector2(21,-10),"c9c7b4",4.)
+	else:
+		var ready=game.dash_wait<=0.
+		arc_band(at,57.,-PI*.5,-PI*.5+TAU*maxf(.001,1.-clampf(game.dash_wait/full,0.,1.)),48,Color("f0b932" if ready else "8d8673"),4.)
+		glyph("dash",at,31.,PAPER if ready else "a39a86")
+	actions.append([Rect2(at-Vector2.ONE*64,Vector2.ONE*128),"big"])
 
 func stick_color(color):
 	var tint=Color(color)
@@ -585,27 +764,11 @@ func draw_stick(side):
 			origin.y=minf(origin.y,safe.y+maxf(0.,bottom-safe.y-241.-r))
 	var accent=stick_color("f6ca57cb" if held else "ffefd78e")
 	var cap=origin+v*57.*k
-	disk(origin,r,stick_color("19141139"))
-	arc_band(origin,r,0,TAU,48,stick_color("fff0d267"),2.5,true)
-	for i in 4:
-		var d=Vector2.from_angle(i*PI*.5)
-		arc_band(origin,r-3.,d.angle()-.18,d.angle()+.18,6,accent,4.,true)
-		if not held:
-			var a=origin+d*(r-13.)
-			if side==0:
-				for j in [-1,1]:line(a,a-d*7.+d.orthogonal()*6.*j,accent,3.)
-			else:line(a,a-d*12.,accent,3.)
+	disk(origin,r,stick_color("19141126"))
+	arc_band(origin,r,0,TAU,48,stick_color("fff0d24a"),2.,true)
 	disk(cap,32.*k,stick_color("231d19ab" if held else "e8dfc43d"))
-	arc_band(cap,32.*k,0,TAU,32,accent,2.3,true)
-	if side:
-		disk(cap,4.5*k,accent)
-		for i in 4:
-			var d=Vector2.from_angle(i*PI*.5)
-			line(cap+d*10.*k,cap+d*21.*k,accent,3.)
-	else:
-		for i in 4:
-			var d=Vector2.from_angle(i*PI*.5)
-			poly([cap+d*22.*k,cap+d*10.*k+d.orthogonal()*6.*k,cap+d*10.*k-d.orthogonal()*6.*k],accent)
+	arc_band(cap,32.*k,0,TAU,32,accent,2.,true)
+	if side:disk(cap,5.*k,accent)
 
 # Mark damaging fuel only. Decorative embers and wreck fires never get a warning.
 func draw_heat(p):
@@ -615,12 +778,6 @@ func draw_heat(p):
 		var c=game.screen(fire[0],game.arena.terrain.height(fire[0])+.045)
 		var unit=view.y/game.camera.size
 		var radius=Vector2(1.,absf(game.camera.basis.y.z))*unit*game.fx_field.FIRE_RADIUS
-		for i in 12:
-			var a=TAU*i/12.
-			var start=c+Vector2.from_angle(a)*radius
-			var end=c+Vector2.from_angle(a+.32)*radius
-			line(start,end,"491712c9",5)
-			line(start,end,"ffbf64",2)
 		if p.distance_squared_to(fire[0])<8.:
 			var top_point=c+Vector2(0.,radius.y+9.)
 			poly([top_point+Vector2(0,-14),top_point+Vector2(13,9),top_point+Vector2(-13,9)],"ffcc61")
@@ -667,12 +824,20 @@ func film():
 
 func small(p,w,text,action,hot=false):
 	var active=hot or Rect2(p,Vector2(w,54)).has_point(mouse)
-	bevel(p+Vector2(0,4),w,54,6,"191413")
-	bevel(p,w,54,6,GOLD if active else "958471")
-	bevel(p+Vector2(2,2),w-4,50,5,"efc443" if active else "211e1c")
+	plate(p,w,54,active,true)
 	var tool=action in ["utility","cycle_tool"]
-	label(text,p+Vector2(w*.5+(18 if tool else 0),26),20 if tool else 22,INK if active else PAPER,.5,0)
+	fit(caps(text),p+Vector2(w*.5+(18 if tool else 0),26),w-(56 if tool else 20),20 if tool else 22,INK if active else PAPER,.5,0)
 	actions.append([Rect2(p,Vector2(w,56)),action])
+
+# A tall button with its explanation inside.
+func card(p,w,high,title,note,action,lit=false,dim=false):
+	var area=Rect2(p,Vector2(w,high))
+	var active=lit or actions.size()==game.focus or area.has_point(mouse)
+	plate(p,w,high,active,true)
+	if game.focus==actions.size():rect(p+Vector2(6,9),5,high-18,"9b341d")
+	fit(title,p+Vector2(w*.5,high*.5-13),w-24,22,INK if active else ("b3a895" if dim else PAPER),.5,0)
+	fit(note,p+Vector2(w*.5,high*.5+14),w-24,18,"3a2a12" if active else ("a89c88" if dim else "e0cfa2"),.5,0)
+	actions.append([area,action])
 
 func sector():
 	var data=game.story
@@ -702,11 +867,16 @@ func sector():
 	if dir==Vector2.ZERO:dir=game.screen(player,1.36).direction_to(anchor)
 	if outside or (not guarding and (data.stage<3 or not data.boss_sent) and player.distance_to(goal)>1.74):
 		var mark=edge+dir*sin(data.clock*4)*4
-		disk(mark,23,Color("211d1be6"))
-		arc_band(mark,21,0,TAU,28,Color(GOLD),2)
-		poly([mark+dir*13,mark-dir*9+dir.orthogonal()*9,mark-dir*3,mark-dir*9-dir.orthogonal()*9],GOLD)
+		pointer(mark,dir,GOLD)
 		label(str(ceili(goal.distance_to(player)))+" m",mark+Vector2(0,-35),19)
 	sector_items(data,player,x)
+
+# An arrow with a dark edge. No ring around it.
+func pointer(at,dir,tint):
+	for size in [1.5,1.]:
+		var back=at-dir*9.*size
+		var side=dir.orthogonal()*10.*size
+		poly([at+dir*14.*size,back+side,at-dir*3.*size,back-side],INK if size>1. else tint)
 
 func sector_items(data,player,x):
 	for item in data.spots:
@@ -715,8 +885,8 @@ func sector_items(data,player,x):
 			var spot=game.screen(item.pos,1.48)
 			var color={"cache":GOLD,"weapon":GOLD,"gear":"88efff","survivor":"88efff","part":"e79aff"}.get(item.kind,LIME)
 			if item.has("type"):color=game.story.Salvage.COLOR[item.type]
-			disk(spot,14.+sin(game.run_time*4.)*2.,Color(color,.24))
-			arc_band(spot,12.,0,TAU,24,Color(color),2.)
+			bevel(spot-Vector2(15,15),30,30,5,color)
+			bevel(spot-Vector2(13,13),26,26,4,"211d1b")
 			var symbol={"med":"+","fuse":"A" if item.get("side",0)<0 else "B","power":"*","intel":"?","organ":"X"}.get(item.get("type",""),"+" if item.kind=="supplies" else "!")
 			label(symbol,spot,22,"fff4cc")
 		else:label("+" if item!=data.near else "",game.screen(item.pos,1.46),30,LIME)
@@ -725,10 +895,12 @@ func sector_items(data,player,x):
 		var verb=data.action_name()
 		if game.language:verb=Locale.vi(verb)
 		small(Vector2(x-178,bottom-251),356,key+verb,"interact",true)
+	# Words step below the name and life of an alpha.
+	var low_at=48. if is_instance_valid(game.current_boss) and game.current_boss.health>0 else -20.
 	if data.radio_time>0:
 		var w=BOLD.get_string_size(Locale.vi(data.message) if game.language else data.message,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(21*game.text_scale)).x+64
-		bevel(Vector2(x-w*.5,top+112),w,46,4,"1b1816df")
-		label(data.message,Vector2(x,top+134),21,PAPER)
+		bevel(Vector2(x-w*.5,top+100+low_at),w,40,4,"1b1816df")
+		label(data.message,Vector2(x,top+120+low_at),21,PAPER)
 	if data.train_time>=0 and data.train_time<2.42:
 		label("CLEAR THE TRACKS",Vector2(x,top+246),29,"ff6e43")
 		line(game.screen(data.District.street(-20,3.6)),game.screen(data.District.street(20,3.6)),"ea543790",48)
@@ -740,14 +912,18 @@ func transport():
 	if fleet.ready() and not fleet.driving:
 		var at=game.screen(fleet.vehicle.pos,2.68)
 		if at.x>left+64 and at.x<right-64 and at.y>top+125 and at.y<bottom-165:
-			label("DRIVE",at,21,LIME)
+			label(fleet.ride.title(),at,21,LIME)
 	if fleet.nearby(game) and (not game.story_mode or not game.story.near):
 		var key="" if game.mobile else ("A   /   " if game.controller else OS.get_keycode_string(game.binds[5])+"   /   ")
 		var verb="EXIT CAR" if fleet.driving else "DRIVE"
 		if game.language:verb=Locale.vi(verb)
 		small(Vector2(x-147,bottom-251),294,key+verb,"interact",true)
 	if fleet.driving:
-		label("%d HP     /     %d km/h"%[maxi(0,100-fleet.wear),roundi(absf(fleet.speed)*3.6)],Vector2(x,bottom-274),23,GOLD)
+		label("%d HP     /     %d km/h"%[maxi(0,fleet.ride.spec.hold-fleet.wear),roundi(absf(fleet.speed)*3.6)],Vector2(x,bottom-274),23,GOLD)
+	if fleet.driving and fleet.ride.kind!="":
+		var note=("XĂNG %d%%" if game.language else "FUEL %d%%")%ceili(100.*fleet.ride.fuel/fleet.ride.spec.fuel)
+		if fleet.ride.gun:note+=("     /     SÚNG %d" if game.language else "     /     GUN %d")%fleet.ride.rounds
+		label(note,Vector2(x,bottom-302),19,PAPER if fleet.ride.fuel>12. else "ff8060")
 	if not game.op.enabled and (fleet.charges>0 or fleet.run!=null):
 		var title="AIR SUPPORT"
 		if game.language:title=Locale.vi(title)
@@ -763,17 +939,16 @@ func transport():
 			small(Vector2(right-184,y),162,choices[i][0],choices[i][1])
 			y+=61
 
+
 func accessory_bar():
 	var p=Vector2(action_edge(),bottom-155)
-	if game.convoy.driving:
-		small(Vector2(right-204,top+23),104,"MAP" if game.op.enabled else "LOG","journal")
-		return
-	small(p,197,game.TOOL_NAMES[game.tool]+"  x"+str(game.tools),"tool")
-	small(p+Vector2(209,0),131,"DASH" if game.dash_wait<=0 else "%.1f s"%game.dash_wait,"dash",game.dash_wait<=0)
-	if not game.mobile:
-		label(OS.get_keycode_string(game.binds[7]) if not game.controller else "B",p+Vector2(98,-16),18)
-		label(OS.get_keycode_string(game.binds[6]) if not game.controller else "LB",p+Vector2(274,-16),18)
-	small(Vector2(right-204,top+23),104,"MAP" if game.op.enabled else "LOG","journal")
+	badge(Vector2(right-120,top+49),28,"map","","journal",false,0.,0.,-1,"" if game.controller else "Tab")
+	if game.convoy.driving:return
+	var row=p+Vector2(136,34)
+	if game.mix.live(game):row.x-=98
+	else:badge(row,36,20+game.tool,game.TOOL_NAMES[game.tool],"tool",game.tools>0,0.,0.,game.tools,"B" if game.controller else OS.get_keycode_string(game.binds[7]))
+	if game.touch.single(game):pass
+	else:badge(row+Vector2(98,0),36,"dash","DASH","dash",game.dash_wait<=0.,clampf(game.dash_wait/(1.39 if game.gear==8 else 2.18),0.,1.),maxf(0.,game.dash_wait),-1,"LB" if game.controller else OS.get_keycode_string(game.binds[6]))
 	if game.mode=="range":
 		small(Vector2(left+18,top+132),162,"WEAPONS","armory")
 		small(Vector2(left+18,top+195),162,"GRAFT","graft")
@@ -783,32 +958,31 @@ func accessory_bar():
 		var stats=game.fx_field.stats
 		label(("%d ST    /    %d CHÍ MẠNG" if game.language else "%d DMG    /    %d CRIT")%[stats.damage,stats.crits],Vector2(left+21,top+460),18,GOLD,0)
 		label(("%d PHÁT    /    %.1f ms" if game.language else "%d SHOTS    /    %.1f ms")%[stats.shots,stats.max_ms],Vector2(left+21,top+484),18,PAPER,0)
-	if game.message_time>0:
-		label(game.message,Vector2(view.x*.5,bottom-295),22,GOLD)
-	if game.armor>0:label("ARMOR",Vector2(left+88,bottom-46),17,"ffe488",0)
-	if game.combo>2 and game.run_time-game.last_kill<2.7:label("x"+str(game.combo),Vector2(left+209,top+37),31,GOLD)
+	if game.message_time>0 and game.toast<=0:
+		label(game.message,Vector2(view.x*.5,bottom-268),22,GOLD)
 	if game.reload_time>0:
-		var c=game.screen(game.flat(game.player))
-		arc_band(c,34,-PI*.5,TAU*(1.-game.reload_time/game.reload_duration())-PI*.5,42,Color(GOLD),4,true)
+		var c=game.screen(game.flat(game.player))+Vector2(-32,24)
+		rect(c-Vector2(2,2),68,9,INK)
+		rect(c,64*clampf(1.-game.reload_time/game.reload_duration(),0.,1.),5,GOLD)
+	if game.op.enabled:game.op.threat.alpha.moves.overlay(self)
 	var boss=game.current_boss
 	if is_instance_valid(boss) and boss.health>0:
-		var y=top+176
+		# Name and life. "Exposed" only while it lasts.
+		var y=top+92
 		var x=view.x*.5
-		rect(Vector2(x-210,y),420,14,"191316")
-		rect(Vector2(x-208,y+2),416*boss.health/boss.vitality,10,"c63824")
-		for i in [1,2]:rect(Vector2(x-210+i*140,y),3,14,INK)
-		var title=game.op.C.BOSSES[boss.get_meta("boss",2)][0].to_upper() if game.op.enabled else game.BOSSES[boss.boss_type]
+		var title=game.op.tactics.title(boss,game.op.C.BOSSES[boss.get_meta("boss",2)][0].to_upper()) if game.op.enabled else game.BOSSES[boss.boss_type]
+		label(title,Vector2(x,y),20)
+		rect(Vector2(x-190,y+16),380,12,INK)
+		rect(Vector2(x-188,y+18),376*boss.health/boss.vitality,8,"c63824")
 		if boss.has_meta("alpha_state"):
 			var a=boss.get_meta("alpha_state")
-			for i in 2:
-				var cx=x+(-233 if i==0 else 233)
-				rect(Vector2(cx-15,y),30,14,"322627")
-				rect(Vector2(cx-14,y+2),28*clampf(a.organs[i]/(boss.vitality*.125),0.,1.),10,GOLD)
-			if boss.shield>0:rect(Vector2(x-208,y-5),416*minf(1.,boss.shield/260.),4,"8be6ef")
-			title+="    /    "+["I","II","III"][a.phase]
-			if a.cast:title+="    /    "+a.cast.to_upper()
-			elif a.rest>0:title+="    /    "+("SƠ HỞ" if game.language else "EXPOSED")
-		label(title,Vector2(x,y+30),21)
+			if boss.shield>0:rect(Vector2(x-188,y+18),376*minf(1.,boss.shield/260.),3,"8be6ef")
+			if not a.cast and a.rest>0:label("SƠ HỞ" if game.language else "EXPOSED",Vector2(x,y+42),20,LIME)
+		for z in game.enemies:
+			if z.kind!=7 or z==boss or z.health<=0 or not game.op.enabled:continue
+			rect(Vector2(x-130,y+31),260,8,INK)
+			rect(Vector2(x-128,y+33),256*z.health/z.vitality,4,"d9732e")
+			break
 
 func extra_panel(c):
 	match game.state:
@@ -824,34 +998,14 @@ func extra_panel(c):
 			button(c+Vector2(-391,182),782,"TOOL    /    "+game.TOOL_NAMES[game.tool],"cycle_tool")
 			part(c+Vector2(-347,215),20+game.tool,44.)
 		"options":
-			banner("SETTINGS",c-Vector2(0,315),53)
-			var on=["OFF","ON"]
-			var rows=[
-				["SHAKE     "+["OFF","LIGHT","MEDIUM","HIGH"][game.shake_setting],"shake"],
-				["BLOOD     "+["OFF","LOW","FULL"][game.blood],"blood"],
-				["VIBRATION     "+on[int(game.vibration)],"vibrate"],
-				["LEFT HAND     "+on[int(game.left_handed)],"hand"],
-				["FIXED STICKS     "+on[int(game.fixed_sticks)],"fixed"],
-				["STICK SIZE     "+str(roundi(game.stick_scale*100))+"%","stick_size"],
-				["DEAD ZONE     "+str(roundi(game.zone_dead*100))+"%","dead"],
-				[("TRỢ NGẮM     "+["TẮT","NHẸ","MẠNH"][int(game.aim_assist)] if game.language else "ASSIST     "+["OFF","LIGHT","STRONG"][int(game.aim_assist)]),"assist"],
-				["DETAIL     "+("LOW" if game.reduced else "HIGH"),"quality"],
-				["FPS     "+(str(game.frame_limit) if game.frame_limit else "AUTO"),"limit"],
-				["SFX     "+on[int(game.setting_fx)],"effects"],
-				["MUSIC     "+on[int(game.setting_music)],"music"]]
-			if not game.mobile:rows.append(["FULLSCREEN","fullscreen"])
-			else:rows.append(["SUBTITLES     "+on[int(game.captions)],"captions"])
-			rows.append(["MORE SETTINGS","advanced"])
-			for i in rows.size():
-				small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
+			Options.main(self,c)
+			return
 		"advanced","keys","credits":
-			more_settings(c)
+			Options.more(self,c)
 			return
 		"parts":
-			banner("RACK FULL",c-Vector2(0,282),58)
-			label("REPLACE A PART WITH "+game.PARTS[game.pending_part],c-Vector2(0,166),30,GOLD)
-			label(game.TRAITS[game.pending_part],c-Vector2(0,122),23)
-			for i in 3:button(c+Vector2(-251,-61+i*85),502,game.PARTS[game.parts[i]]+"   x"+str(game.ranks[i]),"slot_"+str(i))
+			Options.parts(self,c)
+			return
 		"route":
 			banner("CHOOSE A ROUTE",c-Vector2(0,234),62)
 			for i in 2:
@@ -921,89 +1075,62 @@ func extra_panel(c):
 			button(c+Vector2(12,274),269,"NEXT PAGE","more")
 	button(c+Vector2(-287 if game.state in ["journal","armory"] else -148,273),273,"BACK","back")
 
-func more_settings(c):
-	var on=["OFF","ON"]
-	var rows=[]
-	if game.state=="advanced":
-		banner("MORE SETTINGS",c-Vector2(0,315),52)
-		rows=[["LANGUAGE   /   "+("VI" if game.language else "EN"),"lang"],["TEXT   "+str(roundi(game.text_scale*100))+"%","text_scale"],
-		["CAPTIONS   "+on[int(game.captions)],"captions"],["3 FINGER PAUSE   "+on[int(game.three_pause)],"three_pause"],
-		["PAD DEAD ZONE   "+str(roundi(game.pad_dead*100))+"%","pad_dead"],["BARREL SAFETY   "+on[int(game.barrel_safe)],"safe_aim"]]
-		if game.mobile:
-			rows.append(["STICK LAYOUT","touch_layout"])
-			rows.append([("ĐỘ RÕ" if game.language else "OPACITY")+"    %d%%"%roundi(game.stick_opacity*100),"stick_opacity"])
-		else:
-			for i in 4:
-				rows.append([("MOVE" if i<2 else "AIM")+(" X   " if i%2==0 else " Y   ")+str(int(game.stick_offset[i/2][i%2])),"shift_"+str(i)])
-		rows.append(["KEY BINDINGS","keys"])
-		rows.append(["CREDITS","credits"])
-		if game.option_origin=="menu":
-			rows.append(["PROFILE   "+str(1+game.profile)+" / 3","profile"])
-			rows.append(["ARCADE SEED    "+(str(game.chosen_seed) if game.chosen_seed else "RANDOM"),"seed"])
-	elif game.state=="keys":
-		banner("PRESS A KEY" if game.binding>=0 else "KEY BINDINGS",c-Vector2(0,315),50)
-		for i in game.KEY_NAMES.size():
-			rows.append([game.KEY_NAMES[i]+"   /   "+("..." if game.binding==i else OS.get_keycode_string(game.binds[i])),"key_"+str(i)])
-		rows.append(["RESET CONTROLS","defaults"])
-	else:
-		banner("HORDEFALL PROTOCOL",c-Vector2(0,267),55)
-		for i in 6:
-			label(["FLIGHT 07    /    "+str(ProjectSettings.get_setting("application/config/version")),"HORDEFALL PROTOCOL","ENGINE    /    GODOT 4.7.2","TYPE    /    BARLOW CONDENSED","Jeremy Tribby    /    SIL Open Font License","godotengine.org/license"][i],c+Vector2(0,-131+i*53),25,GOLD if i%2==0 else PAPER)
-	for i in rows.size():
-		small(c+Vector2(-393+(i%2)*399,-239+68*(i/2)),386,rows[i][0],rows[i][1],game.focus==i)
-	button(c+Vector2(-144,273),288,"BACK","settings")
-
-
 func expedition_panel():
 	var ex=game.expedition
 	var wave=ex.horde
 	var ph=ex.Phase
 	var x=view.x*.5
-	var line1=game.story.District.TITLES[game.story.zone]
-	if game.op.enabled:line1=game.op.C.MAPS[game.op.s.map][0].to_upper()
-	var line2=ex.objective()
-	var tint=GOLD
+	var goal_text=ex.objective()
+	var tint=PAPER
 	var timer=0.
 	var approaching=ex.phase in [ph.THREAT_ESCALATION,ph.EXTRACTION_WARNING,ph.EXTRACTION_PREPARATION,ph.HORDE_ASSAULT]
 	if ex.phase<=ph.EXTRACTION_WARNING:
-		timer=(ex.deadline if ex.available() else ex.OPEN)-ex.explored
-		if ex.phase==ph.EXPLORATION:line2="FORCED EXTRACTION" if ex.available() else "RELAY OPENS"
+		timer=(ex.deadline if ex.available() else ex.opens)-ex.explored
+		if ex.phase==ph.EXPLORATION:goal_text="FORCED EXTRACTION" if ex.available() else "RELAY OPENS"
 		if ex.phase==ph.EXTRACTION_WARNING:tint="ff9268"
-		if ex.available():line1+="    /    RELAY ONLINE"
 	elif ex.phase==ph.EXTRACTION_PREPARATION:
 		timer=ex.PREP-ex.battle
 	elif ex.phase==ph.HORDE_ASSAULT:
 		tint="ff9268"
 		timer=maxf(0.,(ex.ALPHA if ex.surge else ex.SURGE)-ex.battle)
-		line1+="    /    %d / %d"%[mini(wave.cleared,wave.QUOTA),wave.QUOTA]
 		if wave.warning>0.:
 			timer=wave.warning
-			line2="NEW APPROACH"
-		elif timer<=0.:line2="CLEAR THE HORDE"
+			goal_text="NEW APPROACH"
+		elif timer<=0.:goal_text="CLEAR THE HORDE"
 	elif ex.rewarded:tint=LIME
+	if ex.lull>0. and ex.phase==ph.HORDE_ASSAULT:
+		tint=GOLD
+		timer=ex.lull
+		goal_text="ALPHA SẮP TỚI" if game.language else "ALPHA INCOMING"
 	if game.op.enabled:
 		game.desk.combat(self)
-		if game.op.s.endless:line2="ENDLESS    /    %d    /    %ds"%[game.op.s.tier,int(game.op.s.overtime)]
+		if game.op.s.endless:
+			goal_text="%s %d"%["VÔ TẬN" if game.language else "ENDLESS",game.op.s.tier]
+			timer=game.op.s.overtime
 		if game.op.threat.second>=0 and (ex.phase==ph.HORDE_ASSAULT or game.op.s.endless):
-			waypoint(wave.entry(game.op.threat.second),wave.HEADINGS[game.op.threat.second],"ff9865")
-	panel(Vector2(x-246,top+11),492,90,8)
-	label(line1,Vector2(x,top+34),18,tint)
-	if timer>0.:line2+="    /    %d s"%ceili(timer)
-	label(line2,Vector2(x,top+66),29,PAPER)
-	if ex.phase==ph.HORDE_ASSAULT:rect(Vector2(x-229,top+89),458*minf(1.,float(wave.cleared)/wave.QUOTA),6,tint)
+			waypoint(wave.entry(game.op.threat.second),"","ff9865")
+		if ex.phase==ph.HORDE_ASSAULT or game.op.s.endless:
+			for road in game.op.tactics.s.wings:
+				if road!=wave.lane:waypoint(wave.entry(road),"","ff9865")
+	# One line: where the run stands, what to do, how long.
+	var at=Vector2(x-190,top+16)
+	panel(at,380,46)
+	if not game.op.s.endless or not game.op.enabled:label("%d/%d"%[game.room+1,4 if game.op.enabled else 2],at+Vector2(16,23),20,GOLD,0,0)
+	if timer>0.:label(clock(timer),at+Vector2(364,23),25,tint,1,0)
+	fit(goal_text,Vector2(x-(2. if timer>0. else -20.),top+39),236 if timer>0. else 300,24,tint,.5,0)
+	if ex.phase==ph.HORDE_ASSAULT:rect(at+Vector2(3,40),374*minf(1.,float(wave.cleared)/wave.quota),4,tint)
 	if ex.available() or ex.rewarded:
 		var goal=ex.evac.destination(game)
 		if game.flat(game.player).distance_to(goal)>ex.RANGE:
 			waypoint(goal,"RELAY" if goal==Vector2.ZERO else "FIELD EVAC",GOLD)
 	elif ex.evac.kind and not ex.evac.s.settled:
 		var e=ex.evac
-		waypoint(e.s.pos,e.NAMES[e.kind],"fdc254",true)
-		label("%s    /    %d%%    /    %d HP"%[e.NAMES[e.kind],int(e.s.work*100),int(e.s.hp)],Vector2(x,top+(243 if ex.phase==ph.BOSS_ENCOUNTER else 182)),22,GOLD)
-	if wave.lane>=0 and ((approaching and (wave.issued<wave.TOTAL or wave.cleared>=wave.QUOTA)) or game.op.s.endless):
-		waypoint(wave.entry(wave.lane),wave.HEADINGS[wave.lane],"ff7750")
+		waypoint(e.s.pos,"%s   %d%%"%[Locale.vi(e.NAMES[e.kind]) if game.language else e.NAMES[e.kind],int(e.s.work*100)],"fdc254",true)
+	if wave.lane>=0 and ((approaching and (wave.issued<wave.total or wave.cleared>=wave.quota)) or game.op.s.endless):
+		waypoint(wave.entry(wave.lane),"","ff7750")
 	elif ex.phase==ph.BOSS_ENCOUNTER:
 		waypoint(game.flat(game.current_boss),"ALPHA","ff7750",true)
-	elif ex.phase==ph.HORDE_ASSAULT and wave.issued>=wave.TOTAL and wave.cleared<wave.QUOTA:
+	elif ex.phase==ph.HORDE_ASSAULT and wave.issued>=wave.total and wave.cleared<wave.quota:
 		for z in game.enemies:
 			if z.has_meta("assault"):
 				waypoint(game.flat(z),"","ff7750",true)
@@ -1014,7 +1141,7 @@ func waypoint(goal,title,tint,offscreen=false):
 	var lower_bound=bottom-200
 	if at.x>right-370:lower_bound=bottom-261
 	elif at.x>view.x*.5-220 and at.x<view.x*.5+220:lower_bound=bottom-294
-	var edge=at.clamp(Vector2(left+94,top+235 if is_instance_valid(game.current_boss) else top+206),Vector2(right-94,lower_bound))
+	var edge=at.clamp(Vector2(left+94,top+176 if is_instance_valid(game.current_boss) else top+130),Vector2(right-94,lower_bound))
 	if offscreen and edge.distance_to(at)<40:return
 	if game.op.enabled:
 		# Leave room for the caption as well as the marker. The ability
@@ -1031,7 +1158,5 @@ func waypoint(goal,title,tint,offscreen=false):
 		if absf(edge.x-view.x*.5)<237. and edge.y<top+264:edge.y=top+264
 	var dir=game.screen(game.flat(game.player),1.36).direction_to(at)
 	var mark=edge+dir*sin(game.story.clock*4)*4
-	disk(mark,23,Color("211d1be6"))
-	arc_band(mark,21,0,TAU,28,Color(tint),2)
-	poly([mark+dir*13,mark-dir*9+dir.orthogonal()*9,mark-dir*3,mark-dir*9-dir.orthogonal()*9],tint)
-	label(title,mark+Vector2(0,-36),19,tint)
+	pointer(mark,dir,tint)
+	if title:label(title,mark+Vector2(0,-34),19,tint)

@@ -20,7 +20,7 @@ func pack():return patches.duplicate(true)
 func create(g,r):
 	var p=r.pos
 	var i=r.kind
-	var n=g.disc(p,RADIUS[i],HUE[i],.28 if i==ICE else .12)
+	var n=g.disc(p,RADIUS[i],HUE[i],.28 if i==ICE else .16,"pool")
 	n.position=g.surface(p,.103)
 	if i==ICE:
 		var m=preload("res://geometry.gd").new()
@@ -46,6 +46,11 @@ func fire(g,start,dir,reach,wet):
 	if g.gun in [19,26] or mod==2 or g.power(16):kind=ICE
 	if g.gun in [18,28]:kind=ARC
 	var heat=g.gun in [3,27] or mod==3 or g.power(14)
+	# What is fitted to the gun works on the ground too.
+	for r in (g.mix.elements(g.gun) if g.mix.live(g) else []):
+		if r[0]==0:heat=true
+		elif r[0]==1:kind=ARC
+		elif r[0]==2 and kind<0:kind=ICE
 	if kind<0 and not heat:return
 	for p in wet:
 		var along=(p-start).dot(dir)

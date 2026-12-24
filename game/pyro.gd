@@ -20,6 +20,9 @@ var fire_lights=[]
 var ember_clock=0.
 var ember_index=0
 var recent=[]
+# The shared wind, set by air.gd. Flames were drawn for a calm (-.94, .26).
+var breeze=Vector3(-.94,0.,.26)
+var tone=Vector3.ONE
 
 func setup(game):
 	rng.seed=240731
@@ -83,6 +86,8 @@ func setup(game):
 		game.level.add_child(light)
 		lights.append([light,0.,0.])
 
+func lean(v,share=.7):return v+(breeze-Vector3(-.94,0.,.26))*share
+
 func reset():
 	shock=Shock.new()
 	for g in groups:
@@ -126,6 +131,7 @@ func burst(game,at,size,secondary=false):
 		if p.distance_squared_to(old[0])<5.6 and size<=old[1]:
 			secondary=true
 			break
+	if game.air:game.air.blast(game,at,size,secondary)
 	if not secondary:
 		recent.append([p,size,.23])
 		flash(p,size)
@@ -138,7 +144,8 @@ func burst(game,at,size,secondary=false):
 			var distance=rng.randf_range(.748,.974)*Shock.SIZE*size
 			var foot=p+dir*.1-Vector3.UP*.28
 			var velocity=dir*distance+Vector3.UP*rng.randf_range(.24,.95)
-			emit(DUST,foot,velocity,rng.randf_range(1.51,2.58)*size,rng.randf_range(1.04,1.53),.15,rng.randf_range(.38,.67))
+			# Gaps keep the front torn. air.gd fills it with dust that hangs longer.
+			if i%5!=2 and i%7!=4:emit(DUST,foot,velocity*rng.randf_range(.72,1.06),rng.randf_range(1.2,2.7)*size,rng.randf_range(1.04,1.53),.15,rng.randf_range(.24,.5))
 			if i%4==0:
 				var column=(dir*rng.randf_range(2.65,4.32)+Vector3.UP*rng.randf_range(1.5,4.16))*size
 				emit(BURST_SMOKE,p,column*.89,2.26*size,2.97,.85,.75,.075)
@@ -180,14 +187,14 @@ func flame(p,size,wind=Vector3(-.46,1.36,.13)):
 	var seed_angle=rng.randf()*TAU
 	var jitter=Vector3(cos(seed_angle),0,sin(seed_angle))
 	var life=rng.randf_range(.74,1.09)
-	var drift=(wind+jitter*.34)*life
+	var drift=(lean(wind,.55)+jitter*.34)*life
 	emit(TONGUE,p+jitter*size*.19,drift,rng.randf_range(.87,1.25)*size,life,rng.randf_range(.58,.85),.9)
 	if rng.randf()<.42:
 		emit(BALL,p+jitter*.22,drift*.56,size*.89,life*.74,.82,.86)
 	if rng.randf()<.26:emit(HALO,p+Vector3.UP*.26,wind*.25,3.4*size,.65,0.,.25)
 
 func smoke(p,size,wind=Vector3(-.94,1.37,.26)):
-	var drift=wind*1.83+Vector3(rng.randf_range(-.53,.53),rng.randf_range(-.38,.32),rng.randf_range(-.29,.45))
+	var drift=lean(wind)*1.83+Vector3(rng.randf_range(-.53,.53),rng.randf_range(-.38,.32),rng.randf_range(-.29,.45))
 	emit(SMOKE,p,drift,size*rng.randf_range(.91,1.31),rng.randf_range(2.08,2.85),.57,.66)
 
 # Follow a spreading fuel trail without allocating a light for every burning patch.
@@ -244,6 +251,7 @@ func update(game,dt):
 		if g.items.is_empty():continue
 		var layer=LAYERS[kind]
 		if layer<=DUST:g.mat.set_shader_parameter("focus",focus)
+		if layer==DUST:g.mat.set_shader_parameter("tone",tone)
 		var n=0
 		for j in range(g.items.size()-1,-1,-1):
 			var f=g.items[j]

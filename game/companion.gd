@@ -11,6 +11,9 @@ var slot=0
 var stride=Vector2.ZERO
 var blocked=0.
 var returning=false
+var pace=1.
+var reach=0.
+var hunter=false
 
 func _init(index=0):
 	slot=index
@@ -29,18 +32,18 @@ func choose(g,p,home,role,order,priority,melee):
 	var cost=100.
 	var marksman=role in ["rail","special"]
 	var defend=role in ["medic","repair","guard","survivor"] or order==3
-	var reach=14. if marksman else (8. if melee else 10.)
+	var limit=(14. if marksman else (8. if melee else 10.+reach))*(1. if melee else g.op.weather.sight)
 	for z in g.enemies:
-		if not alive(z):continue
+		if not alive(z) or z.has_meta("habit") and z.has_meta("sleep"):continue
 		var q=g.flat(z)
 		var d=p.distance_to(q)
 		var risk=home.distance_to(q)
-		if d>reach or (order==3 and risk>4.) or (melee and risk>(3. if order==1 else 8.)):continue
+		if d>limit or (order==3 and risk>4.) or (melee and risk>(3. if order==1 else 8.)):continue
 		var score=d*.65+risk*(.85 if defend else .26)
 		if z==foe:score-=1.65
 		if risk<2.7:score-=3.7
 		if d<1.8:score-=2.1
-		if marksman and (z.kind==7 or z.has_meta("elite")):score-=7.
+		if (marksman or hunter) and (z.kind==7 or z.has_meta("elite")):score-=7.
 		if score>=cost:continue
 		if not clear(g,p,q):continue
 		cost=score
@@ -73,7 +76,7 @@ func route(g,p,q,follow):
 		cursor+=1
 		if node.distance_squared_to(target)<best.distance_squared_to(target):best=node
 		if node==target:break
-		for next in g.walkable[node]:
+		for next in g.links(node):
 			if via.has(next):continue
 			via[next]=next if node==cell else via[node]
 			queue.append(next)
@@ -93,6 +96,24 @@ func dodge(g,p,dest):
 	if away.length_squared()>.01:
 		intent="evade"
 		return p+away.normalized()*1.32
+	return dest
+
+# Marked ground, a rush or a cloud. Look for the nearest clear spot this ally
+# can still reach, and never walk into a mark on the way to a goal.
+func evade(g,p,dest):
+	var alpha=g.op.threat.alpha
+	var near=g.op.team.danger.filter(func(h):return h[0]<1.9 and (alpha.struck(h,p) or alpha.struck(h,dest)))
+	if not near:return dest
+	if not near.any(func(h):return alpha.struck(h,p)):
+		intent="wait"
+		return p
+	for d in [.9,1.7,2.6,3.6,4.7]:
+		for i in 8:
+			var dir=Vector2.from_angle(slot*.8+i*TAU/8.)
+			var spot=p+dir*d
+			if not clear(g,p,spot) or g.within_map(spot)!=spot or g.op.team.danger.any(func(h):return alpha.struck(h,spot)):continue
+			intent="evade"
+			return spot
 	return dest
 
 func plan(g,p,home,role,order,priority,melee,injured,front):
@@ -136,7 +157,9 @@ func plan(g,p,home,role,order,priority,melee,injured,front):
 			intent="flank" if push>0. else "kite"
 			goal=home+approach*push+flank*(1.43+.37*(slot%3)+sweep*.24)
 			if not clear(g,goal,q):goal=home+approach*push-flank*1.4
-	if not returning and not front:goal=dodge(g,p,goal)
+	if not front:
+		if not returning:goal=dodge(g,p,goal)
+		goal=evade(g,p,goal)
 	goal=g.resolve(goal,.35)
 	waypoint=goal
 	if p.distance_to(goal)>.55 and (blocked>.22 or not clear(g,p,goal)):
@@ -154,6 +177,7 @@ func step(g,n,dt,role,melee,order,anchor,priority,injured=false,front=false,dron
 		last_order=order
 	var delta=waypoint-p
 	var speed=6.7 if role in ["pounce","special","hound"] else (3.7 if role=="exo" else 5.2)
+	speed*=pace
 	if returning:speed=maxf(8.1,11.8 if g.convoy.driving else 8.1)
 	var desired=delta.limit_length(1.)*speed
 	if delta.length()<.2:desired=Vector2.ZERO

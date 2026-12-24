@@ -1,5 +1,9 @@
 extends Node3D
 const Geo=preload("res://geometry.gd")
+const Pose=preload("res://arm_pose.gd")
+const Arsenal=preload("res://arsenal.gd")
+const Dress=preload("res://gun_dress.gd")
+const GunRig=preload("res://gun_rig.gd")
 const SKIN=["bd875c","a6a088","aaa383","919473","8e9684","91a161","aa8585","925949"]
 const SHIRT=["62603b","cc4837","d3c6a8","557c87","5f4641","b4a333","825e9a","3d363b"]
 const PANTS=["5c5132","487570","735346","494a45","314d5d","494644","4f4056","3f3642"]
@@ -15,8 +19,42 @@ var arms=[]
 var thighs=[]
 var calves=[]
 var weapon
-var clothing=[]
+# Kind 0 only: forearms, hand claims and the gun they rest on. See arm_pose.gd.
+var fores=[]
+var hands=[Pose.fresh(),Pose.fresh()]
+var grips=[Vector3.ZERO,Vector3.ZERO]
+var palms=[Vector3.UP,Vector3.LEFT]
+var anchor=Vector3.ZERO
+var stance="long"
+var blade=0.
+var live=false
+var action
+var load_phase=-1.
+var spare
+var spare_id=-1
+# Worn outfit and the state of its cloth. See wardrobe.gd.
+const Wardrobe=preload("res://wardrobe.gd")
+var look={}
+var fabric
+var orbs=[]
+var wear={}
+var drift=Vector3.ZERO
+var drift_speed=Vector3.ZERO
+var last_place=Vector3.INF
+var last_turn=0.
+var limp=0.
+# Whole-body moves and falls. See poses.gd.
+const Poses=preload("res://poses.gd")
+var act=""
+var act_time=0.
+var held
+var busy_hand=false
+var still=0.
+var leaping=false
+var dying={}
 var gun_tier=1
+var gun_long=false
+var gun_finish=""
 var gun_mod=0
 var muzzle_length=0.
 var wrist_kick=.36
@@ -48,11 +86,17 @@ var wind_total=0.
 var pattern=0.
 var run_cycle=0.
 const Feral=preload("res://feral.gd")
+const Breed=preload("res://breed_rig.gd")
+const Forms=preload("res://forms.gd")
+const Beast=preload("res://beast_rig.gd")
+const Horror=preload("res://horror_rig.gd")
 var hit_side=0.
 var stride_weight=0.
 var travel_yaw=0.
 var breath=0.
 var reach_weight=0.
+var sight=0.
+var open_path=false
 var step_contact=false
 var crippled=false
 var shield=0.
@@ -68,11 +112,19 @@ var plate
 var variant_timer=0.
 var pulse=0.
 var injured_arm=false
+# Names of the parts shot off. See sever.gd.
+var lost=[]
 var hidden_time=0.
 var boss_type=0
 var marker
 var guard
 var sockets=[]
+# Look, hit, arrival and death poses. See feel.gd. Never read by a rule.
+var feel={}
+# 0-9 for the drowned and the fused, 10-19 for beasts. See breed_rig.gd, beast_rig.gd.
+var breed=-1
+# Specialist species with a silhouette of its own. See forms.gd.
+var form=-1
 
 func piece(parent,key,fn):
 	var id=str(kind)+key
@@ -101,13 +153,19 @@ func create(type):
 		var arm=piece(torso,"arm"+str(s),func(g): arm_mesh(g,s))
 		arm.position=Vector3(.285*s,.533,0)
 		arms.append(arm)
+		if kind==0:
+			var fore=piece(arm,"fore"+str(s),func(g): fore_mesh(g,s))
+			fore.position=Vector3(0,-Pose.UPPER,0)
+			fores.append(fore)
 		var thigh=piece(pivot,"leg",leg_mesh)
 		thigh.position=Vector3(s*.143,.937,0)
 		thighs.append(thigh)
 		var calf=piece(thigh,"calf",shin_mesh)
 		calf.position=Vector3(0,-.443,0)
 		calves.append(calf)
-	if kind==0: equip(1,[])
+	if kind==0:
+		equip(1,[])
+		Wardrobe.outfit(self,"p0")
 	else:
 		stride=randf_range(.88,1.12)
 		torso.scale.x=[1.,.91,1.02,.82,.91,.99,1.31,1.47][kind]
@@ -221,16 +279,10 @@ func shin_mesh(g):
 	for j in 3:g.box(Vector3(0,-.287-j*.055,.098),Vector3(.127,.018,.029),"73634b")
 	g.solid(Vector3(0,-.485,.064),Vector3(.187,.038,.328),"211d19")
 
-func arm_mesh(g,s,compact=false):
+func arm_mesh(g,s):
 	if kind==0:
-		var elbow=Vector3(.105*s,-.266,.14)
-		var hand=Vector3(-.26*s,-.136,.64 if s<0 else .31)
-		if s<0 and compact:hand=Vector3(.204,-.15,.378)
-		g.rod(Vector3.ZERO,elbow,.134,SHIRT[0],.799)
-		g.rod(elbow,hand,.088,SKIN[0],.672)
-		g.solid(hand,Vector3(.156,.171,.171),BOOT)
-		g.rod(elbow.lerp(hand,.718),elbow.lerp(hand,.839),.079,"3e3430")
-		for i in 4:g.solid(hand+Vector3(.035*i-.062,.042,.052),Vector3(.041,.104,.069),"6c5036")
+		g.loft([[-.345,.142,.15,0],[-.25,.158,.168,0],[-.12,.182,.19,0],[.0,.2,.206,0],[.075,.15,.15,0]],SHIRT[0],8)
+		g.solid(Vector3(0,-.33,0),Vector3(.158,.05,.166),Color(SHIRT[0]).darkened(.2))
 	else:
 		g.loft([[-.291,.168,.179,0],[-.177,.206,.22,0],[-.071,.22,.229,-.011],[.03,.218,.218,-.018],[.095,.127,.126,-.019,-s*.025]],SHIRT[kind],8)
 		for j in 4:g.solid(Vector3(.074*s,-.283,.105-j*.063),Vector3(.044,.109+.066*sin(j),.067),SHIRT[kind],1.4,Vector3(.13,0,-.16*s),5)
@@ -240,50 +292,62 @@ func arm_mesh(g,s,compact=false):
 		g.solid(Vector3(-.043*s,-.754,.19),Vector3(.122,.161,.118),SKIN[kind])
 		for j in 3:g.rod(Vector3(-.076*s+j*.035,-.796,.215),Vector3(-.086*s+j*.035,-.90,.249),.018,SKIN[kind])
 
+func fore_mesh(g,s):
+	g.loft([[-.3,.094,.09,0],[-.17,.128,.128,0],[-.05,.14,.144,0],[.03,.11,.114,0]],SKIN[0],8)
+	g.solid(Vector3(0,-.275,0),Vector3(.128,.075,.124),"3e3430")
+	g.solid(Vector3(0,-.352,.0),Vector3(.112,.112,.078),BOOT)
+	for i in 4:
+		g.solid(Vector3(.029*i-.043,-.418,.012),Vector3(.026,.055,.052),"6c5036",.86)
+		g.solid(Vector3(.029*i-.043,-.43,.048),Vector3(.025,.03,.052),"6c5036",.86)
+	g.solid(Vector3(-.062*s,-.356,.046),Vector3(.032,.08,.052),"6c5036",.8,Vector3(.3,0,-.3*s))
+
 func equip(index,mods):
 	if weapon:
 		weapon.visible=false
 		weapon.queue_free()
-	var arms_catalog=preload("res://weapons.gd")
-	var length=arms_catalog.LENGTH[index]
+	action=null
 	weapon=MeshInstance3D.new()
-	weapon.mesh=arms_catalog.mesh(index)
-	if kind==0:
-		var short_grip=index in [0,5,27]
-		var key="0short" if short_grip else "0arm-1"
-		if not models.has(key):
-			var arm_geo=Geo.new()
-			arm_mesh(arm_geo,-1,true)
-			models[key]=arm_geo.mesh(Geo.Paint.UNIFORM)
-		arms[0].mesh=models[key]
-		arms[0].set_meta("salvage",["body",key])
+	# Only the hero works the gun, so only that copy is split into parts.
+	weapon.mesh=Dress.paint(index,"body",Arsenal.build(index).mesh.body,gun_finish) if live else Dress.paint(index,"all",Arsenal.whole(index),gun_finish)
+	Arsenal.fit(self,index)
 	torso.add_child(weapon)
-	var g=Geo.new()
 	wrist_kick=.86 if index in [0,5] else (.23 if index in [2,4,11,14] else .36)
 	pullback=.26 if index in [0,5] else (.57 if index in [2,4,11,14] else .481)
-	muzzle_length=length if index in [20,22] else length+.045
-	for j in mods.size():
-		var x=(j-1)*.135
-		g.rod(Vector3(x,.06,.46),Vector3(x,.145,.713),.066,["9b61ad","aa3026","caaa36","89bd39","ef5233","7dbce9","ba2523","ddc39b","f0e2d4","bc8098","e3dbb9","5ccace","bb9b72","c0ad43","ff763c","e15232","8bd5df","adcd8a","e19562","bf83b6"][mods[j]])
-		if mods[j]>=12:
-			for k in 2:g.solid(Vector3(x,.078+.061*k,.52+.145*k),Vector3(.148,.145,.079),"4c4239",1.,Vector3(1.23,0,0))
-	if gun_tier>1 or gun_mod:
-		var color=["c7a353","a3cf3b","70ceff","ff5822"][gun_mod]
-		var mount=minf(.47,length-.197)
-		g.box(Vector3(-.097,.063,mount),Vector3(.074,.118,.258),"292c2e")
-		for j in gun_tier:g.box(Vector3(-.107,.128,mount-.09+.054*j),Vector3(.073,.03,.033),color)
-		if gun_tier>=3:
-			g.rod(Vector3(-.119,.061,mount+.117),Vector3(-.119,.061,mount+.172),.051,"797773")
-			g.rod(Vector3(-.119,.061,mount+.172),Vector3(-.119,.061,mount+.18),.033,color)
-		if gun_tier==4:
-			for s in [-1,1]:
-				g.rod(Vector3(s*.131,0,.279),Vector3(s*.131,.117,.375),.034,color)
-				g.rod(Vector3(s*.131,.117,.375),Vector3(s*.088,.144,.451),.026,"82dbe8")
-	if mods or gun_tier>1 or gun_mod:g.build(weapon,Geo.Paint.MUTATION)
-	weapon.position=Vector3(.035,.425,.035)
+	muzzle_length=Arsenal.muzzle(index)+Dress.reach(index,gun_tier)
+	var extras=Dress.fit(index,mods,gun_tier,gun_mod)
+	if extras:
+		var node=MeshInstance3D.new()
+		node.mesh=extras
+		weapon.add_child(node)
+	if live:
+		action=GunRig.new()
+		action.mount(self,index)
+	weapon.transform=Pose.rest(self)
+
+# The other gun rides on the back, a sidearm in the hip holster. -1 for none.
+func carry(id):
+	if id==spare_id:return
+	spare_id=id
+	if spare:spare.queue_free()
+	spare=null
+	if id<0:return
+	spare=MeshInstance3D.new()
+	spare.mesh=Dress.paint(id,"all",Arsenal.whole(id),gun_finish)
+	torso.add_child(spare)
+	if id in [0,5,27]:
+		spare.transform=Transform3D(Basis(Vector3(1,0,0),Vector3(0,.12,.99),Vector3(0,-.99,.12)).orthonormalized().scaled(Vector3.ONE*.86),Vector3(-.315,.22,-.06))
+	else:
+		var along=Vector3(.42,-.9,0).normalized()
+		var flat=Vector3(0,0,-1)
+		var box=spare.mesh.get_aabb()
+		var turn=Basis(flat,along.cross(flat),along)
+		spare.transform=Transform3D(turn.scaled(Vector3.ONE*.9),Vector3(-.02,.4,-.6)-turn*Vector3(0,box.get_center().y,box.get_center().z)*.9)
 
 # Keep the lower body in world space while the gun follows input immediately.
 func animate(dt,speed,angle):
+	if dying:
+		Poses.die(self,dt)
+		return
 	var moving=clampf(speed*.33,0.,1.)
 	var weight=1.-exp(-dt*(17. if moving>stride_weight else 23.))
 	stride_weight=lerpf(stride_weight,moving,weight)
@@ -330,6 +394,7 @@ func animate(dt,speed,angle):
 			var knee=acos(clampf((length*length-.443*.443-.504*.504)/(2.*.443*.504),-1.,1.))
 			thighs[i].rotation.x=-atan2(forward,down)-atan2(.504*sin(knee),.443+.504*cos(knee))
 			calves[i].rotation.x=knee
+	if form>=0:Forms.pose(self,dt,speed)
 	if not kind:
 		var brace=combat_pose*stride_weight
 		var loose=(1.-combat_pose)*stride_weight
@@ -338,20 +403,32 @@ func animate(dt,speed,angle):
 		torso.rotation.y+=.102*step*loose-.023*step*brace
 		head.rotation.x-=.068*brace
 		head.rotation.y-=.106*step*loose
-		weapon.rotation=Vector3(lower-stagger*wrist_kick,.13*load_motion,load_motion*.63-.23*draw_motion)
-		weapon.position=Vector3(.035+.056*load_motion,.425-.074*load_motion,.035-stagger*pullback-.089*load_motion)
-		arms[0].rotation=Vector3(lower+.31*load_motion-stagger*.11,.19*load_motion,.13*load_motion)
-		arms[1].rotation.x=lower*.84-stagger*.16
+		# A badly hurt body sinks onto the bad leg. Picture only, speed is untouched.
+		if limp>0.:
+			var weak=maxf(0.,sin(clock))*stride_weight*limp
+			torso.position.y-=.035*weak
+			torso.rotation.z+=.1*weak
+			torso.rotation.x+=.06*limp
 		toss=maxf(0.,toss-dt)
 		flinch=maxf(0.,flinch-dt)
-		var cast=sin(PI*toss/.37)
+		lower+=Poses.body(self,dt)
 		var recoil=sin(PI*flinch/.26)
-		arms[0].rotation.x-=cast*1.29
-		arms[0].rotation.y+=cast*.66
-		torso.rotation.z+=cast*.155+recoil*hit_side*.139
+		torso.rotation.z+=recoil*hit_side*.139
 		torso.rotation.x-=recoil*.126
 		head.rotation.x+=recoil*.156
-		if roll_elapsed>=0.:roll_pose(dt)
+		blade=lerpf(blade,Pose.STANCE[stance][0]*(1.-.45*loose),1.-exp(-dt*14.) if dt>0. else 1.)
+		torso.rotation.y+=blade
+		head.rotation.y-=blade*.93
+		weapon.transform=Pose.place(self,lower-stagger*wrist_kick,.13*load_motion,load_motion*.42-.23*draw_motion,Vector3(0,-.05*load_motion,-stagger*pullback-.04*load_motion))
+		if action:action.tick(dt)
+		if roll_elapsed>=0.:
+			if leaping:Poses.leap(self,dt)
+			else:roll_pose(dt)
+		Pose.solve(self,dt)
+		Wardrobe.motion(self,dt)
+	elif breed>19:Horror.pose(self,dt,speed)
+	elif breed>9:Beast.pose(self,dt,speed)
+	elif breed>=0:Breed.pose(self,dt,speed)
 	elif crippled or mutation>=21 or mutation==5:
 		Feral.pose(self,dt,speed)
 	elif swipe>0.:
@@ -362,7 +439,9 @@ func animate(dt,speed,angle):
 		torso.rotation.y+=swipe_phase*.31
 		head.rotation.x+=swipe_phase*.34
 
-func start_roll(dir):
+func start_roll(dir,leap=false):
+	leaping=leap
+	pivot.position=Vector3.ZERO
 	roll_heading=atan2(dir.x,dir.y)
 	roll_elapsed=0.
 
@@ -383,7 +462,6 @@ func roll_pose(dt):
 	for i in 2:
 		thighs[i].rotation.x=lerpf(thighs[i].rotation.x,-1.62-.22*i,tuck)
 		calves[i].rotation.x=lerpf(calves[i].rotation.x,2.19-.23*i,tuck)
-		arms[i].rotation=arms[i].rotation.lerp(Vector3(-.21,.66-.97*i,.24),tuck)
 	weapon.rotation=weapon.rotation.lerp(Vector3(.08,-1.19,-.4),tuck)
 	weapon.position=weapon.position.lerp(Vector3(.34,.36,.245),tuck)
 	if t>=1.:

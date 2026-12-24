@@ -83,7 +83,7 @@ func run():
 					check(not s.spill,"containment")
 			else:
 				g.arena.wreckage.shot(g,aux.target.bounds[0][0],Vector2.DOWN,390.)
-				check(aux.target.intact and aux.target.hp[0]==0.,"partial vehicle")
+				check(aux.target.intact and aux.target.hp[0]==0.,"partial vehicle %d %s %s"%[aux.kind,aux.target.get("model",""),aux.target.hp])
 			hazards[aux.kind]=true
 		await process_frame
 		if devices.size()==60 and sites.size()==24:break

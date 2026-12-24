@@ -51,8 +51,8 @@ func pose(actor,t):
 	actor.visible=true
 	actor.weapon.visible=t>12.64
 	var unsling=smoothstep(12.64,13.1,t)
-	actor.weapon.position=Vector3(.21,.26,-.12).lerp(Vector3(.035,.425,.035),unsling)
-	actor.weapon.rotation=Vector3(1.52-.63*unsling,0.,-.78+.55*unsling)
+	var rest=actor.Pose.rest(actor)
+	actor.weapon.transform=Transform3D(Basis.from_euler(Vector3(1.52,0.,-.78)),Vector3(.21,.26,-.12)).interpolate_with(rest,unsling)
 	var pull=smoothstep(10.03,11.69,t)
 	var brace=smoothstep(11.51,12.02,t)
 	var knee=smoothstep(11.88,12.4,t)
@@ -85,6 +85,6 @@ func pose(actor,t):
 		var hand=Vector3(side*(.382+.057*stride),.063+.171*lift,.77+.349*stride-.21*brace)
 		var release=smoothstep(11.97+i*.33,12.59+i*.28,t)
 		hand=hand.lerp(Vector3(side*.232,hip+.14,.43),release)
-		var grip=actor.pivot.transform*torso.transform*actor.weapon.transform*Vector3(.025*side,-.048,.6 if i==0 else .28)
+		var grip=actor.pivot.transform*torso.transform*actor.Pose.grip(actor,i)
 		hand=hand.lerp(grip,draw)
 		reach(i,shoulder,hand,side)

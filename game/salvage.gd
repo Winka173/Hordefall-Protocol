@@ -53,11 +53,7 @@ static func make(g,address,lot,side):
 				m.box(Vector3(x,.687,0),Vector3(.163,.195,.39),metal)
 				if j==int(side>0):m.rod(Vector3(x,.82,-.23),Vector3(x,.82,.23),.081,trim)
 				m.box(Vector3(x,.443,.323),Vector3(.125,.114,.051),tint)
-		"gun":
-			m.box(Vector3(-.088,.683,0),Vector3(.655,.114,.126),metal)
-			m.rod(Vector3(.21,.683,0),Vector3(.509,.683,0),.031,metal)
-			m.box(Vector3(-.31,.675,0),Vector3(.288,.132,.146),"996241")
-			m.box(Vector3(.043,.681,.127),Vector3(.085,.085,.183),metal)
+		"gun":pass
 		_:
 			for i in 3:m.box(Vector3(0,.644,i*.126-.121),Vector3(width*.34,.024,.05),trim if i==0 else metal)
 	var node=m.build(g.level)
@@ -68,22 +64,24 @@ static func make(g,address,lot,side):
 	var kind="building"
 	if type=="gun":
 		label="TAKE "+g.GUNS[weapon]
+		preload("res://litter.gd").lay(node,weapon,.63)
 		kind="cache"
 	elif type=="fuse":label+="   /   "+("A" if side<0 else "B")
 	return {"pos":p,"node":node,"address":id,"kind":kind,"id":weapon,"done":false,"label":label,"type":type,"side":side}
 
 static func reward(g,item):
 	var id=item.address
+	g.op.front.lots.bonus(g,id)
 	var o=g.op
 	var b=o.build
 	var s=o.s
 	var p=item.pos
-	var isolated=s.condition==o.Rules.ISOLATED
-	var bonus=1 if s.condition==4 else 2
+	var isolated=o.Rules.active(s,o.Rules.ISOLATED)
+	var bonus=1 if o.Rules.active(s,o.Rules.LIMITED) else 2
 	match id:
 		0,3,4,5,10,11,30:
 			var hp={0:18,3:12,4:16,5:38,10:42,11:60,30:50}[id]
-			g.player.health=minf(120.,g.player.health+hp)
+			g.heal(hp)
 			if id in [10,11,30]:s.wound=0.
 			if id==30:
 				for u in o.team.units:u.hp=mini(u.maxhp,u.hp+36)
@@ -98,7 +96,7 @@ static func reward(g,item):
 			else:b.loot(g,6 if id==1 else 4)
 			b.smart_loot(g)
 		2,15,17,21,39:
-			g.scrap+={2:15,15:8,17:12,21:26,39:14}[id]
+			g.scrap+=roundi({2:15,15:8,17:12,21:26,39:14}[id]*(1.5 if b.perk("salvager") else 1.))
 			if id in [15,39]:
 				var index=0 if id==15 else b.s.gear.find(b.s.gear.min())
 				if b.s.gear[index]<4:
@@ -117,7 +115,7 @@ static func reward(g,item):
 				if not isolated:s.calls+=1
 			if id==6:s.rerolls+=1
 			if id==35:
-				b.gain(g,70)
+				g.scrap+=10
 				s.rerolls+=1
 			b.loot(g,2 if id in [6,28] else 7)
 		12,13,14,20,34,36,37:
@@ -146,7 +144,7 @@ static func reward(g,item):
 				var model=0 if id==31 else 6
 				if o.military.busy(g) or not o.military.deploy(g,model):s.calls+=1
 		33:
-			g.ammo[g.primary]=g.CAPACITY[g.primary]
+			g.ammo[g.gun]=g.capacity(g.gun)
 			g.tools+=bonus
 			b.loot(g,1)
 		38:

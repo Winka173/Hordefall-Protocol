@@ -1,15 +1,21 @@
 extends RefCounted
-# Keep at most three atlas pages resident.
+# Keep at most five atlas pages resident, unless one screen shows more at once:
+# a page drawn in this frame must live until the frame is on screen.
 static var pages={}
+static var seen={}
 
 static func texture(series,index):
 	var key=series+str(index/16)
+	var now=Engine.get_process_frames()
+	seen[key]=now
 	if not pages.has(key):
 		var path="res://art/"+key+".jpg"
 		if not ResourceLoader.exists(path):return null
 		var tex=load(path)
 		if not tex:return null
-		if pages.size()>=3:pages.erase(pages.keys()[0])
+		if pages.size()>=5:
+			for old in pages.keys():
+				if pages.size()>=5 and now-seen.get(old,0)>2:pages.erase(old)
 		pages[key]=tex
 	return pages[key]
 

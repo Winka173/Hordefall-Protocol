@@ -2,6 +2,12 @@
 
 Áp dụng cho mọi thay đổi về model, màn chơi, hoạt ảnh và giao diện trong dự án này. Ưu tiên yêu cầu mới nhất của chủ dự án.
 
+## Gameplay
+
+- Trụ cột là kết hợp súng: súng × hệ × dạng. Theo [docs/master_prompt_06.md](docs/master_prompt_06.md) và [docs/Plan-gameplay.md](docs/Plan-gameplay.md); hai file này thắng các prompt 01–05 khi mâu thuẫn.
+- Gameplay và giao diện phải đơn giản. Không level, không vòng tròn mục tiêu, không giới hạn đạn.
+- Phần chưa chốt thì tự sáng tạo trong phạm vi mục 3 của prompt đó.
+
 ## Mỹ thuật
 
 - Sáu PNG trong `references/` là chuẩn hình ảnh. Đối chiếu đường và xe với ảnh 01–03, trạm xăng với ảnh 04, cảnh đêm với ảnh 05–06. Giữ bản gốc để so sánh. Bỏ qua lớp chữ quảng cáo, nút và phụ đề của mạng xã hội.

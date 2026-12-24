@@ -14,6 +14,7 @@ func run():
 	g.choice("skip")
 	g.room=2
 	g.op.leave(g)
+	g.bag.s.merge({"due":0,"tray":[]},true)
 	g.choice("travel_0")
 	check(g.state=="departure","missing travel animation")
 	g.choice("skip")
@@ -68,6 +69,11 @@ func run():
 	print("overtime=",op.s.overtime," bosses=",op.s.bosses," tier=",op.s.tier," peak=",peak," duo=",duo," nodes=",min_nodes,"..",max_nodes)
 	check(duo and op.s.bosses>20 and op.s.tier>=24,"escalation")
 	g.player.position=g.surface(ex.evac.s.pos)
+	ex.update(g,.02)
+	g.interact()
+	check(g.state=="play" and op.s.evac_in>12.,"helicopter call")
+	for i in 60:
+		op.s.evac_in=maxf(0.,op.s.evac_in-.25)
 	ex.update(g,.02)
 	g.interact()
 	g.choice("skip")

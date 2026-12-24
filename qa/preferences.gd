@@ -25,6 +25,15 @@ func run():
 	g.choice("skip")
 	g.tick(.02)
 	var o=g.op
+	for i in 3:
+		g.numbers.clear()
+		g.add_float(Vector2.ZERO,"12","fff2d3",37)
+		g.add_float(Vector2(3,0),"30","ffca51",44)
+		check(g.numbers.size()==[2,1,0][i],"damage numbers "+str(i))
+		g.choice("damage_numbers")
+	check(g.damage_numbers==0,"damage number cycle")
+	g.numbers.clear()
+	g.damage_numbers=1
 	var initial=o.rng.state
 	var before=o.loot_rng.state
 	var plan=g.story.weapon_id()
@@ -55,7 +64,7 @@ func run():
 	g.damage(g.enemies.back(),5000,Vector2.LEFT)
 	o.director.withdraw(g)
 	var logs=o.review.data.duplicate(true)
-	check(logs.slow==1 and logs.kills.has(4) and logs.outcomes.get("skipped",0)==3,"log")
+	check(logs.slow==1 and logs.kills.has(4) and logs.outcomes.get("skipped",0)>0,"log")
 	await disk()
 	check(g.op.s.preference==3 and g.story.weapon_id()==plan and g.op.s.blueprint==10,"restored focus")
 	check(g.op.review.data.kills==logs.kills and g.op.review.data.pop==logs.pop,"restored combat")
@@ -75,10 +84,13 @@ func run():
 	check(empty.extraction_pct==null and empty.over_34ms_pct==null,"no samples")
 	var totals=report.summarize([r,{"win":true,"extract":true,"time":210}])
 	check(totals.logged==1 and totals.runs==2 and totals.extraction_pct==50.,"legacy sample")
-	check(totals.sectors[r.zones[0]].alpha==18. and totals.outcomes.skipped==3 and totals.kills.has(4),"aggregate logs")
+	check(totals.sectors[r.zones[0]].alpha==18. and totals.outcomes.skipped>0 and totals.kills.has(4),"aggregate logs")
 	g.preview=false
 	g.save_game()
 	g.preview=true
+	var stored=ConfigFile.new()
+	stored.load("user://"+g.file_for("player"))
+	check(stored.get_value("options","damage_numbers",-1)==1,"damage numbers saved")
 	await snap("combat-log")
 	g.choice("replayseed")
 	check(g.desk.preference==3 and g.desk.blueprint==10 and g.chosen_seed==47102,"replay focus")

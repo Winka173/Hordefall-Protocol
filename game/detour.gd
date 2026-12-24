@@ -4,6 +4,7 @@ const Geo=preload("res://geometry.gd")
 const HALF_WIDTH=1.79
 const BEND=5.
 var side=0
+var area
 var edge=0.
 var lane=0.
 var nodes=[]
@@ -21,6 +22,13 @@ func road_distance(p):
 func plan(arena,mat):
 	var rng=RandomNumberGenerator.new()
 	rng.seed=arena.layout_seed*419+2317
+	if arena.area:
+		area=arena.area
+		side=1
+		nodes=area.posts.duplicate()
+		if rng.randi_range(0,1):nodes.reverse()
+		radios(arena.stock,rng)
+		return
 	side=-1 if rng.randi_range(0,1) else 1
 	edge=arena.half_length+4.4
 	lane=rng.randf_range(23.7,24.56)
@@ -53,9 +61,16 @@ func plan(arena,mat):
 		g.at(Vector3(p.x,0,p.y),rng.randf_range(0.,TAU))
 		arena.grass(g,rng.randf_range(.55,1.37))
 		if i%5==0:g.solid(Vector3(.36,.11,.21),Vector3(.79,.32,.68),"887756",.38,Vector3(0,.62,.28),6)
+	radios(g,rng)
+
+# Distance out from a radio, to the side it is used from.
+func out(d):return Vector2(0,d) if area else Road.street(0,d*side)
+func yaw():return 0. if area else -Road.FORWARD.angle()
+
+func radios(g,_rng):
 	for i in 2:
 		var p=nodes[i]
-		g.at(Vector3(p.x,0,p.y),-Road.FORWARD.angle()+(PI if side<0 else 0.))
+		g.at(Vector3(p.x,0,p.y),yaw()+(PI if side<0 else 0.))
 		g.box(Vector3(0,.019,0),Vector3(2.95,.043,1.92),"8a7258")
 		for a in [-1,1]:
 			g.box(Vector3(1.28*a,.052,0),Vector3(.084,.026,1.72),"d0b272")
@@ -78,12 +93,12 @@ func enter(g,data={}):
 	s=data.duplicate(true) if data else {"phase":0,"progress":0.,"contact":false,"ping":0.,"found":false}
 	for i in 2:
 		# Keep the approach, ring and pickup on the same side of the radio.
-		var pos=nodes[i]+Road.street(0,-.21*side)
-		g.arena.walls.append([pos,-Road.FORWARD.angle(),Vector2(1.1,.43)])
+		var pos=nodes[i]+out(-.21)
+		g.arena.walls.append([pos,yaw(),Vector2(1.1,.43)])
 	pickup=preload("res://fixtures.gd").model(g.level,3)
 	pickup.position=g.surface(nodes[1],.3)
-	pickup.rotation.y=-Road.FORWARD.angle()
-	g.walkable.clear()
+	pickup.rotation.y=yaw()
+	g.reroute()
 	g.origin=Vector2i(99,99)
 	indicate(g)
 
@@ -111,8 +126,8 @@ func interact(g):
 		g.op.build.smart_loot(g)
 		g.tools+=1
 		g.scrap+=14
-		g.drop(p+Road.street(0,side*1.22),[19,15,17,13][g.room])
-		g.story.say(g,"BLACK BOX RECOVERED")
+		g.drop(p+out(1.22),[19,15,17,13][g.room])
+		g.story.say(g,preload("res://logs.gd").line(g.op.s.map,g.language))
 	else:return
 	g.expedition.dirty=true
 	indicate(g)
@@ -134,7 +149,8 @@ func tick(g,dt):
 				g.sound.play("radio")
 				if g.expedition.phase<3 or g.op.s.endless:
 					var lane=Road.street(11.*(-1 if s.contact else 1),0.)
-					var start=nodes[0]+lane+Road.street(0,side*3.12)
+					var start=nodes[0]+lane+out(3.12)
+					if area:start=g.resolve(start,.6)
 					if g.within_map(start).is_equal_approx(start) and start.distance_to(pos)>8.:
 						g.op.threat.spawn(g,start,1,false,34 if s.contact else 17)
 				s.contact=not s.contact

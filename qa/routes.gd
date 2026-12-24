@@ -17,7 +17,7 @@ func run():
 	var codex=g.account.codex.duplicate()
 	for room in 2:
 		g.room=room
-		var candidates=R.EARLY if room==0 else R.LATE
+		var candidates=R.Wild.pool(o.s,R.EARLY if room==0 else R.LATE)
 		for seed_id in range(1000,1100):
 			g.run_seed=seed_id
 			o.s.route=[]
@@ -41,7 +41,7 @@ func run():
 	g.room=0
 	o.s.route=[2,7]
 	o.s.rerolls=1
-	var boss=R.encounter(g.run_seed,1,2,true)[1]
+	var boss=R.encounter(g.run_seed,1,2,o.s.regional)[1]
 	g.account.codex.erase("boss."+str(boss))
 	check(R.preview(g,2).boss==-1,"boss spoiler")
 	g.account.codex.append("boss."+str(boss))
@@ -50,8 +50,8 @@ func run():
 	await snap("regional")
 	if DisplayServer.get_name()!="headless":
 		for i in 2:
-			var a=g.hud.actions[i]
-			check(a[1]=="travel_"+str(i) and a[0].size.y>=160,"full route selection")
+			var a=g.hud.actions.filter(func(v):return v[1].begins_with("travel_"))[i]
+			check(a[1]=="travel_"+str(i) and a[0].size.y>=100,"full route selection")
 	g.language=0
 	g.text_scale=1.2
 	o.s.condition=o.Rules.ISOLATED
@@ -59,14 +59,14 @@ func run():
 	await snap("regional-large")
 	o.s.condition=0
 	var count=0
-	for id in R.EARLY+R.LATE+[29]:
+	for id in R.EARLY+R.LATE+R.Wild.MORE+[29]:
 		g.room=0 if id in R.EARLY else (2 if id==29 else 1)
 		o.s.route=[id]
 		o.s.stage="paths"
 		o.panel(g,"paths")
 		var info=R.preview(g,id)
 		var expected=o.build.s.loot.duplicate()
-		expected[info.reward]+=1
+		if not g.bag.on:expected[info.reward]+=1
 		if id==29:await snap("regional-final")
 		o.travel(g,0)
 		await process_frame
@@ -75,7 +75,7 @@ func run():
 		var support=o.front.sites.any(func(a):return R.Fixtures.PLANS[a.s.id][3]==7)
 		check(int(support)==info.support,"support "+str(id))
 		check(info.alternate==(g.room<3 and 11 in g.expedition.evac.contracts),"alternate boss")
-		check(o.s.boss==R.encounter(g.run_seed,g.room,id,true)[1],"alpha")
+		check(o.s.boss==R.encounter(g.run_seed,g.room,id,o.s.regional)[1],"alpha")
 		var hits=0
 		for slot in 300:
 			if o.Focus.weapon(g,0,slot) in o.Focus.GUNS[R.REGIONS[id][2]]:hits+=1

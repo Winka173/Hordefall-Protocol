@@ -11,11 +11,11 @@ const STEEL="696969"
 const GLASS="344e51"
 
 static func add_lot(arena,zone):
-	var id=LOT[zone]
-	if id<0:return
+	if LOT[zone]<0:return
 	var d=arena.get_meta("district")
-	var p=d.street(10.46,11.99)
-	d.structure(arena,p,3,SIGNS[id],PAINT[id],PI-d.FORWARD.angle())
+	var id=d.lot
+	var p=d.lot_spot
+	d.structure(arena,p,3,d.lot_sign if d.lot_sign else SIGNS[id],PAINT[id],d.lot_yaw)
 	var house=d.buildings[-1]
 	house[4]["outpost"]=id
 	# A small nameplate on the back parapet is readable from the far side.

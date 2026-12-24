@@ -1,5 +1,7 @@
 extends RefCounted
 # Bias only. Ordinary rewards, event guarantees and enemy lineages stay eligible.
+const Post=preload("res://post.gd")
+const Gallery=preload("res://art/gallery.gd")
 const TITLES=["BALANCED","ELECTRIC","FIRE","FROST","BIOLOGICAL","MECHANICAL","MILITARY","DEFENSIVE","PRECISION","EXPLOSIVE"]
 const GUNS=[[],[18,28],[3,27],[19,26],[24,31],[17,21,25],[7,9,15],[2,4,23],[5,10,12],[15,16,30]]
 const PASSIVES=[[],[5,7],[0,6],[1,7],[3,7],[5,1],[0,4],[4,3],[2,6],[0,1]]
@@ -16,7 +18,7 @@ static func weapon(g,base,slot):
 	if s.preference and rng.randf()<BIAS:
 		var pool=GUNS[s.preference]
 		return pool[rng.randi_range(0,pool.size()-1)]
-	if regional and s.condition!=g.op.Rules.SINGLE and rng.randf()<.3:
+	if regional and not g.op.Rules.active(s,g.op.Rules.SINGLE) and rng.randf()<.3:
 		var pool=GUNS[regional]
 		return pool[rng.randi_range(0,pool.size()-1)]
 	return base
@@ -46,17 +48,20 @@ static func plans(g):
 
 static func render(h,c,desk):
 	var g=h.game
-	var b=g.op.build
 	for i in TITLES.size():
-		var p=c+Vector2(-503+(i%2)*515,-237+(i/2)*70)
-		desk.key(h,p,489,TITLES[i],"focus_"+str(i),i==desk.preference)
+		Post.key(h,c+Vector2(-526+(i%2)*284,-236+(i/2)*70),274,TITLES[i],"focus_"+str(i),false,62,22,i==desk.preference)
 	var active=desk.preference
-	var boost="STANDARD LOOT"
+	# The guns and items this choice brings up more often.
+	var p=c+Vector2(58,-236)
+	Post.paper(h,p,468,342)
+	h.fit(h.caps(TITLES[active]),p+Vector2(234,40),420,32,Post.PEN,.5,0)
 	if active:
-		var guns=GUNS[active].map(func(i):return g.GUNS[i])
-		var loot=PASSIVES[active].map(func(i):return b.LOOT[i])
-		boost="   /   ".join(guns+loot)
-	h.label(boost,c+Vector2(0,133),20,h.LIME)
-	if active:h.label("25% CHANCE TO FAVOR THIS GROUP",c+Vector2(0,167),19)
-	desk.key(h,c+Vector2(-341,190),682,"BLUEPRINT   /   "+(g.GUNS[desk.blueprint]+"   /   12%" if desk.blueprint else "NONE")+"    >","blueprint")
-	h.label("RESEARCH WEAPONS TO ADD BLUEPRINTS",c+Vector2(91,278),19,h.GOLD)
+		for i in GUNS[active].size():
+			var n=GUNS[active].size()
+			h.weapon_art(p+Vector2(234+(i-(n-1)*.5)*146,128),GUNS[active][i],1.05)
+		for i in PASSIVES[active].size():Gallery.tile(h,"items",PASSIVES[active][i],p+Vector2(130+i*116,216),Vector2.ONE*92)
+	else:Post.words(h,Post.w(h,"Every find keeps its usual chance.","Mọi món giữ tỉ lệ thường."),p+Vector2(234,170),400,22,Post.FADED,2,.5)
+	p=c+Vector2(-526,128)
+	Post.field(h,p,518,96,Post.w(h,"BLUEPRINT, 12% OF GUNS FOUND","BẢN VẼ, 12% SÚNG NHẶT ĐƯỢC"),g.GUNS[desk.blueprint] if desk.blueprint else "NONE","blueprint")
+	if desk.blueprint:h.weapon_art(p+Vector2(410,54),desk.blueprint,.95)
+	Post.key(h,p+Vector2(534,0),518,"STARTING KIT","locker",false,96,25)

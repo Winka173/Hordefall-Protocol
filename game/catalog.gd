@@ -82,7 +82,11 @@ const SUPPORT=[
 	["Shield Support","Temporary defensive assistance"],
 	["Smoke Screen","Temporary visual or targeting disruption"],
 	["Emergency Evacuation Support","Assist extraction encounter"],
-	["Combined Arms","Coordinated support package"]
+	["Combined Arms","Coordinated support package"],
+	["Armored Dozer","Clears a lane, then leaves two earth walls"],
+	["Smoke and Flares","Hides you and draws the blind infected away"],
+	["Engineer Team","Builds sandbags, sets a turret, makes repairs"],
+	["Siren Truck","Lures the horde away with its horns"]
 ]
 const ENEMIES=[
 	["Walker","Standard pursuing infected"],
@@ -164,7 +168,37 @@ const ENEMIES=[
 	["Bio-Mechanical Infected","Integrated mechanical components"],
 	["Apex Guardian","Protects advanced infected"],
 	["Apex Reaper","High-threat pursuit and execution attacks"],
-	["Proto-Alpha","Advanced elite with boss-like abilities"]
+	["Proto-Alpha","Advanced elite with boss-like abilities"],
+	["Hook Diver","Throws a barbed anchor hook and hauls its prey in"],
+	["Undertow","Crawls low, lunges and drags its prey down"],
+	["Bilge Bloat","Bursts foul water outwards, then runs empty"],
+	["Silt Stalker","Moves unseen under the weeds until it is close"],
+	["Lantern Jaw","Lures prey into its light and rouses the pack"],
+	["Plated Husk","Welded armor falls off plate by plate"],
+	["Jump Trooper","Leaps on a broken jet pack that soon runs dry"],
+	["Coil Husk","Strings live arcs between fused infected"],
+	["Foam Sprayer","Sprays corrosive foam that strips armor"],
+	["Mine Husk","Lays pressure mines along your path"],
+	["Blood Hound","Hunts in packs that go wild at the smell of blood"],
+	["Gore Mastiff","A skinned guard dog that charges in a straight line"],
+	["Rat King","A knot of plague rats that thins out as it is shot"],
+	["Dread Tusker","A rotten boar that rams through walls"],
+	["Grave Bear","Rears up, then brings both paws down"],
+	["Corpse Centipede","Human trunks on many legs, faster with every ring it loses"],
+	["Brood Spider","Webs the ground, then leaps on whoever is stuck"],
+	["Walking Maw","Draws its prey into a mouth as big as a door"],
+	["Thorn Stag","Runs its prey down twice with bone antlers"],
+	["Skin Bat","Circles overhead and dives"],
+	["Sewn Twins","Two bodies in one skin that tear apart when wounded"],
+	["Corpse Heap","Eats the dead around it and grows"],
+	["Long Walker","Moves only while nobody looks at it"],
+	["Larva Matron","Gives birth to larvae behind the line"],
+	["Skinless Infant","Screams, then rolls over everything in its way"],
+	["Post Bearer","Swings the pole it was nailed to"],
+	["Crow Man","Scatters into crows when shot and gathers again on its prey"],
+	["Gallows Lurker","Hangs from its own gut and drops on whoever stands below"],
+	["Two-Headed Convict","Lashes twice, the second time where its prey is running"],
+	["Flesh Wall","A slow wall of bodies that shuts the road"]
 ]
 const ELITES=[
 	["Burning","Creates burning effects"],
@@ -220,7 +254,9 @@ const HORDES=[
 	["Burrowing Horde","Telegraphed underground arrivals"],
 	["Commander Horde","Support-heavy infected composition"],
 	["Apex Horde","Advanced mutant composition"],
-	["Endless Horde","Configurable high-tier mixed composition"]
+	["Endless Horde","Configurable high-tier mixed composition"],
+	["Drowned Tide","Aquatic infected that grab, drag and flood the ground"],
+	["Fused Column","Armored machine-fused infected behind a breaching lead"]
 ]
 const EXTRACTIONS=[
 	["Standard Evacuation","Defeat boss and reach extraction"],
@@ -276,7 +312,13 @@ const BOSSES=[
 	["Chimera Alpha","Changes biological ability sets between phases"],
 	["Patient Zero","Multiple advanced mutation phases"],
 	["The Origin","Controls interconnected infected organisms"],
-	["Apex Omega","Advanced modular boss with compatible mutation configurations"]
+	["Apex Omega","Advanced modular boss with compatible mutation configurations"],
+	["The Harbormaster","Hurls a ship anchor and drives a wall of water ahead"],
+	["The Leviathan","Opens a wide maw and calls geysers out of the ground"],
+	["The Ironclad","Fires a wide flak gun and walks shells across the field"],
+	["The Overseer","Strings live current between rods and drops from the sky"],
+	["The Kennel Mother","Bites three ways in turn and calls the pack"],
+	["The Charnel Hill","Sends the dead rolling and throws them over the field"]
 ]
 const ENCOUNTERS=[
 	["Base Defense","Defend military outpost with friendly soldiers"],
@@ -350,7 +392,10 @@ const MAPS=[
 	["Quarantine Zone","Failed containment areas, barricades, corrupted loot, mutated infected."],
 	["Missile Complex","Large military infrastructure, advanced equipment, high-threat encounters."],
 	["Hive Territory","Organic structures, zombie nests, parasite colonies, Apex enemies."],
-	["Dawn Field","Military evacuation airfield, final boss, large-scale warfare, continuous Endless progression."]
+	["Dawn Field","Military evacuation airfield, final boss, large-scale warfare, continuous Endless progression."],
+	["Red Mesa","Desert highway, adobe motel, pumpjacks, tar seeps, burrowing and burning infected."],
+	["Salt Strand","Stranded trawler, salt pans, lighthouse, brine pools that carry shock and frost."],
+	["Vesper Hill","Terraced vineyards, wine cellars, a broken bell tower that draws infected when hit."]
 ]
 const BUILDINGS=[
 	["Residential House","Basic loot."],

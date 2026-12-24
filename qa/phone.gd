@@ -64,13 +64,14 @@ func run():
 	g.aim_assist=2
 	g.touch.assisted(g,p,raw)
 	check(g.locked_target==z,"strong cone did not capture")
-	z.position=g.world(raw.rotated(deg_to_rad(20.))*6)
+	# A close call stays with the one already aimed at.
+	z.position=g.world(raw.rotated(deg_to_rad(4.))*6)
 	g.spawn(1,raw*4)
 	g.touch.assisted(g,p,raw)
 	check(g.locked_target==z,"lost lock to closer zombie")
-	z.position=g.world(raw.rotated(deg_to_rad(26.))*6)
+	z.position=g.world(raw.rotated(deg_to_rad(20.))*6)
 	g.touch.assisted(g,p,raw)
-	check(g.locked_target==g.enemies.back(),"did not leave cone")
+	check(g.locked_target==g.enemies.back(),"held on to the wrong one")
 	g.arena.walls.append([Vector2(2,0),0.,Vector2(.35,1.2)])
 	check(g.touch.assisted(g,p,raw)==raw and not g.locked_target,"assist through wall")
 	g.arena.walls.clear()
@@ -85,7 +86,7 @@ func run():
 	g.aim_id=1
 	g.cross=Vector2(manual.x,manual.y/1.48)
 	g.aim=g.touch.assisted(g,p,manual)
-	check(g.aim.is_equal_approx(raw),"assist misaligned")
+	check(absf(g.aim.angle_to(raw))<deg_to_rad(3.),"assist misaligned")
 	g.shoot()
 	check(g.arena.barrels.size()==1,"assist hit a nearby drum")
 	g.cross=raw

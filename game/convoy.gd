@@ -1,6 +1,8 @@
 extends RefCounted
 const Base=preload("res://airbase.gd")
 const Geo=preload("res://geometry.gd")
+const Ride=preload("res://driving.gd")
+const Garage=preload("res://garage.gd")
 const ROAD=Vector2(.76,.65)
 var vehicle
 var model
@@ -18,9 +20,17 @@ var brakes=0.
 var pulse=0.
 var wear=0
 var last_safe=Vector2.ZERO
+var ride=Ride.new()
+var foot=Vector2(1.16,2.575)
+var heat=0.
 
 func setup(game,region):
 	zone=region
+	if game.arena.region>=0:
+		ride.beacons(game)
+		var row=Ride.plan(game.arena)
+		if row:install(game,row)
+		return
 	if zone not in [0,4,11,-2]:return
 	charges=1 if zone!=0 else 0
 	var pos=Vector2(5.44,2.64).rotated(ROAD.angle())
@@ -36,11 +46,23 @@ func setup(game,region):
 	model.rotation.y=yaw
 	arena.walls.append([pos,yaw,Vector2(1.16,2.575)])
 	vehicle=arena.wreckage.register(arena,first,[model],"car",177,paint,pos)
+	equip(game)
+
+# A vehicle of the operation, bare so that its wheels and gun can turn.
+func install(game,row):
+	var made=ride.build(game,row)
+	model=made[0]
+	vehicle=made[1]
+	foot=Garage.FOOT[ride.kind]
+	equip(game)
+
+func equip(game):
+	var arena=game.arena
 	if arena.night:
-		for side in [-1,1]:
+		for side in ([-1,1] if ride.kind=="" else [0]):
 			var spot=SpotLight3D.new()
 			model.add_child(spot)
-			spot.position=Vector3(.82*side,.91,2.56)
+			spot.position=Vector3(.82*side,.91,foot.y)
 			spot.rotation=Vector3(-.19,PI,0.)
 			spot.light_color=Color("ffdb9c")
 			spot.light_energy=2.17
@@ -68,8 +90,8 @@ func nearby(game):
 	if not ready():return false
 	var diff=game.flat(game.player)-vehicle.pos
 	var local=diff.rotated(vehicle.yaw).abs()
-	if local.x>2.81 or local.y>3.81:return false
-	var edge=vehicle.pos+(diff.rotated(vehicle.yaw).clamp(Vector2(-1.16,-2.57),Vector2(1.16,2.57))).rotated(-vehicle.yaw)
+	if local.x>foot.x+1.65 or local.y>foot.y+1.24:return false
+	var edge=vehicle.pos+(diff.rotated(vehicle.yaw).clamp(-foot,foot)).rotated(-vehicle.yaw)
 	var length=edge.distance_to(game.flat(game.player))
 	return length<1.63 and game.shot_limit(game.flat(game.player),-diff.normalized(),length)>=length-.075
 
@@ -85,7 +107,7 @@ func pose(game,p,yaw):
 	model.rotation.y=yaw
 	for i in vehicle.bounds.size():
 		var w=vehicle.bounds[i]
-		w[0]=p+Vector2(w[2].x*(i%2*2-1),w[2].y*2*(i/2-1)).rotated(-yaw)
+		w[0]=p+Vector2(w[2].x*(i%2*2-1),w[2].y*(i/2*2-(vehicle.bounds.size()/2-1))).rotated(-yaw)
 		w[1]=yaw
 		vehicle.hits[i]=w[0]
 	if vehicle.surface:game.arena.wreckage.refresh(vehicle)
@@ -105,14 +127,16 @@ func toggle(game):
 		game.player.position=model.position
 		game.story.near=null
 		game.sound.play("metal")
+		if ride.kind!="":ride.board(game,self)
 
 func exit_car(game):
 	model.rotation=Vector3(0,vehicle.yaw,0)
 	park(game)
+	if ride.kind!="":ride.leave(game,self)
 	var chosen=last_safe
 	var best=INF
 	for side in [-1,1]:
-		for v in [Vector2(1.94*side,0),Vector2(1.94*side,1.4),Vector2(1.94*side,-1.48),Vector2(0,3.38*side)]:
+		for v in [Vector2((foot.x+.78)*side,0),Vector2((foot.x+.78)*side,1.4),Vector2((foot.x+.78)*side,-1.48),Vector2(0,(foot.y+.8)*side)]:
 			var p=vehicle.pos+v.rotated(-vehicle.yaw)
 			if game.resolve(p,.4).distance_to(p)>.01:continue
 			var cost=v.length()
@@ -132,11 +156,13 @@ func exit_car(game):
 
 func clear_path(game,p,yaw):
 	# Three overlapping body circles plus the four bumper corners.
-	for z in [-1.47,0.,1.47]:
+	var far=foot.y-foot.x*.953
+	for z in ([-far,0.,far] if foot.y>1.2 else [-far,far]):
 		var point=p+Vector2(0,z).rotated(-yaw)
-		if (point.length()>game.world_limit-1.14 and game.arena.region<0) or point.distance_squared_to(game.resolve(point,1.16))>.000001:return false
-	for x in [-.99,.99]:
-		for z in [-2.37,2.37]:
+		if (point.length()>game.world_limit-foot.x+.02 and game.arena.region<0) or point.distance_squared_to(game.resolve(point,foot.x))>.000001:return false
+	if foot.x<.7:return true
+	for x in [.17-foot.x,foot.x-.17]:
+		for z in [.205-foot.y,foot.y-.205]:
 			var point=p+Vector2(x,z).rotated(-yaw)
 			if point.distance_squared_to(game.resolve(point,.22))>.000001:return false
 	return true
@@ -149,25 +175,39 @@ func drive(game,dt):
 	var yaw=vehicle.yaw
 	var heading=world_dir()
 	var power=0.
+	var spec=ride.spec
+	var fire=ride.kind!="" and ride.point(game,heading)
 	if stick.length()>.09:
 		var rev=heading.dot(stick.normalized())<-.68
 		var requested=stick*(-1. if rev else 1.)
-		var angle=clampf(wrapf(atan2(requested.x,requested.y)-yaw,-PI,PI),-dt*3.75,dt*3.75)
+		# Heavy ones need some way on before they come round.
+		var bite=1. if ride.kind in ["","moto","quad"] else .4+.6*minf(1.,absf(speed)/3.)
+		var angle=clampf(wrapf(atan2(requested.x,requested.y)-yaw,-PI,PI),-dt*spec.turn*bite,dt*spec.turn*bite)
 		if clear_path(game,vehicle.pos,yaw+angle):yaw+=angle
-		power=heading.dot(stick)*(5.8 if rev else 10.8)
+		power=heading.dot(stick)*(spec.back if rev else spec.speed)
 		if not rev:power=maxf(0.,power)
-	speed=move_toward(speed,power,dt*(21. if power*speed<=0. else 13.9))
+		if ride.kind!="" and ride.fuel<=0.:power=0.
+	speed=move_toward(speed,power,dt*(21. if power*speed<=0. else spec.gain))
 	heading=Vector2.DOWN.rotated(-yaw)
 	var next=vehicle.pos+heading*speed*dt
 	if not clear_path(game,next,yaw):
-		if absf(speed)>4.:game.sound.play("metal")
+		if absf(speed)>4.:
+			game.sound.play("metal")
+			if ride.kind!="":wear+=roundi(absf(speed)*.5)
 		speed=0.
 		next=vehicle.pos
 	pose(game,next,yaw)
 	game.player.position=model.position
 	model.rotation.x=clampf((speed-power)*.009,-.057,.057)
-	model.rotation.z=.014*speed*heading.cross(stick)
-	game.aim=heading
+	if ride.kind=="":
+		model.rotation.z=.014*speed*heading.cross(stick)
+		game.aim=heading
+	else:
+		ride.roll_on(game,self,dt,power,stick)
+		ride.gun_on(game,self,dt,fire)
+		if spec.get("open",false):
+			ride.ride(game,self)
+			if (fire or game.burst_left>0) and game.shot_time<=0. and game.reload_time<=0. and game.banner<1.3:game.shoot()
 	game.walking=heading*clampf(speed/6.,-1.,1.)
 	if game.sound.effects:
 		if not motor.playing:motor.play()
@@ -176,27 +216,39 @@ func drive(game,dt):
 	pulse-=dt
 	if pulse<=0 and absf(speed)>2.:
 		pulse=.071
-		for x in [-.96,.96]:
-			var pos=game.surface(next+Vector2(x,-1.7).rotated(-yaw),.24)
+		for x in [.2-foot.x,foot.x-.2]:
+			var pos=game.surface(next+Vector2(x,-foot.y*.66).rotated(-yaw),.24)
 			game.particle(pos,game.world(-heading*speed*.19,.73),.18,"b99362",.34,false)
 	for z in game.enemies.duplicate():
 		var offset=(game.flat(z)-next).rotated(yaw)
-		if absf(offset.x)>1.47 or absf(offset.y)>2.81:continue
+		if absf(offset.x)>foot.x+.31 or absf(offset.y)>foot.y+.24:continue
 		if absf(speed)>3.3 and offset.y*speed>0 and bumps.get(z.get_instance_id(),0.)<game.run_time:
 			bumps[z.get_instance_id()]=game.run_time+.69
-			game.damage(z,roundi(absf(speed)*12),heading*signf(speed),false,true,"VEHICLE")
-			game.sound.play("crush")
-			speed*=.88
+			if ride.kind!="":ride.hit(game,self,z,heading)
+			else:
+				game.damage(z,roundi(absf(speed)*12),heading*signf(speed),false,true,"VEHICLE")
+				game.sound.play("crush")
+				speed*=.88
 		if z.health>0:
 			z.knock=next.direction_to(game.flat(z))*5.
 			if absf(speed)<1. and brakes<=0 and game.mode!="range":
 				brakes=.75
 				wear+=8
 				game.sound.play("metal")
-	if wear>=100:
+	if wear>=spec.hold:
 		game.detonate(next,3.74,193)
 		game.arena.wreckage.collapse(game,vehicle,false)
 		exit_car(game)
+
+# Steel around the driver takes the blow. On an open saddle most of it lands.
+func absorb(game,n):
+	wear+=int(n)
+	if ride.spec.get("open",false):return false
+	game.hurt=.56
+	game.sound.play("metal")
+	return true
+
+func gunner():return driving and ride.gunner()
 
 func request(game):
 	if charges<=0 or run!=null or delay>0:return
@@ -208,7 +260,7 @@ func request(game):
 	game.sound.play("radio")
 
 func launch(game,target,axis,time):
-	var plane=Base.aircraft(true).build(game.level,Geo.Paint.AIRCRAFT)
+	var plane=Garage.detail_plane(Base.aircraft(true)).build(game.level,Geo.Paint.AIRCRAFT)
 	Base.propellers(plane)
 	plane.rotation.y=atan2(axis.x,axis.y)
 	plane.scale=Vector3.ONE*1.16
@@ -222,7 +274,7 @@ func launch(game,target,axis,time):
 		g.solid(Vector3(0,.4,0),Vector3(.46,.28,.46),"936338",.45)
 		var bomb=g.build(game.level)
 		bomb.visible=false
-		var mark=game.disc(pos,3.17,"ef9431",.143)
+		var mark=game.disc(pos,3.17,"ef9431",.143,"crack")
 		run.payload.append([pos,eta,mark,bomb])
 	update_strike(game,0.)
 
@@ -261,16 +313,31 @@ func update(game,dt):
 	if run!=null:update_strike(game,dt)
 	if driving and not ready():exit_car(game)
 	for spot in beams:spot.visible=driving
+	ride.clock+=dt*float(not driving)
+	ride.flash(game,dt)
+	if ride.kind=="" or not vehicle.intact:return
+	ride.smoulder(game,self,dt)
+	if vehicle.hp.has(0.):ride.strip(self)
+	elif not driving:
+		ride.stops.visible=false
+		if wear>=ride.spec.hold:
+			game.detonate(vehicle.pos,3.74,193)
+			if vehicle.intact:game.arena.wreckage.collapse(game,vehicle,false)
 
 func save_into(data):
 	if run!=null:data.air_run=[run.target,run.axis,run.time]
 	if not vehicle:return
 	data.transport=[vehicle.pos,vehicle.yaw,driving,wear,last_safe,charges]
+	if ride.kind!="":data.transport.append([ride.kind,ride.fuel,ride.rounds])
 	
 func restore(game,data):
 	if data.has("air_run"):launch(game,data.air_run[0],data.air_run[1],data.air_run[2])
 	if not data.has("transport") or not vehicle:return
 	var v=data.transport
+	if ride.kind!="":
+		if v.size()<7 or v[6][0]!=ride.kind:return
+		ride.fuel=v[6][1]
+		ride.rounds=v[6][2]
 	pose(game,v[0],v[1])
 	wear=v[3]
 	charges=v[5]
@@ -279,3 +346,4 @@ func restore(game,data):
 		game.player.visible=false
 		for w in vehicle.bounds:game.arena.walls.erase(w)
 		last_safe=v[4]
+		if ride.kind!="":ride.board(game,self)

@@ -18,8 +18,12 @@ func setup(game):
 	if game.arena.region<0:return
 	var id=game.op.s.map
 	contracts.append_array(options(game.run_seed,game.room,id))
-	for side in [-1,1]:
-		var p=Road.street(side*(game.arena.half_length-10.),0)
+	var area=game.arena.area
+	if area:contracts.append(1+(contracts[1]+contracts[2]+game.room)%11)
+	# A region may have more fields than that. Each needs its own contract.
+	if area:for i in range(contracts.size(),area.plan.EVACS.size()+1):contracts.append(1+(contracts[i-1]+contracts[1]+game.room)%11)
+	for side in (range(area.plan.EVACS.size()) if area else [-1,1]):
+		var p=Vector2(area.plan.EVACS[side][0],area.plan.EVACS[side][1]) if area else Road.street(side*(game.arena.half_length-10.),0)
 		sites.append(p)
 		game.disc(p,2.26,"fbc966",.13)
 		var g=preload("res://geometry.gd").new()
@@ -28,7 +32,7 @@ func setup(game):
 			g.solid(Vector3(x*1.87,.74,0),Vector3(.13,.51,.13),"ecad44")
 			g.solid(Vector3(x*1.87,1.,0),Vector3(.17,.12,.17),"fff7a8")
 		var mast=g.build(game.level)
-		mast.rotation.y=-Road.FORWARD.angle()
+		mast.rotation.y=0. if area else -Road.FORWARD.angle()
 		mast.position=game.surface(p)
 
 func nearest(p):
@@ -48,6 +52,8 @@ func start(game,forced):
 	if not kind:return
 	if kind==6:game.dark_time=maxf(game.dark_time,48.)
 	if kind==7:game.op.s.risk+=2
+	if kind==1 and not game.op.Rules.active(game.op.s,game.op.Rules.ISOLATED):
+		for side in [-1,1]:game.op.team.soldier(game,0 if side<0 else 5,s.pos+Vector2(1.5*side,1.2),70.)
 	if kind==11 and game.room<3:game.op.s.boss=28
 	game.op.discover(game,"extraction",kind)
 	visual(game)
@@ -57,15 +63,15 @@ func visual(game):
 	if not kind:return
 	marker=game.disc(s.pos,3.05,"ffd259",.12)
 	if kind in [2,9]:
-		var g=game.arena.car(Vector2.ZERO,0,"59644d",true,true,true)
-		g.box(Vector3(0,1.97,-.43),Vector3(1.65,.23,1.32),"53583f")
-		g.solid(Vector3(.31,2.18,-.62),Vector3(.74,.28,.74),"353d37")
-		g.rod(Vector3(.31,2.24,-.62),Vector3(.31,2.29,1.43),.07,"3a3937")
-		model=g.build(game.level)
+		# The escorted machine is the same army truck or carrier that arrives as
+		# reinforcement, so its wheels turn while it follows the road.
+		model=preload("res://garage.gd").arrival(game.level,"army" if kind==2 else "apc","5f6646" if kind==2 else "6b6a4c","b98f3a")
+		model.scale=Vector3.ONE*.8
 		model.rotation.y=PI*.5-Road.FORWARD.angle()+(PI if s.site==2 else 0.)
 	elif kind==3:
 		model=game.make_actor(0,s.pos)
 		model.equip(0,[])
+		model.Wardrobe.outfit(model,"c%d"%(s.site%8))
 	else:
 		var g=preload("res://geometry.gd").new()
 		g.box(Vector3(0,.39,0),Vector3(.96,.78,.68),"4a543e")
@@ -77,10 +83,15 @@ func visual(game):
 
 func update_position(game):
 	marker.position=game.surface(s.pos,.04)
+	var from=game.flat(model)
 	model.position=game.surface(s.pos)
+	var way=s.pos-from
+	# It follows the bends of the road instead of sliding sideways.
+	if kind==2 and way.length()>.002 and way.length()<1.:model.rotation.y=lerp_angle(model.rotation.y,atan2(way.x,way.y),.12)
 
 func advance(game,dt):
 	if not kind or s.settled:return
+	if game.op.enabled and game.op.threat.alpha.moves.jam>0. and s.hp>0.:return
 	var ex=game.expedition
 	var near=game.flat(game.player).distance_to(s.pos)<5.
 	var hostiles=0
@@ -94,23 +105,43 @@ func advance(game,dt):
 		return
 	match kind:
 		1,4,9:
-			if near and hostiles==0:s.work+=dt/(10. if powered else 14.)
+			if near and hostiles==0 and (kind!=4 or not game.fx_field.fires.any(func(f):return f[0].distance_squared_to(s.pos)<16.)):s.work+=dt/(10. if powered else 14.)
 		2:
 			var end=sites[s.site].normalized()*19.
-			if near and hostiles<2:s.pos=s.pos.move_toward(end,dt*(1.65 if powered else 1.2))
-			s.work=1.-s.pos.distance_to(end)/sites[s.site].distance_to(end)
+			if game.arena.area:
+				# The truck keeps to the road that leads to the relay.
+				if near and hostiles<2:s["run"]=s.get("run",0.)+dt*(1.65 if powered else 1.2)
+				s.pos=toward(game,s.get("run",0.))
+				s.work=s.get("run",0.)/16.
+			else:
+				if near and hostiles<2:s.pos=s.pos.move_toward(end,dt*(1.65 if powered else 1.2))
+				s.work=1.-s.pos.distance_to(end)/sites[s.site].distance_to(end)
 		3,6,11:
 			if game.flat(game.player).distance_to(s.pos)<2.5:s.work+=dt*(1.5 if powered else 1.)/(2. if kind==3 else 6.)
 		5,7:
-			s.work=float(ex.horde.cleared)/ex.horde.QUOTA if kind==5 else ex.battle/ex.ALPHA
+			s.work=float(ex.horde.cleared)/ex.horde.quota if kind==5 else ex.battle/ex.ALPHA
 		8,10:
-			if near and ex.battle>=ex.PREP+s.leg*12.:
+			# A crossing is won by clearing each stop. A fallback is timed and the
+			# stop that was left behind burns.
+			var ready=near and ex.battle>=ex.PREP+s.leg*12.
+			if kind==8:
+				if near and hostiles==0 and ex.battle>=ex.PREP:s["hold"]=s.get("hold",0.)+dt*(1.5 if powered else 1.)
+				ready=s.get("hold",0.)>=5.
+			if ready:
+				if kind==10:game.fx_field.fire(game,s.pos,10.)
+				s["hold"]=0.
 				s.leg+=1
-				s.pos=Road.street((1 if s.site==2 else -1)*(30.-6.*s.leg),0.)
+				s.pos=toward(game,6.*s.leg) if game.arena.area else Road.street((1 if s.site==2 else -1)*(30.-6.*s.leg),0.)
 				s.work=s.leg/2.
 	update_position(game)
 	if s.work>=.999:settle(game,true)
 	elif ex.rewarded:settle(game,false)
+
+# A point this far along the road from the chosen site to the relay.
+func toward(game,d):
+	var area=game.arena.area
+	var line=area.way(sites[s.site],Vector2.ZERO)
+	return sites[s.site].move_toward(line[0],d) if line.size()<2 or d<sites[s.site].distance_to(line[0]) else area.Lane.new(line).at(d-sites[s.site].distance_to(line[0]))
 
 func settle(game,won):
 	s.settled=true

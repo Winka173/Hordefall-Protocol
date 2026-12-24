@@ -48,6 +48,8 @@ func run():
 	g.job=2
 	g.choice("hq")
 	g.choice("practice_build")
+	# Parts and their throw button are still what a real run uses.
+	g.mix.open=false
 	g.choice("return")
 	await snap("touch")
 	await clear_of_buttons()
@@ -150,7 +152,8 @@ func run():
 	drag(0,origin+Vector2(330,0))
 	finger(1,aim_origin,true)
 	drag(1,aim_origin+Vector2(0,-175))
-	check(g.move_base==origin and g.stick==Vector2.RIGHT and g.cross==Vector2.UP,"floating sticks beyond radius")
+	# The movement stick trails the thumb, the aiming stick stays put.
+	check(g.move_base.x>origin.x+200. and g.stick==Vector2.RIGHT and g.cross==Vector2.UP,"floating sticks beyond radius")
 	finger(2,toss,true)
 	drag(2,toss+Vector2(90,0))
 	finger(2,toss,false,true)
@@ -170,12 +173,23 @@ func run():
 	g.parts.assign([0,1])
 	g.ranks.assign([1,1])
 	g.left_handed=true
+	g.mix.open=true
+	await snap("touch-grenade")
+	var pin=spot("throw")
+	finger(4,pin,true)
+	finger(4,pin,false)
+	check(g.mix.ready>0. and g.mix.lobs.size()==1 and g.parts.size()==2,"grenade tap")
+	g.mix.clear()
+	g.mix.open=false
 	await snap("touch-equipped")
 	var slot=spot("slot_1")
 	check(spot("throw").x<g.hud.view.x*.5,"mirrored throw")
 	finger(4,slot,true)
 	finger(4,slot,false)
 	check(g.selected==1 and g.parts.size()==2,"slot tap")
+	# The chosen part moves into the throw button.
+	await snap("touch-chosen")
+	slot=spot("throw")
 	var goal=slot+Vector2(92,-123)
 	finger(4,slot,true)
 	drag(4,goal)

@@ -3,7 +3,7 @@ extends RefCounted
 # A finger owns exactly one stick until it lifts. A swipe starting on a
 # nearby combat button can become a stick gesture before the button fires.
 const DRAG=23.
-const NEAR_STICK=["cast","switch","current_gun","reload","tool","dash"]
+const NEAR_STICK=["cast","switch","current_gun","reload","tool","dash","big"]
 var taps={}
 var edit_id=-1
 var edit_side=0
@@ -14,6 +14,10 @@ var throw_kind=-1
 var throw_button=false
 var throw_pulled=false
 var throw_start=0
+var aim_start=0
+var aim_moved=false
+var settled=null
+var carry=0.
 
 func reset(g):
 	taps.clear()
@@ -21,6 +25,8 @@ func reset(g):
 	edit_id=-1
 	throw_slot=-1
 	throw_pulled=false
+	settled=null
+	carry=0.
 
 func edit_layout(g,e):
 	if e is InputEventScreenDrag:
@@ -76,7 +82,7 @@ func can_lock(g,z,p,dir,limit):
 	if not is_instance_valid(z) or z.health<=0 or not z.visible or z.is_queued_for_deletion():return false
 	var delta=g.flat(z)-p
 	var dist=delta.length()
-	if dist<.01 or dist>15. or dir.dot(delta)<dist*limit:return false
+	if dist<.01 or dist>15.*g.op.weather.sight or dir.dot(delta)<dist*limit:return false
 	return g.shot_limit(p,delta/dist,dist)>=dist-.26
 
 func assisted(g,p,dir):
@@ -89,25 +95,101 @@ func assisted(g,p,dir):
 			if delta.length_squared()<12.96 and barrel_in_line(delta,dir):
 				g.locked_target=null
 				return dir
-	var angle=deg_to_rad(8. if g.aim_assist==1 else 17.)
-	if not can_lock(g,g.locked_target,p,dir,cos(angle*1.4)):
-		g.locked_target=null
-		var best=cos(angle)
-		for z in g.enemies:
-			if not can_lock(g,z,p,dir,best):continue
+	# The pull is full near the target and fades to nothing at the edge, so the
+	# aim always moves the way the thumb moves and never jumps on or off.
+	var angle=deg_to_rad(11.2 if g.aim_assist==1 else 23.8)
+	var held=g.locked_target
+	g.locked_target=null
+	var least=angle
+	for z in g.enemies:
+		if not can_lock(g,z,p,dir,cos(angle)):continue
+		var off=absf(dir.angle_to(p.direction_to(g.flat(z))))
+		# The one already aimed at wins a close call, not a clear one.
+		if z==held:off-=KEEP
+		if off<least:
+			least=off
 			g.locked_target=z
-			best=dir.dot(p.direction_to(g.flat(z)))
-	return p.direction_to(g.flat(g.locked_target)) if g.locked_target else dir
+	if g.locked_target==null:return dir
+	var gap=dir.angle_to(p.direction_to(g.flat(g.locked_target)))
+	return dir.rotated(gap*(1.-smoothstep(angle*.54,angle,absf(gap))))
 
+const KEEP=.087
+
+# Changing from one target to the next is a quick turn of the wrist instead of
+# a cut. A flick of the thumb is not slowed down.
+func settle(g,want,dt):
+	if g.locked_target!=settled:
+		if settled!=null and g.locked_target!=null:
+			var turn=want.angle_to(g.aim)
+			carry=turn if absf(turn)<.6 else 0.
+		settled=g.locked_target
+	carry*=exp(-dt*48.)
+	if absf(carry)<.004:carry=0.
+	return want.rotated(carry) if carry else want
+
+# Full speed at two thirds of the way out. A resting thumb stands still.
+func gait(v):
+	var push=v.length()
+	return Vector2.ZERO if push<.1 else v/push*clampf((push-.1)/.52,.2,1.)
+
+# A short tap on the aiming half is one shot at whoever is closest.
+func snap_shot(g):
+	var had=g.aim
+	if g.aim_assist and not auto(g,g.flat(g.player)):g.aim=had
+	g.locked_target=null
+	g.feel.ask("shot")
+
+
+# One hand: the stick may start anywhere, the hero aims and fires, one button
+# does what the moment asks for.
+func single(g):return g.one_hand and g.mobile and g.mode!="range" and not g.convoy.driving
+
+const SHORT=[3,23,26,32]
+func auto(g,p):
+	var reach=5.9 if g.gun in SHORT else 12.5
+	var best=null
+	var cost=reach
+	for z in g.enemies:
+		# Sleepers are left alone. Shooting them is a choice, not an accident.
+		if z.has_meta("sleep") or not can_lock(g,z,p,g.aim,-1.1):continue
+		var d=p.distance_to(g.flat(z))
+		if d>reach:continue
+		var score=d-(1.6 if z==g.locked_target else 0.)-(1.2 if z.has_meta("elite") else 0.)
+		if score>=cost:continue
+		if g.barrel_safe and g.arena.barrels.any(func(b):return b[0].distance_squared_to(p)<13. and barrel_in_line(b[0]-p,p.direction_to(g.flat(z)))):continue
+		cost=score
+		best=z
+	g.locked_target=best
+	if best:g.aim=p.direction_to(g.flat(best))
+	elif g.walking.length()>.2:g.aim=g.walking.normalized()
+	return best!=null
+
+func pack(g):
+	var z=g.locked_target
+	if not is_instance_valid(z) or z.health<=0 or g.mix.stock<=0:return false
+	if z.kind==7 or z.has_meta("elite"):return true
+	return g.enemies.filter(func(o):return o.health>0 and not o.has_meta("sleep") and g.flat(o).distance_squared_to(g.flat(z))<10.).size()>=3
+
+# A grenade for a pack or a big one, otherwise the way out.
+func big(g):
+	if g.state!="play":return
+	if pack(g) or g.dash_wait>0. and g.mix.stock>0 and is_instance_valid(g.locked_target):g.choice("throw")
+	else:g.choice("dash")
 
 func movement(g,p):
+	if single(g):return true
 	return (p.x<g.get_viewport().get_visible_rect().size.x*.5)!=g.left_handed
 
 func drag(g,id,p):
 	var reach=84.*g.stick_scale
 	if id==g.throw_id:pull(g,p)
-	elif id==g.move_id:g.stick=((p-g.move_base)/reach).limit_length()
-	elif id==g.aim_id:g.cross=((p-g.aim_base)/reach).limit_length()
+	elif id==g.move_id:
+		# The stick trails a thumb that runs off, so turning back is immediate.
+		if not g.fixed_sticks:g.move_base+=(p-g.move_base)-(p-g.move_base).limit_length(reach*1.15)
+		g.stick=((p-g.move_base)/reach).limit_length()
+	elif id==g.aim_id:
+		g.cross=((p-g.aim_base)/reach).limit_length()
+		if g.cross.length()>g.zone_dead:aim_moved=true
 
 func begin(g,id,p,move):
 	if move:
@@ -119,6 +201,8 @@ func begin(g,id,p,move):
 		g.aim_id=id
 		g.aim_base=g.hud.stick_pos(1) if g.fixed_sticks else p
 		g.mouse_mode=false
+		aim_start=Time.get_ticks_msec()
+		aim_moved=false
 	if g.fixed_sticks:drag(g,id,p)
 
 func release(g,e):
@@ -134,6 +218,7 @@ func release(g,e):
 		g.stick=Vector2.ZERO
 	if id==g.aim_id:
 		g.aim_id=-1
+		if not aim_moved and not e.canceled and g.state=="play" and Time.get_ticks_msec()-aim_start<220:snap_shot(g)
 		g.locked_target=null
 		g.cross=Vector2.ZERO
 
@@ -167,7 +252,8 @@ func handle(g,e):
 	for entry in g.hud.actions:
 		if not entry[0].has_point(p):continue
 		var action=entry[1]
-		if action=="throw" or action.begins_with("slot_"):
+		if action=="throw" and g.mix.live(g):g.choice("throw")
+		elif action=="throw" or action.begins_with("slot_"):
 			if g.throw_id<0 and g.parts and not g.convoy.driving:
 				throw_button=action=="throw"
 				throw_slot=clampi(g.selected,0,g.parts.size()-1) if throw_button else int(action.trim_prefix("slot_"))

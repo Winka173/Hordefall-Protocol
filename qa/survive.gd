@@ -58,6 +58,7 @@ func run():
 			for j in 3:g.choice("gear_0")
 			g.choice("return")
 			for j in 12:o.build.learn(g,j)
+			g.bag.s.merge({"due":0,"tray":[]},true)
 			g.choice("travel_0")
 			check(g.state=="departure","missing travel animation")
 			g.choice("skip")

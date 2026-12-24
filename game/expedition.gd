@@ -11,10 +11,18 @@ const PREP=15.
 const SURGE=45.
 const ALPHA=75.
 const BONUS=25
+# Share of the zone clock at which waiting starts to strengthen the extraction.
+# The last level only applies when the clock runs out.
+const HEAT=[.4,.7,1.]
+const OPENS=[90.,75.,80.,90.]
+# Quiet between the last of the assault and the alpha: reload, collect, breathe.
+const LULL=22.
+const LEVEL=["","I","II","III"]
 const RANGE=2.35
 const STATION=Vector2.ZERO
-const KEYS=["phase","explored","battle","automatic","rewarded","surge","arrival"]
+const KEYS=["phase","explored","battle","automatic","rewarded","surge","arrival","heat","lull"]
 var phase=Phase.EXPLORATION
+var stranded=0.
 var explored=0.
 var battle=0.
 var automatic=false
@@ -26,12 +34,19 @@ var evac=preload("res://evac.gd").new()
 var restoring=false
 var deadline=FORCED
 var dirty=false
+var opens=OPEN
+var heat=0
+var lull=-1.
 var next_save=15.
 
 func enter(game):
 	game.pending=0
 	evac.setup(game)
-	if game.arena.region>=0:deadline=[195.,245.,285.,330.][game.room]
+	if game.arena.region>=0:
+		deadline=[240.,255.,290.,330.][game.room]
+		# A wide region takes longer to look through
+		if game.arena.area:deadline*=1.25
+		opens=OPENS[game.room]
 	if game.story.allies>0:game.story.companion(game)
 	if restoring:return
 	if game.op.enabled:game.op.enter(game)
@@ -40,16 +55,19 @@ func enter(game):
 		return
 	horde.rng.seed=game.run_seed
 	game.story.say(game,"Search the buildings or call for extraction at the relay.")
-	game.drop(Vector2(3.5,-1.6),0)
-	game.drop(Vector2(5.34,-2.91),5)
+	if not game.bag.on:
+		var from=game.arena.area.start_point() if game.arena.area else Vector2.ZERO
+		game.drop(from+Vector2(3.5,-1.6),0)
+		game.drop(from+Vector2(5.34,-2.91),5)
 	for i in 4:horde.ambient(game,4.,0)
 	if not game.preview and game.room==0:game.checkpoint()
 
 func available():
-	return phase<=Phase.EXTRACTION_WARNING and explored>=OPEN
+	return phase<=Phase.EXTRACTION_WARNING and explored>=opens
 
 func interact(game):
 	if game.convoy.driving or game.flat(game.player).distance_to(evac.destination(game))>RANGE:return
+	if phase==Phase.EXTRACTION_READY and jammed(game):return
 	if available():
 		prepare(game,false)
 	elif phase==Phase.EXTRACTION_READY:
@@ -58,11 +76,15 @@ func interact(game):
 	elif phase==Phase.ZONE_TRANSITION and arrival>=2.:
 		game.finish(true)
 
+# The Signal Eater holds the relay for a few seconds at most.
+func jammed(game):return game.op.enabled and game.op.threat.alpha.moves.jam>0.
+
 func prepare(game,forced):
 	if phase>Phase.EXTRACTION_WARNING:return
 	evac.start(game,forced)
 	if game.op.enabled:game.op.prepare(game)
 	automatic=forced
+	if game.op.enabled and game.arena.region>=0:horde.muster(game.room,heat+2*int(game.op.s.danger>=8),game.bag.on)
 	phase=Phase.EXTRACTION_PREPARATION
 	game.story.near=null
 	if game.arena.region>=0 or horde.lane<0 or horde.point(game,horde.lane)==null:horde.choose(game)
@@ -74,11 +96,15 @@ func prepare(game,forced):
 func explore(game,dt):
 	var prev=explored
 	explored=minf(deadline,explored+dt)
+	if game.op.enabled and heat<HEAT.size() and explored>=deadline*HEAT[heat]:
+		heat+=1
+		dirty=true
+		if heat<HEAT.size():game.story.say(game,"THREAT %s    /    THE EXTRACTION HORDE GROWS"%LEVEL[heat])
 	if explored>=deadline:
 		prepare(game,true)
 		return
 	if phase>Phase.EXPLORATION and horde.lane<0 and horde.cooldown<=0.:horde.choose(game)
-	if prev<OPEN and explored>=OPEN:
+	if prev<opens and explored>=opens:
 		game.story.say(game,"Relay online. Return to call for extraction.")
 		dirty=true
 	if explored>=deadline-(FORCED-WARNING) and phase<Phase.EXTRACTION_WARNING:
@@ -106,21 +132,48 @@ func fight(game,dt):
 		surge=true
 		game.story.say(game,"Second wave! Heavy infected inbound.")
 		dirty=true
-	var due=battle>=ALPHA and horde.issued==Horde.TOTAL and horde.cleared>=Horde.QUOTA
+	settle(game,dt)
+	var due=battle>=ALPHA and horde.issued>=horde.total and horde.cleared>=horde.quota
+	if due and game.bag.on:
+		if lull<0.:
+			lull=LULL
+			game.story.say(game,"The road is quiet. The Alpha is on its way.")
+			dirty=true
+		lull=maxf(0.,lull-dt)
+		if lull>0.:return
 	if horde.wave(game,dt,surge,due):
 		phase=Phase.BOSS_ENCOUNTER
+		if game.op.enabled and not game.bag.on:game.op.build.train(game)
 		game.story.say(game,"Alpha inbound. Take it down!")
 		if horde.lane>=0:game.sound.warning("howl",horde.entry(horde.lane)-game.flat(game.player))
 		dirty=true
 
+# Everyone has been sent and nobody of the assault is left standing. A foe that
+# left the field without a kill must never keep the alpha away.
+func settle(game,dt):
+	if horde.issued<horde.total or horde.cleared>=horde.quota or not game.op.tactics.s.tunnels.is_empty() or game.enemies.any(func(z):return z.has_meta("assault") and z.health>0):
+		stranded=0.
+		return
+	stranded+=dt
+	if stranded<3.:return
+	stranded=0.
+	horde.cleared=horde.quota
+	dirty=true
+
 func defeated(game,z):
 	if z.has_meta("assault"):horde.cleared+=1
 	if game.op.enabled:game.op.fallen(game,z)
-	if phase!=Phase.BOSS_ENCOUNTER or z!=game.current_boss or rewarded:return
+	# A hunted alpha may take over current_boss. Only the main one opens the exit.
+	if phase!=Phase.BOSS_ENCOUNTER or z.kind!=7 or z.has_meta("incursion"):return
+	clear(game)
+
+func clear(game):
+	if rewarded:return
 	rewarded=true
 	phase=Phase.EXTRACTION_READY
-	game.scrap+=BONUS
-	game.story.say(game,"Relay clear!    +%d SCRAP"%BONUS)
+	var pay=10 if game.bag.on else BONUS+heat*6
+	game.scrap+=pay
+	game.story.say(game,"Relay clear!    +%d SCRAP"%pay)
 	game.sound.play("start")
 	# Finish the damage chain before serializing the arena.
 	dirty=true
@@ -131,7 +184,13 @@ func update(game,dt):
 	if game.drill.profile:return
 	if phase<=Phase.EXTRACTION_WARNING:explore(game,dt)
 	elif phase<=Phase.HORDE_ASSAULT:fight(game,dt)
-	elif phase==Phase.BOSS_ENCOUNTER:battle+=dt
+	elif phase==Phase.BOSS_ENCOUNTER:
+		battle+=dt
+		# Never leave the exit shut with no alpha to fight, as older saves can.
+		if game.enemies.any(func(z):return z.kind==7 and z.health>0 and not z.has_meta("incursion")):stranded=0.
+		else:
+			stranded+=dt
+			if stranded>3.:clear(game)
 	elif phase==Phase.ZONE_TRANSITION:arrival+=dt
 	evac.advance(game,dt)
 	if not game.convoy.driving and game.flat(game.player).distance_to(evac.destination(game))<=RANGE:
@@ -141,8 +200,9 @@ func update(game,dt):
 			action="FIELD EVAC   /   "+evac.NAMES[kind] if kind else "CALL EXTRACTION"
 		elif phase==Phase.EXTRACTION_READY:
 			action="TRAVEL TO LAST FILL"
-			if game.op.enabled:action="EXTRACT" if game.op.s.endless else ("DECIDE" if game.room==3 else "CHOOSE ROUTE")
+			if game.op.enabled:action=("EXTRACT" if game.op.s.evac_in==0. else ("HELICOPTER    %d s"%ceili(game.op.s.evac_in) if game.op.s.evac_in>0. else "CALL HELICOPTER")) if game.op.s.endless else ("DECIDE" if game.room==3 else "CHOOSE ROUTE")
 		elif phase==Phase.ZONE_TRANSITION and arrival>=2.:action="FINISH PREVIEW"
+		if phase==Phase.EXTRACTION_READY and jammed(game):action="SIGNAL JAMMED    /    %d s"%ceili(game.op.threat.alpha.moves.jam)
 		if action:game.story.near={"kind":"signal","label":action}
 	next_save-=dt
 	if dirty or next_save<=0.:
@@ -176,6 +236,8 @@ func save_into(game,data):
 		for key in ["health","vitality","cooldown","variant_timer","crippled","injured_arm","lost_leg","shield","poison","frozen","burning","bleed","primed","focus_point","rush"]:
 			foe.stats[key]=z.get(key)
 		foe.arms=z.arms.map(func(arm):return arm.visible)
+		foe.lost=z.lost.duplicate()
+		if z.has_meta("look"):foe.look=z.get_meta("look")
 		record.foes.append(foe)
 	for d in game.drops:record.loot.append([d[0],d[1],d[4]])
 	record.traps=[]
@@ -199,7 +261,7 @@ func save_into(game,data):
 
 func restore(game,data):
 	var record=data.expedition
-	for key in KEYS:set(key,record[key])
+	for key in KEYS:set(key,record.get(key,get(key)))
 	horde.unpack(record.horde)
 	if record.has("evac"):
 		evac.s=record.evac.duplicate(true)
@@ -211,22 +273,27 @@ func restore(game,data):
 		game.spawn(foe.kind,foe.pos,foe.variant,true,foe.get("skin",-1))
 		var z=game.enemies.back()
 		for key in foe.stats:z.set(key,foe.stats[key])
+		if foe.has("look"):z.set_meta("look",foe.look)
 		if z.plate and z.shield<=0:z.plate.visible=false
 		for i in foe.arms.size():z.arms[i].visible=foe.arms[i]
 		if z.lost_leg>=0:z.calves[z.lost_leg].visible=false
+		game.feel.sever.recall(z,foe)
 		if foe.wave:z.set_meta("assault",true)
 	for d in record.loot:
+		var lying=game.drops.size()
 		game.drop(d[0],d[1])
-		game.drops.back()[4]=d[2]
+		if game.drops.size()>lying:game.drops.back()[4]=d[2]
 	for field in record.traps:
 		if field.has("tint"):
 			game.place_tool(field.kind,field.pos,field.radius,field.tint,field.heading,field.life,field.wait)
 		else:
 			var fire=field.duplicate()
-			fire.model=game.disc(fire.pos,fire.radius,"aee63c",.21)
+			fire.model=game.disc(fire.pos,fire.radius,"aee63c",.21,"pool")
 			game.traps.append(fire)
 	for p in record.acid:
-		game.pools.append([p[0],p[1],game.disc(p[1],1.96,"bcf945",.31),game.object("abef38"),p[2],p[3] if p.size()>3 else ""])
+		var pool=[p[0],p[1],null,game.object("abef38"),p[2],p[3] if p.size()>3 else ""]
+		pool[2]=game.op.threat.alpha.Mark.pool(game,pool)
+		game.pools.append(pool)
 	for event in record.delayed:
 		match event[1]:
 			"blast","fuel":game.incidents.append(event.duplicate())

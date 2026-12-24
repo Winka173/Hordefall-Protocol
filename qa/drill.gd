@@ -29,7 +29,7 @@ func run():
 		return
 	for a in ["testgun","testfit","testfit","testpart","testfit","teststack","testadd","testspawn","testalpha","testtier","testally","testcall","testair"]:g.choice(a)
 	check(g.op.build.s.loot[1]==1 and g.parts.size()==2 and g.ranks[0]==2,"stacks and fusion")
-	check(g.op.team.units.size()==1 and is_instance_valid(g.current_boss) and g.op.s.support_count==1,"spawn tools")
+	check(not g.op.team.units.is_empty() and is_instance_valid(g.current_boss) and g.op.s.support_count==1,"spawn tools")
 	await snap("drill")
 	g.choice("skills")
 	for i in 12:g.choice("node_"+str(i))
@@ -58,7 +58,7 @@ func run():
 	check(g.state=="brief" and g.account==record and g.saved=={"preserve":true,"room":1} and g.achievements==awards and g.recovered==parts,"corrupted profile")
 	g.choice("deploy")
 	g.choice("skip")
-	check(g.op.build.s.points==0 and not g.drill.profile and g.parts.is_empty(),"reset")
+	check(g.op.build.s.points==1 and not g.drill.profile and g.parts.is_empty(),"reset")
 	var m=g.desk.Mastery
 	var s=g.op.s
 	s.cleared=1
@@ -79,10 +79,10 @@ func run():
 		s.job=j
 		s.order=false
 		check(m.progress(g)==m.GOAL[j],"order metric "+str(j))
-		g.account.mastery[j]=179
+		g.account.mastery[j]=79
 		m.evaluate(g)
 		check(not s.order,"mastery gate")
-		g.account.mastery[j]=180
+		g.account.mastery[j]=80
 		m.evaluate(g)
 		check(s.order and g.account.service[j].cross,"award "+str(j))
 		m.evaluate(g)

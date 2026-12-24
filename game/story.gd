@@ -100,12 +100,17 @@ func setup(game,entry):
 		spots.append({"pos":loc,"node":stash(game,loc,i,false),"kind":kind,"id":i,"done":false})
 	for i in 2:
 		var p=District.street(14.5 if i else -14.5,5.1)
+		# A bike or a yard module may already stand there.
+		if game.arena.area:p=game.arena.area.crates[i]
+		if game.arena.layout_version>=6:p=game.resolve(p,.42)
 		spots.append({"pos":p,"node":stash(game,p,i,false),"kind":"gear" if i else "part","id":i,"done":false})
+	if game.arena.area:
+		for v in game.arena.area.places:spots.append({"pos":v.pos,"node":stash(game,v.pos,spots.size()%3,false),"kind":v.kind,"id":spots.size(),"done":false})
 	if game.mode=="expedition":
 		for i in 3:spots[i*2].kind=["salvage","part","supplies"][i]
 	else:relics.place(game,self)
 	if preload("res://outposts.gd").LOT[zone]>=0:
-		var cache=District.street(10.46,11.78)
+		var cache=district.cache
 		spots.append({"pos":cache,"node":stash(game,cache,0,false),"kind":"cache","id":preload("res://outposts.gd").WEAPON[zone],"done":false})
 	for i in district.buildings.size():
 		var lot=district.buildings[i][4]
@@ -115,6 +120,8 @@ func setup(game,entry):
 			continue
 		var p=district.sites[i]
 		spots.append({"pos":p,"node":stash(game,p,i%3,false),"kind":lot.loot,"id":lot.weapon,"done":false,"address":lot.address})
+	for spot in spots:
+		if spot.kind in ["weapon","cache"] and not spot.has("address"):preload("res://litter.gd").lay(spot.node,weapon_id() if spot.kind=="weapon" else spot.id,.746)
 	target=spots[0].pos
 	if zone==0:
 		craft=Flight.new()
@@ -172,12 +179,8 @@ func companion(game):
 	field_medic=game.make_actor(0,game.resolve(game.flat(game.player)+Vector2(-.98,.75),.32))
 	field_medic.scale=Vector3.ONE*.88
 	field_medic.equip(0,[])
+	field_medic.Wardrobe.outfit(field_medic,"a9")
 	field_medic.torso.material_overlay=null
-	var pack=Geo.new()
-	pack.box(Vector3(0,.37,-.555),Vector3(.379,.37,.09),"99392b")
-	pack.box(Vector3(0,.37,-.612),Vector3(.264,.076,.021),"fff3dd")
-	pack.box(Vector3(0,.37,-.612),Vector3(.075,.268,.021),"fff3dd")
-	pack.build(field_medic.torso,Geo.Paint.UNIFORM)
 
 func objective():
 	if stage<3:return TASKS[zone][stage]
@@ -214,6 +217,12 @@ func interact(game):
 		return
 	if item.kind=="graft":
 		game.choose_graft(item.drop)
+		return
+	if item.kind=="bag":
+		game.bag.touch(game,item.row)
+		return
+	if item.kind=="annex":
+		game.arena.annex.interact(game,item)
 		return
 	if item.kind=="detour":
 		game.arena.detour.interact(game)
@@ -281,22 +290,27 @@ func interact(game):
 			game.scrap+=12
 			say(game,"+12 SCRAP")
 		"weapon","cache":
-			if game.op.enabled and game.op.s.condition==game.op.Rules.SINGLE:
+			if game.op.enabled and game.op.Rules.active(game.op.s,game.op.Rules.SINGLE):
 				game.scrap+=12
 				say(game,"+12 SCRAP")
 				if not game.preview:game.checkpoint()
 				return
 			if game.op.enabled:game.op.s.switches+=1
+			if game.bag.on:
+				game.scrap+=6
+				say(game,"+6 SCRAP")
+				if not game.preview:game.checkpoint()
+				return
 			game.primary=item.id if item.kind=="cache" else weapon_id()
-			game.ammo[game.primary]=game.CAPACITY[game.primary]
+			game.ammo[game.primary]=game.capacity(game.primary)
 			game.switch_gun(game.primary)
 			say(game,game.GUNS[game.primary]+"   /   "+game.Arms.INFO[game.primary])
 		"supplies":
-			game.player.health=minf(120,game.player.health+42)
+			game.heal(42)
 			game.scrap+=8
-			var added=1 if game.op.enabled and game.op.s.condition==4 else 2
+			var added=1 if game.op.enabled and game.op.Rules.active(game.op.s,game.op.Rules.LIMITED) else 2
 			game.tools+=added
-			say(game,"FIELD SUPPLIES    +42 HP    +8 SCRAP    +%d TOOLS"%added)
+			say(game,"FIELD SUPPLIES    +42 HP    +8 SCRAP" if game.bag.on else "FIELD SUPPLIES    +42 HP    +8 SCRAP    +%d TOOLS"%added)
 		"survivor":
 			allies+=1
 			game.score+=420

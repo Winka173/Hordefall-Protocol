@@ -1,8 +1,18 @@
 extends RefCounted
 const C=preload("res://catalog.gd")
 const Ops=preload("res://operation.gd")
-const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas","service","links","drill","preferences"]
+const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas","service","links","drill","preferences","ascend","board","locker","spoils","mods","deal","looks","fitting","bag"]
+# Totals beside each codex group, in the order the pages appear.
+const CODEX=[110,32,46,80,33,30,40,12,20,5,30,24,33,16,33,44,16,22,8,8,12,32,8,20,8,10,8,12,32,38]
+# The pages of the collection book. The other groups are still counted.
+const BOOK=[28,29,14,0,2,30,4,12,10]
+# Three difficulties stand for the older danger steps.
+const LEVELS=[0,3,8]
+# Nightmare grows with the player: a win opens step 9, the next one step 10.
+func steep(g,i):return clampi(int(g.account.danger),LEVELS[2],10) if i==2 else LEVELS[i]
 const Gallery=preload("res://art/gallery.gd")
+const Post=preload("res://post.gd")
+const Desk=preload("res://post_desk.gd")
 const Archive=preload("res://archive.gd")
 const Mastery=preload("res://mastery.gd")
 var favorites=false
@@ -19,7 +29,27 @@ var page=0
 var filter=0
 var message=""
 var parent="play"
+const Spoils=preload("res://spoils.gd")
+const Codex=preload("res://codex.gd")
+const Looks=preload("res://cosmetics.gd")
+const Rulebook=preload("res://rulebook.gd")
+const Showcase=preload("res://showcase.gd")
+var show
+var mods=[]
+var rule=0
+var split=0
+var held=["item",0]
 var fitting_room:SubViewport
+var fitting=preload("res://fitting.gd").new()
+var bags=preload("res://post_bag.gd").new()
+# The chosen row of a list, the second page of a screen, and where that page
+# was left. A result keeps the run it was opened for.
+var pick={}
+var more=false
+var came=false
+var origin={}
+var afterword=-1.
+var tab=0
 
 func open(g,which):
 	if is_instance_valid(fitting_room):
@@ -27,20 +57,48 @@ func open(g,which):
 		fitting_room=null
 	if which=="service" and DisplayServer.get_name()!="headless":
 		fitting_room=Mastery.preview(g)
+	if which=="fitting":
+		fitting.clear(g)
+		if DisplayServer.get_name()!="headless":fitting_room=fitting.open(g)
 	message=""
 	page=0
+	bags.reset()
 	if which in ["skills","forge"] and g.state in ["play","paths","drill"]:parent=g.state
+	if g.state=="forge" and which!=g.state:came=more
+	if which in ["service","looks"] and g.state in PANELS and g.state!="looks":origin[which]=g.state
+	more=false
+	pick.erase(which)
+	if which=="brief" and (g.danger==0 or g.danger>=LEVELS[2]):g.danger=steep(g,clampi(int(g.account.get("level",0)),0,2))
+	if which=="database" and not filter in BOOK:filter=BOOK[0]
 	g.op.panel(g,which)
 	if which=="service":g.focus=g.account.uniforms.get(g.job,0)
 
 func back(g):
 	if not g.state in PANELS:return false
+	if more and g.state in ["forge","board"]:
+		more=false
+		g.focus=0
+		return true
+	var kept=came
+	if g.state in ["paths","bag"] and bags.over:
+		bags.over=""
+		return true
 	match g.state:
-		"atlas","drill":g.op.panel(g,"play")
-		"brief","archive":g.menu()
-		"service","preferences":open(g,"brief")
-		"links":open(g,"forge")
-		"records18","database","research":open(g,"archive")
+		"bag":g.op.panel(g,origin.get("bag","pause"))
+		"atlas","drill","deal":g.op.panel(g,"play")
+		"brief","archive":
+			# The scene behind these pages is the one of the title: walk back to it.
+			if g.stage.on(g) and not g.op.enabled:g.op.panel(g,"menu")
+			else:g.menu()
+		"service":open(g,origin.get("service","archive"))
+		"preferences","mods":open(g,"brief")
+		"links","ascend","fitting":
+			open(g,"forge")
+			more=kept
+		"records18","database","research","board":open(g,"archive")
+		"locker":open(g,"preferences")
+		"looks":open(g,origin.get("looks","service"))
+		"spoils":Spoils.back(g)
 		"skills","forge":
 			if not g.preview:g.checkpoint()
 			g.op.panel(g,parent)
@@ -55,8 +113,57 @@ func choose(g,a):
 	var b=o.build
 	var ac=g.account
 	var i=int(a.get_slice("_",1)) if "_" in a and a.get_slice("_",1).is_valid_int() else -1
-	if a=="preferences" and g.state!="brief":return true
+	if bags.choose(g,a):return true
+	if Showcase.choose(g,self,a):return true
+	if a=="bag":
+		if not g.state in ["pause","decision"] or not bags.live(g):return true
+		origin["bag"]=g.state
+	if a in ["preferences","mods"] and g.state!="brief":return true
+	if o.enabled and Spoils.choose(g,a) or Rulebook.choose(g,self,a):return true
+	if a.begins_with("bag_"):
+		held=[["item","pact","part"][i],int(a.get_slice("_",2))]
+		return true
+	if a.begins_with("see_"):
+		if g.state=="skills" and pick.get("skills",-1)==i and b.eligible(i):b.learn(g,i)
+		pick[g.state]=i
+		return true
+	if a=="extras":
+		more=g.state in ["forge","board"]
+		g.focus=0
+		return true
+	if a=="afterword":
+		afterword=-1. if afterword==g.run_time_total else g.run_time_total
+		g.focus=0
+		return true
+	if a.begins_with("tab_"):
+		tab=i
+		return true
+	if a in ["spoils","deal"] or Looks.choose(g,a):return true
+	if a=="looks" and not g.state in ["locker","service"]:return true
+	if a=="fitting" and g.state!="forge":return true
+	if a=="splitview":
+		split+=1
+		return true
+	if g.state=="deal" and o.director.Deals.choose(g,a):return true
+	if a=="locker" and g.state!="preferences" or a=="ascend" and not b.Ascend.on(g):return true
+	if a in ["kitsupply","kitcall","kitform","kitfinish","kittitle"]:
+		if g.state=="locker" or a=="kitfinish" and g.state=="looks":g.Prestige.cycle(g,a)
+		return true
+	if a in ["pact","apexfuse"]:
+		if g.state=="ascend":
+			if a=="pact":b.Ascend.pact(g)
+			else:b.Ascend.fuse(g)
+		return true
+	if a.begins_with("level_"):
+		if g.state=="brief" and i in [0,1,2]:
+			g.danger=steep(g,i)
+			ac["level"]=i
+			g.save_game()
+		return true
 	if a=="practice_build":
+		if g.state=="archive":
+			if not g.job in ac.classes:g.job=ac.classes[0]
+			g.state="brief"
 		g.drill.enter(g)
 		return true
 	if a.begins_with("test"):
@@ -70,6 +177,15 @@ func choose(g,a):
 			breakdown=false
 		open(g,a)
 		return true
+	if a=="again":
+		# Straight back out: the same class, the same difficulty, no film.
+		if not o.enabled or not g.state in ["death","victory"] or not g.expedition_saved.is_empty():return true
+		if o.s.job in ac.classes:g.job=o.s.job
+		g.danger=o.s.danger
+		g.launching=true
+		g.start(false,"expedition")
+		if g.state=="flight":g.extra_choice("skip")
+		return true
 	if a=="retry" and o.enabled:
 		g.menu()
 		open(g,"brief")
@@ -80,7 +196,7 @@ func choose(g,a):
 			else:open(g,"brief")
 		"return":back(g)
 		"deploy":
-			if g.state!="brief" or not Ops.Rules.unlocked(ac,g.condition) or not g.job in ac.classes or not g.expedition_saved.is_empty():return true
+			if g.state!="brief" or not Ops.Rules.valid(ac,Rulebook.chosen(g)) or not g.job in ac.classes or not g.expedition_saved.is_empty():return true
 			g.launching=true
 			g.start(false,"expedition")
 		"prev","forward":
@@ -88,11 +204,20 @@ func choose(g,a):
 			weapon=0
 			utility=0
 			message=""
-		"danger":g.danger=(g.danger+1)%(ac.danger+1)
+			if is_instance_valid(fitting_room):
+				fitting_room.queue_free()
+				fitting_room=Mastery.preview(g)
+		"danger":
+			g.danger=(g.danger+1)%(ac.danger+1)
+			message="DANGER %d    /    "%g.danger+(g.Prestige.DANGERS_VI if g.language else g.Prestige.DANGERS)[g.danger]
 		"condition":
 			g.condition=(g.condition+1)%Ops.CONDITIONS.size()
+			mods=[]
 			message=""
 		"lasthits":show_hits=true
+		"buildview":
+			breakdown=false
+			details=false
 		"losses":incoming_page=0
 		"morelosses":incoming_page+=1
 		"dealt":incoming_page=-1
@@ -123,6 +248,7 @@ func choose(g,a):
 				blueprint=r.get("blueprint",0) if r.get("blueprint",0) in o.Focus.plans(g) else 0
 				g.job=r.job
 				g.condition=r.get("rule",0)
+				mods=r.get("mods",[]).duplicate()
 				g.danger=mini(r.danger,ac.danger)
 				var gun=r.get("start",0)
 				weapon=gun if gun in Research.options(ac,g.job,false) else 0
@@ -138,6 +264,8 @@ func choose(g,a):
 			if g.state=="preferences":
 				var choices=o.Focus.plans(g)
 				blueprint=choices[(choices.find(blueprint)+1)%choices.size()]
+		"trade":
+			if g.state=="research":Research.trade(g)
 		"unlock":
 			if ac.credits>=35 and not g.job in ac.classes:
 				ac.credits-=35
@@ -155,11 +283,11 @@ func choose(g,a):
 			page+=1
 		"prevpage":page-=1
 		"prevgroup":
-			filter=wrapi(filter-1,0,13)
+			filter=BOOK[wrapi(BOOK.find(filter)-1,0,BOOK.size())]
 			page=0
-		"supporttype":o.s.support=(o.s.support+1)%C.SUPPORT.size()
+		"supporttype":o.s.support=o.auxiliary.cycle(g)
 		"newgroup":
-			filter=(filter+1)%13
+			filter=BOOK[(BOOK.find(filter)+1)%BOOK.size()]
 			page=0
 		"refit":
 			if g.scrap>=6:
@@ -167,9 +295,9 @@ func choose(g,a):
 				b.s.mod=(b.s.mod+1)%4
 				g.refresh_outfit()
 		"heal18":
-			if g.scrap>=12 and g.player.health<120:
+			if g.scrap>=12 and g.player.health<g.max_health():
 				g.scrap-=12
-				g.player.health=minf(120.,g.player.health+45.)
+				g.heal(45.)
 		"recycle":
 			if b.s.mod or b.s.gear[0]>1:
 				b.s.mod=0
@@ -183,13 +311,17 @@ func choose(g,a):
 		_:
 			if a.begins_with("focus_") and g.state=="preferences" and i>=0 and i<o.Focus.TITLES.size():preference=i
 			elif a.begins_with("wear_") and g.state=="service":
-				if i>=0 and i<Mastery.LOOKS.size() and Research.level(ac,g.job)>=Mastery.MINIMUM[i]:
+				if i>=0 and i<Mastery.LOOKS.size() and Research.zones(ac,g.job)>=Mastery.MINIMUM[i]:
 					ac.uniforms[g.job]=i
 					g.focus=i
 					g.save_game()
 			elif a.begins_with("node_") and g.state=="skills":b.learn(g,i)
 			elif a.begins_with("gear_") and g.state=="forge":b.upgrade(g,i)
+			elif a.begins_with("fit_") and g.state=="fitting":fitting.choose(g,a)
+			elif a.begins_with("rise_") and g.state=="ascend":b.Ascend.upgrade(g,i)
+			elif a.begins_with("core_") and g.state=="ascend":b.Ascend.learn(g,i)
 			elif a.begins_with("travel_") and g.state=="paths":o.departure.start(g,i)
+			elif a.begins_with("tier_") and g.state=="research":page=clampi(i,0,3)
 			elif a.begins_with("tech_") and g.state=="research":
 				Research.buy(g,i)
 			else:return false
@@ -207,123 +339,88 @@ func draw(h,c):
 	var b=o.build
 	var report=o.enabled and g.state in ["death","victory"]
 	if not report and not g.state in PANELS:return false
-	h.rect(Vector2.ZERO,h.view.x,h.view.y,"100e11cc")
-	h.panel(c-Vector2(566,327),1132,655,11)
-	var titles=["EXPEDITION","HEADQUARTERS","SPECIALIZATION","WORKSHOP","NEXT SECTOR","DAWN FIELD","RESEARCH","RUN HISTORY","CODEX","FIELD MAP","SERVICE RECORD","SYNERGIES","BUILD TEST","RESEARCH FOCUS"]
-	var title=("OPERATION CLEAR" if o.s.won else "OVERRUN") if report else titles[PANELS.find(g.state)]
-	h.banner(title,c-Vector2(0,302),45)
-	var hero=C.CLASSES[b.job if o.enabled else g.job]
-	var resources="%d CR    /    %d SAMPLES"%[a.credits,a.samples]
 	if report:
-		if g.last_hits.fatal:
-			g.LastHits.results(h,c)
-			return true
-		h.label(hero.name+"    /    "+g.GUNS[g.primary],c-Vector2(0,200),35,h.GOLD)
-		h.label("%d ZONES     /     %d KILLS     /     %d ALPHAS     /     %d EVENTS"%[o.s.cleared,g.kills,o.s.bosses,o.s.events],c-Vector2(0,136),27)
-		h.label("%d s    /    ENDLESS %d s    /    SEED %d"%[int(g.run_time_total),int(o.s.overtime),g.run_seed],c-Vector2(0,79),24)
-		h.label("+"+str(o.s.reward)+" CR      /      "+resources,c-Vector2(0,10),28,h.LIME)
-		if o.s.order:h.label("FIELD CROSS   /   +3 SAMPLES",c+Vector2(0,78),21,h.GOLD)
-		if g.state=="death" and g.death_reason:h.label("FINAL HIT    /    "+g.death_reason,c+Vector2(0,44),22)
-		key(h,c+Vector2(-255,108),510,"NEW RUN","retry")
-		key(h,c+Vector2(-255,185),510,"MAIN MENU","menu")
+		preload("res://post_front.gd").ending(h,c)
 		return true
+	if g.state=="atlas":h.panel(c-Vector2(566,327),1132,655,11)
+	elif g.state=="bag" or g.state=="paths" and bags.live(g):
+		bags.render(h,c,g.state=="paths")
+		return true
+	elif g.state!="brief" or not g.stage.on(g):Post.panel(h,c)
+	if not g.state in ["forge","board"]:more=false
+	var titles=["EXPEDITION",Post.w(h,"BASE","CĂN CỨ"),"SKILLS","WORKSHOP","NEXT SECTOR",Post.w(h,"YOU WON","THẮNG RỒI"),"RESEARCH","RUN HISTORY",Post.w(h,"COLLECTION","SỔ SƯU TẬP"),"FIELD MAP",Post.w(h,"CLASSES AND LOOKS","LỚP VÀ NGOẠI HÌNH"),"SYNERGIES","BUILD TEST","RESEARCH FOCUS","ADVANCED GEAR",Post.w(h,"GOALS","MỤC TIÊU"),"STARTING KIT","ALPHA REWARD","RULES",o.director.Deals.TITLE.get(o.director.counter.get("kind",""),"") if o.enabled else "","COSMETICS","FITTING ROOM",""]
+	var title=titles[PANELS.find(g.state)]
+	if g.state=="atlas":h.banner(title,c-Vector2(0,302),45)
+	elif g.state!="brief":Post.header(h,c,{"forge":Post.w(h,"MORE","KHÁC"),"board":Post.w(h,"RECORDS","KỶ LỤC")}[g.state] if more else title)
 	match g.state:
 		"atlas":
 			preload("res://atlas.gd").render(h,c)
-			if o.s.calls and o.s.condition!=o.Rules.ISOLATED:key(h,c+Vector2(238,248),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
-		"preferences":o.Focus.render(h,c,self)
+			if o.s.calls and not o.Rules.active(o.s,o.Rules.ISOLATED):key(h,c+Vector2(238,248),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
+		"preferences":
+			o.Focus.render(h,c,self)
+		"ascend":b.Ascend.render(h,c,self)
+		"spoils":Spoils.render(h,c,self)
+		"deal":o.director.Deals.render(h,o.director.counter,c,self)
+		"mods":Rulebook.render(h,c,self)
+		"board":g.Prestige.board(h,c,self)
+		"locker":g.Prestige.locker(h,c,self)
+		"looks":Looks.render(h,c,self)
+		"fitting":fitting.render(h,c,self)
 		"drill":g.drill.render(h,c,self)
 		"service":Mastery.render(h,c,self)
 		"links":g.Adapt.render(h,c,self)
-		"brief":
-			Gallery.portrait(h,"operators",g.job,c+Vector2(-470,-163),104,h.GOLD)
-			h.label("%02d / 16"%[g.job+1]+"    •    "+hero.name,c-Vector2(0,204),43,h.GOLD)
-			key(h,c+Vector2(-496,-230),149,"<","prev")
-			key(h,c+Vector2(347,-230),149,">","forward")
-			h.label(hero.summary,c+Vector2(68,-141),23)
-			h.label(hero.passive+"     /     "+hero.active+"    >    "+hero.ultimate,c+Vector2(68,-94),26,h.LIME)
-			var gun=weapon if weapon>0 else b.START[g.job]
-			key(h,c+Vector2(-483,-42),467,g.GUNS[gun],"loadout")
-			h.weapon_art(c+Vector2(-410,-15),gun,.74)
-			key(h,c+Vector2(16,-42),467,"DANGER   %d   /   %d"%[g.danger,a.danger],"danger")
-			key(h,c+Vector2(-483,33),467,o.CONDITIONS[g.condition],"condition")
-			key(h,c+Vector2(16,33),467,"SEED    /    "+(str(g.chosen_seed) if g.chosen_seed else "RANDOM"),"rerun")
-			var rating=o.Rules.RATING[g.condition]
-			var eligible=o.Rules.unlocked(a,g.condition)
-			h.label(o.Rules.DETAILS[g.condition]+"    /    +%d%% CR"%(rating*10),c+Vector2(0,109),19)
-			var rank=Research.level(a,g.job)
-			var progress=("MASTER" if rank==30 else "LV %d   /   %d XP"%[rank,a.mastery.get(g.job,0)])
-			var next="ALT AT 40" if rank<3 else ("UTILITY AT 80" if rank<5 else ("BARRICADE AT 180" if rank<10 else "FIELD KIT"))
-			h.label(message if message else resources+"    /    "+progress+"    /    "+next,c+Vector2(0,149),21,h.GOLD)
-			key(h,c+Vector2(264,183),243,g.TOOL_NAMES[utility]+"  >","utility")
-			h.part(c+Vector2(296,210),20+utility,36.)
-			key(h,c+Vector2(-484,183),220,"MASTERY","service")
-			var ready=g.job in a.classes
-			key(h,c+Vector2(-207,252),378,"LOOT   /   "+o.Focus.TITLES[preference],"preferences")
-			if ready:key(h,c+Vector2(190,252),317,"BUILD TEST","practice_build")
-			if not eligible:key(h,c+Vector2(-242,183),484,"REQUIRES DANGER %d"%(rating-2),"condition")
-			else:key(h,c+Vector2(-242,183),484,"DEPLOY" if ready else "UNLOCK    /    35 CR","deploy" if ready else "unlock",true)
-		"skills":
-			h.label(hero.name+"    /    LV %d     •     %d SP     /     %d XP"%[b.s.level,b.s.points,b.s.xp],c-Vector2(0,234),28,h.GOLD)
-			for col in 2:
-				var x=-516+col*532
-				h.label(hero.branch[col],c+Vector2(x+251,-187),25,h.LIME)
-				for j in 6:
-					var i=col*6+j
-					var p=c+Vector2(x,-155+j*62)
-					if j:h.rect(p+Vector2(249,-6),4,8,h.GOLD)
-					key(h,p,500,("✓  " if b.has_skill(i) else ("+  " if b.eligible(i) else ""))+hero.skill[i]+"    /    "+b.PERKS[b.job].split(" ")[i].to_upper(),"node_"+str(i),b.has_skill(i))
-			key(h,c+Vector2(170,253),337,"WORKSHOP","forge")
-			h.label(hero.ultimate if b.s.ultimate else "ULT   /   7 SP + 1 BRANCH",c+Vector2(0,278),20,h.GOLD)
-		"forge":
-			h.label(str(g.scrap)+" SCRAP",c-Vector2(0,225),28,h.GOLD)
-			for i in 5:
-				var label=b.KIT[i]+"    /    "+("LV %d     +    %d SCRAP"%[b.s.gear[i],b.cost(i)] if b.s.gear[i]<4 else b.EVOLVED[i])
-				key(h,c+Vector2(-516,-177+i*70),474,label,"gear_"+str(i))
-			for i in 8:
-				h.label(b.LOOT[i]+"   x%d    /    "%b.s.loot[i]+b.DETAILS[i],c+Vector2(245,-163+i*36),19,h.LIME if b.s.loot[i]>0 else "a89f93")
-			key(h,c+Vector2(4,109),492,"MOD    /    "+["NONE","TOXIN","FROST","FIRE"][b.s.mod]+"    >    6 SCRAP","refit")
-			key(h,c+Vector2(-516,178),474,"HEAL  +45    /    12","heal18")
-			key(h,c+Vector2(4,178),492,o.team.NAMES[b.s.family][b.s.subtype][0]+"    >","subtype")
-			key(h,c+Vector2(-191,252),317,"SYNERGIES","links")
-			key(h,c+Vector2(168,252),334,"RECYCLE MOD   /   +5","recycle")
-		"paths":o.Routes.render(h,c,self)
-		"decision":
-			h.label("VICTORY SECURED",c-Vector2(0,166),45,h.LIME)
-			h.label("Keep fighting here or return with your rewards.",c-Vector2(0,89),25)
-			key(h,c+Vector2(-282,-4),564,"EXTRACT","evacuate")
-			key(h,c+Vector2(-282,80),564,"STAY & FIGHT","stay")
-			h.label("Endless continues on this battlefield. Your victory is permanent.",c+Vector2(0,194),23,h.GOLD)
-		"archive":
-			h.label(resources,c-Vector2(0,204),32,h.GOLD)
-			h.label("%d WINS     /     %d CLASSES     /     %d DISCOVERIES     /     BEST %ds"%[a.wins,a.classes.size(),a.codex.size(),a.best],c-Vector2(0,137),23)
-			for i in 3:key(h,c+Vector2(-252,-60+i*80),504,["RESEARCH","RUN HISTORY","CODEX"][i],["research","records18","database"][i])
+		"brief":Desk.brief(h,c,self)
+		"skills":Desk.skills(h,c,self)
+		"forge":Desk.forge(h,c,self)
+		"decision":Desk.decision(h,c)
+		"archive":Desk.archive(h,c,self)
+		"paths":
+			o.Routes.render(h,c,self)
+			if o.s.picks:Post.key(h,c+Vector2(-206,-306),300,"REWARD READY    ×%d"%o.s.picks.size(),"claim",true)
 		"research":Research.render(h,c,self)
 		"records18":Archive.render(h,c,self)
+		"database" when Showcase.render(h,c,self):pass
 		"database":
 			var rows=[]
-			var groups=["enemy","elite","boss","event","map","item","building","extraction","mutation","evolution","badges","sites","secret"]
-			key(h,c+Vector2(-191,-243),382,groups[filter].to_upper()+"     >","newgroup")
-			if filter==10:rows.assign(g.achievements)
+			var groups=["enemy","elite","boss","event","map","item","building","extraction","mutation","evolution","badges","sites","secret","class","weapon","ally","support","horde","synergy","reaction","room","branch","corrupt","fusion","variant","form","status","material","mix","part"]
+			if filter==10:rows.assign(preload("res://honors.gd").rows(g))
 			for id in a.codex:
 				if id.get_slice(".",0)!=groups[filter]:continue
 				var k=int(id.get_slice(".",1))
 				if filter in [0,2]:rows.append(id)
-				elif filter==5:rows.append(b.LOOT[k]+"   /   "+b.DETAILS[k])
+				elif filter==5:rows.append(b.LOOT[k]+"   /   "+b.detail(g,k))
 				elif filter==8:rows.append(g.PARTS[k]+"    /    "+g.TRAITS[k])
 				elif filter==9:rows.append(b.KIT[k]+"    /    "+b.EVOLVED[k])
-				elif filter==12:rows.append(C.MAPS[k][0]+"    /    BLACK BOX")
+				elif filter==12:rows.append(C.MAPS[k][0]+"    /    "+preload("res://logs.gd").line(k,g.language))
 				elif filter==11:rows.append(preload("res://fixtures.gd").SITES[k].to_upper())
 				elif filter==6:rows.append(C.BUILDINGS[k][0])
+				elif filter==13:rows.append(C.CLASSES[k].name+"    /    "+C.CLASSES[k].active)
+				elif filter==14:rows.append(g.GUNS[k])
+				elif filter==15:rows.append("    /    ".join([C.TURRETS,C.DRONES,C.ALLIES,C.MINIONS][k/100][k%100]))
+				elif filter==16:rows.append("    /    ".join(C.SUPPORT[k]))
+				elif filter==17:rows.append("    /    ".join(C.HORDES[k]))
+				elif filter==18:rows.append(g.Adapt.TITLES[k]+"    /    "+g.Adapt.BONUS[k])
+				elif filter==19:rows.append("    /    ".join(o.elements.REACTIONS[k]))
+				elif filter==20:
+					var tales=preload("res://hidden_tales.gd")
+					rows.append(tales.title(k)+"    /    "+tales.line(k,g.language))
+				elif filter>20:continue
 				elif filter==7:rows.append("    /    ".join(C.EXTRACTIONS[k]))
 				else:rows.append("    /    ".join([C.ENEMIES,C.ELITES,C.BOSSES,C.EVENTS,C.MAPS][filter][k]))
-			if not rows:h.label("NO RECORDS",c,28)
-			elif filter in [0,2]:o.threat.Specimens.show(h,c,self,rows)
-			else:
-				page=page%ceili(rows.size()/8.)
-				for i in mini(8,rows.size()-page*8):h.label(rows[page*8+i],c+Vector2(0,-148+i*48),20)
-				if rows.size()>8:key(h,c+Vector2(168,252),333,"NEXT PAGE","nextpage")
-	key(h,c+Vector2(-510,252),285,"BACK","return")
+
+			var seen=rows.size() if filter<21 else (Codex.parts_seen(g).size() if filter==29 else Codex.found(g,groups[filter]).size())
+			for side in 2:
+				var at=c+Vector2(-526+side*598,-236)
+				Post.slab(h,at,70,54,["prevgroup","newgroup"][side])
+				Post.chevron(h,at+Vector2(35,26),Post.PEN,side*2-1,1.2)
+			h.fit(h.caps(Codex.title(groups[filter])),c+Vector2(-193,-209),500,28,Post.PEN,.5,0)
+			h.label("%d / %d"%[mini(seen,CODEX[filter]),CODEX[filter]],c+Vector2(526,-209),28,Post.FADED,1,0)
+			if filter==28:Codex.mixes(h,c,self)
+			elif filter==29:Codex.parts(h,c,self)
+			elif filter in [0,2]:Codex.portraits(h,c,self,rows,CODEX[filter])
+			else:Codex.list(h,c,self,groups[filter],CODEX[filter],rows)
+	if g.state=="atlas":key(h,c+Vector2(-510,252),285,"BACK","return")
+	else:Post.back(h,c)
 	return true
 
 func combat(h):
@@ -331,30 +428,37 @@ func combat(h):
 	var o=g.op
 	var b=o.build
 	var hero=C.CLASSES[b.job]
-	var p=Vector2(h.left+20,h.top+113)
-	h.rect(p,234,6,"201c19")
-	h.rect(p,234*minf(1.,float(b.s.xp)/b.need()),6,h.LIME)
-	key(h,p+Vector2(0,13),236,"LV %d    /    %d SP"%[b.s.level,b.s.points]+("" if g.mobile or g.controller else "   [B]"),"skills",b.s.points>0)
-	if not g.convoy.driving:
-		key(h,Vector2(h.action_edge(),h.bottom-227),292,(hero.ultimate if b.s.ultimate else hero.active)+("    %.1f"%b.s.cool if b.s.cool>0 else ("" if g.mobile or g.controller else "   [C]")),"cast",b.s.cool<=0)
-	if b.job==13 or b.job==10:
-		var meter=b.s.energy/12. if b.job==13 else b.s.raises/9.
-		var pos=Vector2(h.action_edge()+4,h.bottom-166)
-		h.rect(pos,284,5,"211c1b")
-		h.rect(pos,284*meter,5,"6bcfec" if b.job==13 else "b887e1")
+	var p=Vector2(h.left+20,h.top+73)
+	var desk=not g.mobile and not g.controller
+	# Only what can be used now: points to spend, a reward to pick, the squad order.
+	var spot=Vector2(h.left+50,h.top+49)
+	if b.s.points>0 and not g.drill.profile and not g.bag.on:
+		h.badge(spot,28,"skillpoint","","skills",true,0.,0.,b.s.points,"B" if desk else "")
+		spot.x+=74
+	if not g.convoy.driving and o.taught(g,1):
+		var at=Vector2(h.action_edge()+44,h.bottom-121)
+		b.full=maxf(b.full,b.s.cool)
+		if b.s.cool<=0.:b.full=0.
+		h.badge(at,42,"ultimate" if b.s.ultimate else "skill",hero.ultimate if b.s.ultimate else hero.active,"cast",b.s.cool<=0.,clampf(b.s.cool/maxf(.1,b.full),0.,1.),b.s.cool,-1,"C" if desk else "")
+		if b.job in [9,10,13]:
+			var meter=b.s.energy/float(b.storage()) if b.job==13 else (float(b.s.raises)/b.raise_cost() if b.job==10 else b.s.rage*.01)
+			h.arc_band(at,44.,-PI*.5,-PI*.5+TAU*clampf(meter,.001,1.),40,Color("6bcfec" if b.job==13 else ("b887e1" if b.job==10 else "ff6146")),5.)
 	if g.drill.profile:
-		key(h,p+Vector2(0,151),236,"BUILD TEST","drill")
+		key(h,p+Vector2(0,151),236,Post.w(h,"COMBINE","KẾT HỢP"),"drill")
 		g.drill.lab.overlay(h)
+	elif o.s.picks and not g.bag.on:
+		h.badge(spot,28,"gift","","claim",true,0.,0.,o.s.picks.size())
+		spot.x+=74
 	if o.team.units:
 		o.team.draw_order(h)
-		key(h,p+Vector2(0,82),236,o.team.ORDERS[o.team.command]+("" if g.mobile or g.controller else "    [T]"),"order")
+		if not g.bag.on:h.badge(spot,28,"order%d"%o.team.command,o.team.ORDERS[o.team.command],"order",false,0.,0.,-1,"T" if desk else "")
 		for u in o.team.units:
 			var loc=g.screen(g.flat(u.node),2.4)
 			h.rect(loc-Vector2(18,2),36,4,"171614")
 			h.rect(loc-Vector2(18,2),36*maxf(u.hp,0.)/u.maxhp,4,"6ffad2")
-	if o.s.calls and o.s.condition!=o.Rules.ISOLATED:
-		var status="  %ds"%ceili(o.s.cool) if o.s.cool>0 else "  x%d"%o.s.calls
-		key(h,Vector2(h.right-307,h.top+112),284,C.SUPPORT[o.s.support][0]+status,"call")
+			if u.shield>0.:h.rect(loc-Vector2(18,7),36*minf(1.,u.shield/maxf(16.,u.maxshield)),3,"9fd8ee")
+	if o.s.calls and not g.bag.on and not o.Rules.active(o.s,o.Rules.ISOLATED):
+		h.badge(Vector2(h.right-51,h.top+130),32,"air",C.SUPPORT[o.s.support][0],"call",o.s.cool<=0,0.,maxf(0.,o.s.cool),o.s.calls,"V" if desk else "")
 	for r in o.front.grid.groups.values():
 		if r.fuses!=3:continue
 		if r.mode<0:
@@ -370,19 +474,8 @@ func combat(h):
 		if trace and loc.distance_to(g.flat(g.player))<5.5:
 			h.label("SIGNAL   %d%%"%int(branch.s.progress*10),g.screen(loc,3.2),20,h.LIME)
 		else:h.waypoint(loc,"TRANSMITTER" if trace else "BLACK BOX","8adac0")
-	var j=o.director.current()
-	if j:
-		var shift=65 if is_instance_valid(g.current_boss) and g.current_boss.health>0 else 0
-		var label=C.EVENTS[j.id][0].to_upper()+"    /    %ds"%ceili(j.left)
-		h.label(label,Vector2(h.view.x*.5,h.top+181+shift),21,"88efff")
-		if j.status=="engaged" or j.kind in [3,10,11]:
-			var progress="  %d%%"%roundi(100*j.work/j.need)
-			if j.kind in [o.director.INTERCEPT,o.director.DESTROY]:progress="   /   %d%% HP"%ceili(j.health)
-			elif j.kind!=o.director.SURVIVE:progress+="   /   %d HP"%ceili(j.health)
-			h.label(o.director.ACTIONS[j.kind]+progress,Vector2(h.view.x*.5,h.top+207+shift),19)
-		if j.kind!=3 and j.pos.distance_to(g.flat(g.player))>2.:
-			h.waypoint(j.pos,o.director.ACTIONS[j.kind],"88efff")
+	o.auxiliary.overlay(h)
+	o.director.Play.hud(h,o.director,86 if is_instance_valid(g.current_boss) and g.current_boss.health>0 else 0)
 	for z in g.enemies:
 		if z.has_meta("nest"):h.label("NEST",g.screen(g.flat(z),1.77),17,h.LIME)
-		elif z.has_meta("elite"):h.label(z.get_meta("title",C.ELITES[z.get_meta("elite")][0]),g.screen(g.flat(z),2.85),16 if z.get_meta("strains",[]).size()>1 else 18,"ffba69")
 		elif o.s.scan>0 and z.kind!=7:h.label("+",g.screen(g.flat(z),2.5),17,h.LIME)

@@ -1,10 +1,15 @@
 extends RefCounted
+const Post=preload("res://post.gd")
 const C=preload("res://catalog.gd")
 const A=preload("res://adaptation.gd")
 const Alpha=preload("res://alpha.gd")
 const Strains=preload("res://strains.gd")
-const FAMILY=["COMMON","HUNTER","HEAVY","RANGED","HAZARD","COMMANDER","MUTANT","EXPERIMENTAL"]
-const FAMILY_VI=["THƯỜNG","THỢ SĂN","HẠNG NẶNG","TẦM XA","LÂY NHIỄM","CHỈ HUY","ĐỘT BIẾN","THÍ NGHIỆM"]
+const FAMILY=["COMMON","HUNTER","HEAVY","RANGED","HAZARD","COMMANDER","MUTANT","EXPERIMENTAL","DROWNED","FUSED","BEAST","HORROR"]
+const FAMILY_VI=["THƯỜNG","THỢ SĂN","HẠNG NẶNG","TẦM XA","LÂY NHIỄM","CHỈ HUY","ĐỘT BIẾN","THÍ NGHIỆM","CHẾT ĐUỐI","LAI MÁY","QUÁI THÚ","QUÁI DỊ"]
+# How to answer the newest Alphas, 40-43.
+const DUEL=["Sidestep the anchor, then leave the ground it drags back over.","Stay beside the jaws, never in front. Geysers walk on in a line.","Close in past the flak gun, then walk across the line of shells.","Leave the line between the two rods. Dash as it drops.","Its three heads bite in turn. Stay out of the middle and behind it, and break the call for the pack.","Leave the front when it rears up, then keep turning as the bodies fall in a line."]
+const DUEL_VI=["Bước ngang né neo, rồi tránh khoảng đất nó kéo neo về.","Đứng bên hông, đừng đứng trước miệng. Cột nước phun nối tiếp thành hàng.","Áp sát qua tầm pháo chùm, rồi chạy cắt ngang hàng đạn rơi.","Rời khỏi đường nối hai cọc. Lướt khi nó rơi xuống.","Ba đầu ngoạm lần lượt. Vòng ra sau, đừng đứng giữa, và cắt ngang tiếng gọi bầy.","Rời mặt trước khi nó chồm lên, rồi đổi hướng liên tục vì xác rơi thành hàng."]
+static func clan(id):return id/10 if id<80 else 8+int(id>84)+int(id>89)+int(id>99)
 const COUNTER=["Keep a lane open and shoot through the crowd.","Dodge sideways as the hunter closes in.","Use critical hits to bypass armor.","Circle the shooter and avoid the warning zone.","Finish at range and keep moving after the kill.","Isolate from the pack before its next pulse.","Keep a clear flank and avoid the red markers.","Use bursts between attacks and save a dash."]
 const COUNTER_VI=["Chừa đường lui và bắn xuyên hàng địch.","Lướt ngang khi thợ săn áp sát.","Dùng đòn chí mạng để xuyên giáp.","Di chuyển vòng quanh và né vùng báo đòn.","Hạ từ xa rồi tránh vị trí xác địch.","Tách khỏi bầy trước khi nó hỗ trợ đồng loại.","Giữ lối thoát bên sườn và né vùng đỏ.","Bắn từng loạt giữa các đòn và để dành một lần lướt."]
 # Component indices are shared by geometry, encounter logic and the guide.
@@ -19,7 +24,8 @@ static func core(id):
 	return -1
 
 static func mount(z,id,restore=false):
-	preload("res://art/headgear.gd").infected(z,id,false)
+	if id>=80:return preload("res://breeds.gd").mount(z,id)
+	if not z.Forms.species(z,id):preload("res://art/headgear.gd").infected(z,id,false)
 	var k=core(id)
 	if k<0:return
 	if not restore:z.set_meta("core_hp",maxi(9,roundi(.37*z.vitality)))
@@ -83,40 +89,29 @@ static func show(h,c,desk,rows):
 	var vi=g.language==1
 	var boss=desk.filter==2
 	desk.page=wrapi(desk.page,0,rows.size())
-	var key=rows[desk.page]
-	var id=int(key.get_slice(".",1))
+	var id=int(rows[desk.page].get_slice(".",1))
 	var entry=(C.BOSSES if boss else C.ENEMIES)[id]
-	var row=g.account.encounters.get(key,{"seen":0,"down":0,"places":[],"mods":[],"broken":0})
-	desk.key(h,c+Vector2(-499,-243),195,"<","prevgroup")
-	desk.key(h,c+Vector2(304,-243),195,">","newgroup")
-	desk.Gallery.portrait(h,"alpha" if boss else "hosts",id,c+Vector2(-492,-145),211,"ee8050" if boss else h.GOLD)
-	var text_center=c+Vector2(118,0)
-	var family="ALPHA" if boss else (FAMILY_VI if vi else FAMILY)[id/10]
-	h.label("%s     /     %s"%[family,entry[0]],text_center+Vector2(0,-147),33,h.GOLD)
-	h.label(entry[1],text_center+Vector2(0,-106),22)
-	var line="ĐÃ GẶP %d    /    ĐÃ HẠ %d    /    PHÁ LÕI %d" if vi else "SEEN %d    /    KILLS %d    /    CORES %d"
-	h.label(line%[row.seen,row.down,row.broken],text_center+Vector2(0,-67),21,h.LIME)
+	Post.photo(h,c+Vector2(-526,-168),Vector2(400,400),("titan" if id>39 else "alpha") if boss else "hosts",id-40*int(boss and id>39))
+	var at=c+Vector2(-98,-168)
+	h.fit(entry[0],at+Vector2(0,32),620,42,Post.PEN,0,0)
+	Post.words(h,entry[1],at+Vector2(0,78),620,22,Post.FADED,2)
+	var tip=""
 	if boss:
-		var decks=Alpha.FINAL[id-36] if id>=36 else [Alpha.DECK[id]]
-		for i in decks.size():h.label("   >   ".join(decks[i]).to_upper(),text_center+Vector2(0,-29+i*22),18,h.GOLD)
-		var hint="Bắn hai bên sườn. Tăng 25% sát thương khi boss sơ hở." if vi else "Hit both flank organs. Deal 25% extra damage during recovery."
-		if id==1:hint="Đánh vòng sang sườn để vượt khiên và tăng 30% sát thương." if vi else "Flank the shield for 30% extra damage."
-		h.label(hint,text_center+Vector2(0,49),22)
+		tip="Bắn hai bên sườn. Tăng 25% sát thương khi Alpha sơ hở." if vi else "Hit both flank organs. Deal 25% extra damage during recovery."
+		if id==1:tip="Đánh vòng sang sườn để vượt khiên và tăng 30% sát thương." if vi else "Flank the shield for 30% extra damage."
+		if id>=40:tip=(DUEL_VI if vi else DUEL)[id-40]
 	else:
-		var k=core(id)
-		var tip=(COUNTER_VI if vi else COUNTER)[id/10]
-		if k>=0:
-			var ability=(POWER_VI if vi else POWER)[k]
-			h.label(ability+"    /    "+("PHÁ LÕI" if vi else "BREAK CORE"),text_center+Vector2(0,-24),21,h.GOLD)
-			tip="Bắn từ sau hoặc chí mạng để ngắt xung và làm chậm." if vi else "Rear hits or criticals break the core, stop pulses and slow movement."
-		h.label(tip,text_center+Vector2(0,12),22)
-		var mods=row.mods.slice(-4).map(func(i):return Strains.LABELS[i])
-		h.label(("TINH ANH    /    " if vi else "ELITE    /    ")+("   +   ".join(mods) if mods else "—"),text_center+Vector2(0,50),19,h.GOLD)
-	var items=A.FAMILIES[11 if boss else A.LINEAGE[id]].map(func(i):return g.PARTS[i])
-	h.label("CÓ THỂ THU" if vi else "POSSIBLE DROPS",c+Vector2(0,89),18,h.LIME)
-	for i in ceili(items.size()/3.):h.label("   /   ".join(items.slice(3*i,3*i+3)),c+Vector2(0,120+i*27),20)
-	var places=row.places.slice(-4).map(func(i):return C.MAPS[i][0])
-	h.label(("ĐÃ GẶP TẠI" if vi else "LOCATIONS")+"    /    "+("   •   ".join(places) if places else "—"),c+Vector2(0,195),20,h.LIME)
-	desk.key(h,c+Vector2(-157,252),148,"<","prevpage")
-	h.label("%d / %d"%[desk.page+1,rows.size()],c+Vector2(90,278),22)
-	desk.key(h,c+Vector2(195,252),148,">","nextpage")
+		var Breeds=g.op.threat.Breeds
+		tip=(COUNTER_VI if vi else COUNTER)[id/10] if id<80 else Breeds.tip(id,vi)
+		if core(id)>=0:tip="Bắn từ sau hoặc chí mạng để phá lõi. Giữ lõi nguyên để dễ lấy bộ phận." if vi else "Rear hits or criticals break the core. Leave it whole for a better organ."
+	Post.words(h,tip,at+Vector2(0,150),620,24,h.GOLD,3)
+	var organs=A.FAMILIES[A.LINEAGE[id]] if not boss else g.op.tactics.ORGANS[id]
+	if not boss and core(id)>=0:organs=[g.op.tactics.CORES[core(id)]]+organs.filter(func(i):return i!=g.op.tactics.CORES[core(id)])
+	h.fit(Post.w(h,"MAY DROP","CÓ THỂ RƠI RA"),at+Vector2(0,258),300,20,Post.FADED,0,0)
+	var step=minf(126.,624./maxi(1,organs.size()))
+	for i in organs.size():
+		var q=at+Vector2(i*step,280)
+		Post.paper(h,q,step-8,120)
+		h.part(q+Vector2(step*.5-4,44),organs[i],minf(76.,step-14))
+		h.fit(g.PARTS[organs[i]],q+Vector2(step*.5-4,99),step-16,18,Post.PEN,.5,0)
+	Post.pager(h,c+Vector2(266,248),desk.page,rows.size(),260)

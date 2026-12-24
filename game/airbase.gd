@@ -65,7 +65,8 @@ static func roof(zone,i,cover):
 	g.box(Vector3(0,2.77,3.031),Vector3(4.31,.074,.084),"d99438")
 	return g
 
-static func defenses(arena):
+# From layout 6 the side fences stop at the kerb instead of crossing a lane.
+static func defenses(arena,shift=0.):
 	var g=arena.stock
 	for x in [-16.6,16.6]:
 		place(g,x,-4.92)
@@ -82,7 +83,7 @@ static func defenses(arena):
 		beam.light_color=Color("fbe7c1")
 	for side in [-1,1]:
 		for i in 5:
-			place(g,side*17.,-11.+i*3.)
+			place(g,side*17.,-11.+i*3.+shift)
 			for h in [.25,1.96]:g.box(Vector3(0,h,0),Vector3(.085,.091,3.),IRON)
 			g.box(Vector3(0,1.17,-1.49),Vector3(.14,2.34,.14),OLIVE)
 			for j in 12:
@@ -108,7 +109,7 @@ static func defenses(arena):
 	var pos=Vector2(-11.7,12.6).rotated(ROAD.angle())
 	arena.walls.append([pos,-ROAD.angle(),Vector2(2.,2.)])
 	for s in [-1,1]:
-		arena.walls.append([Vector2(s*17.,-5.).rotated(ROAD.angle()),-ROAD.angle(),Vector2(.094,7.5)])
+		arena.walls.append([Vector2(s*17.,-5.+shift).rotated(ROAD.angle()),-ROAD.angle(),Vector2(.094,7.5)])
 		arena.walls.append([Vector2(s*15.,-6.84).rotated(ROAD.angle()),-ROAD.angle(),Vector2(1.06,1.1)])
 
 static func runway(arena):

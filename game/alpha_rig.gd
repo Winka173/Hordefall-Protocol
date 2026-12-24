@@ -7,21 +7,22 @@ const PAINT=[
 	"cf4929","4bbfd5","8fab33","83c8e3","9ad14a","fb7339","5a88df","ce5e39",
 	"b45066","9bab43","a24036","a38869","c13b41","87b135","bc7798","b17a36",
 	"bf7547","8e755a","862a29","525075","8874b0","865834","e07845","937c52",
-	"b04232","d69a37","5c8073","53b4b9","c68842","d4453c","a173a5","d44b37"]
+	"b04232","d69a37","5c8073","53b4b9","c68842","d4453c","a173a5","d44b37",
+	"a07f36","4c716f","626b4c","c4bfae","9a4c40","6d3b33"]
 const BONE="d7be91"
 const STEEL="393940"
 
 static func attach(z,id):
-	z.piece(z.torso,"mantle"+str(id),func(g):mantle(g,id))
+	if id>=40:return preload("res://titan_rig.gd").dress(z,id)
+	preload("res://alpha_forms.gd").dress(z,id)
 	for side in [-1,1]:
 		var part=z.piece(z.torso,"socket%d/%d"%[id,side],func(g):component(g,id,side))
-		part.position=Vector3(.347*side,.754,-.096)
+		part.position=Vector3(.5*side,.84,.1)
 		z.sockets.append(part)
 	if id==1:
 		z.guard=z.piece(z.torso,"riot",shield)
 		z.guard.position=Vector3(-.068,.217,.467)
 	if id in [3,14,21,32,39]:z.scale*=1.17
-	if id in range(24,30):z.torso.scale.x=1.15
 
 static func shield(g):
 	for i in [-1,0,1]:
@@ -34,36 +35,6 @@ static func shield(g):
 			g.box(Vector3(0,y,.078),Vector3(.262,.047,.047),"988a6d")
 			for x in [-.088,.088]:g.solid(Vector3(x,y,.109),Vector3.ONE*.033,STEEL)
 		g.box(Vector3(0,.353,.056),Vector3(.21,.056,.031),"161b20")
-
-static func mantle(g,id):
-	var paint=PAINT[id]
-	for side in [-1,1]:
-		var root=Vector3(.207*side,.42,-.235)
-		if id<8 or id in [32,33,34]:
-			for j in 3:
-				var p=root+Vector3(j*.029*side,j*.126-.14,.044)
-				g.solid(p,Vector3(.35,.15,.436),paint,.94,Vector3(.07,0,.16*side))
-				g.box(p+Vector3(.167*side,0,-.07),Vector3(.047,.094,.34),STEEL)
-			g.rod(root,root+Vector3(.31*side,.63,-.25),.103,BONE if id in [3,4] else STEEL,.1 if id in [3,4] else .78)
-		elif id in range(24,30):
-			for j in 3:
-				var base=root+Vector3(0,j*.124,0)
-				var tip=base+Vector3((.37+j*.09)*side,.21,-.35)
-				g.rod(base,tip,.118,paint,.52)
-				g.rod(tip,tip+Vector3(.055*side,-.11,-.28),.069,BONE,.01)
-		elif id>=30:
-			for j in 3:
-				var tip=root+Vector3((.11+.12*j)*side,.93-j*.15,-.39)
-				g.rod(root,tip,.079,STEEL,.45)
-				if id>=36:g.rod(tip,tip+Vector3(.11*side,.21,.14),.056,BONE,.04)
-				else:g.solid(tip,Vector3(.141,.21,.151),paint,.76)
-		else:
-			for j in 4:
-				var a=root+Vector3(.044*side,.05*j,-.058*j)
-				var b=a+Vector3(.13*side,.21+j*.062,-.21)
-				g.rod(a,b,.065,paint,.74)
-				g.rod(b,b+Vector3(.05*side,.12,.072),.046,BONE,.34)
-	g.solid(Vector3(0,.482,.246),Vector3(.259,.257,.131),paint,.66)
 
 static func component(g,id,side):
 	var paint=PAINT[id]

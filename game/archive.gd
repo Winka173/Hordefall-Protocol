@@ -1,13 +1,16 @@
 extends RefCounted
+const Post=preload("res://post.gd")
 const C=preload("res://catalog.gd")
 const Hits=preload("res://last_hits.gd")
 const ALT=[6,15,18,9,5,22,21,29,7,14,24,26,8,28,16,13]
-const BADGES=["FIRST FLIGHT","LAST SURVIVOR","WAR MACHINE","THUNDER GOD","LIVING FORTRESS","HIVE COMMANDER","NO RETREAT","RESCUE HERO","MUTATION HUNTER","ALPHA SLAYER","PERFECT EXTRACTION","ONE GUN ARMY","GLASS LEGEND","IRON WALL","AIR SUPERIORITY","ENDLESS VETERAN","NIGHTMARE SURVIVOR","MASTER OF ALL","APEX SLAYER","BATTLEFIELD LEGEND"]
+const BADGES=["FIRST FLIGHT","LAST SURVIVOR","WAR MACHINE","THUNDER GOD","LIVING FORTRESS","HIVE COMMANDER","NO RETREAT","RESCUE HERO","MUTATION HUNTER","ALPHA SLAYER","PERFECT EXTRACTION","ONE GUN ARMY","GLASS LEGEND","IRON WALL","AIR SUPERIORITY","ENDLESS VETERAN","NIGHTMARE SURVIVOR","MASTER OF ALL","APEX SLAYER","BATTLEFIELD LEGEND","FIELD SURGEON","LAST LINE OF DEFENSE","ENDLESS COMMANDER","AGAINST ALL ODDS","WALKING ARSENAL","BIOLOGICAL CATASTROPHE","MECHANICAL APOCALYPSE","THE FINAL STAND","CHAIN REACTION","UNBROKEN"]
 static func awards(g):
 	var s=g.op.s
 	var b=g.op.build.s
 	var earned=[]
-	var tests=[s.won,s.won and s.rescued==0 and g.story.allies==0,s.won and b.gear[4]==4 and s.job in [1,2],b.loot[5]>=4 and b.gear[0]==4,s.won and b.gear[1]==4,s.job==10 and b.ultimate,s.won and s.danger>=5,s.rescued>=2,s.seen.filter(func(id):return id.begins_with("mutation.")).size()>=5,s.seen.filter(func(id):return id.begins_with("boss.")).size()>=5,s.won and s.damage_taken==0,s.won and s.switches==0,s.won and s.condition==2,s.defense and b.gear[1]==4,s.air_calls>=3,s.overtime>=300.,s.won and s.danger==10,g.account.marks.size()==16,s.seen.has("boss.39") and s.won,s.overtime>=1200.]
+	var tests=[s.won,s.won and s.rescued==0 and g.story.allies==0,s.won and b.gear[4]==4 and s.job in [1,2],b.loot[5]>=4 and b.gear[0]==4,s.won and b.gear[1]==4,s.job==10 and b.ultimate,s.won and s.danger>=5,s.rescued>=2,s.seen.filter(func(id):return id.begins_with("mutation.")).size()>=5,s.seen.filter(func(id):return id.begins_with("boss.")).size()>=5,s.won and s.damage_taken==0,s.won and s.switches==0,s.won and s.condition==2,s.defense and b.gear[1]==4,s.air_calls>=3,s.overtime>=300.,s.won and s.danger==10,g.account.marks.size()==16,s.seen.has("boss.39") and s.won,s.overtime>=1200.,
+		s.healed>=400.,s.tier>=4 and b.gear[1]==4,s.tier>=5 and g.op.review.data.pop[1]>=5,s.won and s.danger>=3 and g.op.Rules.RATING[s.condition]>=3,b.loot.reduce(func(x,y):return x+y,0)>=20,s.tier>=3 and s.mutations>=6,s.sources.get("TURRET",[0,0])[1]+s.sources.get("DRONE",[0,0])[1]>=150,s.tier>=8]
+	if g.bag.on:tests=preload("res://honors.gd").tests(g)
 	for i in tests.size():
 		if tests[i] and not g.achievements.has(BADGES[i]):
 			earned.append(BADGES[i])
@@ -20,45 +23,43 @@ static func render(h,c,desk):
 	var b=g.op.build
 	var records=a.history
 	if desk.favorites:records=records.filter(func(row):return row.get("favorite",false))
-	desk.key(h,c+Vector2(-499,-240),245,"FAVORITES" if desk.favorites else "ALL RUNS","filterruns")
+	Post.key(h,c+Vector2(296,-306),230,Post.w(h,"SAVED ONLY","CHỈ XEM ĐÃ LƯU"),"filterruns",false,54,21,desk.favorites)
 	if not records:
-		h.label("NO RECORDS",c,28)
+		h.label("NO RECORDS",c+Vector2(0,-20),36,Post.FADED,.5,0)
 		return
 	desk.page=wrapi(desk.page,0,records.size())
 	var r=records[desk.page]
-	var result="WIN" if r.win else ("EVAC" if r.get("extract",false) else "KIA")
-	if g.language==1:result={"WIN":"THẮNG","EVAC":"RÚT QUÂN","KIA":"TỬ TRẬN"}[result]
-	h.label("%d / %d    •    %s    /    %s"%[desk.page+1,records.size(),C.CLASSES[r.job].name,result],c+Vector2(0,-214),26,h.GOLD)
-	desk.key(h,c+Vector2(254,-240),245,"SAVED" if r.get("favorite",false) else "SAVE BUILD","favorite")
-	var route=PackedStringArray()
-	for id in r.zones:route.append(C.MAPS[id][0])
-	h.label("   >   ".join(route),c+Vector2(0,-156),24,h.LIME)
-	var summary="MÃ %d   /   ĐỘ NGUY HIỂM %d   /   %s   /   %ds   /   VÔ TẬN %ds" if g.language==1 else "SEED %d   /   DANGER %d   /   %s   /   %ds   /   ENDLESS %ds"
-	h.label(summary%[r.seed,r.danger,g.op.CONDITIONS[r.get("rule",0)],r.time,r.endless],c+Vector2(0,-112),22)
-	var stats="HẠ %d ĐỊCH    /    %d TINH ANH    /    %d BOSS    /    %d SỰ KIỆN    /    CỨU %d NGƯỜI    /    +%d CR" if g.language==1 else "%d KILLS    /    %d ELITES    /    %d BOSSES    /    %d EVENTS    /    %d RESCUES    /    +%d CR"
-	h.label(stats%[r.kills,r.get("elite",0),r.get("bosses",0),r.get("events",0),r.get("rescued",0),r.credits],c+Vector2(0,-75),21)
-	if desk.show_hits and r.get("last_hits",{}):
-		h.label(("ĐÒN KẾT LIỄU" if g.language==1 else "KILLING BLOW")+"    /    "+Hits.killer_name(r.last_hits),c+Vector2(0,-33),24,Hits.RED)
-	else:
-		h.label(g.GUNS[r.get("start",r.gun)]+"   >   "+g.GUNS[r.gun]+"     /     "+r.get("cause",""),c+Vector2(0,-33),24,h.GOLD)
-	desk.key(h,c+Vector2(312,-57),194,"DEALT" if desk.show_hits else ("BUILD" if desk.breakdown else "DAMAGE"),"dealt" if desk.show_hits else "breakdown")
-	desk.key(h,c+Vector2(-506,-57),194,"BUILD" if desk.details else "COMBAT LOG","details")
-	if desk.details:
-		preload("res://battle_log.gd").render(h,c,r)
+	var p=c+Vector2(-526,-236)
+	Post.photo(h,p,Vector2(132,132),"operators",r.job)
+	h.fit(h.caps(C.CLASSES[r.job].name),p+Vector2(156,42),360,36,Post.PEN,0,0)
+	var line=[Post.w(h,"DIED","GỤC NGÃ"),Post.w(h,"LEFT EARLY","RÚT SỚM"),Post.w(h,"WON","THẮNG")]
+	h.fit(line[2 if r.win else int(r.get("extract",false))],p+Vector2(156,88),360,28,h.LIME if r.win else (h.GOLD if r.get("extract",false) else Post.RED),0,0)
+	var tags=[[h.clock(r.time),Post.w(h,"Time","Thời gian")],[r.kills,Post.w(h,"Killed","Đã hạ")],["+%d"%r.credits,Post.w(h,"Money","Tiền")]]
+	for i in 3:
+		h.fit(tags[i][0],p+Vector2(622+i*170,46),160,36,Post.PEN,.5,0)
+		h.fit(tags[i][1],p+Vector2(622+i*170,88),160,20,Post.FADED,.5,0)
+	# Three pages of the same run.
+	var y=c.y-88
+	Post.key(h,Vector2(c.x-526,y),158,"BUILD","buildview",false,54,20,not desk.details and not desk.breakdown)
+	Post.key(h,Vector2(c.x-360,y),158,"DAMAGE","dealt" if desk.breakdown else "breakdown",false,54,20,desk.breakdown)
+	Post.key(h,Vector2(c.x-194,y),158,Post.w(h,"LOG","NHẬT KÝ"),"buildview" if desk.details else "details",false,54,20,desk.details)
+	if desk.breakdown:
+		var x=c.x+526-150
+		if r.get("last_hits",{}):
+			Post.key(h,Vector2(x,y),150,"LAST HITS","lasthits",false,54,19,desk.show_hits)
+			x-=158
+		Post.key(h,Vector2(x,y),150,"HP LOST","losses",false,54,19,not desk.show_hits and desk.incoming_page>=0)
+		Post.key(h,Vector2(x-158,y),150,"DEALT","dealt",false,54,19,not desk.show_hits and desk.incoming_page<0)
+	Post.paper(h,c+Vector2(-526,-22),1052,264)
+	if desk.details:preload("res://battle_log.gd").render(h,c+Vector2(0,-6),r)
 	elif desk.breakdown:
-		if desk.show_hits and r.get("last_hits",{}):
-			Hits.render(h,c+Vector2(-505,30),r.last_hits)
-		elif desk.incoming_page>=0:
-			desk.key(h,c+Vector2(-506,6),194,"DEALT","dealt")
-			incoming_chart(h,c,r,desk)
-		else:
-			desk.key(h,c+Vector2(-506,6),194,"HP LOST","losses")
-			if r.get("last_hits",{}):desk.key(h,c+Vector2(312,6),194,"LAST HITS","lasthits")
-			damage_chart(h,c,r)
-	else:loadout(h,c,b,g,r)
-	if g.expedition_saved.is_empty():desk.key(h,c+Vector2(-188,252),376,"REPLAY SEED","replayseed")
-	else:h.label("RUN IN PROGRESS",c+Vector2(0,277),20,h.GOLD)
-	if records.size()>1:desk.key(h,c+Vector2(216,252),282,"NEXT PAGE","nextpage")
+		if desk.show_hits and r.get("last_hits",{}):Hits.render(h,c+Vector2(-505,14),r.last_hits)
+		elif desk.incoming_page>=0:incoming_chart(h,c+Vector2(0,-10),r,desk)
+		else:damage_chart(h,c+Vector2(0,-10),r)
+	else:loadout(h,c+Vector2(0,-22),b,g,r)
+	Post.key(h,c+Vector2(-328,248),200,Post.w(h,"SAVE","LƯU LẠI"),"favorite",false,58,20,r.get("favorite",false))
+	if g.expedition_saved.is_empty():Post.key(h,c+Vector2(-116,248),380,Post.w(h,"PLAY THIS SETUP","CHƠI LẠI BỘ NÀY"),"replayseed",true,58)
+	if records.size()>1:Post.pager(h,c+Vector2(286,248),desk.page,records.size(),240)
 
 static func incoming_chart(h,c,r,desk):
 	var totals=r.get("review",{}).get("incoming",{}).duplicate()
@@ -75,7 +76,7 @@ static func incoming_chart(h,c,r,desk):
 	var page=desk.incoming_page%pages
 	var header="MẤT %s HP" if h.game.language==1 else "%s HP LOST"
 	h.label(header%Hits.hp_text(total)+("    •    %d / %d"%[page+1,pages] if pages>1 else ""),c+Vector2(0,31),21,h.GOLD)
-	if pages>1:desk.key(h,c+Vector2(312,6),194,"NEXT SOURCE","morelosses")
+	if pages>1:Post.key(h,c+Vector2(336,8),174,"NEXT SOURCE","morelosses",false,54,19)
 	for i in mini(5,rows.size()-page*5):
 		var key=rows[page*5+i]
 		var title=Hits.source_name(key)
@@ -118,16 +119,53 @@ static func damage_chart(h,c,r):
 		var values="%d%%     %d ST    /    HẠ %d    /    %d CHÍ MẠNG" if h.game.language==1 else "%d%%     %d DMG    /    %d KILLS    /    %d CRIT"
 		h.label(values%[roundi(ratio*100.),data[0],data[1],data[2]],p+Vector2(117,0),19,h.PAPER,0)
 
-static func loadout(h,c,b,g,r):
-	var kit=PackedStringArray()
-	for i in r.gear.size():kit.append(b.KIT[i]+" "+str(r.gear[i]) if r.gear[i]<4 else b.EVOLVED[i])
-	h.label("    /    ".join(kit),c+Vector2(0,12),21)
-	var parts=PackedStringArray()
-	for i in r.parts.size():parts.append(g.PARTS[r.parts[i]]+" x"+str(r.ranks[i] if r.has("ranks") else 1))
-	h.label("   +   ".join(parts),c+Vector2(0,51),20,"e7acf7")
-	for row in 2:
-		var stacks=PackedStringArray()
-		for i in range(4*row,4*row+4):stacks.append(b.LOOT[i]+" x"+str(r.stacks[i]))
-		h.label("    /    ".join(stacks),c+Vector2(0,89+row*32),20)
-	var nodes=r.nodes.map(func(i):return C.CLASSES[r.job].skill[i])
-	for row in 3:h.label("   •   ".join(nodes.slice(row*4,row*4+4)),c+Vector2(0,159+row*29),18,h.LIME)
+# What the operator carried: the gun, five upgrades, fitted parts and items.
+static func loadout(h,c,_b,g,r):
+	var p=c+Vector2(-506,20)
+	Post.gun(h,p,220,110,r.gun,1.4)
+	h.fit(h.caps(g.GUNS[r.gun]),p+Vector2(110,132),216,22,Post.PEN,.5,0)
+	if r.get("fit",{}):
+		fitted(h,p+Vector2(248,0),g,r)
+		return
+	for i in r.gear.size():
+		var at=p+Vector2(248+i*78,0)
+		h.rect(at,68,68,"141311")
+		Post.Gallery.tile(h,"items",[0,4,13,17,16][i],at+Vector2(2,2),Vector2(64,64))
+		Post.pips(h,at+Vector2(1,84),r.gear[i],4,h.GOLD,12.,5.)
+	for i in mini(3,r.parts.size()):
+		var at=p+Vector2(664+i*120,0)
+		h.rect(at,108,68,"141311")
+		h.part(at+Vector2(36,34),r.parts[i],60.)
+		h.label("×%d"%int(r.ranks[i] if r.has("ranks") else 1),at+Vector2(100,34),24,Post.PEN,1,0)
+	# The largest stacks first, then corrupted items.
+	var owned=range(r.stacks.size()).filter(func(i):return r.stacks[i]>0)
+	owned.sort_custom(func(x,y):return r.stacks[x]>r.stacks[y] if r.stacks[x]!=r.stacks[y] else x<y)
+	var names=range(r.get("pacts",[]).size()).filter(func(i):return r.pacts[i]>0).map(func(i):return [30+i,0])
+	names=owned.slice(0,24-names.size()).map(func(i):return [i,int(r.stacks[i])])+names
+	for i in names.size():
+		var at=p+Vector2(248+(i%12)*64,112+(i/12)*62)
+		h.rect(at,56,56,"141311")
+		Post.Gallery.tile(h,"items",names[i][0],at+Vector2(2,2),Vector2(52,52))
+		if names[i][1]>1:h.label("×%d"%names[i][1],at+Vector2(53,45),18,Post.PEN,1,5)
+
+# Runs with a bag: what sat on the gun, then the cards that were chosen.
+static func fitted(h,p,g,r):
+	var Bags=preload("res://post_bag.gd")
+	var Talents=preload("res://talents.gd")
+	for i in Bags.ORDER.size():
+		var row=r.fit.get(Bags.ORDER[i])
+		var at=p+Vector2(i*158,0)
+		h.rect(at+Vector2(33,0),84,84,"5a5442")
+		h.rect(at+Vector2(35,2),80,80,"141311")
+		if not row:continue
+		var item={"kind":"item","id":row[0],"rank":row[1]}
+		Bags.pic(h,at+Vector2(75,42),item,36.)
+		h.fit(g.bag.label(g,item),at+Vector2(75,102),150,18,Post.PEN,.5,0)
+	var names=[]
+	for key in r.get("cards",[]):
+		var own=g.bag.CARDS.filter(func(c):return c[0]==key)
+		if own:names.append(own[0][1+int(g.language==1)])
+		else:
+			for i in 12:
+				if Talents.key(r.job,i)==key:names.append(h.Locale.vi(C.CLASSES[r.job].skill[i]) if g.language==1 else C.CLASSES[r.job].skill[i])
+	if names:Post.words(h,"   •   ".join(names),p+Vector2(0,150),780,20,Post.FADED,3)

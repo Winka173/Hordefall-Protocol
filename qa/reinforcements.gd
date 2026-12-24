@@ -1,7 +1,7 @@
 extends "operation.gd"
 
 func wallet():
-	return [g.score,g.scrap,g.op.build.s.xp,g.op.build.s.level,g.op.build.s.loot.duplicate(),g.drops.size(),g.op.s.elite]
+	return [g.score,g.scrap,g.op.build.s.points,g.op.build.s.nodes.size(),g.op.build.s.loot.duplicate(),g.drops.size(),g.op.s.elite]
 
 func defeat(z):
 	g.damage(z,30000,Vector2.UP,true,true,"RIFLE")
@@ -39,8 +39,8 @@ func run():
 	check(wallet()==initial,"reward on reload")
 	check(t.send(g,0,0,"hunt"),"hunt target")
 	defeat(g.enemies.back())
-	check(g.scrap==initial[1]+1 and g.op.build.s.xp==initial[2]+3,"hunt payout")
-	check(g.drops.size()==initial[5]+1,"first credited kill lost its drop")
+	check(g.scrap==initial[1]+int(not g.bag.on) and g.op.build.s.points==initial[2],"hunt payout")
+	check(g.bag.s.kills==1,"first credited kill")
 	check(t.send(g,0,0),"split parent")
 	var parent=g.enemies.back()
 	parent.set_meta("elite",24)

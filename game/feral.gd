@@ -145,7 +145,10 @@ static func attack(game,z,p,dir,dist,dt):
 		if z.airborne<=0.:
 			game.sound.warning("crush",p-game.flat(game.player),-11.,.79)
 			game.pyro.debris_hit(game,z.position,5.7,false)
-			if dist<1.41 and game.shot_limit(p,dir,dist)>=dist-.06:game.injure(13,"POUNCE",p,game.attack_id(z))
+			var at=game.flat(game.player)
+			var gap=p.distance_to(at)
+			if gap<1.41 and game.shot_limit(p,p.direction_to(at),gap)>=gap-.06:game.injure(13,"POUNCE",p,game.attack_id(z))
+			game.op.team.strike(game,p,1.41,13,"leap",game.attack_id(z))
 		return 0.
 	if z.frozen>0. and z.windup<=0.:return 1.
 	if z.windup>0.:
@@ -161,7 +164,7 @@ static func attack(game,z,p,dir,dist,dt):
 				var reach=game.shot_limit(p,axis,length)
 				var goal=p+axis*maxf(0.,reach-.09)
 				if id==24:
-					game.pools.append([p,goal,game.disc(goal,1.96,"bcf945",.24),game.object("abef38"),1.34,game.attack_id(z)])
+					game.pools.append([p,goal,game.disc(goal,1.96,"bcf945",.24,"pool"),game.object("abef38"),1.34,game.attack_id(z)])
 				else:
 					var tint="ca3224" if game.blood else "efa849"
 					var time=.28+reach*.062
@@ -192,18 +195,18 @@ static func attack(game,z,p,dir,dist,dt):
 		if ranged and dist>4.:return .08
 		return 1.
 	if not ranged and not heavy and dist<1.54:return 1.
-	z.focus_point=game.flat(game.player)+game.walking*(.59 if ranged else .16)
+	z.focus_point=game.op.team.sense.aimed(game,z,.59 if ranged else .16)
 	z.wind_total=.79 if ranged else (.86 if heavy else .46)
 	z.windup=z.wind_total
 	z.variant_timer=4.9 if ranged else (3.4 if heavy else 2.45)
 	z.cooldown=maxf(z.cooldown,z.windup+.28)
 	if heavy:
 		var center=p if id==26 else p+dir*.92
-		game.incidents.append([z.windup,"smash",center,game.disc(center,radius,"f59643",.23),z,radius,22 if id==26 else 16])
+		game.incidents.append([z.windup,"smash",center,game.disc(center,radius,"f59643",.23,"crack"),z,radius,22 if id==26 else 16])
 	elif not ranged:
 		z.focus_point=game.resolve(z.focus_point,.31*z.scale.x)
 		z.launch_time=.43 if id!=22 else .34
-		var ring=game.disc(z.focus_point,1.41,"ff9741",.11)
+		var ring=game.disc(z.focus_point,1.41,"ff9741",.11,"crack")
 		ring.position=game.surface(z.focus_point,.045)
 		game.incidents.append([z.windup+z.launch_time,"landing",ring,z,z.windup+z.launch_time])
 		game.beam(game.world(p,.11),game.world(z.focus_point,.11),.041,"ff9741",z.windup)
@@ -218,12 +221,11 @@ static func landing(event):
 		event[0]=0.
 		event[2].queue_free()
 		return
-	# The tint stays at the hit radius as the orange rim counts down to impact.
-	var ring=event[2].get_child(0)
-	ring.scale=Vector3.ONE*lerpf(.08,1.,event[0]/event[4])
+	# The tint stays at the hit radius while the fissures open until impact.
+	preload("res://ground_marks.gd").open(event[2],1.-event[0]/event[4])
 
 static func launch_volley(game,p,goal,duration,remaining,tint,attacker):
-	var event=[remaining,"volley",game.object(tint),p,goal,duration,game.disc(goal,.94,tint,.29),tint,attacker]
+	var event=[remaining,"volley",game.object(tint),p,goal,duration,game.disc(goal,.94,tint,.29,"crack"),tint,attacker]
 	position_volley(game,event)
 	game.incidents.append(event)
 
@@ -244,6 +246,7 @@ static func volley(game,event):
 	var offset=game.flat(game.player)-point
 	if offset.length()<.94 and game.shot_limit(point,offset.normalized(),.94)>=offset.length()-.04:
 		game.injure(11,"HEMLOCK",point,event[8] if event.size()>8 else "","volley")
+	game.op.team.strike(game,point,.94,11,"volley",event[8] if event.size()>8 else "")
 	for i in 9:
 		game.particle(game.world(point,.16),game.world(Vector2.from_angle(i*2.4)*1.7,.78+.37*(i%4)),.115,event[7],.37,true)
 	if game.blood:game.stain(point,.67,"912322",2.6)
@@ -257,6 +260,7 @@ static func smash(game,event):
 	var delta=game.flat(game.player)-center
 	var source=game.flat(z)
 	if source.distance_to(center)>radius:return
+	game.op.team.strike(game,center,radius,event[6],"slam",game.attack_id(z))
 	for j in 13:
 		var axis=Vector2.from_angle(j*TAU/13)
 		game.pyro.emit(game.Pyro.DUST,game.surface(center,.11),game.world(axis*radius,.41),.95,.45,.05,.62)

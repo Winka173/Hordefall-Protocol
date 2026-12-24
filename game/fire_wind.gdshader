@@ -52,5 +52,5 @@ void fragment(){
 	float alpha=smoothstep(-.134,.39,density);
 	if(layer==2)alpha=smoothstep(.012,.29,density);
 	ALBEDO=fire;
-	ALPHA=life.w*mask*alpha*(1.-smoothstep(.34,1.,t))*(layer==0?.54:.933)*(.18+.82*smoothstep(.36,1.19,length(screen_offset)));
+	ALPHA=life.w*mask*alpha*(1.-smoothstep(.34,1.,t))*(layer==0?.54:.933)*(layer==0?.02+.98*smoothstep(.8,2.,length(screen_offset*vec2(1.,.8))):.12+.88*smoothstep(.45,1.3,length(screen_offset)));
 }

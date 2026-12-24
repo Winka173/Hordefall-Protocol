@@ -21,6 +21,7 @@ const KITS=[
 	["desk","vials"],["coil","monitor"],["isolation","tank"],["coil","pump"],["vice","rotor"]]
 
 static func dress(g,id):
+	if id>40:return load("res://far_town.gd").dress(g,id)
 	var original=g.frame
 	var medical=id in [10,11,12,13,14,30] or id>=34
 	var floor_color=SEAL if medical else (OLIVE if id>=24 or id==9 else RUST)

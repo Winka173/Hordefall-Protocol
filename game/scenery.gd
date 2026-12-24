@@ -14,28 +14,39 @@ var layout_seed=0
 var region=-1
 var layout_version=2
 var detour=preload("res://detour.gd").new()
+var sector
+var annex
+var blades=["c0b969","928b3b","e0c784","67692c"]
 var half_length=0.
+var area             # a map with its own plan, see area.gd
 var blackout=false
 var ground_material: ShaderMaterial
 var sun: DirectionalLight3D
 var ambient: Environment
 var vapor: ShaderMaterial
+var fog
+var fixtures=[]
+var weather
 
 func lighting(outage=false):
-	var dark=night or outage
-	ground_material.set_shader_parameter("night",dark)
-	if vapor:vapor.set_shader_parameter("night",dark)
-	sun.light_color=Color("7b94cd" if dark else "f6c79c")
-	sun.light_energy=.18 if outage else (.32 if night else .35)
-	ambient.ambient_light_color=Color("4c6091" if dark else "8597a3")
-	ambient.ambient_light_energy=.44 if dark else .37
+	if weather:weather.light(self,outage)
+	else:preload("res://weather.gd").plain(self,outage)
 
+# Workers draw the meshes while this lays the map out. See geometry.gd.
 func generate(index,zone=-1):
+	Geo.lazy=Geo.threads
+	lay_out(index,zone)
+	Geo.lazy=false
+	Geo.settle()
+	Geo.lap("last meshes")
+
+func lay_out(index,zone):
 	rng.seed=1972+index+layout_seed
 	night=index in [4,5,7]
 	station=index in [1,3,4,7]
 	if zone>=0:
 		night=blackout or zone in [4,6,7,8,9,10]
+		if weather:night=weather.dark>.45
 		station=zone in [1,2,4,6,8,10,11]
 	var ground=MeshInstance3D.new()
 	var mat=ShaderMaterial.new()
@@ -53,10 +64,22 @@ func generate(index,zone=-1):
 	mat.set_shader_parameter("runway",zone==11)
 	mat.set_shader_parameter("fort",zone==4)
 	ground_material=mat
-	if layout_version>=3:mat.set_shader_parameter("service_end",half_length-4.)
+	Geo.lap("noise")
+	if area:area.start(self)
+	Geo.lap("area: plan and ground sheets")
+	if layout_version>=3 and not area:mat.set_shader_parameter("service_end",half_length-4.)
+	if region>=0 and layout_version>=6:
+		sector=preload("res://sector.gd").new()
+		sector.prepare(self,mat)
+		annex=preload("res://annex.gd").new()
+		annex.start(self)
 	if layout_version>=4:detour.plan(self,mat)
-	terrain.bind(ground,mat,region>=0,layout_version>=4)
+	if area:
+		terrain.spread(ground,mat,area)
+		area.paint()
+	else:terrain.bind(ground,mat,region>=0,layout_version>=4)
 	wreckage.terrain=terrain
+	Geo.lap("terrain")
 	ground.material_override=mat
 	add_child(ground)
 	sun=DirectionalLight3D.new()
@@ -75,16 +98,19 @@ func generate(index,zone=-1):
 	var mist=MeshInstance3D.new()
 	var plane=PlaneMesh.new()
 	plane.size=Vector2(185,185)
-	mist.mesh=plane
+	mist.mesh=preload("res://air.gd").sheets(3)
+	fog=mist
+	if area:mist.scale=Vector3(1.7*area.limit/180.,1.,1.7*area.limit/180.)
 	mist.position.y=1.14
 	mist.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vapor=ShaderMaterial.new()
 	vapor.shader=preload("res://low_mist.gdshader")
 	vapor.set_shader_parameter("grain",mat.get_shader_parameter("grain"))
-	vapor.set_shader_parameter("night",night)
+	vapor.set_shader_parameter("night",float(night))
+	vapor.set_shader_parameter("flat_out",float(area!=null))
 	mist.material_override=vapor
 	add_child(mist)
-	if zone>=0 or station or zone==-2:
+	if not area and (zone>=0 or station or zone==-2):
 		var road=preload("res://district.gd")
 		for side in [-1,1]:
 			for j in range(-int(half_length),int(half_length)+1) if region>=0 else range(-17,18):
@@ -92,8 +118,10 @@ func generate(index,zone=-1):
 				stock.at(Vector3(kerb.x,0,kerb.y),-road.FORWARD.angle())
 				stock.box(Vector3(0,.044,0),Vector3(.966,.115,.194),"b1a083" if j%4 else "81735f")
 				if j%4==1:stock.box(Vector3(0,.112,0),Vector3(.42,.027,.168),"dfb84e")
+	Geo.lap("light and mist")
 	if zone>=0:
 		preload("res://district.gd").build(self,zone)
+		Geo.lap("core houses and landmark")
 	elif zone==-2:
 		var site=preload("res://district.gd").new()
 		set_meta("district",site)
@@ -126,9 +154,9 @@ func generate(index,zone=-1):
 		for p in [Vector2(9,2.5),Vector2(-10,-6),Vector2(5.6,10)]: drum(p)
 		if night: truck()
 		else: car(Vector2(-1,-12),.68,"e2cba4",true)
-	for i in 1120:
+	for i in (1120 if not area else 0):
 		var p=Vector2(rng.randf_range(-30,30),rng.randf_range(-30,30))
-		if zone in [4,11] and p.length()<27.:continue
+		if zone in [4,11] and p.length()<27. and (not sector or sector.plan.get("fort",false) or zone==11):continue
 		if (zone>=0 or zone==-2 or station) and (p.length()<18 or region>=0) and absf(p.dot(Vector2(-.65,.76)))>7.2:continue
 		var verge=absf(p.dot(Vector2(-.65,.76)))
 		if station and verge<5.65 and absf(p.dot(Vector2(.76,.65)))<16.4: continue
@@ -149,14 +177,27 @@ func generate(index,zone=-1):
 	if zone==11:preload("res://airbase.gd").park(self)
 	if zone in [4,11]:
 		for side in [-1,1]:
-			if side==detour.side:continue
+			if side==detour.side or sector and not sector.plan.get("perimeter",false):continue
 			for i in 13:
 				var edge=Vector2(i*3.9-23.4,side*24.4).rotated(Vector2(.76,.65).angle())
 				stock.at(Vector3(edge.x,0,edge.y),-Vector2(.76,.65).angle())
 				for k in 2:stock.box(Vector3(0,.38+1.11*k,0),Vector3(3.91,.089,.081),"524f4b")
 				stock.box(Vector3(-1.95,1.,0),Vector3(.12,2.05,.134),"5f5b4e")
 				for k in 14:stock.box(Vector3(k*.28-1.78,.91,0),Vector3(.045,1.43,.044),"686559")
+	Geo.lap("lot and extras")
 	if region>=0:preload("res://region.gd").populate(self)
+	if area:
+		Geo.lap("mesh upload")
+		area.paint()
+		if annex:annex.build(self)
+		Geo.lap("annex")
+		preload("res://garage.gd").scatter(self)
+		stock.build(self,Geo.Paint.OUTDOOR)
+		Geo.lap("garage")
+		stock=null
+		return
+	if annex:annex.build(self)
+	if region>=0 and layout_version>=6:preload("res://garage.gd").scatter(self)
 	stock.build(self,Geo.Paint.OUTDOOR)
 	stock=null
 
@@ -167,9 +208,10 @@ func place(p,yaw,w,d):
 func grass(g,k):
 	for j in 4:
 		var dir=Vector2.from_angle(j*2.4)*k
-		g.solid(Vector3(dir.x*.06,.19*k,dir.y*.06),Vector3(.12,.4*k,.06),["c0b969","928b3b","e0c784","67692c"][j],0,Vector3.ZERO,4,Vector3(dir.x*.18,rng.randf_range(-.13,.23)*k,dir.y*.2))
+		g.solid(Vector3(dir.x*.06,.19*k,dir.y*.06),Vector3(.12,.4*k,.06),blades[j],0,Vector3.ZERO,4,Vector3(dir.x*.18,rng.randf_range(-.13,.23)*k,dir.y*.2))
 
 func car(p,yaw,paint,wagon=false,medical=false,mobile_body=false):
+	if region>=0 and layout_version>=6 and not mobile_body:return preload("res://garage.gd").car(self,p,yaw,paint,wagon)
 	var previous=stock
 	var first=walls.size()
 	if region>=0 or p.length()<17:stock=Geo.new()
@@ -266,6 +308,10 @@ func car(p,yaw,paint,wagon=false,medical=false,mobile_body=false):
 		previous.frame=stock.frame
 		stock=previous
 
+# Same prop, another story. The place picks it, not the run's dice, so older
+# layouts keep the plain prop and every saved map looks the same after a load.
+func tale(p,n):return posmod(floori(p.x*1.7+p.y*2.3),n) if region>=0 and layout_version>=6 else -1
+
 func bags(p,yaw):
 	var previous=stock
 	var first=walls.size()
@@ -276,6 +322,20 @@ func bags(p,yaw):
 			var x=1.65*(i-1)+rng.randf_range(-.14,.14)
 			stock.solid(Vector3(x,.145+j*.27,rng.randf()*.12),Vector3(1.66,.322,.71),["b9824f","c68e55","e1aa70","eab77e"][j],.9,Vector3(.02,rng.randf()*.07,rng.randf_range(-.06,.06)))
 	for x in [-2.2,-.55,1.5]:stock.box(Vector3(x,.62,.43),Vector3(.09,1.32,.102),"825332",Vector3(.09,0,.1))
+	match tale(p,4):
+		0:
+			# A grave for someone who held this line.
+			stock.rod(Vector3(.3,.9,.05),Vector3(.34,2.02,.05),.045,"33302c",1.,6)
+			stock.solid(Vector3(.34,2.06,.05),Vector3(.44,.28,.48),"5c6440",.6,Vector3(.1,0,.12),9)
+			for s in [-1,1]:stock.solid(Vector3(.3+.16*s,.1,.62),Vector3(.18,.2,.36),"3b2c22",.8)
+		1:
+			# Burst bags, sand all over the road side.
+			stock.solid(Vector3(1.35,.07,.72),Vector3(1.7,.16,1.1),"c9a870",.6,Vector3.ZERO,8)
+			for j in 2:stock.solid(Vector3(.8+.9*j,.16,1.05-.2*j),Vector3(1.1,.26,.6),"b9824f",.9,Vector3(0,.7-1.2*j,.05))
+		2:
+			stock.box(Vector3(-1.1,1.24,.02),Vector3(.7,.3,.36),"4b5239",Vector3(0,.2,0))
+			stock.box(Vector3(-1.1,1.42,-.14),Vector3(.72,.05,.34),"5a6244",Vector3(-.9,.2,0))
+			for j in 9:stock.rod(Vector3(-1.9+.21*j,.04,.66+.16*sin(j*2.4)),Vector3(-1.78+.21*j,.045,.72+.16*sin(j*2.4)),.035,"d0a040",1.,5)
 	if stock!=previous:
 		wreckage.register(self,first,[stock.build(self)],"bags",130,"c29561",walls[first][0])
 		previous.frame=stock.frame
@@ -293,6 +353,21 @@ func fence(p,yaw):
 		stock.box(Vector3(0,y,.06),Vector3(3.44,.36,.084),"ece1c6")
 		for i in 7:
 			stock.box(Vector3(-1.47+i*.49,y,.11),Vector3(.22,.403,.025),"c94c33",Vector3(0,0,-.5))
+	match tale(p,4):
+		0:
+			# Faces of the missing.
+			for j in 4:
+				stock.box(Vector3(-1.05+.62*j,.98+.1*(j%2),.15),Vector3(.36,.46,.02),"efe8d2",Vector3(0,0,.12*sin(j*2.3)))
+				stock.box(Vector3(-1.05+.62*j,1.03+.1*(j%2),.165),Vector3(.2,.22,.02),"5a5048",Vector3(0,0,.12*sin(j*2.3)))
+			for j in 3:stock.solid(Vector3(-.7+.6*j,.08,.42),Vector3(.12,.16,.12),"f1e2b0",.8,Vector3.ZERO,6)
+		1:
+			# Someone climbed over and left the coat behind.
+			stock.solid(Vector3(.4,1.18,.02),Vector3(.8,.56,.3),"3f5a78",.8,Vector3(0,0,.1),6)
+			for s in [-1,1]:stock.solid(Vector3(.4+.36*s,.86,.16),Vector3(.2,.62,.16),"37506c",.8,Vector3(0,0,.2*s),6)
+			stock.solid(Vector3(.5,.62,.14),Vector3(.34,.5,.03),"7a2a24",.5,Vector3.ZERO,6)
+		2:
+			stock.box(Vector3(.5,.09,.95),Vector3(2.2,.08,.36),"ece1c6",Vector3(0,.4,.03))
+			for j in 4:stock.box(Vector3(-.2+.48*j,.12,1.22-.2*j),Vector3(.2,.05,.4),"c94c33",Vector3(0,.9,.03))
 	if stock!=previous:
 		wreckage.register(self,first,[stock.build(self)],"fence",53,"c8462b",walls[first][0])
 		previous.frame=stock.frame
@@ -307,6 +382,21 @@ func lamp(p):
 	stock.rod(Vector3(0,4.58,0),Vector3(1.3,4.78,0),.082,STEEL)
 	stock.solid(Vector3(1.24,4.67,0),Vector3(.74,.17,.36),"665d55",.78)
 	stock.box(Vector3(1.24,4.56,0),Vector3(.62,.07,.28),"f9e0ab")
+	match tale(p,5):
+		0:
+			# Flowers and candles where somebody was found.
+			for j in 5:
+				var a=j*1.26
+				stock.solid(Vector3(.36*cos(a),.11,.36*sin(a)),Vector3(.12,.2,.12),"f1e2b0",.85,Vector3.ZERO,6)
+			for j in 4:stock.solid(Vector3(.24*cos(j*1.6),.34,.24*sin(j*1.6)),Vector3(.26,.24,.26),["d8c04a","c85a6a","e6dcd0","8f5aa0"][j],.7,Vector3(.3,j,0),6)
+			stock.box(Vector3(0,1.5,.14),Vector3(.44,.56,.03),"efe8d2")
+		1:
+			for j in 5:stock.box(Vector3(.15*sin(j*1.3),1.1+.24*j,.15*cos(j*1.3)),Vector3(.34,.3,.03),"efe8d2" if j%2 else "d9b04a",Vector3(0,j*1.3,.1))
+		2:
+			# A suitcase nobody came back for.
+			stock.box(Vector3(.55,.28,.3),Vector3(.72,.5,.26),"7a4a30",Vector3(-.12,.5,0))
+			for x in [.38,.72]:stock.box(Vector3(x,.28,.31+.1*float(x<.5)),Vector3(.07,.53,.28),"c9a24a",Vector3(-.12,.5,0))
+			stock.solid(Vector3(-.4,.1,.4),Vector3(.5,.14,.4),"3f6a72",.6,Vector3(0,.7,0),6)
 	if stock!=previous:
 		wreckage.register(self,first,[stock.build(self)],"pole",75,STEEL,walls[first][0])
 		previous.frame=stock.frame
@@ -349,6 +439,20 @@ func pumps(p):
 
 func tires(p):
 	stock.at(Vector3(p.x,0,p.y))
+	var kind=tale(p,3)
+	if kind==0:
+		# Stack knocked over.
+		stock.solid(Vector3(0,.178,0),Vector3(.97,.34,.97),"353136",.95,Vector3.ZERO,12)
+		stock.solid(Vector3(0,.355,0),Vector3(.58,.015,.58),"17161b",1,Vector3.ZERO,12)
+		stock.solid(Vector3(.62,.46,.1),Vector3(.97,.34,.97),"3b373c",.95,Vector3(0,0,-1.1),12)
+		stock.solid(Vector3(-.75,.178,.7),Vector3(.97,.34,.97),"302c31",.95,Vector3.ZERO,12)
+		stock.solid(Vector3(-.75,.355,.7),Vector3(.56,.015,.56),"17161b",1,Vector3.ZERO,12)
+		return
+	if kind==1:
+		# A garden somebody kept in a painted tyre.
+		for j in 2:stock.solid(Vector3(0,.178+j*.34,0),Vector3(.97,.34,.97),"cfc8b4" if j else "353136",.95,Vector3.ZERO,12)
+		for j in 7:stock.solid(Vector3(.26*cos(j*2.4),.86+.1*(j%3),.26*sin(j*2.4)),Vector3(.24,.46,.24),["6f7a3c","8c8640","556333"][j%3],.2,Vector3(.4*sin(j*2.4),j,-.4*cos(j*2.4)),5)
+		return
 	for j in 3:
 		stock.solid(Vector3(0,.178+j*.34,0),Vector3(.97,.34,.97),"353136",.95,Vector3.ZERO,12)
 	stock.solid(Vector3(0,1.038,0),Vector3(.58,.015,.58),"17161b",1,Vector3.ZERO,12)
@@ -359,6 +463,7 @@ func shop():
 	site.structure(self,site.street(-1.18,-site.SETBACK),0,"SERVICE","a94532",-site.FORWARD.angle())
 
 func truck(p=Vector2(-5,-6),yaw=-.97):
+	if region>=0 and layout_version>=6:return preload("res://garage.gd").haul(self,p,yaw)
 	var previous=stock
 	var first=walls.size()
 	if region>=0 or p.length()<17:stock=Geo.new()

@@ -1,14 +1,22 @@
-# Hordefall Protocol · Bàn giao cho agent phụ
+# Hordefall Protocol · Bàn giao
 
-Mốc đối chiếu là [`b0f0e18` trên main](https://github.com/Winka173/Hordefall-Protocol/commit/b0f0e1822ffd3e2cddbad800166d59a985fa71f5), bản thử Routes. Dự án dùng **Godot 4.7.2, GDScript, GL Compatibility**. Thư mục mở trong Godot là `game/`. Tên RotGun trong tài liệu cũ và mã gói Android `com.rotgun.survival` vẫn thuộc dự án này.
+Cập nhật 25/12/2026. Dự án dùng **Godot 4.7.2, GDScript, GL Compatibility**. Thư mục mở trong Godot là `game/`. Tên RotGun trong tài liệu cũ và mã gói Android `com.rotgun.survival` vẫn là dự án này.
 
-**Phạm vi hiện tại là dựng hình 3D, chuyển động và hiệu ứng bằng code.** Tạm dừng tạo ảnh qua Antigravity cho đến khi có lại hạn mức. Các ảnh đã có trong `game/art/` vẫn được game sử dụng. Có thể làm toàn bộ quy trình dưới đây ở máy local.
+## Game hiện giờ
+
+- **Một lượt chơi:** chọn lớp và một trong ba mức khó, qua bốn khu, mỗi khu lục đồ, giữ trạm, hạ Alpha, rồi lên trực thăng để gắn đồ, mua, chọn thẻ và chọn khu tiếp. Thắng ở khu 4 thì về nhà hoặc ở lại Vô tận.
+- **Trụ cột là kết hợp súng:** súng × hệ × dạng. Xử lý chung ở [combo.gd](game/combo.gd), đồ và ba lô ở [bag.gd](game/bag.gd), màn hình ở [post_bag.gd](game/post_bag.gd), nội tại 16 lớp ở [calling.gd](game/calling.gd). `game.bag.on` đúng trong lượt chơi bình thường. Nhánh code khi nó sai chỉ phục vụ chế độ cũ, trường bắn và lượt đã lưu cũ.
+- **Đã bỏ, không khôi phục:** level, cây kỹ năng, vật phẩm cộng dồn, dụng cụ, người bán, lệnh cho đội, nhiều loại tiền, giới hạn đạn, vòng tròn mục tiêu. Danh sách đầy đủ ở [prompt 06](docs/master_prompt_06.md) và [Plan-gameplay.md](docs/Plan-gameplay.md). Hai tệp này thắng prompt 01–05.
+- **Bản đồ:** 33 khu. Các vùng rộng nằm trong `PLANS` của [area.gd](game/area.gd), mỗi vùng một tệp `area_*.gd`. Khu chưa có trong danh sách vẫn là con đường thẳng.
+- **Còn thiếu gì:** xem đầu [docs/Prompt-status.md](docs/Prompt-status.md). Hình ảnh xem [docs/Visual-backlog.md](docs/Visual-backlog.md). Ghi chép từng mảng ở `docs/progress/`.
+
+**Trạng thái thư mục:** rất nhiều thay đổi trên nhánh `main` chưa commit, mốc commit gần nhất là `fef849d`. Phần lớn thay đổi từ tối 24/12 mới viết, chưa chạy thử: chủ dự án đã dừng các việc nặng máy. Mỗi tệp trong `docs/progress/` có mục "To run later" ghi bài kiểm tra còn nợ. Chạy hết các mục đó trước khi phát hành.
 
 ## Bắt đầu nhận việc
 
-1. Đọc [AGENTS.md](AGENTS.md) để nắm quy tắc mỹ thuật, bố trí và phá huỷ. Xem [tiến độ 5 prompt](docs/Prompt-status.md) và [danh sách 300 mục](RotGun-300.md) trước khi chọn việc. Tên tệp prompt 01–05 tương ứng với số 01, 05, 06, 08, 09 bên trong tài liệu.
-2. Chạy `git status -sb` và `git log -1 --oneline`. Ghi rõ phạm vi tệp sẽ sửa để hai agent tránh đụng nhau. Nếu dùng chung thư mục làm việc, tránh đổi nhánh giữa lúc agent kia đang sửa. Khi commit, chỉ stage các tệp thuộc phần việc đã nhận.
-3. **Việc đầu tiên đề xuất** là tăng khác biệt giữa các khu dùng chung bố cục. Có thể bắt đầu với cụm thiết bị y tế ở Mercy Clinic và phụ tùng xưởng ở Iron Yard. Dùng [rooms.gd](game/rooms.gd) để thêm chi tiết vào bàn, kệ hiện có. Giữ nguyên vị trí tương tác, lối đi và mã công trình. Đây là gợi ý chia việc, chưa phải yêu cầu thay đổi bản đồ.
+1. Đọc [AGENTS.md](AGENTS.md), rồi [prompt 06](docs/master_prompt_06.md) và [Plan-gameplay.md](docs/Plan-gameplay.md). Tên tệp prompt 01–06 tương ứng với số 01, 05, 06, 08, 09, 10 bên trong tài liệu.
+2. Chạy `git status -sb`. Nhiều agent dùng chung thư mục này. Ghi rõ phạm vi tệp sẽ sửa, đọc lại dòng ngay trước khi sửa. Tránh đổi nhánh, stash, reset hoặc clean. Khi commit, chỉ stage các tệp thuộc phần việc đã nhận.
+3. Cơ chế mới đặt vào tệp riêng, tệp chung chỉ thêm một dòng gọi.
 
 ## Art 3D được tạo thế nào
 
@@ -52,7 +60,7 @@ Với đạo cụ độc lập, khai báo `const Geo = preload("res://geometry.g
 ### Cách tách bộ phận
 
 - Gộp chi tiết đứng yên cùng nhau. Tách riêng các phần cần xoay, ẩn, thay trang bị hoặc văng ra. Đặt gốc node tại khớp quay. Tránh tạo một node cho từng con ốc.
-- [actor.gd](game/actor.gd) dùng `piece(parent, key, fn)` để tái sử dụng mesh theo `str(kind) + key`. Hàm vẽ chỉ chạy khi cache chưa có khoá. Nếu hình hoặc màu phụ thuộc cấp, lớp hay biến thể, đưa các giá trị đó vào khoá. Xem `layer()` và `jacket()` trong [outfit.gd](game/outfit.gd). Kiểm tra bằng cách đổi qua lại hai trang phục trong cùng phiên.
+- [actor.gd](game/actor.gd) dùng `piece(parent, key, fn)` để tái sử dụng mesh theo `str(kind) + key`. Hàm vẽ chỉ chạy khi cache chưa có khoá. Nếu hình hoặc màu phụ thuộc cấp, lớp hay biến thể, đưa các giá trị đó vào khoá. Trang phục ghép ở [wardrobe.gd](game/wardrobe.gd), từng món vẽ ở [attire.gd](game/attire.gd) và [tailor.gd](game/tailor.gd). Kiểm tra bằng cách đổi qua lại hai trang phục trong cùng phiên.
 - [materials.gd](game/art/materials.gd) dùng chung material theo nhóm. Chọn đúng `Geo.Paint.RIFLE`, `UNIFORM`, `VEHICLE`, `STRUCTURE` hoặc nhóm tương ứng. Thay màu riêng qua màu đỉnh. Sửa shader parameter trên material dùng chung sẽ ảnh hưởng mọi mesh cùng nhóm.
 - [surface.gdshader](game/art/surface.gdshader) và [paint.gdshaderinc](game/art/paint.gdshaderinc) chiếu hoạ tiết có sẵn theo vị trí và pháp tuyến cục bộ, chọn ô theo nhóm vật liệu và màu. Bộ dựng hình này không yêu cầu trải UV thủ công. `--stock-art` tắt lớp hoạ tiết trên mesh và địa hình để kiểm tra hình khối, màu đỉnh và ánh sáng. Cờ này vẫn giữ các ảnh giao diện.
 
@@ -60,9 +68,9 @@ Với đạo cụ độc lập, khai báo `const Geo = preload("res://geometry.g
 
 | Phần | Điểm vào và điều cần giữ |
 | --- | --- |
-| Nhân vật, quần áo | [actor.gd](game/actor.gd) có `create`, `body_mesh`, `skull_mesh`, `equip`, `animate`, `roll_pose`. [mastery.gd](game/mastery.gd), [outfit.gd](game/outfit.gd) và [headgear.gd](game/art/headgear.gd) xử lý lớp áo, giáp, mũ, kính. Gắn đúng node để trang bị đi theo người khi chạy, nạp đạn và lăn. |
+| Nhân vật, quần áo | [actor.gd](game/actor.gd) có `create`, `body_mesh`, `skull_mesh`, `equip`, `animate`, `roll_pose`. [wardrobe.gd](game/wardrobe.gd), [attire.gd](game/attire.gd) và [headgear.gd](game/art/headgear.gd) xử lý lớp áo, giáp, mũ, kính. Gắn đúng node để trang bị đi theo người khi chạy, nạp đạn và lăn. |
 | Zombie và boss | [feral.gd](game/feral.gd) xử lý tư thế và đòn đánh. [specimens.gd](game/specimens.gd) gắn lõi. [alpha_rig.gd](game/alpha_rig.gd) dựng các phần riêng của boss. Giữ hình báo đòn, vị trí điểm yếu và cách khôi phục sau khi tải. |
-| Súng | [weapons.gd](game/weapons.gd) dựng từng model trong `model(g, index)` và cache qua `mesh(index)`. Đối chiếu `actor.equip()` và `barrel_position()` với [gun_fx.gd](game/gun_fx.gd). [qa/armory_sheet.gd](qa/armory_sheet.gd) render 33 model qua `SubViewport` và **ghi đè** `game/armory.png`. Chỉ chạy khi cần cập nhật ảnh thu nhỏ. |
+| Súng | [arsenal.gd](game/arsenal.gd) và [smith.gd](game/smith.gd) dựng 33 súng, [gun_rig.gd](game/gun_rig.gd) lo phần chuyển động, [gun_dress.gd](game/gun_dress.gd) lo cấp và màu sơn. Đối chiếu `actor.equip()` và `barrel_position()` với [gun_fx.gd](game/gun_fx.gd). `qa/armory_sheet.gd` là công cụ cũ, không còn chạy được. |
 | Nhà và đường | [region.gd](game/region.gd) chọn lô. [district.gd](game/district.gd) đặt nhà qua `structure()`, [facades.gd](game/facades.gd) dựng mái, [rooms.gd](game/rooms.gd) dựng nội thất. Mái, tường trên, chân tường và nội thất cùng đăng ký với `wreckage`. Giữ cửa, bảng hiệu, vật phẩm và va chạm cùng phép quay, tỉ lệ của nhà. |
 | Xe và trực thăng | [scenery.gd](game/scenery.gd) dựng xe và đạo cụ, [convoy.gd](game/convoy.gd) quản lý xe lái được. Trong [flight.gd](game/flight.gd), đối chiếu `construct`, `break_airframe`, `build_wreck` và `park`. Xác máy bay phải nhất quán khi xem hết, bỏ qua và tải lại. |
 | Phá huỷ và cháy nổ | [wreckage.gd](game/wreckage.gd) điều phối phần bị phá, mảnh bay, va chạm và lưu trạng thái. [breach.gdshader](game/breach.gdshader) cắt hình, [terrain.gd](game/terrain.gd) tạo hố. [pyro.gd](game/pyro.gd) phối A + C, [shock.gd](game/shock.gd) xử lý sóng xung kích. Giữ mảnh đã nằm yên đến khi rời khu hoặc đặt lại sân tập. |
@@ -103,4 +111,4 @@ Kiểm tra log có `PASS []` và ảnh mới trong `qa/p19-handoff-*-dusk-*.png`
 
 ## Khi bàn giao lại
 
-Ghi rõ tệp và model đã đổi, seed, ảnh trước và sau cùng góc máy, bài kiểm tra đạt hoặc lỗi, phần chưa thử và commit. Tách kết quả Windows, Android Emulator và thiết bị thật. Mốc Routes đã chạy trên Windows và giả lập Android. Hiệu năng điện thoại thật, iOS và tích hợp Steamworks vẫn cần kiểm chứng riêng.
+Ghi rõ tệp và model đã đổi, seed, ảnh trước và sau cùng góc máy, bài kiểm tra đạt hoặc lỗi, phần chưa thử và commit. Tách kết quả Windows, Android Emulator và thiết bị thật. Bản Routes ngày 24/12/2026 đã chạy trên Windows và giả lập Android; gameplay kết hợp súng mới chỉ chạy trên Windows. Hiệu năng điện thoại thật, iOS và tích hợp Steamworks vẫn cần kiểm chứng riêng.

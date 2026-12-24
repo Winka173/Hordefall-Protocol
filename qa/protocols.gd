@@ -27,9 +27,7 @@ func run():
 			o.request_support(g)
 			check(o.s.support_count==0 and not g.convoy.run,"reinforcement")
 		if id==rules.SINGLE:
-			g.story.near=g.story.spots[1]
-			g.interact()
-			check(g.primary==o.s.start_gun and g.scrap==12,"one gun")
+			check(g.primary==o.s.start_gun and g.bag.s.ground.all(func(r):return r.kind!="gun"),"one gun")
 		if id==rules.INVASION:
 			g.expedition.explored=27.
 			o.update(g,.1)
@@ -42,8 +40,9 @@ func run():
 			o.update(g,.01)
 			check(o.s.invaded if id==rules.DOUBLE else o.s.shuffle_at>28.,"second front")
 		if id==rules.UNSTABLE:
-			g.attach(2)
-			g.attach(2)
+			g.room=1
+			g.bag.gain(g,8)
+			g.bag.gain(g,8)
 			check(o.s.risk==1,"unstable")
 		if id==rules.NIGHTMARE:
 			o.build.s.points=10

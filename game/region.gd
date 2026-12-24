@@ -1,7 +1,7 @@
 extends RefCounted
 # Lots occupy disjoint strips in road coordinates. The central sector keeps
 # its hand-authored encounters, aircraft clearances and destruction IDs.
-const VERSION=5
+const VERSION=6
 const SIGNS=["HOME","FLATS","GARAGE","MART","MARKET","DINER","OFFICE","SCHOOL","HOTEL","POLICE","RX","MEDIC","SURGERY","ISOLATE","MORGUE","REPAIRS","STORES","WORKS","GRID","FUEL","CHEM","SCRAP","WATER","GENSET","BUNKS","ARMORY","HQ","RADIO","GUARD","VAULT","MASH","MOTOR","FLIGHT","SUPPLY","BIO LAB","SCIENCE","TEST BAY","SEAL","CORE","R & D"]
 const DECKS=[
 	[0,1,2,3,4,5,7,9],[1,6,10,11,13,14,28,30],[10,11,12,13,14,22,23,30],
@@ -13,7 +13,8 @@ const DECKS=[
 	[6,18,23,24,26,27,28,33],[24,25,26,27,28,29,30,31],[13,26,29,33,34,35,36,37],
 	[11,13,14,20,34,35,36,37],[18,20,22,23,29,35,37,38],[15,16,17,18,23,31,36,39],
 	[15,16,19,24,25,28,31,33],[18,23,24,25,26,29,30,33],[9,11,12,13,14,28,30,37],
-	[18,23,25,26,27,29,33,39],[13,14,20,22,34,36,37,38],[19,23,24,25,26,27,28,29,30,31,32,33]]
+	[18,23,25,26,27,29,33,39],[13,14,20,22,34,36,37,38],[19,23,24,25,26,27,28,29,30,31,32,33],
+	[2,3,5,8,15,19,21,27],[3,5,13,16,20,22,28,31],[0,1,5,7,10,16,20,30]]
 const LOOT=["gear","supplies","part","salvage","cache"]
 const PALETTE=["98503c","966838","78755b","607974","625556","80714e","4b635f","93523f"]
 static func category(id):
@@ -25,6 +26,7 @@ static func category(id):
 
 static func populate(arena):
 	var d=arena.get_meta("district")
+	if arena.area:return arena.area.furnish()
 	var rng=RandomNumberGenerator.new()
 	rng.seed=arena.layout_seed*431+mini(4,arena.layout_version)
 	var deck=DECKS[arena.region].duplicate()
@@ -53,7 +55,8 @@ static func populate(arena):
 			arena.stock.at(Vector3(loc.x,.018,loc.y),yaw+rng.randf_range(-.08,.08))
 			arena.stock.box(Vector3.ZERO,Vector3(1.67,.047,.61),"9d886a" if j%2 else "ae9874")
 	for side in [-1,1]:
-		arena.car(d.street(28.9*side,2.4*side),.83,PALETTE[rng.randi_range(0,7)],true)
+		# Layout 6 leaves the crown of the road open for supply vehicles.
+		arena.car(d.street(28.9*side,(2.82 if arena.layout_version>=6 else 2.4)*side),.83,PALETTE[rng.randi_range(0,7)],true)
 		arena.drum(d.street((24.7 if arena.layout_version>=3 else 29.)*side,-5.9*side))
 		arena.lamp(d.street(18.2*side,5.4*side))
 		arena.bags(d.street(38.2*side,-2.4*side),-d.FORWARD.angle())

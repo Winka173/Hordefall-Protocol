@@ -95,7 +95,7 @@ func construct(game,evac=false,armed=false):
 				var x=(1.32+j*.28)*side
 				g.rod(Vector3(x,-.52,-.59),Vector3(x,-.52,1.03),.134,STEEL)
 				g.rod(Vector3(x,-.52,1.03),Vector3(x,-.52,1.09),.09,TRIM)
-	hull=g.build(self)
+	hull=g.build(self,Geo.Paint.AIRCRAFT)
 	if not armed:build_wreck()
 	var marking=Label3D.new()
 	hull.add_child(marking)
@@ -128,7 +128,7 @@ func construct(game,evac=false,armed=false):
 	door.box(Vector3.ZERO,Vector3(.09,1.467,1.325),skin)
 	door.box(Vector3(-.058,.248,0),Vector3(.052,.66,1.116),GLASS)
 	door.box(Vector3(-.101,-.25,.42),Vector3(.069,.068,.23),STEEL)
-	hatch=door.build(self)
+	hatch=door.build(self,Geo.Paint.AIRCRAFT)
 	hatch.position=Vector3(-1.142,.142,-.46)
 	warning=OmniLight3D.new()
 	add_child(warning)
@@ -197,7 +197,7 @@ func build_wreck():
 		g.rod(Vector3(.416*sin(a),.337,-1.45),Vector3(.596*sin(a),.61+.442*cos(a),-2.23-.272*cos(a)),.034,"4c3730" if i%2 else "222123",.63)
 	g.rod(Vector3(.84,-1.213,-1.84),Vector3(.84,-1.216,2.117),.107,STEEL)
 	g.rod(Vector3(-.846,-1.032,-1.67),Vector3(-1.52,-1.04,-1.927),.081,STEEL)
-	burnt=g.build(self)
+	burnt=g.build(self,Geo.Paint.SCORCHED)
 	burnt.visible=false
 	# Large ballistic pieces keep their resting poses after the film.
 	var boom=Geo.new()
@@ -231,7 +231,7 @@ func build_wreck():
 
 var loose_parts=[]
 func loose(geometry,origin,rest,angles,height,duration):
-	var part=geometry.build(self)
+	var part=geometry.build(self,Geo.Paint.AIRCRAFT)
 	part.top_level=true
 	part.visible=false
 	var initial=Transform3D(Basis.from_euler(Vector3(.22,.943,-.33)),Vector3(-7.2,1.56,-3.68))*origin

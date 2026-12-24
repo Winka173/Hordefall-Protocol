@@ -1,4 +1,5 @@
 extends RefCounted
+const Paint=preload("res://art/materials.gd")
 
 # Batched flat-shaded geometry. Cross sections run from the feet to the crown.
 var vertices := PackedVector3Array()
@@ -49,7 +50,7 @@ func rod(a,b,r,col,end=1.0,sides=7):
 	solid(Vector3.ZERO,Vector3(r*2,a.distance_to(b),r*2),col,end,Vector3.ZERO,sides)
 	frame = old
 
-func mesh():
+func mesh(category=Paint.MACHINE):
 	var data = []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX]=vertices
@@ -57,17 +58,12 @@ func mesh():
 	data[Mesh.ARRAY_COLOR]=colors
 	var result = ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-	var mat = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo=true
-	mat.vertex_color_is_srgb=true
-	mat.roughness=1
-	mat.specular_mode=BaseMaterial3D.SPECULAR_DISABLED
-	result.surface_set_material(0,mat)
+	result.surface_set_material(0,Paint.surface(category))
 	return result
 
-func build(parent):
+func build(parent,category=Paint.MACHINE):
 	var model = MeshInstance3D.new()
-	model.mesh=mesh()
+	model.mesh=mesh(category)
 	parent.add_child(model)
 	return model
 

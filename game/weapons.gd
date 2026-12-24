@@ -24,7 +24,7 @@ static func mesh(index):
 	if not meshes.has(index):
 		var g=Geo.new()
 		model(g,index)
-		meshes[index]=g.mesh()
+		meshes[index]=g.mesh(Geo.Paint.RIFLE)
 	return meshes[index]
 
 static func tube(g,start,end,r,tint,x=0.,y=0.,flare=1.):

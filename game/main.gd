@@ -349,7 +349,10 @@ func checkpoint():
 	else:saved=snapshot
 	save_game()
 
+var title_time=0.
+
 func menu():
+	title_time=0.
 	if drill.profile:drill.leave(self)
 	op=Operation.new()
 	launching=false
@@ -561,7 +564,10 @@ func spawn(kind,p,variant=-1,directed=false,boss_id=-1):
 		current_boss=enemy
 		var archetype=mini(9,story.zone-1) if story_mode else (room if mode=="boss" else 0)
 		enemy.alpha(op.threat.SKINS[boss_id if boss_id>=0 else op.s.boss] if op.enabled else maxi(0,archetype))
-		if op.enabled:preload("res://alpha_rig.gd").attach(enemy,boss_id if boss_id>=0 else op.s.boss)
+		if op.enabled:
+			var alpha_id=boss_id if boss_id>=0 else op.s.boss
+			preload("res://alpha_rig.gd").attach(enemy,alpha_id)
+			preload("res://art/headgear.gd").infected(enemy,alpha_id,true)
 		if story_mode:enemy.health=1980 if room==7 else 298+room*122
 		elif mode=="boss":enemy.health=600+room*180
 	elif kind!=8 and state=="play" and mode!="range":
@@ -824,6 +830,7 @@ func _process(dt):
 	last_frame=dt
 	dt=minf(dt,.05)
 	if state=="menu":
+		title_time+=dt
 		camera.position.x=-1.53+sin(Time.get_ticks_msec()*.00042)*.163
 		for z in enemies:z.animate(dt*.38,1.6,0)
 		player.animate(dt,0,0)
@@ -1749,7 +1756,7 @@ func drop(pos,part):
 			g.box(Vector3(0,.261,0),Vector3(.49,.52,.273),tint)
 			g.box(Vector3(0,.26,.15),Vector3(.321,.098,.024),"fff6e5")
 			g.box(Vector3(0,.26,.15),Vector3(.093,.319,.024),"fff6e5")
-	var model=g.build(level)
+	var model=g.build(level,Geo.Paint.UNIFORM if part==4 else Geo.Paint.MUTATION)
 	model.position=world(pos,.16)
 	drops.append([pos,part,model,disc(pos,.615,"ceff64",.14),15.])
 

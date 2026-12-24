@@ -40,6 +40,9 @@ func register(arena,first,parts,kind,health,paint,p):
 			t.hp.append(t.max)
 			t.hits.append(center)
 			t.seeds.append(rng.randf_range(1.,89.))
+	var paint_material=Geo.Paint.surface(Geo.Paint.object_type(kind))
+	for part in parts:
+		if part is MeshInstance3D:part.material_override=paint_material
 	targets.append(t)
 	return t
 
@@ -167,6 +170,7 @@ func refresh(t):
 	if not t.surface:
 		t.surface=ShaderMaterial.new()
 		t.surface.shader=preload("res://breach.gdshader")
+		Geo.Paint.bind(t.surface,Geo.Paint.object_type(t.kind))
 		t.surface.set_shader_parameter("axis",Vector2.from_angle(-t.yaw))
 		t.surface.set_shader_parameter("anchor",t.pos)
 		for part in t.parts:
@@ -229,7 +233,7 @@ func hit(game,t,index,point,amount,dir,silent=false):
 			var rim=along*s*(w[2].dot(along)-.037)
 			rubble.solid(Vector3(rim.x,.219,rim.y),Vector3(.134,.429,.144),"534033",.62,Vector3(.1,0,.13))
 		rubble.solid(Vector3(0,.087,0),Vector3(1.41,.019,1.17),"392d26",.87,Vector3.ZERO,7)
-	var remains=rubble.build(game.level)
+	var remains=rubble.build(game.level,Geo.Paint.SCORCHED)
 	remains.position=game.surface(w[0])
 	remains.rotation.y=t.yaw
 	if silent:return
@@ -350,7 +354,7 @@ func model(style,paint):
 			5:
 				geo.box(Vector3.ZERO,Vector3(.224,.211,2.166),paint)
 				geo.box(Vector3(0,0,.671),Vector3(.247,.23,.187),"433a30")
-		models[key]=geo.mesh()
+		models[key]=geo.mesh(Geo.Paint.STRUCTURE if style==5 else Geo.Paint.VEHICLE)
 	return models[key]
 
 func fragment(game,source,velocity,rise,style,paint,size,_life):
@@ -473,6 +477,7 @@ func clipped(t,index,box,fracture):
 	copy.mesh=source.mesh
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://breach.gdshader")
+	Geo.Paint.bind(mat,Geo.Paint.object_type(t.kind))
 	mat.set_shader_parameter("axis",Vector2.from_angle(-t.yaw))
 	mat.set_shader_parameter("anchor",t.pos)
 	mat.set_shader_parameter("assembled",source.global_transform)

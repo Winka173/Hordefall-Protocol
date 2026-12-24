@@ -40,6 +40,8 @@ func generate(index,zone=-1):
 	var ground=MeshInstance3D.new()
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://ground.gdshader")
+	if Geo.Paint.enabled:mat.set_shader_parameter("soil_sheet",preload("res://art/wilds.jpg"))
+	mat.set_shader_parameter("painted",Geo.Paint.enabled)
 	var noise=Image.create(256,256,false,Image.FORMAT_L8)
 	var values=PackedByteArray()
 	values.resize(65536)
@@ -155,7 +157,7 @@ func generate(index,zone=-1):
 				stock.box(Vector3(-1.95,1.,0),Vector3(.12,2.05,.134),"5f5b4e")
 				for k in 14:stock.box(Vector3(k*.28-1.78,.91,0),Vector3(.045,1.43,.044),"686559")
 	if region>=0:preload("res://region.gd").populate(self)
-	stock.build(self)
+	stock.build(self,Geo.Paint.OUTDOOR)
 	stock=null
 
 func place(p,yaw,w,d):
@@ -317,7 +319,7 @@ func drum(p):
 	for y in [.05,.322,.78,1.12]:
 		g.solid(Vector3(0,y,0),Vector3(.906,.047,.906),"683e32",1,Vector3.ZERO,14)
 	g.box(Vector3(0,.55,.438),Vector3(.19,.19,.021),"9c3022",Vector3(0,0,.785))
-	var model=g.build(self)
+	var model=g.build(self,Geo.Paint.VEHICLE)
 	model.position=Vector3(p.x,0,p.y)
 	barrels.append([p,model])
 

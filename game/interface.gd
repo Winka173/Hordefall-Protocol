@@ -2,6 +2,7 @@ extends RefCounted
 const C=preload("res://catalog.gd")
 const Ops=preload("res://operation.gd")
 const PANELS=["brief","archive","skills","forge","paths","decision","research","records18","database","atlas","service","links","drill","preferences"]
+const Gallery=preload("res://art/gallery.gd")
 const Archive=preload("res://archive.gd")
 const Mastery=preload("res://mastery.gd")
 var favorites=false
@@ -241,12 +242,15 @@ func draw(h,c):
 		"service":Mastery.render(h,c,self)
 		"links":g.Adapt.render(h,c,self)
 		"brief":
+			Gallery.portrait(h,"operators",g.job,c+Vector2(-470,-163),104,h.GOLD)
 			h.label("%02d / 16"%[g.job+1]+"    •    "+hero.name,c-Vector2(0,204),43,h.GOLD)
 			key(h,c+Vector2(-496,-230),149,"<","prev")
 			key(h,c+Vector2(347,-230),149,">","forward")
-			h.label(hero.summary,c-Vector2(0,145),24)
-			h.label(hero.passive+"     /     "+hero.active+"    >    "+hero.ultimate,c-Vector2(0,96),27,h.LIME)
-			key(h,c+Vector2(-483,-42),467,"WEAPON   /   "+g.GUNS[weapon if weapon>0 else b.START[g.job]],"loadout")
+			h.label(hero.summary,c+Vector2(68,-141),23)
+			h.label(hero.passive+"     /     "+hero.active+"    >    "+hero.ultimate,c+Vector2(68,-94),26,h.LIME)
+			var gun=weapon if weapon>0 else b.START[g.job]
+			key(h,c+Vector2(-483,-42),467,g.GUNS[gun],"loadout")
+			h.weapon_art(c+Vector2(-410,-15),gun,.74)
 			key(h,c+Vector2(16,-42),467,"DANGER   %d   /   %d"%[g.danger,a.danger],"danger")
 			key(h,c+Vector2(-483,33),467,o.CONDITIONS[g.condition],"condition")
 			key(h,c+Vector2(16,33),467,"SEED    /    "+(str(g.chosen_seed) if g.chosen_seed else "RANDOM"),"rerun")
@@ -258,6 +262,7 @@ func draw(h,c):
 			var next="ALT AT 40" if rank<3 else ("UTILITY AT 80" if rank<5 else ("BARRICADE AT 180" if rank<10 else "FIELD KIT"))
 			h.label(message if message else resources+"    /    "+progress+"    /    "+next,c+Vector2(0,149),21,h.GOLD)
 			key(h,c+Vector2(264,183),243,g.TOOL_NAMES[utility]+"  >","utility")
+			h.part(c+Vector2(296,210),20+utility,36.)
 			key(h,c+Vector2(-484,183),220,"MASTERY","service")
 			var ready=g.job in a.classes
 			key(h,c+Vector2(-207,252),378,"LOOT   /   "+o.Focus.TITLES[preference],"preferences")
@@ -293,8 +298,11 @@ func draw(h,c):
 			for i in o.s.route.size():
 				var id=o.s.route[i]
 				var y=-163+i*151
-				key(h,c+Vector2(-374,y),748,C.MAPS[id][0].to_upper()+"    /    "+b.LOOT[id%8],"travel_"+str(i))
-				h.label(C.MAPS[id][1],c+Vector2(0,y+87),19)
+				var art=c+Vector2(-496,y-6)
+				Gallery.portrait(h,"sector",id,art,116,h.GOLD)
+				key(h,c+Vector2(-352,y),848,C.MAPS[id][0].to_upper()+"    /    "+b.LOOT[id%8],"travel_"+str(i))
+				h.actions.back()[0]=h.actions.back()[0].merge(Rect2(art,Vector2.ONE*116))
+				h.label(C.MAPS[id][1],c+Vector2(72,y+87),18)
 			key(h,c+Vector2(-362,165),350,"SKILLS    /    %d SP"%b.s.points,"skills")
 			key(h,c+Vector2(12,165),350,"WORKSHOP","forge")
 			if o.s.rerolls and o.s.route.size()>1:key(h,c+Vector2(144,250),360,"REROLL ROUTE","swaproute")

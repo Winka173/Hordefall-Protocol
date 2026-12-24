@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode specular_disabled;
+#include "res://art/paint.gdshaderinc"
 uniform vec2 axis;
 uniform vec2 anchor;
 uniform int count;
@@ -12,6 +13,11 @@ uniform vec4 strikes[20];
 varying vec3 local;
 
 void vertex(){
+	vec2 uv_out;
+	vec4 swatch_out;
+	map_paint(VERTEX,NORMAL,COLOR.rgb,uv_out,swatch_out);
+	paint_uv=uv_out;
+	swatch=swatch_out;
 	vec3 p = ((detached ? assembled : MODEL_MATRIX)*vec4(VERTEX,1.)).xyz;
 	vec2 d=p.xz-anchor;
 	local=vec3(dot(d,axis), p.y, dot(d,vec2(-axis.y,axis.x)));
@@ -57,6 +63,6 @@ void fragment(){
 			shade=min(shade,mix(.25,1.,smoothstep(.02,shot.z*1.51,g)));
 		}
 	}
-	ALBEDO=COLOR.rgb*shade;
+	ALBEDO=paint_surface(COLOR.rgb)*shade;
 	ROUGHNESS=1.;
 }

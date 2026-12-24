@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
+uniform bool painted;
+uniform sampler2D soil_sheet : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool station;
 uniform float service_end;
 uniform vec3 bypass;
@@ -24,6 +26,16 @@ void vertex(){
 float n(vec2 p){
 	return texture(grain,p/256.).r;
 }
+// Keep lane paint, service roads, runway markings and the terrain height field
+// authoritative. Only the underlying surface receives the painted aggregate.
+vec3 ground_art(vec3 base,vec2 road,vec2 cell,vec2 tile_size,float mean,float amount){
+	vec2 tile=road/tile_size+vec2(.53,.77);
+	tile+=vec2(.057,.038)*sin(tile.yx*3.61+tile*.64);
+	vec2 uv=1.-abs(mod(tile,2.)-1.);
+	vec3 texel=textureLod(soil_sheet,.5*cell+.02+.46*uv,1.1).rgb;
+	float value=dot(texel,vec3(.30,.59,.11));
+	return max(vec3(.001),base*(1.+amount*(value/mean-1.))+.18*(texel-value));
+}
 void fragment(){
 	vec2 p = world;
 	float flecks=n(p*26.);
@@ -35,10 +47,13 @@ void fragment(){
 	vec3 color = mix(vec3(.49,.565,.15),vec3(.683,.62,.285),smoothstep(.39,.61,grass));
 	color += (patch-.5)*.038 + (n(p*.85)-.5)*.067;
 	color = mix(color, vec3(.581,.466,.255), smoothstep(.636,.782,n(p*.38)*.7+patch*.3)*.56);
+	if(painted)color=ground_art(color,road,vec2(0.),vec2(4.75,4.9),.468,.92);
 	float edge = abs(road.y)-4.7;
 	bool pad = station && abs(road.x)<16.;
 	if (edge<1.1+ragged*1.9+(n(p*.65)-.5)*2.0) {
-		color = mix(vec3(.65,.454,.293),color,smoothstep(.28,1.7,edge-ragged));
+		vec3 dirt=vec3(.65,.454,.293);
+		if(painted)dirt=ground_art(dirt,road,vec2(0.,1.),vec2(4.8),.426,1.);
+		color = mix(dirt,color,smoothstep(.28,1.7,edge-ragged));
 	}
 	// Delimit the work yards with worn aggregate and broken wheel ruts.
 	if(service_end>0. && abs(road.x)>18. && abs(road.x)<service_end && edge>0.) {
@@ -47,6 +62,7 @@ void fragment(){
 		float apron=1.-smoothstep(3.7,5.3,d+.43*ragged);
 		float gate=1.-smoothstep(3.6,4.7,edge+ragged);
 		vec3 soil=mix(vec3(.48,.36,.23),vec3(.67,.55,.35),wear);
+		if(painted)soil=ground_art(soil,road,vec2(0.,1.),vec2(4.8),.426,1.);
 		color=mix(color,soil,apron*gate*(.48+.42*grit));
 		float track=abs(abs(road.y)-6.7);
 		color*=1.-.14*(1.-smoothstep(.04,.23,abs(track-.74)))*apron*patch;
@@ -56,9 +72,11 @@ void fragment(){
 		if(pad){
 			vec2 seams = abs(fract(road/4.+0.5)-0.5);
 			color=vec3(.616,.504,.367) + (n(floor(road/4.+.5))-.5)*.026;
+			if(painted)color=ground_art(color,road,vec2(1.),vec2(5.9),.597,1.31);
 			color *= .78+.22*smoothstep(.002,.012,min(seams.x,seams.y));
 			color *= 1.-.19*smoothstep(.715,.84,patch*.37+grit*.36+n(p*.85)*.27);
 		} else {
+			if(painted)color=ground_art(color,road,vec2(1.,0.),vec2(8.7,8.),.358,1.29);
 			float tire = abs(abs(road.y)-2.33);
 			color *= 1.-.103*(1.-smoothstep(.071,.22,abs(tire-.8)))*smoothstep(.27,.7,n(road*vec2(.23,.68)));
 			float lane = abs(mod(road.x+2.,4.)-2.);
@@ -70,6 +88,7 @@ void fragment(){
 	if(abs(abs(road.y)-4.34)<.046 && grit>.184) color = mix(color,vec3(.824,.741,.551),.69);
 	if(runway && abs(road.y)<4.79){
 		color=vec3(.312,.302,.326)+(patch-.5)*.042;
+		if(painted)color=ground_art(color,road,vec2(1.,0.),vec2(9.),.358,1.35);
 		float x=abs(road.x);
 		if ((x>5.0 && abs(road.y)<.106 && mod(x,4.)<2.2) || (x>16. && x<19.7 && abs(road.y)<3.9 && mod(abs(road.y),.82)>.35) || abs(abs(road.y)-4.32)<.07)
 			color=mix(color,vec3(.93,.88,.71),.82-.46*grit);
@@ -79,6 +98,7 @@ void fragment(){
 		vec2 seam=abs(fract(road*.32)-.5);
 		color=mix(vec3(.49,.447,.386),vec3(.405,.389,.37),grit)*(.79+.21*smoothstep(.002,.014,min(seam.x,seam.y)));
 		color*=.86+.14*n(floor(road*.32));
+		if(painted)color=ground_art(color,road,vec2(1.),vec2(6.3),.597,1.2);
 		if(runway && road.y>5. && road.y<16. && abs(road.x+12.)<.08)color=vec3(.84,.62,.21);
 	}
 	if (bypass.z!=0. && road.y*bypass.z>3.99) {
@@ -88,6 +108,7 @@ void fragment(){
 		float shoulder=smoothstep(2.05,2.72,cut);
 		if(road.y*bypass.z>4.66)color=mix(vec3(.56,.42,.268)+.11*(grit-.5),color,shoulder);
 		vec3 tar=vec3(.356,.325,.342)+.052*(patch-.5)+.024*(grit-.5);
+		if(painted)tar=ground_art(tar,road,vec2(1.,0.),vec2(7.),.358,1.46);
 		tar*=1.-.125*(1.-smoothstep(.03,.26,abs(strip-.73)))*patch;
 		if (strip>1.497 && strip<1.585 && grit>.245)tar=mix(tar,vec3(.87,.76,.54),.68);
 		color=mix(tar,color,smoothstep(1.65,1.82,cut));

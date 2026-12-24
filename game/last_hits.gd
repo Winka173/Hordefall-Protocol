@@ -122,9 +122,6 @@ static func render(h,p,recap):
 			h.rect(slot+Vector2(16,-1),12,2,"766655")
 			continue
 		var part=recap.parts[i]
-		if part==4:
-			h.rect(slot+Vector2(18,-12),8,24,h.LIME)
-			h.rect(slot+Vector2(10,-4),24,8,h.LIME)
-		else:h.part(slot+Vector2(22,0),part)
+		h.part(slot+Vector2(22,0),part,28.)
 		h.label(g.PARTS[part],slot+Vector2(55,0),19,h.PAPER,0)
 		h.label("×"+str(recap.ranks[i]),slot+Vector2(332,0),20,h.LIME,1)

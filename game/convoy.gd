@@ -208,7 +208,7 @@ func request(game):
 	game.sound.play("radio")
 
 func launch(game,target,axis,time):
-	var plane=Base.aircraft(true).build(game.level)
+	var plane=Base.aircraft(true).build(game.level,Geo.Paint.AIRCRAFT)
 	Base.propellers(plane)
 	plane.rotation.y=atan2(axis.x,axis.y)
 	plane.scale=Vector3.ONE*1.16

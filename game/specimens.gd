@@ -19,6 +19,7 @@ static func core(id):
 	return -1
 
 static func mount(z,id,restore=false):
+	preload("res://art/headgear.gd").infected(z,id,false)
 	var k=core(id)
 	if k<0:return
 	if not restore:z.set_meta("core_hp",maxi(9,roundi(.37*z.vitality)))
@@ -88,27 +89,29 @@ static func show(h,c,desk,rows):
 	var row=g.account.encounters.get(key,{"seen":0,"down":0,"places":[],"mods":[],"broken":0})
 	desk.key(h,c+Vector2(-499,-243),195,"<","prevgroup")
 	desk.key(h,c+Vector2(304,-243),195,">","newgroup")
+	desk.Gallery.portrait(h,"alpha" if boss else "hosts",id,c+Vector2(-492,-145),211,"ee8050" if boss else h.GOLD)
+	var text_center=c+Vector2(118,0)
 	var family="ALPHA" if boss else (FAMILY_VI if vi else FAMILY)[id/10]
-	h.label("%s     /     %s"%[family,entry[0]],c+Vector2(0,-147),33,h.GOLD)
-	h.label(entry[1],c+Vector2(0,-106),22)
+	h.label("%s     /     %s"%[family,entry[0]],text_center+Vector2(0,-147),33,h.GOLD)
+	h.label(entry[1],text_center+Vector2(0,-106),22)
 	var line="ĐÃ GẶP %d    /    ĐÃ HẠ %d    /    PHÁ LÕI %d" if vi else "SEEN %d    /    KILLS %d    /    CORES %d"
-	h.label(line%[row.seen,row.down,row.broken],c+Vector2(0,-67),21,h.LIME)
+	h.label(line%[row.seen,row.down,row.broken],text_center+Vector2(0,-67),21,h.LIME)
 	if boss:
 		var decks=Alpha.FINAL[id-36] if id>=36 else [Alpha.DECK[id]]
-		for i in decks.size():h.label("   >   ".join(decks[i]).to_upper(),c+Vector2(0,-29+i*22),18,h.GOLD)
+		for i in decks.size():h.label("   >   ".join(decks[i]).to_upper(),text_center+Vector2(0,-29+i*22),18,h.GOLD)
 		var hint="Bắn hai bên sườn. Tăng 25% sát thương khi boss sơ hở." if vi else "Hit both flank organs. Deal 25% extra damage during recovery."
 		if id==1:hint="Đánh vòng sang sườn để vượt khiên và tăng 30% sát thương." if vi else "Flank the shield for 30% extra damage."
-		h.label(hint,c+Vector2(0,49),22)
+		h.label(hint,text_center+Vector2(0,49),22)
 	else:
 		var k=core(id)
 		var tip=(COUNTER_VI if vi else COUNTER)[id/10]
 		if k>=0:
 			var ability=(POWER_VI if vi else POWER)[k]
-			h.label(ability+"    /    "+("PHÁ LÕI" if vi else "BREAK CORE"),c+Vector2(0,-24),21,h.GOLD)
+			h.label(ability+"    /    "+("PHÁ LÕI" if vi else "BREAK CORE"),text_center+Vector2(0,-24),21,h.GOLD)
 			tip="Bắn từ sau hoặc chí mạng để ngắt xung và làm chậm." if vi else "Rear hits or criticals break the core, stop pulses and slow movement."
-		h.label(tip,c+Vector2(0,12),22)
+		h.label(tip,text_center+Vector2(0,12),22)
 		var mods=row.mods.slice(-4).map(func(i):return Strains.LABELS[i])
-		h.label(("TINH ANH    /    " if vi else "ELITE    /    ")+("   +   ".join(mods) if mods else "—"),c+Vector2(0,50),19,h.GOLD)
+		h.label(("TINH ANH    /    " if vi else "ELITE    /    ")+("   +   ".join(mods) if mods else "—"),text_center+Vector2(0,50),19,h.GOLD)
 	var items=A.FAMILIES[11 if boss else A.LINEAGE[id]].map(func(i):return g.PARTS[i])
 	h.label("CÓ THỂ THU" if vi else "POSSIBLE DROPS",c+Vector2(0,89),18,h.LIME)
 	for i in ceili(items.size()/3.):h.label("   /   ".join(items.slice(3*i,3*i+3)),c+Vector2(0,120+i*27),20)

@@ -177,7 +177,7 @@ func companion(game):
 	pack.box(Vector3(0,.37,-.555),Vector3(.379,.37,.09),"99392b")
 	pack.box(Vector3(0,.37,-.612),Vector3(.264,.076,.021),"fff3dd")
 	pack.box(Vector3(0,.37,-.612),Vector3(.075,.268,.021),"fff3dd")
-	pack.build(field_medic.torso)
+	pack.build(field_medic.torso,Geo.Paint.UNIFORM)
 
 func objective():
 	if stage<3:return TASKS[zone][stage]

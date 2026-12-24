@@ -1,0 +1,31 @@
+extends RefCounted
+# Keep at most three atlas pages resident.
+static var pages={}
+
+static func texture(series,index):
+	var key=series+str(index/16)
+	if not pages.has(key):
+		var path="res://art/"+key+".jpg"
+		if not ResourceLoader.exists(path):return null
+		var tex=load(path)
+		if not tex:return null
+		if pages.size()>=3:pages.erase(pages.keys()[0])
+		pages[key]=tex
+	return pages[key]
+
+static func tile(h,series,index,p,size,crop=.012):
+	var tex=texture(series,index)
+	if not tex:return false
+	var stride=tex.get_size()/4.
+	var origin=stride*Vector2(index%4,(index/4)%4)
+	h.draw_texture_rect_region(tex,Rect2(p,size),Rect2(origin+stride*crop,stride*(1.-2.*crop)))
+	return true
+
+static func portrait(h,series,index,p,edge,trim):
+	h.bevel(p-Vector2.ONE*5,edge+10,edge+10,7,"50493e")
+	h.rect(p-Vector2.ONE*2,edge+4,edge+4,"171516")
+	tile(h,series,index,p,Vector2.ONE*edge)
+	for signum in [1,-1]:
+		var corner=p if signum>0 else p+Vector2.ONE*edge
+		h.line(corner,corner+Vector2(signum*edge*.17,0),trim,4)
+		h.line(corner,corner+Vector2(0,signum*edge*.17),trim,4)

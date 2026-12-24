@@ -1,4 +1,5 @@
 extends "res://hud_shapes.gd"
+const Gallery=preload("res://art/gallery.gd")
 const Locale=preload("res://locale.gd")
 const BOLD=preload("res://BarlowCondensed-Bold.ttf")
 const HEAVY=preload("res://BarlowCondensed-ExtraBold.ttf")
@@ -136,30 +137,19 @@ func counter():
 	if game.room==5 and game.banner==0 and game.player.position.length()>4.65:label("GET INSIDE THE ZONE",p+Vector2(0,120),24,GOLD)
 
 const ARMORY=preload("res://armory.png")
+func weapon_art(p,index,k=1.):
+	var size=Vector2(132,62)*k
+	if index>0 and Gallery.tile(self,"arsenal",index-1,p-size*.5,size,.004):return
+	weapon_icon(p,index,k*.86)
+
 func weapon_icon(p,index,k=1.):
 	var size=Vector2(150,75)*k*(.62 if index in [0,5,27] else 1.)
 	var src=Rect2(Vector2((index%4)*256,(index/4)*128),Vector2(256,128))
 	draw_texture_rect_region(ARMORY,Rect2(p-size*.5,size),src)
 
-func part(p,index):
-	var color=game.TINT[index]
-	if index>4:
-		octagon(p,16,color)
-		label(game.PARTS[index].left(1),p,23,INK,.5,0)
-		return
-	match index:
-		0:
-			line(p+Vector2(-5,15),p+Vector2(1,-2),color,7)
-			line(p+Vector2(1,0),p+Vector2(4,-14),color,5)
-			for j in 3:line(p+Vector2(4,-10),p+Vector2(1+4*j,-18+j),color,2)
-		1:
-			octagon(p,14,color)
-			for s in [-1,1]:rect(p+Vector2(s*5-3,-5),6,4,GOLD)
-			rect(p+Vector2(-6,4),11,5,INK)
-		2:line(p+Vector2(-5,14),p+Vector2(5,-14),color,12)
-		3:
-			octagon(p,14,color)
-			disk(p-Vector2(4,4),4,Color("deff7d"))
+func part(p,index,edge=34.):
+	if index<0:return
+	Gallery.tile(self,"grafts",index,p-Vector2.ONE*edge*.5,Vector2.ONE*edge,.034)
 
 func southpaw():
 	return game.mobile and game.left_handed
@@ -184,7 +174,7 @@ func lower():
 	var card=Vector2(left+6 if flip else right-336,bottom-140)
 	panel(card,330,134,10,true)
 	label(game.GUNS[game.gun],card+Vector2(22,25),15,PAPER,0)
-	weapon_icon(card+Vector2(101,57),game.gun)
+	weapon_art(card+Vector2(106,62),game.gun)
 	var count=game.ammo[game.gun]
 	var cap=game.CAPACITY[game.gun]
 	label(count,card+Vector2(308,46),46,PAPER if count>cap*.22 else "ee6242",1)
@@ -272,12 +262,14 @@ func overlay():
 		small(c+Vector2(0,-116),310,"TOOLS  +3    /    5","restock",game.focus==3)
 		var item=game.selections[0]
 		button(c+Vector2(-310,-46),620,"BOLT ON    "+game.PARTS[item]+"      /      8","mod")
+		part(c+Vector2(-271,-14),item,42.)
 		label(game.TRAITS[item]+"    /    Match parts to fuse",c+Vector2(0,54),23)
 		var equipped=[]
 		for i in game.parts.size():equipped.append(game.PARTS[game.parts[i]]+" x"+str(game.ranks[i]))
 		label("    +    ".join(equipped),c+Vector2(0,98),23,LIME)
 		small(c+Vector2(-310,148),300,"REROLL   /   "+str(3+game.supply.rerolls*2),"roll",game.focus==5)
 		small(c+Vector2(0,148),310,game.TOOL_NAMES[game.tool]+"   x"+str(game.tools),"cycle_tool",game.focus==6)
+		part(c+Vector2(32,175),20+game.tool,36.)
 		var stock=game.supply
 		var left_rows=[["UNPIN OFFER" if stock.locked else "PIN OFFER","pin"],["MYSTERY CRATE   /   6","crate"],["BOUNTY   /   6","contract"],["SERUM   /   -20 HP","serum"]]
 		var right_rows=[["SCRAP GUN   /   +9","salvage"],["INSURE GUN   /   11","insurance"],["UPGRADE   /   "+str(14+stock.bonus*4),"tune"]]
@@ -312,7 +304,15 @@ func overlay():
 	if game.state=="victory" and game.mode!="expedition":small(c+Vector2(235,38),263,"KEEP GOING    +","loop",game.focus==3)
 	label(stick_hint(false) if game.mobile or game.controller else "WASD   Move     E   Search     G   Tool     R   Reload     Q   Switch     F   Slot     Space   Throw     Tab   Log",c+Vector2(0,261),24)
 
+const COVER=preload("res://art/lastflight.jpg")
+func cover(opacity):
+	if opacity<=0.:return
+	var source=COVER.get_size()
+	var size=source*maxf(view.x/source.x,view.y/source.y)
+	draw_texture_rect(COVER,Rect2((view-size)*Vector2(.68,.39),size),false,Color(1,1,1,opacity))
+
 func title_screen():
+	cover(1.-smoothstep(5.,6.4,game.title_time))
 	var c=view*.5
 	var x=c.x-435
 	for i in 40:
@@ -359,11 +359,12 @@ func draw_drops(p):
 		var pin=item[1]
 		var nameplate=game.PARTS[item[2]]
 		if game.language:nameplate=Locale.vi(nameplate)
-		var width=BOLD.get_string_size(nameplate,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(18*game.text_scale)).x+19.
+		var width=BOLD.get_string_size(nameplate,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(18*game.text_scale)).x+48.
 		var bounds=Rect2(pin-Vector2(width*.5,16.),Vector2(width,32.))
 		if bounds.position.x<left or bounds.end.x>right or taken.any(func(box):return box.intersects(bounds)):continue
 		bevel(bounds.position+Vector2(0,2),width,28.,5,"1a1614c0")
-		label(nameplate,pin,18,GOLD if item[2]>=12 else PAPER)
+		part(bounds.position+Vector2(17,16),item[2],24.)
+		label(nameplate,pin+Vector2(13,0),18,GOLD if item[2]>=12 else PAPER)
 		taken.append(bounds)
 		if taken.size()>=(2 if crowded else 5):break
 
@@ -386,9 +387,10 @@ func _draw():
 			top=safe.position.y*scale_factor.y
 			bottom=minf(bottom,safe.end.y*scale_factor.y)
 	if game.loading_action:
-		rect(Vector2.ZERO,view.x,view.y,"110f10b8")
+		cover(1.)
+		rect(Vector2.ZERO,view.x,view.y,"110f105c")
 		var title="DEPLOYING" if game.loading_action in ["deploy","hq","continue"] else "LOADING RANGE"
-		banner(title,view*.5,48)
+		banner(title,view*Vector2(.29,.62),48)
 		return
 	if game.state=="touch_layout":
 		layout_editor()
@@ -476,7 +478,7 @@ func _draw():
 		rect(base+Vector2(67,4),399,71,INK)
 		rect(base+Vector2(67,3),399,5,"f9b243")
 		panel(base,83,82)
-		part(base+Vector2(41,41),game.part_icon)
+		part(base+Vector2(41,41),game.part_icon,58.)
 		label(game.note,base+Vector2(94,26),25,PAPER,0)
 		label(game.detail,base+Vector2(94,53),19,PAPER,0)
 	if game.banner>.48:banner(game.MISSION[game.room],Vector2(view.x*.5,top+224),65)
@@ -668,7 +670,8 @@ func small(p,w,text,action,hot=false):
 	bevel(p+Vector2(0,4),w,54,6,"191413")
 	bevel(p,w,54,6,GOLD if active else "958471")
 	bevel(p+Vector2(2,2),w-4,50,5,"efc443" if active else "211e1c")
-	label(text,p+Vector2(w*.5,26),22,INK if active else PAPER,.5,0)
+	var tool=action in ["utility","cycle_tool"]
+	label(text,p+Vector2(w*.5+(18 if tool else 0),26),20 if tool else 22,INK if active else PAPER,.5,0)
 	actions.append([Rect2(p,Vector2(w,56)),action])
 
 func sector():
@@ -819,6 +822,7 @@ func extra_panel(c):
 			button(c+Vector2(-391,45),782,"SURVIVOR    /    "+game.CHARACTERS[game.pilot],"hero")
 			label(game.PERKS[game.pilot],c+Vector2(0,141),24,GOLD)
 			button(c+Vector2(-391,182),782,"TOOL    /    "+game.TOOL_NAMES[game.tool],"cycle_tool")
+			part(c+Vector2(-347,215),20+game.tool,44.)
 		"options":
 			banner("SETTINGS",c-Vector2(0,315),53)
 			var on=["OFF","ON"]
@@ -861,8 +865,16 @@ func extra_panel(c):
 				var idx=1+i+game.chosen_page*8
 				if idx>=game.GUNS.size():break
 				var pos=c+Vector2(-538+(i%2)*545,-236+125*(i/2))
-				small(pos,531,game.GUNS[idx]+"     /     "+str(game.DAMAGE[idx])+" DMG     "+str(game.CAPACITY[idx])+" RDS","gun_"+str(idx),game.focus==i)
-				label(game.Arms.INFO[idx],pos+Vector2(266,80),21)
+				var action="gun_"+str(idx)
+				var active=game.focus==i or Rect2(pos,Vector2(531,109)).has_point(mouse)
+				panel(pos,531,109,8,active)
+				weapon_art(pos+Vector2(87,53),idx,1.05)
+				var center=pos+Vector2(337,26)
+				label(game.GUNS[idx],center,24,GOLD if active else PAPER)
+				var stats=("%d SÁT THƯƠNG    /    %d VIÊN" if game.language else "%d DMG    /    %d RDS")%[game.DAMAGE[idx],game.CAPACITY[idx]]
+				label(stats,center+Vector2(0,27),18,LIME)
+				label(game.Arms.INFO[idx],center+Vector2(0,52),17)
+				actions.append([Rect2(pos,Vector2(531,109)),action])
 			button(c+Vector2(11,273),278,"NEXT PAGE","more")
 		"journal":
 			banner(["FIELD LOG","BESTIARY","GRAFT LAB","RECORDS","ARSENAL","RUN HISTORY"][game.chosen_page],c-Vector2(0,306),54)
@@ -898,7 +910,7 @@ func extra_panel(c):
 				entries.append("RELICS   "+str(game.finds.size())+" / 10")
 				entries.append_array(game.finds)
 			else:
-				entries=["TOP SCORE    "+str(game.best),"LONGEST CHAIN    "+str(game.high_combo),"GRAFTS FOUND    "+str(game.recovered.size())+" / 11"]
+				entries=["TOP SCORE    "+str(game.best),"LONGEST CHAIN    "+str(game.high_combo),"GRAFTS FOUND    "+str(game.recovered.size())+" / "+str(game.PARTS.size())]
 				entries.append_array(game.album)
 				entries.append_array(game.achievements)
 			if entries.size()==0:entries.append("Encounter enemies to record their traits.")

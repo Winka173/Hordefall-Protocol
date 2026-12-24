@@ -79,7 +79,7 @@ func piece(parent,key,fn):
 	if not models.has(id):
 		var g=Geo.new()
 		fn.call(g)
-		models[id]=g.mesh()
+		models[id]=g.mesh(Geo.Paint.actor(kind,key))
 	var node=MeshInstance3D.new()
 	node.mesh=models[id]
 	node.set_meta("salvage",["body",id])
@@ -254,7 +254,7 @@ func equip(index,mods):
 		if not models.has(key):
 			var arm_geo=Geo.new()
 			arm_mesh(arm_geo,-1,true)
-			models[key]=arm_geo.mesh()
+			models[key]=arm_geo.mesh(Geo.Paint.UNIFORM)
 		arms[0].mesh=models[key]
 		arms[0].set_meta("salvage",["body",key])
 	torso.add_child(weapon)
@@ -279,7 +279,7 @@ func equip(index,mods):
 			for s in [-1,1]:
 				g.rod(Vector3(s*.131,0,.279),Vector3(s*.131,.117,.375),.034,color)
 				g.rod(Vector3(s*.131,.117,.375),Vector3(s*.088,.144,.451),.026,"82dbe8")
-	if mods or gun_tier>1 or gun_mod:g.build(weapon)
+	if mods or gun_tier>1 or gun_mod:g.build(weapon,Geo.Paint.MUTATION)
 	weapon.position=Vector3(.035,.425,.035)
 
 # Keep the lower body in world space while the gun follows input immediately.

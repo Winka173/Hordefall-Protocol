@@ -63,6 +63,7 @@ static func equip(g):
 static func dress(actor,job,skin,medal):
 	var c=COLORS[job]
 	Outfit.jacket(actor,c,skin)
+	Outfit.layer(actor,actor.head,"specialty%d-%d"%[job,skin],func(m):preload("res://art/headgear.gd").operator_gear(m,job,c,skin))
 	if not skin:return
 	var gold="e7b84c" if skin==3 else "a99369"
 	var key="badge-%d-%d-%d"%[job,skin,int(medal)]
@@ -133,6 +134,7 @@ static func render(h,c,desk):
 	var r=a.service.get(job,{})
 	h.label(desk.C.CLASSES[job].name+"    /    LV "+str(rank),c-Vector2(0,218),34,h.GOLD)
 	for i in 30:h.rect(c+Vector2(-450+30*i,-177),26,7,COLORS[job] if i<rank else "595345")
+	desk.Gallery.portrait(h,"operators",job,c+Vector2(-508,-265),75,h.GOLD)
 	var stats=["RUNS","WINS","BEST SCORE","MOST KILLS","FASTEST WIN","BEST ENDLESS"]
 	var values=[r.get("runs",0),r.get("wins",0),r.get("score",0),r.get("kills",0),("%ds"%r.fastest) if r.has("fastest") else "—","%ds"%r.get("time",0)]
 	for i in 6:

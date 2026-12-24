@@ -71,7 +71,7 @@ func build(g):
 	if id<6:
 		body=Node3D.new()
 		g.level.add_child(body)
-		if id==3:g.arena.car(Vector2.ZERO,0,"cec1a4",true,true,true).build(body)
+		if id==3:g.arena.car(Vector2.ZERO,0,"cec1a4",true,true,true).build(body,Geo.Paint.VEHICLE)
 		else:
 			chassis=Transport.new()
 			chassis.transport(body,id!=0)
@@ -109,7 +109,7 @@ func build(g):
 				drone.solid(arm+Vector3.UP*.077,Vector3(.23,.11,.23),"e5ad4a")
 		body=drone.build(g.level)
 	else:
-		body=Base.aircraft(true).build(g.level)
+		body=Base.aircraft(true).build(g.level,Geo.Paint.AIRCRAFT)
 		Base.propellers(body)
 		body.scale=Vector3.ONE*(.59 if id==11 else .85)
 	ring=g.disc(s.to,.79 if id>=6 else 1.91,"60d5da",.18)

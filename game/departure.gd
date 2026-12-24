@@ -64,12 +64,12 @@ func start(g,index):
 		elif kind==5:boat()
 		elif kind==4:train()
 		elif kind==8:
-			g.arena.car(Vector2.ZERO,0,"e8ddc4",true,true,true).build(rig)
+			g.arena.car(Vector2.ZERO,0,"e8ddc4",true,true,true).build(rig,Geo.Paint.VEHICLE)
 		else:
 			transport(rig,kind==2)
 			if kind==7:
 				for i in [-1.,1.]:
-					var escort=g.arena.car(Vector2.ZERO,0,"6d734c",true,false,true).build(rig)
+					var escort=g.arena.car(Vector2.ZERO,0,"6d734c",true,false,true).build(rig,Geo.Paint.VEHICLE)
 					escort.position.z=7.3*i
 		if not kind in [3,6,9]:
 			motor=AudioStreamPlayer.new()

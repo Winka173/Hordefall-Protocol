@@ -124,7 +124,7 @@ func restore(game,data):
 		z.stride=r.types[i][1]
 		for key in r.types[i][0]:z.set_meta(key,r.types[i][0][key])
 		if z.has_meta("elite"):threat.Strains.mark(z,threat.Strains.list(z),true)
-		if z.has_meta("core_hp"):threat.Specimens.mount(z,z.get_meta("type_id"),true)
+		if z.has_meta("type_id") and not z.has_meta("boss"):threat.Specimens.mount(z,z.get_meta("type_id"),true)
 		if z.has_meta("boss"):threat.alpha.bind(z)
 		if z.has_meta("nest"):threat.alpha.nest_mesh(z)
 	threat.alpha.shared=r.get("shared",0.)

@@ -64,7 +64,13 @@ func choose(game,intensity):
 	if count(game)+COST[id/10]>budget:id=rng.randi_range(0,3)
 	return id
 
-func spawn(game,p,intensity,assault,forced=-1,training_elite=-1):
+# Recruitment budgets and economic eligibility are independent. An event
+# objective still advances when a non-paying reinforcement is defeated.
+const REWARDS={"boss":false,"nest":false,"split":false,"elite":false,"event":false,"hunt":true}
+static func eligible(z):
+	return not z.has_meta("reinforcement") or REWARDS.get(z.get_meta("reinforcement"),true)
+
+func spawn(game,p,intensity,assault,forced=-1,training_elite=-1,origin=""):
 	if game.enemies.size()>=cap or count(game)>=budget:return false
 	var op=game.op
 	var id=forced if forced>=0 else choose(game,intensity)
@@ -72,7 +78,7 @@ func spawn(game,p,intensity,assault,forced=-1,training_elite=-1):
 	if intensity>0 and (wave==8 or op.rng.randf()<.045+.016*op.s.danger+.035*game.room):
 		elite=op.rng.randi_range(0,31)
 	if op.Rules.active(op.s,op.Rules.ELITES) and op.rng.randf()<.14:elite=op.rng.randi_range(0,31)
-	if forced>=0 and intensity==0:elite=-1 # A split or a nest cannot start another elite family.
+	if not REWARDS.get(origin,true) or (forced>=0 and intensity==0):elite=-1 # A split or a nest cannot start another elite family.
 	if game.drill.profile and training_elite>=0:elite=training_elite
 	var spare=budget-count(game)-COST[id/10]
 	if spare<int(elite>=0):return false
@@ -89,6 +95,7 @@ func spawn(game,p,intensity,assault,forced=-1,training_elite=-1):
 	if op.Rules.active(op.s,op.Rules.ARMORED) and op.rng.randf()<.38:z.shield+=45.
 	z.health=roundi(z.health*scale*(1. if game.drill.profile else 1.13+game.room*.04))
 	z.vitality=z.health
+	if origin:z.set_meta("reinforcement",origin)
 	z.set_meta("type_id",id)
 	z.set_meta("weight",COST[id/10]+ids.size())
 	z.set_meta("ability",op.rng.randf_range(2.8,5.9))
@@ -102,12 +109,12 @@ func spawn(game,p,intensity,assault,forced=-1,training_elite=-1):
 	op.discover(game,"enemy",id)
 	return true
 
-func send(game,intensity,forced=-1):
+func send(game,intensity,forced=-1,origin=""):
 	var h=game.expedition.horde
 	var first=game.op.rng.randi_range(0,3)
 	for i in 4:
 		var p=h.point(game,(first+i)%4)
-		if p!=null:return spawn(game,p,intensity,false,forced)
+		if p!=null:return spawn(game,p,intensity,false,forced,-1,origin)
 	return false
 
 func boss(game,p,id,incursion=-1):
@@ -242,7 +249,7 @@ func pulse(game,z,id,elite):
 	var dir=p.direction_to(target)
 	var effect=""
 	if elite==27 and z.get_meta("summons",2)>0:
-		if send(game,0,9):z.set_meta("summons",z.get_meta("summons",2)-1)
+		if send(game,0,9,"elite"):z.set_meta("summons",z.get_meta("summons",2)-1)
 	if id in [50,51,55,56]:noise(p,"howl",14.,3.,2.)
 	if elite==10:Strains.recover(z,11.)
 	if elite==28:effect="jam"

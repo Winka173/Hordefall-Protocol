@@ -162,14 +162,14 @@ func start(g,z,a,p,target):
 	g.sound.warning("howl" if move in AURA else "alarm",p-target,-12.)
 
 func summon(g,id):
-	if g.op.s.boss_adds>0 and g.op.threat.send(g,1,id):
+	if g.op.s.boss_adds>0 and g.op.threat.send(g,1,id,"boss"):
 		g.op.s.boss_adds-=1
 		return true
 	return false
 
 func nest(g,p,wall):
 	if g.op.s.boss_adds<=0 or p.distance_to(g.flat(g.player))<1.65:return
-	if not g.op.threat.spawn(g,p,0,false,0):return
+	if not g.op.threat.spawn(g,p,0,false,0,-1,"nest"):return
 	g.op.s.boss_adds-=1
 	var n=g.enemies.back()
 	n.health=132 if wall else 81
@@ -194,7 +194,7 @@ func tick_nest(g,z,dt):
 	n[0]-=dt
 	if n[0]<=0:
 		if z.has_meta("objective"):
-			if g.op.threat.send(g,0,48):n[1]-=1
+			if g.op.threat.send(g,0,48,"nest"):n[1]-=1
 		elif summon(g,48):n[1]-=1
 		n[0]=4.8
 

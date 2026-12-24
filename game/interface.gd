@@ -179,13 +179,7 @@ func choose(g,a):
 		"subtype":
 			b.s.subtype=(b.s.subtype+1)%o.team.NAMES[b.s.family].size()
 			if b.job==2:o.team.refit_drone(g,b.s.subtype)
-		"swaproute":
-			if o.s.rerolls>0 and o.s.route.size()>1:
-				o.s.rerolls-=1
-				var n=o.rng.randi_range(0,28)
-				while n in o.s.route or n in o.s.zones:n=(n+1)%29
-				o.s.route[1]=n
-				if not g.preview:g.checkpoint()
+		"swaproute":o.Routes.reroll(g)
 		_:
 			if a.begins_with("focus_") and g.state=="preferences" and i>=0 and i<o.Focus.TITLES.size():preference=i
 			elif a.begins_with("wear_") and g.state=="service":
@@ -293,19 +287,7 @@ func draw(h,c):
 			key(h,c+Vector2(4,178),492,o.team.NAMES[b.s.family][b.s.subtype][0]+"    >","subtype")
 			key(h,c+Vector2(-191,252),317,"SYNERGIES","links")
 			key(h,c+Vector2(168,252),334,"RECYCLE MOD   /   +5","recycle")
-		"paths":
-			h.label("SALVAGE SECURED    /    "+str(g.scrap)+" SCRAP",c-Vector2(0,214),28,h.LIME)
-			for i in o.s.route.size():
-				var id=o.s.route[i]
-				var y=-163+i*151
-				var art=c+Vector2(-496,y-6)
-				Gallery.portrait(h,"sector",id,art,116,h.GOLD)
-				key(h,c+Vector2(-352,y),848,C.MAPS[id][0].to_upper()+"    /    "+b.LOOT[id%8],"travel_"+str(i))
-				h.actions.back()[0]=h.actions.back()[0].merge(Rect2(art,Vector2.ONE*116))
-				h.label(C.MAPS[id][1],c+Vector2(72,y+87),18)
-			key(h,c+Vector2(-362,165),350,"SKILLS    /    %d SP"%b.s.points,"skills")
-			key(h,c+Vector2(12,165),350,"WORKSHOP","forge")
-			if o.s.rerolls and o.s.route.size()>1:key(h,c+Vector2(144,250),360,"REROLL ROUTE","swaproute")
+		"paths":o.Routes.render(h,c,self)
 		"decision":
 			h.label("VICTORY SECURED",c-Vector2(0,166),45,h.LIME)
 			h.label("Keep fighting here or return with your rewards.",c-Vector2(0,89),25)
@@ -364,6 +346,7 @@ func combat(h):
 		key(h,p+Vector2(0,151),236,"BUILD TEST","drill")
 		g.drill.lab.overlay(h)
 	if o.team.units:
+		o.team.draw_order(h)
 		key(h,p+Vector2(0,82),236,o.team.ORDERS[o.team.command]+("" if g.mobile or g.controller else "    [T]"),"order")
 		for u in o.team.units:
 			var loc=g.screen(g.flat(u.node),2.4)

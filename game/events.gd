@@ -287,7 +287,7 @@ func tick(game,dt):
 						j.sent+=1
 			elif j.get("sent",0)<j.need:
 				var variant={28:29,29:11,30:49,31:69,34:17,35:20,36:50,37:43,38:48,39:23,40:10,74:34,78:45}.get(j.id,3)
-				if game.op.threat.send(game,1,variant):j.sent+=1
+				if game.op.threat.send(game,1,variant,"hunt"):j.sent+=1
 	if j.kind==SURVIVE and j.status=="engaged":j.work+=dt
 	elif j.kind==ESCORT and j.status=="engaged":
 		var goal=Vector2.ZERO
@@ -312,8 +312,8 @@ func tick(game,dt):
 			j.reinforce=2.2
 			if j.kind==REINFORCE:
 				var entry=game.resolve(j.pos+Vector2.from_angle(j.left*1.86)*6.4,.45)
-				if game.flat(game.player).distance_to(entry)>3.:game.op.threat.spawn(game,entry,0,false)
-			else:game.op.threat.send(game,0)
+				if game.flat(game.player).distance_to(entry)>3.:game.op.threat.spawn(game,entry,0,false,-1,-1,"event")
+			else:game.op.threat.send(game,0,-1,"event")
 	elif j.kind!=HUNT and distance<1.95 and not game.convoy.driving:
 		game.story.near={"kind":"op_event","label":ACTIONS[j.kind]}
 	if j.work>=j.need:resolve_call(game,"success")

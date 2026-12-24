@@ -1171,7 +1171,7 @@ func shoot():
 		if op.enabled:amount=roundi(amount*op.build.damage(self,z,crit)*(1.4 if op.s.condition==2 else 1.))
 		if z.frozen>0 and shotgun:amount*=2
 		damage(z,amount,aim,crit,gun in [10,11,14,21,23,25,29] or (shotgun and grouped[z]>=4),GUNS[gun])
-		if z.health<=0 and mode!="range":
+		if z.health<=0 and mode!="range" and (not op.enabled or op.Threat.eligible(z)):
 			mastery[gun]=mastery.get(gun,0)+1
 			if mastery[gun]==50:unlock(GUNS[gun]+" MASTER")
 		if op.enabled:op.build.hit(self,z,crit)
@@ -1213,6 +1213,7 @@ func explode(barrel,attacker=""):
 
 func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	if z.health<=0:return
+	var paid=not op.enabled or op.Threat.eligible(z)
 	if op.enabled and z.has_meta("elite"):amount=op.threat.resist(self,z,amount,critical,shatter)
 	if op.enabled and z.has_meta("core_hp"):op.threat.Specimens.break_core(self,z,amount,dir,critical,shatter)
 	var warden=false
@@ -1281,7 +1282,7 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 				broken.global_transform=z.arms[side].global_transform
 				arena.wreckage.launch(self,broken,dir*3.92,3.35,0.,.16)
 				z.arms[side].visible=false
-				if randf()<.27:drop(p_hit,0)
+				if paid and randf()<.27:drop(p_hit,0)
 	if z.health>0:return
 	var p=flat(z)
 	enemies.erase(z)
@@ -1289,7 +1290,10 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 		z.set_meta("last_hit",source)
 		expedition.defeated(self,z)
 	kills+=1
-	supply.kill(self)
+	if paid:
+		supply.kill(self)
+		score+=10*z.kind
+		scrap+=1
 	if story_mode and is_instance_valid(story.relics.elite) and z==story.relics.elite:
 		scrap+=19
 		notify_player("ELITE    +19")
@@ -1298,8 +1302,6 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 		if not frame in album:album.append(frame)
 		story.relics.photo=false
 		notify_player(frame)
-	score+=10*z.kind
-	scrap+=1
 	sound.play("hit")
 	fallen.append(z)
 	if fallen.size()>15:fallen.pop_front().queue_free()
@@ -1315,10 +1317,12 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 		var limb=z.head if critical or z.injured_arm else z.arms[int(dir.cross(p_hit-flat(player))<0)]
 		limb.reparent(level)
 		arena.wreckage.launch(self,limb,dir.rotated(.56)*3,4.31,0.,.16)
-	if op.enabled and (z.has_meta("elite") or z.kind==7 or z.get_meta("core_hp",-1)==0):
-		drop(p,Adapt.organ(self,z))
-	elif kills%5==1 or randf()<.056:drop(p,Adapt.organ(self,z) if op.enabled else random_part())
-	elif kills%(17 if op.enabled else 11)==0:drop(p,4)
+	if paid:
+		var credited=kills-op.s.unpaid if op.enabled else kills
+		if op.enabled and (z.has_meta("elite") or z.kind==7 or z.get_meta("core_hp",-1)==0):
+			drop(p,Adapt.organ(self,z))
+		elif credited%5==1 or randf()<.056:drop(p,Adapt.organ(self,z) if op.enabled else random_part())
+		elif credited%(17 if op.enabled else 11)==0:drop(p,4)
 	for j in (blood*3):stain(p+dir*randf()+Vector2.from_angle(j)*randf()*.56,randf_range(.16,.56),"6b221e",10.)
 	combo=combo+1 if run_time-last_kill<2.7 else 1
 	last_kill=run_time
@@ -1329,7 +1333,7 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 		player.health=minf(120,player.health+power(6)*2)
 	if z.mutation in [1,8,14]:incidents.append([.41,"blast",p,z.mutation,attack_id(z)])
 	if z.mutation==7 and run_time<90 and enemies.size()<23:incidents.append([.12,"nest",p])
-	if z.mutation==15:drop(p,random_part())
+	if paid and z.mutation==15:drop(p,random_part())
 	if z.kind==7:
 		slow_time=.57
 		burst(p,1.23)
@@ -2384,7 +2388,10 @@ func advance(dt):
 					event[2].visible=true
 				event[4].queue_free()
 			"nest":
-				for i in 3:spawn(3,event[2]+Vector2.from_angle(i*2.1))
+				for i in 3:
+					var point=event[2]+Vector2.from_angle(i*2.1)
+					if op.enabled:op.threat.spawn(self,point,0,false,10,-1,"nest")
+					else:spawn(3,point)
 	for field in traps.duplicate():
 		field.wait-=dt
 		field.life-=dt

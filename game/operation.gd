@@ -1,4 +1,5 @@
 extends RefCounted
+const Routes=preload("res://routes.gd")
 const C=preload("res://catalog.gd")
 const Events=preload("res://events.gd")
 const Squad=preload("res://squad.gd")
@@ -23,12 +24,10 @@ var dt=0.
 var loot_rng=RandomNumberGenerator.new()
 
 func stream(game,salt):
-	var channel=RandomNumberGenerator.new()
-	channel.seed=game.run_seed*9973+game.room*137+s.map*37+salt
-	return channel
+	return Routes.stream(game.run_seed,game.room,s.map,salt)
 
 var transfer=[]
-var s={"preference":0,"blueprint":0,"order":false,"rolls":0,"caches":0,"interventions":0,"next_patrol":22.,"utility":0,"wound":0.,"wound_owner":"","sources":{},"breaks":0,"version":1,"air_calls":0,"start_gun":1,"invaded":false,"retry":0.,"shuffle_at":28.,"switches":0,"support_count":0,"won_at":0,"damage_taken":0,"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
+var s={"unpaid":0,"regional":false,"preference":0,"blueprint":0,"order":false,"rolls":0,"caches":0,"interventions":0,"next_patrol":22.,"utility":0,"wound":0.,"wound_owner":"","sources":{},"breaks":0,"version":1,"air_calls":0,"start_gun":1,"invaded":false,"retry":0.,"shuffle_at":28.,"switches":0,"support_count":0,"won_at":0,"damage_taken":0,"map":12,"zones":[12],"route":[],"danger":0,"condition":0,"boss":2,"horde":0,"calls":0,"support":0,"events":0,"rescued":0,"defense":false,"thinned":false,"risk":0,"scan":0.,"slow":0.,"smoke":0.,"boss_adds":0,"elite":0,"bosses":0,"cleared":0,"won":false,"endless":false,"tier":0,"overtime":0.,"next_alpha":45.,"next_event":30.,"paid":false,"rerolls":1,"recover":0.,"next_supply":35.,"stage":"","reward":0,"seen":[],"mutations":0,"cool":0.,"code":0,"job":0,"seeded":0}
 static func account():
 	return {"encounters":{},"credits":0,"samples":0,"classes":[0,1,2,3,4,5],"danger":0,"mastery":{},"service":{},"uniforms":{},"research":[],"codex":[],"history":[],"wins":0,"best":0,"marks":[]}
 
@@ -43,6 +42,7 @@ func setup(game,data):
 		build.job=s.job
 		rng.state=record.rng
 	else:
+		s.regional=true
 		s.version=preload("res://region.gd").VERSION
 		s.job=game.job
 		s.preference=game.desk.preference
@@ -96,13 +96,13 @@ func enter(game):
 		var temp=game.story.spots[2*i].kind
 		game.story.spots[2*i].kind=game.story.spots[2*j].kind
 		game.story.spots[2*j].kind=temp
-	if game.room>0:build.loot(game,s.map%8)
+	if game.room>0:build.loot(game,Routes.reward(s.map,s.regional))
 
 func save_into(game,data):
 	var enemies=[]
 	for z in game.enemies:
 		var meta={}
-		for key in ["type_id","core_hp","boss","elite","ability","weight","incursion","guard_gun","mirror","summons","alpha_state","haste","nest","objective","strains","heal_left","veil","phase_step","adapt_time","sleep","salvo"]:
+		for key in ["type_id","reinforcement","core_hp","boss","elite","ability","weight","incursion","guard_gun","mirror","summons","alpha_state","haste","nest","objective","strains","heal_left","veil","phase_step","adapt_time","sleep","salvo"]:
 			if z.has_meta(key):meta[key]=z.get_meta(key)
 		enemies.append([meta.duplicate(true),z.stride])
 	data.protocol={"review":review.data.duplicate(true),"sounds":threat.sounds.duplicate(true),"field_sites":front.pack(),"patrol":military.s.duplicate(true),"shared":threat.alpha.shared,"s":s.duplicate(true),"skills":build.s.duplicate(true),"team":team.pack(game),"jobs":director.pack(),"loot_rng":loot_rng.state,"rng":rng.state,"types":enemies,"flank":[threat.second,threat.alert,threat.ambush.duplicate(true)],"alerts":threat.pending.map(func(a):return a.slice(0,5)+[a[6]]),"spots":game.story.spots.map(func(item):return item.kind),"dark":game.dark_time}
@@ -195,12 +195,15 @@ func fallen(game,z):
 	if z.has_meta("alpha_state"):threat.alpha.cleanup(z)
 	Rules.on_kill(game,z)
 	director.kill(game,z)
+	if not Threat.eligible(z):
+		s.unpaid+=1
+		return
 	build.on_kill(game,z)
 	if z.has_meta("elite"):
 		s.elite+=1
 		for mod in threat.Strains.list(z):discover(game,"elite",mod)
 		if z.get_meta("elite")==24:
-			for side in [-1,1]:threat.spawn(game,game.flat(z)+Vector2(.62*side,0.),0,false,9)
+			for side in [-1,1]:threat.spawn(game,game.flat(z)+Vector2(.62*side,0.),0,false,9,-1,"split")
 		if z.get_meta("elite") in [5,19]:threat.add_alert(game,game.flat(z),"breach",2.45,1.6,12,game.attack_id(z))
 	if z.has_meta("incursion"):
 		discover(game,"boss",z.get_meta("boss"))
@@ -237,7 +240,7 @@ func leave(game):
 		if game.room==2:s.route=[29]
 		elif not s.route:
 			var route_rng=stream(game,1337)
-			var choices=[7,2,10,0,3,4,5,13,14,15,16,17] if game.room==0 else [6,8,9,11,18,19,20,21,22,23,24,25,26,27,28]
+			var choices=(Routes.EARLY if game.room==0 else Routes.LATE).duplicate()
 			while s.route.size()<2:
 				var id=choices.pop_at(route_rng.randi_range(0,choices.size()-1))
 				if s.route and FORMS[s.route[0]]==FORMS[id]:continue
@@ -259,9 +262,9 @@ func travel(game,i):
 	s.invaded=false
 	s.defense=false
 	s.thinned=false
-	var wave_rng=stream(game,5274)
-	s.horde=18 if s.map==29 else (s.map*7+wave_rng.randi_range(0,6))%18
-	s.boss=39 if s.map==29 else (s.map*5+wave_rng.randi_range(0,4))%39
+	var pair=Routes.encounter(game.run_seed,game.room+1,s.map,s.regional)
+	s.horde=pair[0]
+	s.boss=pair[1]
 	build.s.cool=0.
 	var keep=[game.ammo.duplicate(),game.armor,game.gun]
 	game.room+=1
@@ -380,6 +383,7 @@ func finish(game,extracted):
 	preload("res://mastery.gd").finish(game)
 	var awards=preload("res://archive.gd").awards(game)
 	if s.order:awards.append("FIELD CROSS")
+	review.data.unpaid=s.unpaid
 	a.history.push_front({"review":review.data.duplicate(true),"damage_taken":s.damage_taken,"blueprint":s.blueprint,"preference":s.preference,"caches":s.caches,"interventions":s.interventions,"utility":s.utility,"sources":s.sources.duplicate(true),"breaks":s.breaks,"badges":awards,"favorite":false,"job":s.job,"version":ProjectSettings.get_setting("application/config/version"),"start":s.start_gun,"rule":s.condition,"won_at":s.won_at,"tier":s.tier,"elite":s.elite,"bosses":s.bosses,"rescued":s.rescued,"support":s.support_count,"events":s.events,"ranks":game.ranks.duplicate(),"mutations":s.mutations,"cause":game.death_reason if not extracted else "EXTRACTED","mod":build.s.mod,"gun":game.primary,"seed":game.run_seed,"time":int(game.run_time_total),"kills":game.kills,"danger":s.danger,"score":game.score,"zones":s.zones.duplicate(),"endless":int(s.overtime),"win":s.won,"extract":extracted,"credits":credits,"nodes":build.s.nodes.duplicate(),"stacks":build.s.loot.duplicate(),"gear":build.s.gear.duplicate(),"parts":game.parts.duplicate()})
 	if not extracted and game.last_hits.fatal:
 		a.history[0].last_hits=game.last_hits.fatal.duplicate(true)

@@ -14,6 +14,7 @@ const ORDERS=["FOLLOW","HOLD","FOCUS","RECALL"]
 const INHERIT=[.50,.35,.25,.25]
 var units=[]
 var command=0
+var seek_in=0.
 var anchor=Vector2.ZERO
 var target=null
 
@@ -155,22 +156,52 @@ func restore(game,data,travel=false):
 			units.back().support=u[7]
 			units.back()["rounds"]=u[9] if u.size()>9 else 0
 
+func mark(game):
+	var p=game.flat(game.player)
+	var best=INF
+	target=null
+	seek_in=.25
+	for z in game.enemies:
+		if not Brain.alive(z):continue
+		var q=game.flat(z)
+		var d=p.distance_to(q)
+		if d>=14. or not Brain.clear(game,p,q):continue
+		var score=1.-game.aim.dot(p.direction_to(q))+d*.017
+		if score<best:
+			best=score
+			target=z
+	if target:
+		for u in units:u.brain.rethink=0.
+
 func order(game):
 	command=(command+1)%4
-	anchor=game.resolve(game.flat(game.player)+game.aim*3.,.35)
 	target=null
-	if command==2:
+	if command==1:
 		var p=game.flat(game.player)
-		var best=INF
-		for z in game.enemies:
-			if not Brain.alive(z):continue
-			var q=game.flat(z)
-			if p.distance_to(q)>15. or not Brain.clear(game,p,q):continue
-			var score=1.-game.aim.dot(p.direction_to(q))+p.distance_to(q)*.017
-			if score<best:
-				best=score
-				target=z
+		var limit=game.shot_limit(p,game.aim,3.4)
+		anchor=game.resolve(p+game.aim*maxf(0.,limit-.4),.35)
+	elif command==2:mark(game)
 	game.story.say(game,ORDERS[command])
+
+func draw_order(h):
+	var g=h.game
+	var mint="6ffad2"
+	if command==1:
+		var point=g.screen(anchor,.08)
+		for w in [7.,3.]:
+			var ink=h.INK if w>4. else mint
+			h.arc_band(point,18,0,TAU,22,Color(ink),w)
+			h.line(point,point-Vector2(0,42),ink,w)
+		h.poly([point-Vector2(0,42),point+Vector2(21,-35),point-Vector2(0,28)],mint)
+	elif command==2 and Brain.alive(target):
+		var at=g.screen(g.flat(target),1.1 if target.kind!=7 else 1.9)
+		var radius=26. if target.kind!=7 else 41.
+		for i in 4:
+			var angle=i*PI*.5
+			for w in [8.,4.]:
+				h.arc_band(at,radius,angle-.42,angle+.42,8,Color(h.INK if w>5. else mint),w)
+		var top=at-Vector2(0,radius+6.)
+		h.poly([top+Vector2(-11,-10),top+Vector2(11,-10),top],mint)
 
 func intercept(game,z,p,range_to_player):
 	if z.kind==7:return false
@@ -195,11 +226,17 @@ func intercept(game,z,p,range_to_player):
 func tick(game,dt):
 	var b=game.op.build
 	var player=game.flat(game.player)
+	if command==2 and units:
+		seek_in-=dt
+		if not Brain.alive(target) or player.distance_squared_to(game.flat(target))>=196.:
+			target=null
+			if seek_in<=0.:mark(game)
 	for u in units.duplicate():
 		var n=u.node
 		if u.life>=0:
 			u.life=maxf(0.,u.life-dt)
 		if u.hp<=0 or u.life==0.:
+			if u.hp<=0:game.op.review.data.casualties+=1
 			if b.job==10 and b.has_skill(10):game.blast(game.flat(n),2.4,48)
 			n.queue_free()
 			u.ring.queue_free()

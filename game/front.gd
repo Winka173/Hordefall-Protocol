@@ -37,24 +37,21 @@ func make(g,saved={}):
 	sectors.clear()
 	if g.op.s.version<3:return
 	for x in [-13,0,13]:add_sector(Road.street(x,0))
-	var rng=g.op.stream(g,7311)
-	var deck=range(24)
-	var n=8 if g.op.s.map==29 else 4
-	for i in n:
+	var plans=g.op.Routes.sites(g.run_seed,g.room,g.op.s.map)
+	for i in plans.size():
 		var side=1 if i%2 else -1
 		var along=1 if i%4>=2 else -1
 		var x=(29.1+12.*(i/4))*along
 		var yaw=-Road.FORWARD.angle()+(PI if side>0 else 0.)
-		var id=deck.pop_at(rng.randi_range(0,deck.size()-1))
-		var plan=F.PLANS[id]
-		var aux=plan[2][rng.randi_range(0,plan[2].size()-1)]
+		var id=plans[i][0]
+		var aux=plans[i][1]
 		var p=Road.street(x,side*7.22)
 		add_sector(p)
 		var data={"id":id,"on":false,"done":false,"seen":false,"alert":false,"cool":0.,"hp":[],"aux":aux,"spill":false}
 		if saved:data=saved.sites[i].duplicate(true)
 		var site={"p":p,"s":data,"slots":[],"ring":null,"light":null}
 		sites.append(site)
-		plan=F.PLANS[data.id]
+		var plan=F.PLANS[data.id]
 		for slot in 3:
 			if slot==1 and not plan[1]:continue
 			var kind=[plan[0],6,data.aux][slot]

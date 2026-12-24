@@ -9,11 +9,15 @@ const BLUEPRINT=.12
 
 static func weapon(g,base,slot):
 	var s=g.op.s
-	if s.preference==0 and not s.blueprint:return base
+	var regional=g.op.Routes.REGIONS[s.map][2] if s.regional and g.room>0 else 0
+	if s.preference==0 and not s.blueprint and not regional:return base
 	var rng=g.op.stream(g,89501+slot*371)
 	if s.blueprint and rng.randf()<BLUEPRINT:return s.blueprint
 	if s.preference and rng.randf()<BIAS:
 		var pool=GUNS[s.preference]
+		return pool[rng.randi_range(0,pool.size()-1)]
+	if regional and s.condition!=g.op.Rules.SINGLE and rng.randf()<.3:
+		var pool=GUNS[regional]
 		return pool[rng.randi_range(0,pool.size()-1)]
 	return base
 

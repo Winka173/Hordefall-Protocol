@@ -55,7 +55,7 @@ func run():
 		var copy=g.arena.wreckage.clipped(target,0,Vector4(0.,0.,1.,1.),1.)
 		check(copy.material_override.get_shader_parameter("paint_atlas")==target.surface.get_shader_parameter("paint_atlas"),"displaced panel")
 		copy.free()
-	g.op.s.route=[12,29]
+	g.op.s.route=[2,7]
 	g.op.panel(g,"paths")
 	await snap("paint-route")
 	check(g.hud.actions.filter(func(a):return a[1].begins_with("travel_")).size()==2,"duplicate travel actions")

@@ -29,8 +29,13 @@ func run():
 	arena()
 	g.op.threat.spawn(g,Vector2(7,0),0,false,0)
 	g.op.threat.spawn(g,Vector2(0,-4),0,false,0)
+	arena([[Vector2(2,0),0.,Vector2(.25,1.)]])
 	g.op.team.order(g)
+	check(g.op.team.anchor.x>0 and g.op.team.anchor.x<1.5,"hold through wall")
+	await snap("orders-hold")
+	arena()
 	g.op.team.order(g)
+	await snap("orders-focus")
 	check(g.op.team.target==g.enemies[0],"focus aim")
 	g.op.threat.ambush.still=4.125
 	g.enemies[0].set_meta("salvo",true)
@@ -43,6 +48,11 @@ func run():
 	var roles=t.units.map(func(u):return u.brain.intent)
 	print("Roles ",roles)
 	check(roles==["flank","cover","screen","attack"],"roles")
+	g.damage(t.target,99999,Vector2.UP,true)
+	t.tick(g,.26)
+	check(t.target==g.enemies[0],"focus after kill")
+	t.order(g)
+	check(t.target==null and t.command==3,"recall clears mark")
 	t.command=0
 	var u=t.units[0]
 	u.hp=4

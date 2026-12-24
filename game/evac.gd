@@ -10,14 +10,17 @@ var model
 var kind=0
 const NAMES=["RELAY","GARRISON","ESCORT","RESCUE","LANDING","BREACH","POWER","HOLD","CROSSING","ARMOR","FALLBACK","UNSEAL"]
 
+static func options(seed_id,room,id):
+	var roll=(seed_id+id*17+room*3)%11
+	return [1+roll,1+(roll+5)%11]
+
 func setup(game):
 	if game.arena.region<0:return
 	var id=game.op.s.map
-	var roll=(game.run_seed+id*17+game.room*3)%11
+	contracts.append_array(options(game.run_seed,game.room,id))
 	for side in [-1,1]:
 		var p=Road.street(side*(game.arena.half_length-10.),0)
 		sites.append(p)
-		contracts.append(1+(roll+(5 if side==1 else 0))%11)
 		game.disc(p,2.26,"fbc966",.13)
 		var g=preload("res://geometry.gd").new()
 		for x in [-1,1]:

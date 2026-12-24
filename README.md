@@ -4,6 +4,8 @@ Game sinh tồn bắn súng góc nhìn chéo cho Windows, Android và iOS. Mở 
 
 ## Thay đổi sau bản 1.12.3
 
+[Tiến độ 5 master prompt](docs/Prompt-status.md) ghi lại các hệ thống đã chơi được, kết quả kiểm thử và phần cần làm tiếp. Bản thử Routes bổ sung [thông tin chọn tuyến](qa/hordefall-regional.png), [dấu lệnh đồng đội](qa/hordefall-orders-android.png) và [thống kê viện binh](qa/hordefall-reward-history.png).
+
 [Bản thử Nano Banana](docs/Nano.md) thêm vật liệu cho cảnh 3D, ảnh minh họa cho 16 lớp nhân vật, 80 zombie, 40 boss, 30 khu vực, 32 súng chính, 20 bộ phận và 10 dụng cụ. [So sánh hai bản](qa/hordefall-nano-comparison.png) · [Cảnh mở đầu trên Android](qa/hordefall-nano-crash.png) · [Kho súng](qa/hordefall-nano-armory.png).
 
 [Bản thử Dusk](docs/Dusk.md) bổ sung ánh sáng và âm thanh sinh tồn, đồng đội tự chọn vị trí, các đợt đánh bọc sườn, 33 model vũ khí và trang phục thay đổi theo đồ đang mặc. [Ảnh trên Android](qa/hordefall-dusk-android.png) · [Xem trang phục](qa/hordefall-dusk-uniforms.png).

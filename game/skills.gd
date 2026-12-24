@@ -147,9 +147,10 @@ func on_kill(game,z):
 	if job==9 and s.active>0 and s.ultimate and s.frenzy>0:
 		s.frenzy-=1
 		game.player.health=minf(120.,game.player.health+4.)
-	if job==14 or (perk("supply") and game.kills%4==0):game.scrap+=1
-	if job==15 and game.kills%8==0:smart_loot(game)
-	if game.kills%4==0:
+	var credited=game.kills-game.op.s.unpaid
+	if job==14 or (perk("supply") and credited%4==0):game.scrap+=1
+	if job==15 and credited%8==0:smart_loot(game)
+	if credited%4==0:
 		if game.hurt<=0 and game.player.health>0:game.player.health=minf(120.,game.player.health+mini(5,s.loot[3]+perk("heal")+(2 if job==8 else 0)))
 		if perk("ammo"):game.ammo[game.gun]=mini(game.CAPACITY[game.gun],game.ammo[game.gun]+4)
 	if z.has_meta("elite"):

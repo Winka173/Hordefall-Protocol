@@ -86,7 +86,12 @@ func travel(h):
 	Post.scene(h,next,p,Vector2(168,94))
 	var wide=h.right-p.x-230
 	h.fit(h.caps(region(next)),p+Vector2(194,28),wide,38,Post.PEN,0,0)
-	h.fit(tip(g,next),p+Vector2(194,70),wide,22,Post.FADED,0,0)
+	var ways=g.op.s.get("ways",[])
+	var twist=ways[d.route] if d.route<ways.size() else 0
+	if twist:
+		Post.icon(h,p+Vector2(206,70),"danger",1.1)
+		h.fit(g.op.Rules.said(twist,g.language==1),p+Vector2(230,70),wide-36,24,Post.RED,0,0)
+	else:h.fit(tip(g,next),p+Vector2(194,70),wide,22,Post.FADED,0,0)
 
 # Shows the card, lets it reach the screen, then lays out the next region.
 static func move(g,index):

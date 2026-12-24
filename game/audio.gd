@@ -90,6 +90,7 @@ func _ready():
 		thumps.append(thump)
 	for i in 2:
 		var bed=AudioStreamPlayer.new()
+		bed.bus="World"
 		bed.volume_db=-60.
 		add_child(bed)
 		beds.append(bed)
@@ -151,6 +152,11 @@ func room(value):
 		for i in 2:AudioServer.set_bus_effect_enabled(bus,i,value)
 
 func song(on):score.turn(on)
+
+# Levels in percent. Half the bar sounds about half as loud.
+func levels(fx,tune):
+	for name in ["World","Loud"]:AudioServer.set_bus_volume_db(AudioServer.get_bus_index(name),linear_to_db(maxf(.0001,pow(fx*.01,1.6))))
+	score.own_level=linear_to_db(maxf(.0001,pow(tune*.01,1.6)))
 
 func settings(fx,tune):
 	effects=fx

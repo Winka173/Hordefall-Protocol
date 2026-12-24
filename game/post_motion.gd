@@ -7,7 +7,7 @@ const PUSH=34.
 const PRESS=.13
 # How far a page is from the fight or the title.
 const DEPTH={"menu":0,"play":0,"flight":0,"evac":0,"departure":0,"death":1,"victory":1,"pause":1,"brief":1,"archive":1,"paths":1,"decision":1,"shop":1,"drill":1,
-	"preferences":2,"service":2,"database":2,"options":2,"bag":2,"board":3,"research":3,"records18":3,"looks":3,"locker":3,"mods":3,"advanced":3,"keys":4,"credits":4,"touch_layout":4}
+	"preferences":2,"service":2,"database":2,"options":2,"bag":2,"board":3,"research":3,"records18":3,"looks":3,"locker":3,"mods":3,"advanced":3,"keys":4,"credits":4,"licenses":5,"touch_layout":4}
 # Pages that only stand over the live scene, and how much they darken it.
 const VEIL={"menu":0.,"play":0.,"flight":0.,"evac":0.,"departure":0.,"touch_layout":0.,"brief":.16,"pause":.7,"death":.76,"victory":.6}
 const BACK=["return","back","menu","afterword","stay"]

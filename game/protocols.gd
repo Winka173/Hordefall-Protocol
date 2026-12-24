@@ -26,9 +26,37 @@ const PART_OF_NIGHTMARE=[DARK,FAST,ARMORED,ELITES]
 const CLASH=[[NIGHTMARE,DARK],[NIGHTMARE,FAST],[NIGHTMARE,ARMORED],[NIGHTMARE,ELITES],[BIO,MACHINE],[BIO,CHAOS],[MACHINE,CHAOS],
 	[DOUBLE,INVASION],[SINGLE,LIMITED],[ISOLATED,MACHINE],[BLOOD,PURSUIT],[TOXIC,FIRE],[GLASS,NIGHTMARE]]
 
+# One of the two ways out may bend the rules for that region alone, and its
+# Alpha then drops one rare part more. Choosing the way is choosing the rule.
+const TWISTS={
+	BLOOD:["Horde comes early","Bầy tới sớm"],GLASS:["Everyone hits harder","Ai cũng đánh đau hơn"],
+	DARK:["Blackout","Mất điện"],FAST:["Fast infected","Zombie chạy nhanh"],
+	ARMORED:["Armored infected","Zombie bọc giáp"],ELITES:["More elites","Nhiều con tinh anh"],
+	DOUBLE:["Two Alphas","Hai Alpha"],PURSUIT:["Short breaks","Ít lúc nghỉ"],
+	TOXIC:["Acid blood","Máu axit"],FIRE:["Burning dead","Xác bốc cháy"],
+	BIO:["Poison horde","Bầy độc"],MACHINE:["Electric horde","Bầy điện"],
+	CHAOS:["Shifting horde","Bầy đổi liên tục"],STAND:["Bigger last horde","Bầy cuối đông hơn"],
+	INVASION:["Hunted by an Alpha","Bị Alpha săn"]}
+const HARSH=[DOUBLE,CHAOS,STAND,INVASION,MACHINE]
+
+# One entry for each way. The first way of a first run is always plain.
+static func ways(g,rng):
+	var s=g.op.s
+	var out=[]
+	for i in s.route.size():out.append(0)
+	if out.size()<2 or g.room==0 and not g.account.history:return out
+	var pool=[]
+	for id in TWISTS:
+		if active(s,id) or id in s.get("twisted",[]) or g.room==0 and id in HARSH:continue
+		if not ids(s).any(func(have):return id in enemies(have)):pool.append(id)
+	if pool:out[rng.randi_range(0,1)]=pool[rng.randi_range(0,pool.size()-1)]
+	return out
+
+static func said(id,vi):return TWISTS[id][int(vi)] if TWISTS.has(id) else ""
+
 static func active(s,id):
 	var more=s.get("mods",[])
-	if s.condition==id or id in more:return true
+	if s.condition==id or id in more or id and s.get("twist",0)==id:return true
 	return id in PART_OF_NIGHTMARE and (s.condition==NIGHTMARE or NIGHTMARE in more)
 
 static func enemies(id):

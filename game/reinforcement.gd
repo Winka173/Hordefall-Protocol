@@ -98,6 +98,7 @@ func build(g):
 		Garage.arrival(body,["army","apc","tank","medic","howitzer","crawler"][id],["5f6646","6b6a4c","5f6646","cfc7ae","6b6a4c","74704f"][id],"b0402c")
 		body.scale=Vector3.ONE*[.92,.92,.88,.96,.88,1.][id]
 		audio=AudioStreamPlayer.new()
+		audio.bus="World"
 		body.add_child(audio)
 		audio.stream=preload("res://sounds/motor.wav")
 		audio.volume_db=-25.

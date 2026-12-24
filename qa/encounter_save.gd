@@ -1,6 +1,8 @@
 extends "operation.gd"
 # Saving in the middle of a radio call, two calls at once, and the shops.
-#   QA_FROM, QA_COUNT pick calls so the sweep can run in parts.
+# Every call costs a full load, so encounter_save_b.gd takes the second half.
+#   QA_FROM, QA_COUNT pick calls.
+var start=0
 func opt(key,fallback):
 	return int(OS.get_environment(key)) if OS.has_environment(key) else fallback
 
@@ -133,8 +135,8 @@ func run():
 	g.reduced=true
 	begin()
 	g.expedition.horde.cooldown=999.
-	var first=opt("QA_FROM",0)
-	for id in range(first,mini(80,first+opt("QA_COUNT",80))):
+	var first=opt("QA_FROM",start)
+	for id in range(first,mini(80,first+opt("QA_COUNT",40))):
 		midway(id)
 		if id%4==0:await process_frame
 	var both=0

@@ -50,6 +50,7 @@ static func keepers(b,plan):
 # ---- trees under snow ------------------------------------------------------
 # Skirts of dark needles, each with a white upper side.
 static func fir(g,h,n,tiers=5):
+	g.leaf(true)
 	var lean=Vector3(sin(n*3.)*.04,0,cos(n*2.)*.04)*h
 	g.rod(Vector3.ZERO,lean*.8+Vector3(0,h*.8,0),.05*h*.62,LOG[1],.4,6)
 	var dark=[Color("26383a"),Color("2e4240"),Color("35473f")][int(n*7.)%3]
@@ -72,8 +73,10 @@ static func fir(g,h,n,tiers=5):
 			g.tri(g.frame*foot[i],g.frame*foot[j],g.frame*brow[i],dark.lightened(.05*(i%2)))
 			g.tri(g.frame*foot[j],g.frame*brow[j],g.frame*brow[i],dark)
 			g.tri(g.frame*brow[i],g.frame*brow[j],g.frame*peak,Color(SNOW[(i+k)%3]).darkened(.05*(i%2)))
+	g.leaf(false)
 
 static func bush(g,n):
+	g.leaf(true)
 	for k in 5:
 		var a=k*1.7+n
 		var tip=Vector3(cos(a)*.6,.7+.2*sin(k*3.),sin(a)*.6)
@@ -81,9 +84,11 @@ static func bush(g,n):
 		g.rod(tip*.6,tip*.6+Vector3(cos(a+1.)*.35,.3,sin(a+1.)*.3),.016,LOG[1],.5,3)
 	g.solid(Vector3(0,.14,0),Vector3(1.3,.3,1.1),SNOW[int(n*3.)%3],.5,Vector3(0,n,0),8)
 	for k in 3:g.solid(Vector3(cos(k*2.1+n)*.34,.46+.1*k,sin(k*2.1+n)*.34),Vector3(.5,.18,.44),SNOW[k],.5,Vector3(.1,k,.1),6)
+	g.leaf(false)
 
 # A bare birch with snow in its forks.
 static func birch(g,n):
+	g.leaf(true)
 	var h=4.4+.5*sin(n)
 	g.rod(Vector3.ZERO,Vector3(.12,h*.55,0),.13,"b9b6aa",.7,7)
 	for k in 5:g.box(Vector3(.05,.4+k*.42,.1),Vector3(.14,.05,.08),"3d3835")
@@ -95,6 +100,7 @@ static func birch(g,n):
 		for s in [-1,1]:g.rod(from.lerp(tip,.55),from.lerp(tip,.55)+Vector3(cos(a+s*.7)*.7,.7,sin(a+s*.7)*.7),.028,"6b625a",.4,4)
 		g.solid(from.lerp(tip,.4)+Vector3.UP*.06,Vector3(.4,.09,.16),SNOW[k%3],.6,Vector3(0,-a,.5),5)
 	g.solid(Vector3(0,.1,0),Vector3(1.2,.22,1.1),SNOW[1],.5,Vector3(0,n,0),8)
+	g.leaf(false)
 
 # The common rows and the trees of the valley take their winter form here.
 static func plant(b):

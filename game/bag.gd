@@ -716,6 +716,12 @@ func alpha(g,p):
 		if not gold:gold=range(30,36)
 		id=gold[rng.randi_range(0,gold.size()-1)]
 	spill(g,p,"item",id)
+	# What the harder way promised, once.
+	if g.op.s.get("twist",0) and not g.op.s.get("twist_paid",-1)==g.room:
+		g.op.s.twist_paid=g.room
+		var pool=[9,11,20,21,29].filter(func(i):return i!=id and i not in s.found)
+		if not pool:pool=[9,11,20,21,29]
+		spill(g,p+Vector2(.2,1.3),"item",pool[rng.randi_range(0,pool.size()-1)])
 	spill(g,p+Vector2(1.1,.4),"scrap",0,12)
 	if g.room==2:spill(g,p+Vector2(-1.1,.6),"gear",2,5)
 	elif g.room>0:spill(g,p+Vector2(-1.1,.6),"gear",rng.randi_range(0,1),4)

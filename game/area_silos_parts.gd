@@ -216,6 +216,7 @@ static func crossings(b,line):
 
 # ---- crops -----------------------------------------------------------------
 static func stalks(g,v):
+	g.leaf(true)
 	for i in 8:
 		var q=Vector3((i-3.5)*.31+.06*sin(i*3.+v),0,.13*sin(i*5.+v*2.))
 		var h=1.5+.26*sin(i*2.3+v*1.7)
@@ -230,12 +231,14 @@ static func stalks(g,v):
 			g.tri(root+w,tip,root-w,c)
 		g.solid(q+Vector3(.08*sin(i+v),h+.1,.05),Vector3(.15,.4,.15),"d1ab5c",.2,Vector3.ZERO,3)
 		if i%2:g.solid(q+Vector3(.08,h*.55,.06),Vector3(.13,.36,.13),"d8ab44",.5,Vector3(.3,0,.4),4)
+	g.leaf(false)
 
 # A mat of straw carries the ears, so the crop is one body of gold from above.
 static func ears(g,v):
 	for i in 8:
 		var q=Vector3(((i%4)-1.5)*.62+.12*sin(i*3.+v),.16+.04*sin(i*2.+v),(.42 if i<4 else -.42)+.1*cos(i*2.3+v))
 		g.solid(q,Vector3(1.+.14*sin(i*5.+v),.44+.1*sin(i*3.+v),1.12),["8d6f34","99793a","826530"][(i+v)%3],.32,Vector3(.08*sin(i+v),i*1.3,.08*cos(i*2.)),7)
+	g.leaf(true)
 	for i in 38:
 		var q=Vector3(fmod(i*.618+v*.3,1.)*2.5-1.25,.2,fmod(i*.7549+v*.2,1.)*1.8-.9)
 		var h=.5+.14*sin(i*2.3+v)
@@ -250,6 +253,7 @@ static func ears(g,v):
 		var top=tip+Vector3(.1,.24,.02)
 		g.tri(tip-u,top,tip+u,e)
 		g.tri(tip+u,top,tip-u,e)
+	g.leaf(false)
 
 static func field(b,f):
 	var mid=Vector2(f[1],f[2])

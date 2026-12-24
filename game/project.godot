@@ -51,3 +51,23 @@ sky_dark={
 "type": "float",
 "value": 0.0
 }
+sky_wind={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+sky_push0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+sky_push1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+sky_push2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+sky_walk={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

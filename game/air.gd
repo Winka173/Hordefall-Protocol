@@ -93,6 +93,7 @@ var pool_tint=PackedVector4Array()
 var pools=0
 var shafts=0
 var walls_seen=-1
+var skirted=Vector2.INF   # where the player stood when they were last laid
 var actors_drawn=0
 var think=0.
 var plume=0.
@@ -570,7 +571,7 @@ func tick(g,dt):
 		think=.3
 		settle(g)
 		survey(g,p)
-		if g.arena.walls.size()!=walls_seen:skirts(g)
+		if g.arena.walls.size()!=walls_seen or g.arena.area and g.flat(g.player).distance_squared_to(skirted)>64.:skirts(g)
 		danger=threat(g,p)
 	pools=0
 	shafts=0
@@ -891,8 +892,18 @@ func blob(g,n,p,r,a):
 func skirts(g):
 	walls_seen=g.arena.walls.size()
 	var n=0
+	# A wide region has more walls than places here, so take those in sight.
+	var list=g.arena.walls
+	if g.arena.area:
+		skirted=g.flat(g.player)
+		g.arena.area.walls(skirted)
+		var known={}
+		for x in range(-2,3):
+			for y in range(-2,3):
+				for w in g.arena.area.cells.get(Vector2i((skirted/16.).floor())+Vector2i(x,y),[]):known[[w[0],w[1],w[2]]]=w
+		list=known.values()
 	if not skip.has("shade"):
-		for w in g.arena.walls:
+		for w in list:
 			if n>=BOXES:break
 			if w[2].x>9. or w[2].y>9.:continue
 			ground.set_instance_transform(ACTORS+n,Transform3D(Basis(Vector3.UP,w[1])*Basis.from_scale(Vector3(w[2].x*2.+1.04,0.,w[2].y*2.+1.04)),Vector3(w[0].x,.035,w[0].y)))
@@ -911,7 +922,7 @@ func skirts(g):
 const DANGER=[Color(1,1,1,0),Color(.42,.05,.04,.30),Color(.30,.38,.06,.22),Color(.36,.46,.07,.42),Color(.62,.07,.03,.20),Color(.40,.015,.02,.36)]
 func threat(g,p):
 	var kind=0
-	if g.op.enabled:kind={1:1,11:2}.get(int(g.op.s.condition),0)
+	if g.op.enabled:kind=1 if g.op.Rules.active(g.op.s,1) else (2 if g.op.Rules.active(g.op.s,11) else 0)
 	if g.state!="play" or g.mode=="range":return kind
 	for q in g.pools:
 		if q[1].distance_squared_to(p)<30.:kind=3

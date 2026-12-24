@@ -6,8 +6,8 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 ## 1. An toàn
 
-- [ ] Lưu toàn bộ thay đổi vào git trên nhánh riêng (khoảng 1.000 tệp chưa commit)
-- [ ] Ổ C còn đủ chỗ để xuất bản (25/12: còn 1,2 GB; `build/` chiếm 4,7 GB)
+- [x] Lưu toàn bộ thay đổi vào git trên nhánh riêng `gun-combos` (25/12, commit 1949f9b và các commit sau)
+- [x] Ổ C còn đủ chỗ để xuất bản (25/12: dọn 7 GB tệp tạm, còn khoảng 6 GB; `build/` chiếm 3,5 GB, chưa xóa)
 
 ## 2. Chạy đúng
 
@@ -15,7 +15,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 - [ ] 21 vùng rộng: thêm ít nhất hai seed, xem ở góc máy chơi ban ngày, ban đêm và trong nhà
 - [ ] Đi trọn bốn khu bằng bot, ít nhất một lượt mỗi lớp
 - [ ] Mở được bản lưu của 1.12.3 mà không mất tiến độ
-- [ ] Tìm nguồn lỗi "Lambda capture at index 0 was freed"
+- [x] Tìm nguồn lỗi "Lambda capture at index 0 was freed" (bộ hẹn giờ trong feel.gd)
 - [ ] Endless chạy 2 giờ không lỗi, bộ nhớ không tăng dần
 
 ## 3. Chạy mượt
@@ -36,11 +36,11 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 ## 5. Đủ nội dung
 
-- [ ] 12 khu còn là đường thẳng: 11, 17, 18, 20, 21, 23–28, 32. Chưa xong thì không đưa vào thẻ chọn khu
+- [x] 12 khu còn là đường thẳng: 11, 17, 18, 20, 21, 23–28, 32. Chưa xong nên không còn trên thẻ chọn khu (25/12)
 - [ ] Bản rộng của Fort Bastion và Reactor Zero
-- [ ] 20 luật chơi biến thể gắn vào thẻ chọn khu
-- [ ] Kỷ lục trên trang lịch sử
-- [ ] Chân dung cho 20 quái và 2 Alpha mới
+- [ ] Luật chơi biến thể gắn vào thẻ chọn khu: đã làm 15 luật (25/12), chờ `qa/twists.gd` qua trọn vẹn
+- [x] Kỷ lục trên trang lịch sử và trang thắng (25/12)
+- [x] Chân dung cho 20 quái và 2 Alpha mới (25/12, chụp bằng `qa/bestiary_shot.gd`)
 - [ ] Hoạt ảnh tấn công riêng cho các loại zombie thường (nay dùng chung một cú vồ)
 - [ ] Rà chữ tiếng Việt và tiếng Anh trên mọi màn hình
 
@@ -50,7 +50,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 - [ ] Đổi phiên bản, xuất Windows và Android, chạy thử từng tệp đã xuất
 - [ ] Ký Windows; khóa ký Android của chủ dự án
 - [ ] iOS: cần máy Mac, tài khoản Apple và mã Team ID (nay là `YOURTEAMID`)
-- [ ] Trang ghi công và giấy phép: Godot, phông chữ, âm thanh, ảnh tạo bằng AI
+- [ ] Trang ghi công và giấy phép: đã có toàn văn giấy phép Godot, thư viện, phông chữ (25/12); còn câu nói về ảnh tạo bằng AI
 - [ ] Chính sách quyền riêng tư, khai báo độ tuổi (có máu và cắt chi), khai báo nội dung AI theo yêu cầu của từng cửa hàng
 - [ ] Ảnh, video, mô tả và biểu tượng cho cửa hàng
 

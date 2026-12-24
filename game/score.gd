@@ -14,7 +14,7 @@ const LEAD={"sting_alpha":3.2,"sting_clear":4.6,"sting_death":6.2}
 # Seconds to fade in and out.
 const RISE={"menu":2.4,"field":3.,"alpha":.02}
 const FALL={"menu":1.1,"field":.5,"alpha":.8}
-const AWAKE=["play","flight","evac","departure","route","shop","touch_layout"]
+const AWAKE=["play","flight","evac","departure","route","shop"]
 var on=true
 var scene="menu"
 var piece=""
@@ -49,6 +49,7 @@ var spent=false
 var clock=0.
 var haze=AudioEffectLowPassFilter.new()
 var bus=-1
+var own_level=0.     # set by the player, in dB
 
 func _ready():
 	bus=AudioServer.get_bus_index("Music")
@@ -183,7 +184,7 @@ func blend(dt,state):
 	muffle=move_toward(muffle,float(scene=="field" and not state in AWAKE),dt*4.)
 	haze.cutoff_hz=20000.*pow(.045,muffle)
 	AudioServer.set_bus_effect_enabled(bus,0,muffle>.01)
-	AudioServer.set_bus_volume_db(bus,-3.*muffle)
+	AudioServer.set_bus_volume_db(bus,-3.*muffle+own_level)
 	layers(dt)
 
 func layers(dt):
@@ -210,7 +211,7 @@ func layers(dt):
 	dark=move_toward(dark,float(night),dt*.25)
 	pulse=move_toward(pulse,smoothstep(.1,.42,level),dt*.7)
 	drums=move_toward(drums,float(fight),dt/(.1 if fight else 2.6))
-	var back=lerpf(1.,.56,drums)
+	var back=lerpf(lerpf(1.,.8,pulse),.56,drums)
 	var want=[cos(dark*PI*.5)*back,sin(dark*PI*.5)*back,sqrt(pulse),sqrt(drums)]
 	for i in 4:
 		if absf(want[i]-weight[i])<.002 and not want[i] in [0.,1.]:continue

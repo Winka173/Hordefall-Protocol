@@ -14,9 +14,9 @@ static func main(h,c):
 	var on=["OFF","ON"]
 	frame(h,c,"SETTINGS")
 	grid(h,c+Vector2(-526,-200),[
-		["SFX   "+on[int(g.setting_fx)],"effects"],
+		["SFX   %d%%"%(g.fx_level if g.setting_fx else 0),"effects"],
 		["LANGUAGE   "+("TIẾNG VIỆT" if g.language else "ENGLISH"),"lang"],
-		["MUSIC   "+on[int(g.setting_music)],"music"],
+		["MUSIC   %d%%"%(g.music_level if g.setting_music else 0),"music"],
 		["TEXT   "+str(roundi(g.text_scale*100))+"%","text_scale"],
 		["DETAIL   "+("LOW" if g.reduced else "HIGH"),"quality"],
 		["MORE SETTINGS","advanced"]],104)
@@ -53,7 +53,53 @@ static func more(h,c):
 		frame(h,c,"ABOUT")
 		var rows=[["HORDEFALL PROTOCOL",str(ProjectSettings.get_setting("application/config/version"))],["ENGINE","Godot 4.7.2"],["LICENSE","godotengine.org/license"],["TYPE","Barlow Condensed, Jeremy Tribby"],["","SIL Open Font License"]]
 		for i in rows.size():Post.entry(h,c+Vector2(-400,-150+i*62),800,rows[i][0],rows[i][1],Post.PEN,25)
+		Post.key(h,c+Vector2(136,248),390,Post.w(h,"FULL LICENSES","TOÀN VĂN GIẤY PHÉP"),"licenses",false,58)
 	Post.back(h,c,"BACK","settings")
+
+# The engine and its libraries ask for their notices to travel with the game.
+const LINES=25
+static var legal=[]
+static var wrapped=-1.
+
+static func notices():
+	var out="GODOT ENGINE\n\n"+Engine.get_license_text()+"\n\nBARLOW CONDENSED\n\n"
+	if FileAccess.file_exists("res://OFL.txt"):out+=FileAccess.get_file_as_string("res://OFL.txt")
+	out+="\n\nTHIRD-PARTY PARTS OF THE ENGINE\n"
+	for part in Engine.get_copyright_info():
+		out+="\n"+part.name+"\n"
+		for file in part.parts:
+			for who in file.copyright:out+="(c) "+who+"\n"
+			out+="License: "+file.license+"\n"
+	var texts=Engine.get_license_info()
+	for key in texts:out+="\n\n"+key+"\n\n"+texts[key]
+	return out
+
+static func fold(h,w):
+	if wrapped==h.text_size(17):return
+	wrapped=h.text_size(17)
+	legal=[]
+	var font=h.BOLD
+	for row in notices().replace("\t","    ").split("\n"):
+		var line=""
+		for word in row.split(" "):
+			var next=word if not line else line+" "+word
+			if line and font.get_string_size(next,HORIZONTAL_ALIGNMENT_LEFT,-1,wrapped).x>w:
+				legal.append(line)
+				line=word
+			else:line=next
+		if line or legal and legal[-1]:legal.append(line)
+
+static func licenses(h,c):
+	frame(h,c,Post.w(h,"LICENSES","GIẤY PHÉP"))
+	fold(h,1010.)
+	var pages=ceili(legal.size()/float(LINES))
+	h.game.desk.page=wrapi(h.game.desk.page,0,pages)
+	Post.paper(h,c+Vector2(-526,-236),1052,470)
+	for i in LINES:
+		var n=h.game.desk.page*LINES+i
+		if n<legal.size() and legal[n]:h.draw_string(h.BOLD,c+Vector2(-505,-210+i*18),legal[n],HORIZONTAL_ALIGNMENT_LEFT,-1,wrapped,Color(Post.PEN))
+	Post.pager(h,c+Vector2(286,248),h.game.desk.page,pages,240)
+	Post.back(h,c,"BACK","credits")
 
 # A full rack: the new part on the left, the three fitted ones to give up.
 static func parts(h,c):

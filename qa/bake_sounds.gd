@@ -1,5 +1,5 @@
 extends SceneTree
-# Deterministic synthesis of the combat, ambience and score samples.
+# Deterministic synthesis of the combat and ambience samples. The score is qa/score.cjs.
 #   Godot --headless --path game --script ../qa/bake_sounds.gd [-- name ...]
 # Then run Godot --headless --path game --import once.
 const RATE=22050
@@ -16,7 +16,6 @@ func _initialize():
 	skills()
 	elements()
 	ambience()
-	score()
 	quit()
 
 func n():return random.randf_range(-1.,1.)
@@ -350,51 +349,3 @@ func ambience():
 			if x<0. or x>row[1]:continue
 			v+=sin(TAU*(392.-26.*x)*x)*sin(PI*x/row[1])
 		return v+low(m,0,n(),500.)*.04*absf(v),.6)
-
-# Percussion layers share the 24 s length of drift.wav: ten bars at 100 beats a minute.
-func score():
-	var beat=.6
-	var root=bass_note()
-	make("score_tense",24.,func(t,m):
-		var bar=fposmod(t,beat*4.)
-		var v=sin(drop(bar,74.,41.,16.))*hit(bar,7.)+.55*sin(drop(maxf(0.,bar-beat*1.5),70.,41.,16.))*hit(bar,8.,beat*1.5)
-		var tick=fposmod(t,beat)
-		v+=high(m,0,n(),5200.)*.09*hit(tick,46.,beat*.5)
-		var swell=smoothstep(.2,1.,fposmod(t,beat*8.)/(beat*8.))
-		v+=ring(m,1,n(),root*4.,24.)*swell*swell*.5
-		return v+sin(TAU*root*t)*.24*(.7+.3*sin(TAU*t/4.8)),.8)
-	make("score_drive",24.,func(t,m):
-		var step=fposmod(t,beat)
-		var index=int(t/(beat*.5))
-		var half=fposmod(t,beat*.5)
-		var v=sin(drop(step,150.,46.,28.))*hit(step,11.)*1.2
-		if index%8 in [3,6]:v+=(low(m,0,n(),1900.)*.8+sin(drop(half,230.,140.,20.))*.6)*hit(half,17.)
-		if index%16==14:v+=ring(m,1,n()*hit(half,50.),870.,26.)*1.4
-		var note=root*[1.,1.,1.5,1.,1.,1.189,1.,.891][index%8]
-		v+=low(m,3,sign(sin(TAU*note*2.*t)),330.)*.62*hit(half,6.5)
-		v+=high(m,4,n(),6000.)*(.17 if index%2 else .08)*hit(half,40.)
-		return drive(v,1.3),.8)
-
-# Strongest low partial of the existing score, so the bass line agrees with it.
-func bass_note():
-	var file=FileAccess.open(ProjectSettings.globalize_path("res://sounds/drift.wav"),FileAccess.READ)
-	file.seek(44)
-	var raw=file.get_buffer(22050*2*8)
-	var best=0.
-	var found=41.2
-	for semi in 14:
-		var hz=36.71*pow(2.,semi/12.)
-		var level=0.
-		for octave in [1.,2.]:
-			var a=0.
-			var b=0.
-			for i in range(0,raw.size()/2,3):
-				var v=raw.decode_s16(i*2)/32768.
-				a+=v*cos(TAU*hz*octave*i/22050.)
-				b+=v*sin(TAU*hz*octave*i/22050.)
-			level+=sqrt(a*a+b*b)
-		if level>best:
-			best=level
-			found=hz
-	print("score root %.1f Hz"%found)
-	return found

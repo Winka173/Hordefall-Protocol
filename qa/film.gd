@@ -4,7 +4,10 @@ extends "feel.gd"
 #   QA_FILM=blast|small|chain|guns|horde, or a stage kind (see below), or bench
 #   QA_TIMES=0,2,5...  QA_OUT=folder  QA_NIGHT=1  QA_GUN=n
 var out=""
+# Settings of one scene of QA_SCENES win over the environment.
+var over={}
 func env(key,other):
+	if over.has(key):return over[key]
 	var v=OS.get_environment(key)
 	return v if v else other
 
@@ -34,13 +37,18 @@ func stage(kind,times):
 	g.set_process(false)
 	g.set_physics_process(false)
 	g.sound.settings(false,false)
+	for n in cast:
+		if n!=g.player and is_instance_valid(n) and not n in g.enemies+g.fallen:n.queue_free()
+	cast=[]
 	clean()
 	g.hud.visible=false
+	pace=[]
 	var zoom=float(env("QA_ZOOM","5.2"))
 	heading=deg_to_rad(float(env("QA_FACE","35")))
 	var hero=kind in ["hero_run","hero_aim","hero_dash","shots","reload","swap","mates"]
 	var way=Vector2.DOWN.rotated(-heading)
 	g.player.visible=hero
+	g.feel.stains.setup(g)
 	if hero:
 		cast=[g.player]
 		g.player.position=g.surface(focus)
@@ -105,7 +113,7 @@ func step(kind,f):
 				n.rotation.y=atan2(aim.x,aim.y)
 				n.animate(DT,speed,wrapf(atan2(way.x,way.y)-n.rotation.y,-PI,PI) if speed else 0.)
 		"hero_dash":
-			if f==0:p.start_roll(way,OS.get_environment("QA_LEAP")!="")
+			if f==0:p.start_roll(way,env("QA_LEAP","")!="")
 			var u=clampf(f/11.,0.,1.)
 			p.dash_pose=lerpf(p.dash_pose,float(f>=0 and f<11),1.-exp(-DT*23.))
 			p.position=g.surface(g.flat(p)+way*DT*(14.*(1.5-u) if f>=0 and f<11 else 4.9))
@@ -235,8 +243,23 @@ func run():
 		place([1,2,3,4,1,2,3][i],g.resolve(p,.4),i)
 	var times=Array(env("QA_TIMES","0,1,3,6,10,16,26,44,80,150").split(",")).map(func(v):return int(v))
 	if kind in STAGE or kind=="bench":
-		if kind=="bench":bench()
-		else:await stage(kind,times)
+		# Many strips from one start: "walk;bite QA_SET=6,2 TAG=heavy;..." Each goes
+		# to a folder of its own below QA_OUT.
+		var scenes=env("QA_SCENES",kind+" TAG=.").split(";",false)
+		var top=out
+		for scene in scenes:
+			over={}
+			for word in scene.split(" ",false):
+				if "=" in word:over[word.get_slice("=",0)]=word.get_slice("=",1)
+				else:kind=word
+			out=top+"/"+over.get("TAG",kind)
+			DirAccess.make_dir_recursive_absolute(out)
+			times=Array(env("QA_TIMES","0,6,12,18,24,32,42,54").split(",")).map(func(v):return int(v))
+			if kind=="bench":bench()
+			else:await stage(kind,times)
+			g.player.position=g.surface(focus)
+			g.player.roll_elapsed=-1.
+			g.player.load_phase=-1.
 		print("PASS []")
 		quit()
 		return

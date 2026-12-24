@@ -103,6 +103,7 @@ static func hall(b,p,yaw,half,floors,text,seed_):
 # The glass house was too small. Something green pushed through the panes and
 # went on across the yard.
 static func leaf(g,at,dir,long,tint):
+	g.leaf(true)
 	# One blade: a broad kite that rises, then droops.
 	var side=Vector3(-dir.z,0,dir.x)
 	var mid=at+dir*long*.45+Vector3.UP*long*.3
@@ -114,6 +115,7 @@ static func leaf(g,at,dir,long,tint):
 		for t in [[0,1,2],[1,3,2],[2,1,0],[2,3,1]]:g.tri(row[t[0]],row[t[1]],row[t[2]],c.darkened(.14 if s>0. else 0.))
 	g.rod(at,mid,.03*long,c.lightened(.15),.5,4)
 	g.rod(mid,tip,.018*long,c.lightened(.15),.3,4)
+	g.leaf(false)
 
 static func plant(g,n,k=1.):
 	for i in 9:

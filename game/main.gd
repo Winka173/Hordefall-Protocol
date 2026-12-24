@@ -235,6 +235,8 @@ const Expedition=preload("res://expedition.gd")
 var expedition=Expedition.new()
 var setting_fx=true
 var setting_music=true
+var fx_level=100
+var music_level=100
 var selections=[]
 var focus=0
 var drill=preload("res://drill.gd").new()
@@ -272,7 +274,7 @@ func _ready():
 	if OS.is_debug_build() and "--frames" in OS.get_cmdline_user_args():
 		frames()
 
-const OPTIONS=["setting_fx","setting_music","shake_setting","blood","vibration","left_handed","fixed_sticks","stick_scale","stick_opacity","zone_dead","aim_assist","reduced","frame_limit","pilot","tool","achievements","bestiary","recovered","unlocked","high_combo","mastery","records","album","finds","insured","language","text_scale","stick_offset","captions","pad_dead","binds","three_pause","barrel_safe","damage_numbers","one_hand"]
+const OPTIONS=["setting_fx","setting_music","fx_level","music_level","shake_setting","blood","vibration","left_handed","fixed_sticks","stick_scale","stick_opacity","zone_dead","aim_assist","reduced","frame_limit","pilot","tool","achievements","bestiary","recovered","unlocked","high_combo","mastery","records","album","finds","insured","language","text_scale","stick_offset","captions","pad_dead","binds","three_pause","barrel_safe","damage_numbers","one_hand"]
 func pad_changed(_id,connected):
 	if not connected and controller:
 		controller=false
@@ -322,6 +324,9 @@ func read_save():
 	apply_options()
 
 func apply_options():
+	fx_level=clampi(int(fx_level),0,100)
+	music_level=clampi(int(music_level),0,100)
+	sound.levels(fx_level,music_level)
 	sound.settings(setting_fx,setting_music)
 	Engine.max_fps=frame_limit
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if reduced else Viewport.MSAA_2X
@@ -644,6 +649,9 @@ func pause():
 	if state=="touch_layout":
 		choice("close_layout")
 		return
+	if state=="licenses":
+		choice("credits")
+		return
 	if state in ["advanced","keys","credits"]:
 		choice("settings")
 		return
@@ -712,8 +720,14 @@ func choice(action):
 		"menu":menu()
 		"quit":get_tree().quit()
 		"music","effects":
-			if action=="music":setting_music=!setting_music
-			else:setting_fx=!setting_fx
+			# The pages show a bar that goes down in steps, then back to full.
+			if action=="music":
+				music_level=(music_level-20 if music_level>20 else 0) if setting_music else 100
+				setting_music=music_level>0
+			else:
+				fx_level=(fx_level-20 if fx_level>20 else 0) if setting_fx else 100
+				setting_fx=fx_level>0
+			sound.levels(fx_level,music_level)
 			sound.settings(setting_fx,setting_music)
 			save_game()
 		"switch":switch_gun()
@@ -1143,8 +1157,33 @@ func chain(p,amount,jumps,exclude=null):
 		damage(closest,amount,p.direction_to(dest),false,false,"ARC")
 		p=dest
 
+# How far a shot flies. A wide region is walked square by square along the shot,
+# so only the walls near its path are looked at.
 func shot_limit(pos,dir,reach):
-	for wall in arena.walls:
+	if not arena.area:return stopped(arena.walls,pos,dir,reach)
+	arena.area.walls(pos)   # files the walls that came or went
+	var cells=arena.area.cells
+	var square=Vector2i((pos/16.).floor())
+	var way=Vector2i(1 if dir.x>0. else -1,1 if dir.y>0. else -1)
+	var flat_x=absf(dir.x)<.00001
+	var flat_y=absf(dir.y)<.00001
+	var pace=Vector2(INF if flat_x else absf(16./dir.x),INF if flat_y else absf(16./dir.y))
+	var next=Vector2(INF if flat_x else ((square.x+int(way.x>0))*16.-pos.x)/dir.x,INF if flat_y else ((square.y+int(way.y>0))*16.-pos.y)/dir.y)
+	var gone=0.
+	while gone<reach:
+		if cells.has(square):reach=stopped(cells[square],pos,dir,reach)
+		if next.x<next.y:
+			gone=next.x
+			next.x+=pace.x
+			square.x+=way.x
+		else:
+			gone=next.y
+			next.y+=pace.y
+			square.y+=way.y
+	return reach
+
+func stopped(list,pos,dir,reach):
+	for wall in list:
 		if wall[2].length()>2.1 and wall[0].length()>world_limit+.1:continue
 		# Low works stop bodies. Shots pass above them.
 		if wall.size()==4:continue
@@ -2473,7 +2512,8 @@ func extra_choice(action):
 			chosen_page=(chosen_page+1)%(ceili((GUNS.size()-1)/8.) if state=="armory" else 6)
 			focus=0
 		"path0","path1":next_sector(1 if action=="path1" else 0)
-		"advanced","keys","credits","settings":
+		"advanced","keys","credits","licenses","settings":
+			if action=="licenses":desk.page=0
 			state="options" if action=="settings" else action
 			binding=-1
 			focus=0

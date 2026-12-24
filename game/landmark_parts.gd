@@ -131,9 +131,11 @@ static func crate(g,p,size,tint="626246",yaw=0.):
 	g.frame=old
 
 static func grass(g,p,k=1.,dry=true):
+	g.leaf(true)
 	for j in 4:
 		var d=Vector2.from_angle(j*2.4+p.x)*k
 		g.solid(p+Vector3(d.x*.06,.17*k,d.y*.06),Vector3(.11,.36*k,.05),(["b3a765","8b8440","cdb577","676a35"] if dry else ["6d7a3d","57672f","8d9150","3f4f2a"])[j],0.,Vector3.ZERO,4,Vector3(d.x*.17,.08*sin(j+p.z),d.y*.18))
+	g.leaf(false)
 
 static func rock(g,p,size,tint="8a7f70",turned=0.):
 	g.solid(p+Vector3(0,size.y*.42,0),Vector3(size.x,size.y,size.z),tint,.52,Vector3(.09*sin(turned*3.),turned,.1*cos(turned*2.)),6,Vector3(size.x*.07,0,-size.z*.06))

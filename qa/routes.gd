@@ -17,7 +17,8 @@ func run():
 	var codex=g.account.codex.duplicate()
 	for room in 2:
 		g.room=room
-		var candidates=R.Wild.pool(o.s,R.EARLY if room==0 else R.LATE)
+		var candidates=R.open(g)
+		check(candidates.all(func(id):return id in o.Area.PLANS),"only open ground")
 		for seed_id in range(1000,1100):
 			g.run_seed=seed_id
 			o.s.route=[]

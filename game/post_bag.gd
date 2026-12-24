@@ -504,10 +504,20 @@ func region(h,p,i):
 	var on=Rect2(p,Vector2(w,104)).has_point(h.mouse) and not g.mobile
 	Post.plate(h,p,w,104,false,false,on)
 	Post.scene(h,id,p+Vector2(4,4),Vector2(176,96))
-	h.fit(C.MAPS[id][0].to_upper(),p+Vector2(196,34),220,28,Post.PEN,0,0)
+	var ways=g.op.s.get("ways",[])
+	var twist=ways[i] if i<ways.size() else 0
+	var high=[24,54,82] if twist else [34,74]
+	h.fit(C.MAPS[id][0].to_upper(),p+Vector2(196,high[0]),220,28 if not twist else 26,Post.PEN,0,0)
 	var e=b.NATIVE.get(id,id%4)
-	element(h,p+Vector2(212,74),e,15.,g.mix.look.TINT[e])
-	h.fit(g.mix.ELEMENTS[e][vi(g)],p+Vector2(240,74),170,23,g.mix.look.TINT[e],0,0)
+	element(h,p+Vector2(212,high[1]),e,15. if not twist else 12.,g.mix.look.TINT[e])
+	h.fit(g.mix.ELEMENTS[e][vi(g)],p+Vector2(240,high[1]),170,23 if not twist else 21,g.mix.look.TINT[e],0,0)
+	if twist:
+		Post.icon(h,p+Vector2(212,high[2]),"danger",.95)
+		h.fit(g.op.Rules.said(twist,g.language==1),p+Vector2(234,high[2]),182,21,Post.RED,0,0)
+		# The prize sits on the picture, in the colour of rare parts.
+		h.rect(p+Vector2(10,68),84,28,Color("131210e0"))
+		h.rect(p+Vector2(10,68),4,28,Color(b.RARE[2]))
+		h.fit(Post.w(h,"+1 RARE","+1 HIẾM"),p+Vector2(53,82),70,18,Color(b.RARE[2]).lightened(.25),.5,0)
 	Post.plate(h,p+Vector2(w-116,8),108,88,true)
 	h.fit(Post.w(h,"GO","ĐI"),p+Vector2(w-62,51),96,36,h.INK,.5,0)
 	if Post.focused(h):Post.bracket(h,p,w,104)

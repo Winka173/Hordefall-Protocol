@@ -128,7 +128,7 @@ func run():
 	var env=WorldEnvironment.new()
 	env.environment=Environment.new()
 	env.environment.background_mode=Environment.BG_COLOR
-	env.environment.background_color=Color("2b2f2e")
+	env.environment.background_color=Color(option("QA_BACK","2b2f2e"))
 	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color=Color("9aa3b0")
 	env.environment.ambient_light_energy=.62
@@ -148,6 +148,7 @@ func run():
 	ground.material_override=StandardMaterial3D.new()
 	ground.material_override.albedo_color=Color("3a3d37")
 	ground.material_override.roughness=1.
+	ground.visible=not OS.has_environment("QA_BACK")
 	view.add_child(ground)
 	cam=Camera3D.new()
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL

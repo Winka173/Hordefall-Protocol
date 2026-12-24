@@ -103,13 +103,23 @@ static func preview(g,id):
 		"site":poi[0][0] if poi else -1,"hazard":hazard,"support":-1 if Rules.active(s,Rules.ISOLATED) else int(support),
 		"alternate":room<3 and 11 in Evac.options(g.run_seed,room,id),"sky":preload("res://weather.gd").forecast(g,id)}
 
+# Where the helicopter may fly next. Runs with a bag only see the regions that
+# are laid out as open ground, the second time from the whole list.
+static func open(g):
+	var s=g.op.s
+	var pool=Wild.pool(s,EARLY if g.room==0 else LATE)
+	if g.bag.on:
+		if g.room>0:pool=pool+EARLY
+		pool=pool.filter(func(id):return id in preload("res://area.gd").PLANS)
+	return pool.filter(func(id):return id not in s.zones)
+
 static func reroll(g):
 	var o=g.op
 	var s=o.s
 	if g.state!="paths" or s.stage!="paths" or s.rerolls<=0 or s.route.size()!=2:return
 	var pool=[]
-	for id in Wild.pool(s,EARLY if g.room==0 else LATE):
-		if id in s.route or id in s.zones or o.FORMS[id]==o.FORMS[s.route[0]]:continue
+	for id in open(g):
+		if id in s.route or o.FORMS[id]==o.FORMS[s.route[0]]:continue
 		pool.append(id)
 	if not pool:return
 	var rng=o.stream(g,7641+s.rerolls)

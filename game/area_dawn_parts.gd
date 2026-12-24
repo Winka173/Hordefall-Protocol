@@ -803,9 +803,11 @@ static func shrub(b,p):
 	var key="dawn shrub %d"%v
 	if not b.stamps.has(key):
 		var g=Geo.new()
+		g.leaf(true)
 		for k in 3:
 			var a=k*2.4+v
 			g.solid(Vector3(cos(a)*.4,.3,sin(a)*.4),Vector3(1.,.7,.9),["5f6038","6f6a3d","55573a"][(k+v)%3],.42,Vector3(.1,k+v,.08),6)
+		g.leaf(false)
 		b.stamps[key]=[g.vertices,g.normals,g.colors,[]]
 	b.own(p)
 	b.copy(b.stamps[key],b.arena.stock,p,b.rng.randf()*TAU)
@@ -841,8 +843,10 @@ static func drum(b,p):
 static func weeds(b):
 	for v in 3:
 		var g=Geo.new()
+		g.leaf(true)
 		for k in 3:
 			var a=k*2.4+v
 			g.solid(Vector3(cos(a)*.5,.22,sin(a)*.5),Vector3(1.,.5,.9),["5f6038","6f6a3d","6a6238"][(k+v)%3],.42,Vector3(.1,k+v,.08),6)
+		g.leaf(false)
 		for k in 9:P.grass(g,Vector3(sin(k*2.4+v)*1.1,0,cos(k*2.4+v)*.9),1.3,k%3>0)
 		b.stamps[str(["reeds","low"],v)]=[g.vertices,g.normals,g.colors,[]]

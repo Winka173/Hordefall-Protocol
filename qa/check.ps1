@@ -44,18 +44,25 @@ try {
     }
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { throw "Godot import failed ($LASTEXITCODE)" }
-    foreach ($name in "contracts","consequences","roster","regions","endless","survive","waiting","two_alphas","advance","calls","encounter_save","biomes","training","kits","legacy","soak","talents","identity","instincts","allies","tactics","families","landmarks","sectors","weather","words","bag","calling","recipes","beasts","horrors") {
+    foreach ($name in "contracts","consequences","roster","regions","regions_b","endless","survive","waiting","two_alphas","advance","calls","encounter_save","encounter_save_b","biomes","training","kits","legacy","soak","talents","identity","instincts","allies","tactics","families","landmarks","sectors","weather","words","bag","calling","recipes","beasts","horrors") {
         Invoke-HordefallTest $name
     }
-    foreach ($name in "layout","feel","gore","spectacle","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","boss_moves","alpha_art","lab","departure","military","front","service","outfits","wardrobe","companions","dusk","paint","routes","reinforcements","drill","combos_a","combos_b","combos_c","combos_live","builds","bypass","rooms","reactions","preferences","incoming","last_hits","specimens","encounters","specialists","mobile","phone","startup","progress","marks","items","lots","vehicles","ascend","prestige","supports","guns","air","bag_screen","bag_look","late") {
+    foreach ($name in "layout","feel","gore","spectacle","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","boss_moves","alpha_art","lab","departure","military","front","service","outfits","wardrobe","companions","dusk","paint","routes","rays","twists","reinforcements","drill","combos_a","combos_b","combos_c","combos_live","builds","bypass","rooms","reactions","preferences","incoming","last_hits","specimens","encounters","specialists","mobile","phone","startup","progress","marks","items","lots","vehicles","ascend","prestige","supports","guns","air","bag_screen","bag_look","late") {
         Invoke-HordefallTest $name -Window
     }
     if ($Extended) {
         Invoke-HordefallTest "telegraphs" -Window -Frames 100000
         Invoke-HordefallTest "pressure" -Window
         Invoke-HordefallTest "field_catalog"
+        # A long evening: six runs of four regions each.
+        $env:QA_RUNS = "6"
+        $env:QA_ZONES = "4"
+        Invoke-HordefallTest "soak"
+        $env:QA_RUNS = $null
+        $env:QA_ZONES = $null
         $env:QA_MAP_SEED = "7292"
         Invoke-HordefallTest "regions"
+        Invoke-HordefallTest "regions_b"
         $env:QA_EXPLORE = "1"
         Invoke-HordefallTest "survive"
     }

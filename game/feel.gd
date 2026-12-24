@@ -20,6 +20,7 @@ var machines=Machines.new()
 var haunt=preload("res://haunt.gd").new()
 var stains=preload("res://stains.gd").new()
 var spectacle=preload("res://spectacle.gd").new()
+var breeze=preload("res://breeze.gd").new()
 var looks=RandomNumberGenerator.new()
 var hold=0.
 var push=Vector2.ZERO
@@ -58,6 +59,7 @@ func setup(g):
 	wounds.clear()
 	beams={}
 	body.setup(g)
+	breeze.clear()
 	entrances.setup(g)
 	gore.setup(g)
 	sever.setup(g)
@@ -190,6 +192,7 @@ func flow(g,dt):
 # A blast near the hero: two frames held, the view thrown back once.
 var held_at=0
 func boomed(g,at,size):
+	breeze.blast(at,size)
 	var near=clampf(1.3-g.flat(g.player).distance_to(at)*.072,0.,1.)*size
 	if near<.3 or g.state!="play":return
 	var now=Time.get_ticks_msec()
@@ -376,6 +379,7 @@ func tick(g,dt):
 	haunt.tick(g,dt)
 	stains.tick(g,dt)
 	spectacle.tick(g,dt)
+	breeze.tick(g,dt)
 	growl(g,dt)
 	light_loot(g,dt)
 

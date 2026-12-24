@@ -185,11 +185,13 @@ static func draw(g,kind,args,n):
 			for i in count*2:P.grass(g,Vector3(sin(i*2.4)*count*.8,0,.1*cos(i*3.)),1.3,i%3>0)
 			return [[0,0,1.7*count,.14]]
 		"hedge":
+			g.leaf(true)
 			for i in int(opt*2.2):
 				var x=(i+.5)/int(opt*2.2)*opt-opt*.5
 				var h=.85+.3*absf(sin(i*2.3+n))
 				g.solid(Vector3(x,h*.45,.08*sin(i*3.)),Vector3(.72,h*.9,.8),["47552c","56652f","3f4c2a"][i%3],.72,Vector3(.05*sin(i*1.7),i*1.1,0),7)
 				if i%2:g.solid(Vector3(x+.1,h*.95,.05),Vector3(.5,.34,.52),"6b7a38",.4,Vector3(0,i,0),6)
+			g.leaf(false)
 			return [[0,0,opt,.8]]
 		"sandpit":
 			g.solid(Vector3(0,.012,0),Vector3(2.6,.014,2.1),"8a734f",.85,Vector3(0,n,0),9)
@@ -454,6 +456,7 @@ static func draw(g,kind,args,n):
 			for i in 6:g.solid(Vector3(sin(i*1.9)*1.6,1.3+i*.6,cos(i*1.9)*1.6),Vector3(.2,.9,.2),P.RUST,.4,Vector3(0,i*1.9,0),4)
 			return [[0,0,2.9,2.9]]
 		"crops":
+			g.leaf(true)
 			for i in int(opt[0]*opt[1]*7.):
 				var x=(fmod(i*.618034,1.)-.5)*2.*opt[0]
 				var z=(roundf(fmod(i*.7549,1.)*opt[1]*2.4)/2.4-opt[1]*.5)*2.
@@ -461,6 +464,7 @@ static func draw(g,kind,args,n):
 				var h=.85+.35*absf(sin(i*1.7))
 				g.rod(q,q+Vector3(.1*sin(i*2.),h,.05),.035,"9a8240",.6,4)
 				g.solid(q+Vector3(.1*sin(i*2.),h,.05),Vector3(.15,.42,.13),"d3b25a" if i%4 else "b4913f",.3,Vector3(.12*sin(i*3.),0,.1),5)
+			g.leaf(false)
 		"bales":
 			for v in [[-.75,.62,0,0.],[.78,.62,.05,.12],[0,1.72,.02,.05]]:
 				var old=P.turn(g,Vector3(v[0],v[1],v[2]),Vector3(0,v[3],0))
@@ -494,6 +498,7 @@ static func draw(g,kind,args,n):
 			g.box(Vector3(0,5.95,-1.2),Vector3(.04,.8,1.),"96432f")
 			return [[0,0,1.7,1.7]]
 		"reeds":
+			g.leaf(true)
 			if not opt is Array:opt=[1.6,1.] if opt=="low" else [1.2,1.2]
 			for i in int(opt[0]*opt[1]*7.):
 				var a=i*2.4
@@ -502,6 +507,7 @@ static func draw(g,kind,args,n):
 				var h=.7+.7*absf(sin(i*1.7))
 				g.rod(q,q+Vector3(.12*sin(i*3.),h,.1*cos(i*2.)),.026,["6f7b3a","8c8a45","57652f"][i%3],.4,4)
 				if i%4==0:g.solid(q+Vector3(.11*sin(i*3.),h,.09*cos(i*2.)),Vector3(.1,.3,.1),"5b3d2a",.8,Vector3.ZERO,6)
+			g.leaf(false)
 		"boards":
 			for i in 7:g.box(Vector3(i*.42-1.26,.1,.05*sin(i*3.)),Vector3(.34,.07,1.5),"7d6a4b" if i%2 else "8f7a57",Vector3(0,.07*sin(i*4.),.03*sin(i*5.)))
 			for z in [-.5,.5]:g.box(Vector3(0,.04,z),Vector3(3.,.08,.12),"564632")
@@ -785,6 +791,7 @@ static func pallet(g,p,yaw):
 
 const LEAF={"pine":["36462d","566337","737c40"],"oak":["4d5a2e","6b7236","8a8444"],"snow":["47553f","aeb9b6","d4dcdd"]}
 static func tree(g,kind,h,n,fine=true):
+	g.leaf(true)
 	match kind:
 		"pine","snow":
 			g.rod(Vector3.ZERO,Vector3(0,h*.61,0),.17,"58402d")
@@ -817,6 +824,7 @@ static func tree(g,kind,h,n,fine=true):
 						g.rod(mid,mid+Vector3(cos(a+.6)*.5,.45,sin(a+.6)*.5),.05,bark,.3,4)
 				last=next
 			for k in 4:g.rod(Vector3(0,.2,0),Vector3(cos(k*1.6+n)*.7,-.05,sin(k*1.6+n)*.7),.13,bark,.3,5)
+	g.leaf(false)
 	return [[0,0,.5,.5]]
 
 # Everything past the lots. The middle strip opposite the detour is reachable,

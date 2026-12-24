@@ -425,8 +425,8 @@ func button(p,w,text,action,primary=false):
 	fit(caps(text),p+Vector2(w*.5,32),w-22,29,INK if light else PAPER,.5,0)
 
 func options(p):
-	button(p,195,"SFX   "+("ON" if game.setting_fx else "OFF"),"effects")
-	button(p+Vector2(207,0),195,"MUSIC   "+("ON" if game.setting_music else "OFF"),"music")
+	button(p,195,"SFX   %d%%"%(game.fx_level if game.setting_fx else 0),"effects")
+	button(p+Vector2(207,0),195,"MUSIC   %d%%"%(game.music_level if game.setting_music else 0),"music")
 
 func overlay():
 	var c=view*.5
@@ -434,7 +434,7 @@ func overlay():
 	if game.state=="menu":
 		title_screen()
 		return
-	if game.state in ["modes","options","route","armory","journal","parts","advanced","keys","credits"]:
+	if game.state in ["modes","options","route","armory","journal","parts","advanced","keys","credits","licenses"]:
 		extra_panel(c)
 		return
 	if game.state=="relic":
@@ -1008,6 +1008,9 @@ func extra_panel(c):
 			return
 		"advanced","keys","credits":
 			Options.more(self,c)
+			return
+		"licenses":
+			Options.licenses(self,c)
 			return
 		"parts":
 			Options.parts(self,c)

@@ -71,10 +71,12 @@ func equip(game):
 			spot.visible=false
 			beams.append(spot)
 	motor=AudioStreamPlayer.new()
+	motor.bus="World"
 	game.level.add_child(motor)
 	motor.stream=preload("res://sounds/motor.wav")
 	motor.volume_db=-17.
 	bombing=AudioStreamPlayer.new()
+	bombing.bus="World"
 	game.level.add_child(bombing)
 	bombing.stream=preload("res://sounds/flyby.wav")
 	bombing.volume_db=-7.

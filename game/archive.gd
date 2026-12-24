@@ -35,9 +35,11 @@ static func render(h,c,desk):
 	var line=[Post.w(h,"DIED","GỤC NGÃ"),Post.w(h,"LEFT EARLY","RÚT SỚM"),Post.w(h,"WON","THẮNG")]
 	h.fit(line[2 if r.win else int(r.get("extract",false))],p+Vector2(156,88),360,28,h.LIME if r.win else (h.GOLD if r.get("extract",false) else Post.RED),0,0)
 	var tags=[[h.clock(r.time),Post.w(h,"Time","Thời gian")],[r.kills,Post.w(h,"Killed","Đã hạ")],["+%d"%r.credits,Post.w(h,"Money","Tiền")]]
+	var best=[r.win and r.time==low(a.history,"time"),r.kills>0 and r.kills==top(a.history,"kills"),r.credits>0 and r.credits==top(a.history,"credits")]
 	for i in 3:
-		h.fit(tags[i][0],p+Vector2(622+i*170,46),160,36,Post.PEN,.5,0)
-		h.fit(tags[i][1],p+Vector2(622+i*170,88),160,20,Post.FADED,.5,0)
+		var gold=best[i] and a.history.size()>1
+		h.fit(tags[i][0],p+Vector2(622+i*170,46),160,36,h.GOLD if gold else Post.PEN,.5,0)
+		h.fit(tags[i][1] if not gold else Post.w(h,["Fastest win","Most killed","Most money"][i],["Thắng nhanh nhất","Hạ nhiều nhất","Nhiều tiền nhất"][i]),p+Vector2(622+i*170,88),160,20,h.GOLD if gold else Post.FADED,.5,0)
 	# Three pages of the same run.
 	var y=c.y-88
 	Post.key(h,Vector2(c.x-526,y),158,"BUILD","buildview",false,54,20,not desk.details and not desk.breakdown)
@@ -60,6 +62,9 @@ static func render(h,c,desk):
 	Post.key(h,c+Vector2(-328,248),200,Post.w(h,"SAVE","LƯU LẠI"),"favorite",false,58,20,r.get("favorite",false))
 	if g.expedition_saved.is_empty():Post.key(h,c+Vector2(-116,248),380,Post.w(h,"PLAY THIS SETUP","CHƠI LẠI BỘ NÀY"),"replayseed",true,58)
 	if records.size()>1:Post.pager(h,c+Vector2(286,248),desk.page,records.size(),240)
+
+static func top(rows,key):return rows.reduce(func(m,r):return maxf(m,r.get(key,0)),0.)
+static func low(rows,key):return rows.reduce(func(m,r):return minf(m,r[key]) if r.win else m,INF)
 
 static func incoming_chart(h,c,r,desk):
 	var totals=r.get("review",{}).get("incoming",{}).duplicate()

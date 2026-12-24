@@ -6,11 +6,13 @@ func run():
 	g.setting_fx=false
 	g.mobile=true
 	g.chosen_seed=4279
+	g.choice("hq")
+	g.choice("deploy")
+	g.choice("skip")
 	for i in 10:
-		g.menu()
-		g.choice("hq")
-		g.choice("deploy")
-		g.choice("skip")
+		# Leave from the region the last trip led to, as its first region: the ten
+		# vehicles are the point here, and a new run each time doubles the loads.
+		g.room=0
 		var o=g.op
 		var d=o.departure
 		o.s.map=d.Regions.find(i)

@@ -57,7 +57,7 @@ func contact(g,p,dir,reach):
 	var at=p+dir*limit
 	var best=.05
 	var found=null
-	for w in g.arena.walls:
+	for w in (g.arena.area.walls(at) if g.arena.area else g.arena.walls):
 		if w[2].length()>12.:continue
 		var local=(at+dir*.01-w[0]).rotated(w[1])
 		var gap=(local.abs()-w[2]).max(Vector2.ZERO).length()

@@ -40,6 +40,7 @@ func construct(game,evac=false,armed=false):
 	warning.light_color=Color("ff3715")
 	warning.omni_range=3.
 	engine=AudioStreamPlayer.new()
+	engine.bus="World"
 	add_child(engine)
 	engine.stream=preload("res://sounds/rotor.wav")
 	engine.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD

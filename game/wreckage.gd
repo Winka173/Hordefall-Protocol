@@ -103,7 +103,7 @@ func shot(game,point,dir,amount):
 		if contact:return contact
 	var closest
 	var best=.023
-	for wall in game.arena.walls:
+	for wall in (game.arena.area.walls(point) if game.arena.area else game.arena.walls):
 		if wall.size()<5:continue
 		var d=distance_to_wall(point+dir*.004,wall)
 		if d<best:

@@ -178,6 +178,7 @@ func air_and_light(g):
 # Rain is part of the picture. It stops with the sound switch.
 class Hush extends AudioStreamPlayer:
 	var game
+	func _init():bus="World"
 	func _process(_dt):stream_paused=not game.setting_fx
 
 func glow(p,size,tint,power):

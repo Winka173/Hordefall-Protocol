@@ -27,6 +27,7 @@ static func off(p,yaw,x,z):return p+Vector2(x,z).rotated(-yaw)
 const NEEDLES=[["2c3c2e","3a4b33","4d5b38"],["31412f","42513a","59633c"],["333d2a","4a5033","6a6538"]]
 # A black pine: a bare foot, then ragged skirts that get smaller.
 static func pine(g,h,n,tiers=5):
+	g.leaf(true)
 	var lean=Vector3(sin(n*3.)*.05,0,cos(n*2.)*.05)*h
 	g.rod(Vector3.ZERO,lean*.8+Vector3(0,h*.8,0),.05*h*.62,BARK,.4,6)
 	var tint=NEEDLES[int(n*7.)%3]
@@ -47,8 +48,10 @@ static func pine(g,h,n,tiers=5):
 	for k in 3:
 		var a=k*2.1+n
 		g.rod(Vector3(0,.05,0),Vector3(cos(a)*.34,-.03,sin(a)*.34),.08,BARK,.3,4)
+	g.leaf(false)
 
 static func bush(g,n):
+	g.leaf(true)
 	for k in 4:
 		var a=k*2.4+n
 		var r=.0 if k==0 else .48
@@ -60,6 +63,7 @@ static func bush(g,n):
 		var q=Vector3(cos(a),0,sin(a))
 		g.tri(g.frame*(q*.35+Vector3(0,.3,0)+q.cross(Vector3.UP)*.16),g.frame*(q*1.05+Vector3(0,.62+.2*sin(k*3.),0)),g.frame*(q*.35+Vector3(0,.3,0)-q.cross(Vector3.UP)*.16),Color("7c7a42"))
 		g.tri(g.frame*(q*.35+Vector3(0,.3,0)-q.cross(Vector3.UP)*.16),g.frame*(q*1.05+Vector3(0,.62+.2*sin(k*3.),0)),g.frame*(q*.35+Vector3(0,.3,0)+q.cross(Vector3.UP)*.16),Color("7c7a42"))
+	g.leaf(false)
 
 # Fill puts plain rows down, so the local trees take the place of the common ones.
 static func plant(b):
@@ -721,6 +725,7 @@ static func scarecrow(b,p):
 static func corn(b,box):
 	for v in 3:
 		b.stamps["corn %d"%v]=stamp(func(g):
+			g.leaf(true)
 			for i in 7:
 				var q=Vector3((i-3)*.36+.06*sin(i*3.+v),0,.08*sin(i*5.+v*2.))
 				var h=1.35+.35*sin(i*2.3+v*1.7)
@@ -733,7 +738,8 @@ static func corn(b,box):
 					var c=Color(["8c8a45","a39a52","77793c"][(i+k)%3])
 					g.tri(g.frame*(root-w),g.frame*tip,g.frame*(root+w),c)
 					g.tri(g.frame*(root+w),g.frame*tip,g.frame*(root-w),c)
-				g.solid(q+Vector3(.08*sin(i+v),h+.06,.05),Vector3(.1,.3,.1),"b89a55",.2,Vector3.ZERO,4),[])
+				g.solid(q+Vector3(.08*sin(i+v),h+.06,.05),Vector3(.1,.3,.1),"b89a55",.2,Vector3.ZERO,4)
+			g.leaf(false),[])
 	for j in int(box.size.y/1.15):
 		for i in int(box.size.x/2.45):
 			var p=box.position+Vector2((i+.5)*2.45,(j+.5)*1.15)

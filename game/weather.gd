@@ -359,6 +359,7 @@ func mount(g):
 # Rain keeps falling in menus but falls silent with the rest of the game.
 class Voice extends AudioStreamPlayer:
 	var game
+	func _init():bus="World"
 	func _process(_dt):stream_paused=not game.sound.effects or game.state!="play"
 
 static func curtain(low):

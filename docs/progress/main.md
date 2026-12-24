@@ -93,3 +93,34 @@ Thời gian hạ 24 zombie của 20 cách kết hợp (qa/combo_power.gd), chậ
 Sửa trong lúc ghép: đòn lăn của quái 104 báo trước 0,85 giây nên luật công bằng luôn chặn, nay 1,1 giây; nhà đè lên lò đốt ở Mercy Clinic; điểm vào ngoài đất ở Last Fill; "boat" không có màu làm lỗi Iron Yard; hươu gai phun axit; tiếng nhện, tiếng cắn và tiếng xé thịt chưa được gọi.
 
 Chưa chạy: events_mix (quá 2 phút), feel, guns, combos_*, reactions, mobile, phone, layout, lots, rooms, destruction, sections, cân bằng BAL trong combo.gd, tốc độ khung hình. Nhật ký còn dòng "Lambda capture at index 0 was freed", chưa tìm nguồn.
+
+### Music (25/12/2026)
+
+Nhạc cũ (ba vòng lặp mono 24 giây) được thay bằng 12 file trong `game/music/`, 44,1 kHz stereo, khoảng 9,5 MB. `node qa/score.cjs` soạn và tổng hợp lại toàn bộ trong khoảng 2,5 phút; `node qa/score.cjs day` chỉ dựng một bài; `node qa/score.cjs check` giải mã và đo.
+
+- **Chủ đề:** D E F rồi rơi xuống A, hai nốt ngắn và một nốt dài. Có trong mọi bài.
+- **Bốn lớp khi chơi:** day, night, tense, assault. Cùng 120 nhịp/phút, 48 ô nhịp, đúng 4.233.600 mẫu, cùng hợp âm. Chạy trong một `AudioStreamSynchronized` nên không lệch nhau.
+- **Bài riêng:** alpha (150 nhịp/phút, 70,4 giây), menu (80 giây).
+- **Đoạn ngắn:** Alpha tới, hạ Alpha hoặc thắng, gục, đồ hiếm, đợt lớn bắt đầu, đợt lớn qua.
+- **game/score.gd** quyết định lúc nào phát gì. Trống của đợt lớn chỉ vào ở đầu ô nhịp. Bài Alpha bắt đầu đúng lúc đoạn báo Alpha dứt (3,2 giây). Tạm dừng thì nhạc nghe như qua tường. Bus riêng tên "Music". File nạp ở luồng phụ.
+- **Đã chạy:** `qa/score.gd` (lớp đồng bộ, chỗ nối vòng lặp lệch 0 mẫu, từng trạng thái phát đúng bài).
+- **Chưa làm:** chưa ai nghe bằng tai. Chỉ mới đánh giá bằng số đo và ảnh phổ, chưa thử trên điện thoại.
+
+### 25/12/2026: hoạt ảnh nhân vật
+
+- `game/footwork.gd` (mới) giữ bàn chân, lò xo thân người và bảng đòn đánh; phần chạy mỗi khung hình nằm trong `actor.gd` (`shamble`, `strike`, `swing`, `stand`). Chỉ là hình ảnh: sát thương vẫn rơi ở 0,18 giây, tầm với và tốc độ không đổi.
+- Zombie thường có tám kiểu đánh theo loại và theo cơ thể: ôm cắn, lao người, giáng hai tay, cào hai nhịp, vung một tay (khi mất tay kia), ngửa người rồi mổ, chộp chân khi bò, húc đầu khi mất cả hai tay. Chó có đòn vồ riêng.
+- Bàn chân đứng yên trên đất khi bước. Bị bắn thì thân bật theo phía trúng rồi lắc về; bị đẩy mạnh thì lùi loạng choạng; xác nảy nhẹ và tay nằm xuống đất.
+- Nhân vật chính và đồng đội: đi ngang bước chéo chân, đi lùi bước lùi (trước đây hông xoay ngược 180 độ), đứng xoay thì bước chân theo, ngả người khi chạy và dừng, mắt nhìn súng khi thay đạn. `qa/motion.gd` đổi một điều kiện cho khớp.
+- Quái biển, thú và quái dị: đòn đánh tắt dần thay vì biến mất trong một khung hình; đòn tại chỗ giáng đúng lúc có sát thương.
+- Xem lại: `QA_FILM=walk QA_SCENES="walk;bite QA_SET=6,2 TAG=heavy"` với `qa/film.gd`, danh sách cảnh ghi ở đầu tệp.
+
+### 25/12/2026: cháy nổ, tiếng súng, luật theo khu
+
+- **Nổ:** chớp trắng một khung hình, cầu lửa nở ngay, mảnh cháy bay kèm vệt khói, vòng bụi, máy quay giật ra ngoài. Ánh sáng nổ đổi từ vàng chanh sang cam. Đã xem phim nổ đất, lựu đạn, nhà và xe (`qa/film.gd`, `qa/film_fx.gd`).
+- **Súng:** chớp đầu nòng lớn hơn và nhuộm theo hệ đang gắn, sương máu khi trúng, dấu đỏ ở tâm ngắm khi hạ, dấu vàng khi chí mạng. Đã xem đủ 20 kiểu hệ × dạng (`qa/film_mix.gd`).
+- **Âm thanh:** khoảng 300 mẫu 44,1 kHz, mỗi tiếng 2 đến 5 bản khác nhau (`qa/studio.cjs`, `qa/more_sounds.cjs`). Bus "Loud" cho súng và nổ, các tiếng khác tự lùi xuống khi có tiếng lớn. Đo bằng `qa/ears.cjs`, **chưa ai nghe bằng tai**.
+- **Luật theo khu:** một trong hai thẻ chọn khu có thể mang một luật khó (15 luật, `TWISTS` trong protocols.gd) chỉ áp dụng ở khu đó, đổi lại Alpha rơi thêm một món hiếm. Lượt đầu tiên của người mới không có. Kiểm tra bằng `qa/twists.gd`.
+- **Chỉ còn khu rộng trên thẻ:** `Routes.open` bỏ 12 khu đường thẳng cũ. Từ khu thứ hai, thẻ lấy từ cả danh sách đầu và cuối.
+- **Cài đặt:** âm lượng hiệu ứng và nhạc chỉnh theo thanh (100, 80, … 0). Trang giới thiệu có toàn văn giấy phép của Godot, thư viện và phông chữ.
+- **Kỷ lục:** trang lịch sử tô vàng lượt thắng nhanh nhất, hạ nhiều nhất, nhiều tiền nhất. Trang thắng báo kỷ lục mới.

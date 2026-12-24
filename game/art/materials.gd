@@ -31,6 +31,7 @@ static func bind(mat,category):
 	mat.set_shader_parameter("paint_grain",{TIMBER:.4,GROWTH:.45}.get(category,1.))
 	mat.set_shader_parameter("paint_power",{TIMBER:.6,GROWTH:.62}.get(category,1.))
 	mat.set_shader_parameter("paint_floor",.14 if category>=TIMBER and category!=CONCRETE else 1.)
+	mat.set_shader_parameter("sways",category==OUTDOOR)
 	mat.set_shader_parameter("paint_atlas",SHEETS[index])
 	mat.set_shader_parameter("paint_mean",MEANS[index])
 

@@ -83,6 +83,7 @@ func start(g,index):
 					escort.position.z=7.3*i
 		if not kind in [3,6,9]:
 			motor=AudioStreamPlayer.new()
+			motor.bus="World"
 			rig.add_child(motor)
 			motor.stream=preload("res://sounds/motor.wav")
 			if g.setting_fx:motor.play()

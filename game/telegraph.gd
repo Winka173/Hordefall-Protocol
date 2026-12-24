@@ -235,7 +235,15 @@ static func cover(g,p,r):
 
 static func near_walls(g,p,r):
 	var walls=[]
-	for wall in g.arena.walls:
+	var list=g.arena.walls
+	if g.arena.area:
+		g.arena.area.walls(p)
+		var known={}
+		for x in range(floori((p.x-r)/16.),floori((p.x+r)/16.)+1):
+			for y in range(floori((p.y-r)/16.),floori((p.y+r)/16.)+1):
+				for w in g.arena.area.cells.get(Vector2i(x,y),[]):known[[w[0],w[1],w[2]]]=w
+		list=known.values()
+	for wall in list:
 		if wall[2].length()>2.1 and wall[0].length()>g.world_limit+.1:continue
 		if wall[0].distance_to(p)<r+wall[2].length():walls.append(wall)
 	return walls

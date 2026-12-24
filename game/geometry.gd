@@ -19,7 +19,8 @@ static func lap(what):
 static var threads=false
 static var lazy=false
 static var waiting=[]    # [mesh, category, job]
-enum {SOLID,TRI,LOFT,COPY,BEND}
+enum {SOLID,TRI,LOFT,COPY,BEND,LEAF}
+const GREEN=.5       # alpha of a corner that moves in the wind, see breeze.gd
 var ops=[]
 var job                  # [geometry, task], the list this one was meshed from
 var _v := PackedVector3Array()
@@ -69,6 +70,7 @@ func work():
 			LOFT:_loft(o[1],o[2],o[3],o[4])
 			COPY:_copy(o[1],o[2])
 			BEND:_bend(o[1],o[2])
+			LEAF:_leaf(o[1])
 
 # Takes a stamp: another geometry, or the row [vertices, normals, colors].
 func copy(t:Transform3D,stamp):
@@ -80,6 +82,21 @@ func _copy(t:Transform3D,s):
 	_v.append_array(t*(s[0] if own else s.vertices))
 	_n.append_array(Transform3D(t.basis,Vector3.ZERO)*(s[1] if own else s.normals))
 	_c.append_array(s[2] if own else s.colors)
+
+# Everything drawn between leaf(true) and leaf(false) sways and is bent by blasts.
+var _green=0
+func leaf(on:bool):
+	if lazy:ops.push_back([LEAF,on])
+	else:_leaf(on)
+
+func _leaf(on:bool):
+	if on:
+		_green=_c.size()
+		return
+	for i in range(_green,_c.size()):
+		var c:=_c[i]
+		c.a=GREEN
+		_c[i]=c
 
 # Stretch everything drawn so far around a point.
 func bend(origin:Vector3,warp:Basis):

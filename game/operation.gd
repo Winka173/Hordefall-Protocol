@@ -293,6 +293,12 @@ func leave(game):
 			threat.noise(game.expedition.evac.s.pos,"signal",18.,4.,3.)
 		elif s.evac_in==0.:departure.start(game,-1)
 		return
+	# A part still walking around out there comes along.
+	if game.bag.on:
+		for z in game.enemies:
+			if is_instance_valid(z) and z.health>0 and z.has_meta("carry"):
+				game.bag.gain(game,z.get_meta("carry"))
+				z.remove_meta("carry")
 	if game.room==3:
 		s.stage="decision"
 	else:
@@ -300,16 +306,12 @@ func leave(game):
 		if game.room==2:s.route=[29]
 		elif not s.route:
 			var route_rng=stream(game,1337)
-			var choices=Routes.Wild.pool(s,Routes.EARLY if game.room==0 else Routes.LATE).filter(func(k):return k not in s.zones)
-			# The first card is one of the wide regions
-			var wide=choices.filter(func(k):return k in Area.PLANS)
-			if game.bag.on and wide:
-				s.route.append(wide[route_rng.randi_range(0,wide.size()-1)])
-				choices.erase(s.route[0])
-			while s.route.size()<2:
+			var choices=Routes.open(game)
+			while s.route.size()<2 and choices:
 				var id=choices.pop_at(route_rng.randi_range(0,choices.size()-1))
 				if s.route and FORMS[s.route[0]]==FORMS[id]:continue
 				s.route.append(id)
+			s.ways=Rules.ways(game,stream(game,1408))
 	panel(game,s.stage)
 	if not game.preview:game.checkpoint()
 
@@ -324,6 +326,9 @@ func travel(game,i):
 	s.frame=3
 	s.zones.append(s.map)
 	s.route=[]
+	s.twist=s.ways[i] if i<s.get("ways",[]).size() else 0
+	s.ways=[]
+	if s.twist:s.twisted=s.get("twisted",[])+[s.twist]
 	if build.perk("cashout"):game.scrap+=4*build.Talents.risk(build,game)
 	s.risk=0
 	s.shuffle_at=28.
@@ -352,6 +357,7 @@ func travel(game,i):
 	game.player.equip(game.gun,game.parts)
 	build.Talents.arrive(build,game)
 	build.items.arrive(build,game)
+	if s.twist:game.notify_player(Rules.said(s.twist,game.language==1).to_upper())
 	if not game.preview:game.checkpoint()
 
 func stay(game):
@@ -359,6 +365,7 @@ func stay(game):
 	Spoils.settle(game)
 	s.stage=""
 	s.endless=true
+	s.twist=0
 	s.horde=19
 	for a in threat.pending:a[5].queue_free()
 	s.tier=1

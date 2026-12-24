@@ -169,7 +169,9 @@ static func won(h,c):
 		var wide=h.text_width(text,50)
 		Post.icon(h,at+Vector2(-wide*.5-26,0),rows[i][0],1.5)
 		h.label(text,at,50,(h.GOLD if t>=1. else Post.PEN) if i==2 else Post.PEN,.5,0)
-		h.fit(rows[i][2],at+Vector2(0,41),240,20,Post.FADED,.5,0)
+		var quick=i==0 and t>=1. and o.enabled and g.account.history.size()>1 and g.account.history[0].win and g.account.history[0].time==preload("res://archive.gd").low(g.account.history,"time")
+		var most=i==1 and t>=1. and record(g)>=0 and g.kills>record(g)
+		h.fit(Post.w(h,"YOUR BEST YET","KỶ LỤC MỚI") if quick or most else rows[i][2],at+Vector2(0,41),240,20,h.GOLD if quick or most else Post.FADED,.5,0)
 	# A soft knock as each number stops.
 	if done!=told:
 		if done>told and not g.preview and h.motion.age(g)<3.:g.sound.play("pickup",-17.,.86+.12*done,true)

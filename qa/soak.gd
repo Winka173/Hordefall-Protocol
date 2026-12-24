@@ -1,8 +1,9 @@
 extends "operation.gd"
 # Many consecutive expeditions in one process, as in a long evening of play.
-# Every run visits four regions, fights, breaks buildings, saves, loads and
+# Every run visits several regions, fights, breaks buildings, saves, loads and
 # returns to the menu. Memory is read at the menu, where nothing should remain.
-#   QA_RUNS (default 6), QA_BATTLE_SEED
+#   QA_RUNS (default 4), QA_ZONES (default 2), QA_BATTLE_SEED
+# The extended suite plays six runs of all four regions.
 func fight(steps):
 	for i in steps:
 		if g.state!="play":return
@@ -20,7 +21,8 @@ func run():
 	g.reduced=true
 	g.account.classes=range(16)
 	g.account.danger=10
-	var runs=int(OS.get_environment("QA_RUNS")) if OS.get_environment("QA_RUNS") else 6
+	var runs=int(OS.get_environment("QA_RUNS")) if OS.get_environment("QA_RUNS") else 4
+	var zones=int(OS.get_environment("QA_ZONES")) if OS.get_environment("QA_ZONES") else 2
 	var first=int(OS.get_environment("QA_BATTLE_SEED")) if OS.get_environment("QA_BATTLE_SEED") else 5247
 	var log=[]
 	for n in runs:
@@ -30,13 +32,13 @@ func run():
 		g.choice("hq")
 		g.choice("deploy")
 		g.choice("skip")
-		for zone in 4:
+		for zone in zones:
 			await fight(100)
 			if zone==1:
 				resume()
 				if g.state!="play":g.choice("deploy")
 				check(g.state=="play" and g.room==zone,"resume run %d state %s"%[n,g.state])
-			if zone<3:
+			if zone<zones-1:
 				g.op.leave(g)
 				g.bag.s.merge({"due":0,"tray":[]},true)
 				g.choice("travel_0")
@@ -50,10 +52,11 @@ func run():
 		print("run, static MiB, nodes, objects, orphans, resources, account bytes ",log[-1])
 	check(log[-1][4]<=log[0][4],"orphan nodes grow")
 	# Shared meshes and materials fill during the first runs and must then level off.
-	if runs>=6:
+	if runs>=4:
 		var half=runs/2
 		var early=(log[half-1][1]-log[0][1])/(half-1)
 		var late=(log[-1][1]-log[half][1])/(runs-half-1)
 		print("MiB per run early %.2f, late %.2f"%[early,late])
-		check(late<4.,"memory grows %.1f MiB per run"%late)
+		# The limit counts loads: every region and the one from the save.
+		check(late<.8*(zones+1),"memory grows %.1f MiB per run"%late)
 	await done()

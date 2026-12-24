@@ -3,6 +3,9 @@ const District=preload("res://district.gd")
 var game
 var errors=[]
 var regions=false
+# The 33 regions are swept in two halves: regions.gd and regions_b.gd. QA_ONLY
+# picks single ones from all of them.
+var zones=range(17)
 var map_id=-1
 func _initialize():
 	game=preload("res://main.tscn").instantiate()
@@ -96,8 +99,8 @@ func run():
 	var normal=District.street(0,1)
 	var total=0
 	var interactions=0
-	for zone in (range(33) if regions else range(17)):
-		if regions and OS.has_environment("QA_ONLY") and str(zone) not in OS.get_environment("QA_ONLY").split(","):continue
+	if regions and OS.has_environment("QA_ONLY"):zones=Array(OS.get_environment("QA_ONLY").split(",")).map(func(v):return int(v))
+	for zone in zones:
 		if regions:
 			map_id=zone
 			game.op.s.map=zone
@@ -190,7 +193,7 @@ func run():
 			check(game.resolve(p,.36).distance_to(p)<.01,"blocked loot "+str(p))
 			check(near(p,1.33),"no route to "+str(p))
 		await process_frame
-	print("Checked 30 region configurations, " if regions else "Checked 12 story sectors, 4 arcade stations, range, ",total," facades, ",interactions," points. Issues ",errors)
+	print("Checked regions %s, "%[zones] if regions else "Checked 12 story sectors, 4 arcade stations, range, ",total," facades, ",interactions," points. Issues ",errors)
 	game.sound.settings(false,false)
 	await create_timer(.4).timeout
 	quit(0 if errors.is_empty() else 1)

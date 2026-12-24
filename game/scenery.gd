@@ -206,9 +206,11 @@ func place(p,yaw,w,d):
 	walls.append([p,yaw,Vector2(w,d)*.5])
 
 func grass(g,k):
+	g.leaf(true)
 	for j in 4:
 		var dir=Vector2.from_angle(j*2.4)*k
 		g.solid(Vector3(dir.x*.06,.19*k,dir.y*.06),Vector3(.12,.4*k,.06),blades[j],0,Vector3.ZERO,4,Vector3(dir.x*.18,rng.randf_range(-.13,.23)*k,dir.y*.2))
+	g.leaf(false)
 
 func car(p,yaw,paint,wagon=false,medical=false,mobile_body=false):
 	if region>=0 and layout_version>=6 and not mobile_body:return preload("res://garage.gd").car(self,p,yaw,paint,wagon)

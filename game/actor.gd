@@ -114,6 +114,12 @@ var move_draw:=0.
 var move_go:=0.
 var move_left:=0.
 var move_land:=0.
+# Where an idle head looks, and the count of its changes of mind.
+var gaze:=0.
+var mood:=0
+# A bump of the gun when a magazine goes in or out.
+var bump:=0.
+var load_seen:=-1.
 var swipe_seen=0.
 var wait_seen=0.
 var kick_seen=0.
@@ -397,7 +403,9 @@ func animate(dt,speed,angle):
 		gallop(dt,speed)
 		return
 	# Every shot, hit and blow sets this, so a rise means a new one.
-	if stagger>kick_seen+.01 and not kind and dt>0.:Footwork.kick(self,Vector3(-stagger*7.,0.,0.))
+	if stagger>kick_seen+.01 and not kind and dt>0.:
+		Footwork.kick(self,Vector3(-stagger*11.,stagger*3.,0.))
+		squat_v+=maxf(0.,stagger-.1)*9.
 	stagger*=exp(-dt*(21. if not kind else 11.))
 	kick_seen=stagger
 	var heading=rotation.y+angle
@@ -457,7 +465,18 @@ func animate(dt,speed,angle):
 	blade=lerpf(blade,Pose.STANCE[stance][0]*(1.-.45*loose),1.-exp(-dt*14.) if dt>0. else 1.)
 	torso.rotation.y+=blade
 	head.rotation.y-=blade*.93
-	weapon.transform=Pose.place(self,lower-stagger*wrist_kick,.13*load_motion,load_motion*.42-.23*draw_motion,Vector3(0,-.05*load_motion,-stagger*pullback-.04*load_motion))
+	# The eyes go to the hands during a reload. Out and in are felt in the gun.
+	if load_motion>0.:
+		head.rotation.x+=.2*load_motion
+		head.rotation.y+=.16*load_motion
+	if load_phase>=0.:
+		for at in [.17,.66,.87]:
+			if load_seen<at and load_phase>=at:
+				bump=.13 if at>.5 else -.09
+				Footwork.kick(self,Vector3(.7,0.,-.5))
+	load_seen=load_phase
+	bump*=exp(-dt*15.)
+	weapon.transform=Pose.place(self,lower-bump-stagger*wrist_kick,.17*load_motion,load_motion*.6-.23*draw_motion,Vector3(0,-.05*load_motion,-stagger*pullback-.04*load_motion))
 	if action:action.tick(dt)
 	if roll_elapsed>=0.:
 		if leaping:Poses.leap(self,dt)
@@ -477,12 +496,14 @@ func stand(dt,speed,heading):
 	var turned=wrapf(rotation.y-facing,-PI,PI)
 	facing=rotation.y
 	if dt==0.:
+		tread=speed
 		hip_yaw=rotation.y+off*.62
 		drive=Vector2.ZERO
 		lag=Vector3.ZERO
 		lag_v=Vector3.ZERO
 		squat=0.
 	else:
+		tread=lerpf(tread,speed,1.-exp(-dt*19.))
 		var goal=rotation.y+off*.62
 		var gap=wrapf(goal-hip_yaw,-PI,PI)
 		var rate=15.
@@ -508,11 +529,11 @@ func stand(dt,speed,heading):
 		squat_v+=(-squat*260.-squat_v*19.)*h
 		squat+=squat_v*h
 	var w=stride_weight
-	var ground=lerpf(.56,GROUND_RUN,smoothstep(1.5,4.,speed))
-	var stride=minf(Footwork.reach(speed,ground),.4)*(-1. if backing else 1.)
+	var ground=lerpf(.56,GROUND_RUN,smoothstep(1.5,4.,tread))
+	var stride=minf(Footwork.reach(tread,ground),.4)*(-1. if backing else 1.)
 	var still=1.-w
 	var brace=combat_pose*still
-	var way=wrapf(heading+(PI if backing else 0.)-hip_yaw,-PI,PI) if speed>.3 else 0.
+	var way=wrapf(heading+(PI if backing else 0.)-hip_yaw,-PI,PI) if tread>.3 else 0.
 	var y=-(.02+.045*w+.05*brace+.043*dash_pose+.05*shuffle+clampf(squat,-.03,.3)+.028*cos(clock*2.)*w+crouch.x)
 	var shift=-cos(clock)*.03*w
 	pivot.position=Vector3(shift,y,0.)
@@ -557,8 +578,15 @@ func shamble(dt:float,speed:float,hips:float)->void:
 			var jolt:=(1.45 if type>5 else .35)*w
 			push_v.x+=jolt
 			push_v.z+=-jolt if fall_%2==0 else jolt
+		# Nobody waits like a statue: a shoulder jerks, the head snaps round.
+		var whim:=floori(air*.3+q*7.)
+		if whim!=mood:
+			mood=whim
+			var die:=fposmod(sin(whim*12.9+q*78.)*437.5,1.)
+			push_v+=Vector3(die*3.-1.,(die-.5)*5.,(fposmod(die*7.,1.)-.5)*6.)*(1.-w)
 		lag_v+=push_v
 		spring(dt,185.,10.5)
+		gaze=lerpf(gaze,sin(mood*5.3+q*20.)*.62*(1.-w)*(1.-reach_weight),1.-exp(-dt*9.))
 	else:
 		tread=speed
 		facing=rotation.y
@@ -614,9 +642,9 @@ func shamble(dt:float,speed:float,hips:float)->void:
 	var hit:float=hit_side*jar
 	var trunk:Node3D=torso
 	trunk.position.y=.916+.008*sin(air)
-	trunk.rotation=Vector3(.24+.3*q+.07*slow+.05*w+.2*run-jar*.51+lag.x-.03*bob,-hips+step*(.13+.08*q)+lag.y+.05*slow*still,roll*(.06+.05*q)*(1.-.6*run)+.03*step+lag.z+hit*.28-shift*.9*still)
+	trunk.rotation=Vector3(.24+.3*q+(.07+.07*still)*slow+.05*w+.2*run-jar*.51+lag.x-.03*bob,-hips+step*(.13+.08*q)+lag.y+.05*slow*still,roll*(.06+.05*q)*(1.-.6*run)+.03*step+lag.z+hit*.28-shift*.9*still)
 	var skull:Node3D=head
-	skull.rotation=Vector3(-.2-.18*q-.05*w-.12*run+.05*cos(c*2.-.9)*w-.21*jar-lag_v.x*.024,.13*sin(air*.43+q*5.)-late*.09-lag.y*.8,-.17+.3*q-cos(c-.75)*w*.07+hit*.37-lag_v.z*.024)
+	skull.rotation=Vector3(-.2-.18*q-.05*w-.12*run+.05*cos(c*2.-.9)*w-.21*jar-lag_v.x*.024,.13*sin(air*.43+q*5.)+gaze-late*.09-lag.y*.8,-.17+.3*q-cos(c-.75)*w*.07+hit*.37-lag_v.z*.024)
 	# One arm always hangs lower than the other, and both come up near food.
 	var near:float=reach_weight
 	var bend:float=HANG[type]
@@ -669,6 +697,8 @@ func swing(hips:float)->void:
 		var j:=7 if side==s else 10
 		arm.rotation=arm.rotation.lerp(Vector3(row[j],row[j+1]*side,row[j+2]*side),k)
 		if j==7 or both:arm.scale=(span1 if i else span0)*Vector3(1.-.2*smear,1.+smear,1.)
+		# The great arms of the fourfold go with the small ones.
+		if mutation==26:limbs[i].rotation.x=lerpf(limbs[i].rotation.x,row[j]*.85+.2,k)
 
 # Reads the cast of a species for its rig. The wind-up shows as move_draw, the
 # strike as move_go. A move that is over does not vanish: it lands, then fades.
@@ -717,7 +747,7 @@ func roll_pose(dt):
 	var turn=Basis(axis,spin)
 	var center=Vector3(0,.99,0)
 	pivot.basis=turn*Basis(Vector3.UP,lerp_angle(pivot.rotation.y,yaw,tuck))
-	pivot.position=Vector3(0,.99-.31*tuck+.105*sin(PI*t),0)-turn*center
+	pivot.position=Vector3(0,.99-.45*tuck+.1*sin(PI*t),0)-turn*center
 	torso.rotation=torso.rotation.lerp(Vector3(.96,0,.18),tuck)
 	head.rotation.x=lerpf(head.rotation.x,.58,tuck)
 	for i in 2:

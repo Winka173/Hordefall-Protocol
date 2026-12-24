@@ -263,7 +263,7 @@ func hit(game,t,index,point,amount,dir,silent=false):
 			for s in [-1,1]:game.fx_field.kindle(game,point+axis*s*.84,.79,9.+s*1.7)
 	game.sound.play("boom" if building or fuel else "crush")
 	if building:
-		game.sound.play("metal")
+		game.sound.play("planks",-6.,.9)
 		for i in (3 if game.reduced else 7):
 			var off=Vector2.from_angle(i*2.4)
 			fragment(game,game.world(point+off*.43,2.87),off*3+dir*1.9,rng.randf_range(2.16,5.26),1,t.paint,rng.randf_range(.46,1.01),7.)

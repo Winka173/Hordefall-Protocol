@@ -67,11 +67,11 @@ func run():
 	g.tick(.016)
 	g.interact()
 	check(g.op.s.rescued==1,"rescue")
-	e.tick(g,14.)
-	e.tick(g,3.5)
-	g.player.position=g.surface(e.current().pos)
-	g.tick(.016)
-	g.interact()
+	# With a bag the crate opens for whoever stands at it, without a button.
+	for i in 400:
+		if e.index>2:break
+		if e.current():g.player.position=g.surface(e.current().pos)
+		e.tick(g,.1)
 	check(g.op.s.events==3,"supply")
 	g.player.position=Vector3.ZERO
 	resume()

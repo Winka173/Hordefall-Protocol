@@ -590,10 +590,11 @@ static func pose(z,dt,speed):
 	var s=z.get_meta("breed") if z.has_meta("breed") else {}
 	z.run_cycle+=dt*(3.4+speed*2.2)
 	var a=z.run_cycle
-	var cast=s.get("cast","")
-	var t=clampf(1.-s.time/maxf(.01,s.duration),0.,1.) if cast else 0.
-	var draw=smoothstep(0.,.45,t)*(1.-smoothstep(.62,.8,t))
-	var go=smoothstep(.62,.78,t)
+	z.follow(s,dt)
+	var cast=z.move
+	var t=z.move_t
+	var draw=z.move_draw
+	var go=z.move_go
 	var run=clampf(speed*.32,0.,1.)
 	z.pivot.position=Vector3.ZERO
 	z.pivot.rotation=Vector3.ZERO
@@ -607,6 +608,10 @@ static func pose(z,dt,speed):
 			SPIDER:skitter(z,a,run,cast,t,draw,go)
 			MAW:gape(z,s,a,run,draw,go)
 			BAT:flap_wings(z,a,cast,t,draw,go)
+	# Whatever came down with the last move settles on its legs.
+	if z.move_land>0. and z.breed!=BAT:
+		z.torso.position.y-=.11*z.move_land
+		z.head.rotation.x+=.22*z.move_land
 
 static func four(z,s,a,run,cast,t,draw,go):
 	var row=QUAD[z.breed]
@@ -614,7 +619,7 @@ static func four(z,s,a,run,cast,t,draw,go):
 	var air=sin(PI*clampf((t-.62)/.38,0.,1.)) if cast=="pounce" else 0.
 	var rear=(1.05*draw if cast=="maul" else 0.)-(.18*go if cast=="maul" else 0.)
 	var charging=go if cast in ["gore","charge","gallop"] else 0.
-	var dazed=float(s.get("rest",0.)>1.1)
+	var dazed=smoothstep(.9,1.4,s.get("rest",0.))
 	run=maxf(run,charging)
 	var phase=a*(1.+.6*charging)
 	var tilt=-rear+.05*sin(phase*2.)*run+.14*draw*float(cast!="maul")-.32*air

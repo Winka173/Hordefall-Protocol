@@ -1700,12 +1700,14 @@ func update_enemies(dt):
 				z.swipe=.35
 				z.cooldown=.92
 				z.feel.bite=.18
+				if z.breed<10 or z.breed>19:sound.warning("snarl",flat(z)-flat(player),-13.,randf_range(.9,1.1)*(.7 if z.kind==6 else 1.))
 		if z.feel.has("bite"):z.feel.bite-=dt
 		if z.feel.get("bite",1.)<=0.:
 			z.feel.erase("bite")
 			if not distracted and dist<.92+.28*z.scale.x-short and z.frozen<=0. and z.airborne<=0. and shot_limit(p,dir,dist)>=dist-.06:
 				var before_bite=player.health
 				injure(19 if z.kind in [6,7] else (6 if z.injured_arm else 10),"BITE" if z.kind==8 else "INFECTED",p,attack_id(z),"" if z.kind==8 else "melee")
+				if before_bite>player.health:sound.warning("bite",flat(z)-flat(player),-9.)
 				if op.enabled and z.has_meta("type_id") and before_bite>player.health:op.review.add("contact",z.get_meta("type_id"),before_bite-player.health)
 				if op.enabled and z.has_meta("elite"):op.threat.Strains.strike(self,z,p,before_bite)
 				if op.enabled:op.threat.Instincts.bite(self,z,before_bite-player.health)
@@ -2076,7 +2078,7 @@ func throw_part(direction=aim):
 			else:z.knock=goal.direction_to(flat(z))*17.
 	if part==7 and power(0) or gear==2:attach(part)
 	burst(goal,.62)
-	sound.play("boom")
+	sound.blast(goal-flat(player),.6)
 	for i in 20:particle(world(goal,.65),world(Vector2.from_angle(i*2.4)*6,3),.21,TINT[part],.59,true)
 
 # Only consider cells connected to the player's component. If a wall,
@@ -2642,7 +2644,7 @@ func detonate(p,r,amount,risky=false,source="BLAST",attacker=""):
 	fx_field.warnings.append([.21,"glass",p])
 	var intensity=clampf(r*.204,.48,1.29)
 	burst(p,intensity)
-	sound.play("boom")
+	sound.blast(p-flat(player),r*.204)
 	var before=kills
 	arena.wreckage.pressure(self,p,r,amount)
 	if op.enabled:op.front.pressure(self,p,r,amount)

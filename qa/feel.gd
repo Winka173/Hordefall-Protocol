@@ -230,8 +230,10 @@ func arrivals():
 			check(not z.feel.has("enter") and z.visible and g.flat(z).distance_to(p)<.1,"arrival unfinished "+kind)
 	# The wave keeps its count and budget while arrivals are used.
 	clean()
-	for q in range(-30,31,3):
-		g.player.position=g.surface(g.resolve(g.expedition.Horde.District.street(q,0.),.4))
+	# Wrecks and house doors are the gates of a wide region: stand near one.
+	for t in g.arena.wreckage.targets:
+		if t.kind!="car" and t.kind!="house":continue
+		g.player.position=g.surface(g.resolve(t.pos+Vector2(0,12),.4))
 		g.refresh_flow(g.flat(g.player))
 		if ent.spots(g):break
 	var h=g.expedition.horde

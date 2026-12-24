@@ -95,8 +95,9 @@ func run():
 	check(g.op.s.map==30 and g.fx_field.oil.size()==left,"tar after reload %d %d"%[g.fx_field.oil.size(),left])
 	o=g.op
 	visit(31)
-	check(o.front.elements.wet(preload("res://district.gd").street(3.6,1.8)),"brine is not wet")
 	var pools=g.fx_field.wet.size()
+	var brine=g.arena.area.plan.PERIL if g.arena.area else o.front.perils.BRINE.map(func(v):return preload("res://district.gd").street(v[0],v[1]))
+	check(brine.size()>=4 and brine.all(func(v):return o.front.elements.wet(Vector2(v[0],v[1]))),"brine is not wet")
 	resume()
 	await process_frame
 	o=g.op

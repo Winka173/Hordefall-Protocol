@@ -93,7 +93,9 @@ func run():
 			actor.rotation.y=turn
 			actor.animate(1./fps,4.83 if i<fps*2 else 0.,-turn if i<fps*2 else 0.)
 			var yaw=actor.rotation.y+actor.pivot.rotation.y
-			if i<2*fps:check(absf(wrapf(yaw,-PI,PI))<.001,"aim twists legs")
+			# The hips may take part of the way to the aim, and turn round for a
+			# walk backwards, but once there they hold still: aim never twists them.
+			if i<2*fps and i%fps>fps*.6:check(absf(angle_difference(last,yaw))<.002 and absf(wrapf(yaw-turn,-PI,PI))<1.4,"aim twists legs")
 			peak=maxf(peak,absf(angle_difference(last,yaw)))
 			step_peak=maxf(step_peak,absf(actor.thighs[0].rotation.x-last_leg))
 			last_leg=actor.thighs[0].rotation.x

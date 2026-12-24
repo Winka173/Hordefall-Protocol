@@ -316,7 +316,7 @@ func extra(g,gun,z):
 	s.child=true
 	if shots.size()<SHOTS:shots.append(s)
 	count("arm")
-	g.sound.play("pistol",-20.,1.2)
+	g.sound.play("gun_pistol",-19.,1.2)
 
 # What each gun does on a hit by itself, whatever is fitted to it.
 func quirk(g,z,gun,start):
@@ -1010,7 +1010,7 @@ func guard(g,dt):
 					if o.kind!=7:o.knock+=d*13.
 					for e in el:touch(g,o,e[0],e[1],d)
 			look.cone(g,tip,d,3.2,hue(el))
-			g.sound.play("shotgun",-10.,1.2)
+			g.sound.play("gun_shotgun",-9.,1.2)
 		TORCH:
 			bay=1.5
 			for i in 3:later.append([i*.13,func():

@@ -41,6 +41,9 @@ var leap_done=1.
 var lead=Vector2.ZERO
 var streak=0
 var streak_time=0.
+# Seconds the cross at the pointer still answers a kill or a lucky hit.
+var kill_mark=0.
+var crit_mark=0.
 
 func setup(g):
 	looks.seed=g.run_seed*53+g.room*409+21
@@ -98,8 +101,10 @@ func kindle(g):
 	speck(room,shine(),false,false)
 	# A lamp that gives no light, wide enough to touch everything in sight.
 	g.flash_light.omni_range=45.
+	# The level may be gone before the timer ends, so the timer keeps a number.
+	var id=room.get_instance_id()
 	g.get_tree().create_timer(.6).timeout.connect(func():
-		if is_instance_valid(room):room.queue_free()
+		if is_instance_id_valid(id):instance_from_id(id).queue_free()
 		if g.flash_light.light_energy<=0.:g.flash_light.omni_range=3.5)
 
 func speck(room,mat,many,shadow):
@@ -182,6 +187,17 @@ func flow(g,dt):
 	hold-=dt
 	return dt*.06
 
+# A blast near the hero: two frames held, the view thrown back once.
+var held_at=0
+func boomed(g,at,size):
+	var near=clampf(1.3-g.flat(g.player).distance_to(at)*.072,0.,1.)*size
+	if near<.3 or g.state!="play":return
+	var now=Time.get_ticks_msec()
+	if now-held_at>420:
+		held_at=now
+		stop(g,.02+.03*near)
+	if g.shake_setting>0:g.camera.size=minf(g.camera.size+1.15*near,g.framing()+1.5+(2.8 if g.convoy.driving else 0.))
+
 func stop(g,seconds):
 	if g.reduced or g.preview:return
 	hold=maxf(hold,seconds)
@@ -189,17 +205,34 @@ func stop(g,seconds):
 func struck(g,z,dir,amount,critical,source):
 	g.sound.landed(z,amount,critical,g.flat(z)-g.flat(g.player))
 	if not g.reduced:flash(z,critical)
+	burst(g,z,dir,amount,critical)
+	if critical:crit_mark=.13
 	Rags.dress(g,z)
 	body.struck(g,z,dir,amount,critical,source)
 	if amount>=z.vitality*.3 or critical:
 		gore.spray(g,z,dir,critical or amount>42)
 		stains.splash(g,z,dir,critical or amount>42)
 
+# What a round does on the body: a spark where it enters, a red cloud that
+# leaves on the far side. Fire over time and gas have no direction, no cloud.
+func burst(g,z,dir,amount,critical):
+	if dir.length_squared()<.01 or not z.visible:return
+	var tall=.68 if z.kind==8 or z.breed>9 else (1.6 if critical else 1.12)
+	var at=z.position+Vector3.UP*tall*clampf(z.scale.y,.6,1.6)
+	var big=critical or amount>42
+	g.gun_fx.flare(2,at-g.world(dir*.24),.42 if big else .27,"ffe2ad",.05)
+	if g.blood==0:return
+	var tint=Color("7f9a2a") if z.kind==5 else Color("8e1712")
+	for i in (1 if g.reduced or g.blood==1 else (4 if big else 2)):
+		var way=dir.rotated(looks.randf_range(-.34,.34))
+		g.air.puff(at+g.world(way*.2),g.world(way*looks.randf_range(2.4,6.4),looks.randf_range(.1,1.)),g.air.STEAM,.13,looks.randf_range(.55,.95)*(1.35 if big else 1.),looks.randf_range(.24,.42),tint.darkened(looks.randf()*.35),.72,4.6,-.9,.1)
+
 func died(g,z,dir,amount,source,critical,shatter):
 	dim(z)
 	var gone=not z.visible and not z.feel.has("enter")
 	streak=streak+1 if streak_time>0. else 1
 	streak_time=1.6
+	kill_mark=.2
 	g.sound.felled(streak,z.kind==7 or z.has_meta("elite"))
 	entrances.cancel(z)
 	body.died(g,z,dir,amount,source,critical)
@@ -320,6 +353,8 @@ func tick(g,dt):
 		asked[k]-=dt
 		if asked[k]<=0.:asked.erase(k)
 	streak_time-=dt
+	kill_mark-=dt
+	crit_mark-=dt
 	for id in lit.keys():
 		var row=lit[id]
 		row[1]-=dt

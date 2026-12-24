@@ -10,6 +10,7 @@
 !/qa/*.gdshader
 !/qa/*.cjs
 !/qa/*.ps1
+!/qa/saves/
 *.keystore
 *.jks
 *.p12

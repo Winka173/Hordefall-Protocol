@@ -112,7 +112,7 @@ func tick(game,dt):
 			if ring<=0. and f.hops<2 and not (low and f.hops>0):
 				landed+=1
 				ring=.045
-				game.sound.warning("metal",Vector2(f.p.x,f.p.z)-game.flat(game.player),f.db-f.hops*6.,f.pitch)
+				game.sound.warning("casing" if f.pitch>1.2 else "metal",Vector2(f.p.x,f.p.z)-game.flat(game.player),f.db-f.hops*6.,f.pitch*(.68 if f.pitch>1.2 else 1.))
 			f.hops+=1
 			f.v*=Vector3(.52,-.34,.52)
 			f.rate*=.55

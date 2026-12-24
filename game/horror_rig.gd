@@ -645,17 +645,18 @@ static func pose(z,dt,speed):
 	var s=z.get_meta("breed") if z.has_meta("breed") else {}
 	z.run_cycle+=dt*(3.2+speed*2.2)
 	var a=z.run_cycle
-	var cast=s.get("cast","")
-	var t=clampf(1.-s.time/maxf(.01,s.duration),0.,1.) if cast else 0.
-	var draw=smoothstep(0.,.5,t)*(1.-smoothstep(.64,.82,t))
-	var go=smoothstep(.62,.78,t)
+	z.follow(s,dt)
+	var cast=z.move
+	var t=z.move_t
+	var draw=z.move_draw
+	var go=z.move_go
 	var run=clampf(speed*.32,0.,1.)
 	z.pivot.position=Vector3.ZERO
 	z.pivot.rotation=Vector3.ZERO
 	z.torso.position=Vector3(0,.9,0)
 	z.torso.rotation=Vector3.ZERO
 	# The walk turns every body to the player. A blow keeps its own line.
-	if cast and dt>0.:z.rotation.y=lerp_angle(z.rotation.y,PI*.5-s.get("aim",PI*.5-z.rotation.y),.8)
+	if s.get("cast","") and dt>0.:z.rotation.y=lerp_angle(z.rotation.y,PI*.5-s.get("aim",PI*.5-z.rotation.y),.8)
 	match z.breed:
 		TWINS:join(z,s,a,run,cast,draw,go)
 		HEAP:drag(z,s,a,run,draw,go)
@@ -675,7 +676,7 @@ static func join(z,s,a,run,cast,draw,go):
 	for i in [0,4,5]:z.limbs[i].visible=not half
 	z.limbs[6].visible=half!=0
 	var bob=.03*absf(sin(a))*run
-	var leap=sin(PI*clampf((go-.05)/.95,0.,1.)) if cast=="cross" else 0.
+	var leap=sin(PI*clampf((z.move_t-.62)/.36,0.,1.)) if cast=="cross" else 0.
 	z.pivot.position.y=.5*leap
 	if half:
 		z.torso.position=Vector3(0,.9+bob-.1*draw,0)
@@ -780,7 +781,7 @@ static func toddle(z,s,a,run,cast,t,draw,go):
 	var spin=0.
 	var tuck=0.
 	if cast=="roll":
-		tuck=smoothstep(.05,.45,t)
+		tuck=smoothstep(.05,.45,t)*smoothstep(0.,.8,z.move_left)
 		spin=TAU*2.*smoothstep(.62,1.,t)-.35*draw
 	var fast=run*(1.-tuck)
 	z.torso.position=Vector3(0,.5+.04*absf(sin(a))*fast,-.05)
@@ -813,11 +814,12 @@ static func toddle(z,s,a,run,cast,t,draw,go):
 		z.pivot.position=mid-Basis(Vector3.RIGHT,spin)*mid-Vector3(0,.1*dizzy,0)
 
 static func haul(z,s,a,run,t,draw):
-	var stuck=float(s.get("rest",0.)>.3) if s.get("cast","")=="" else 0.
+	# Pulled out of the ground and swung back over the head, not flicked there.
+	var stuck=smoothstep(.0,.45,s.get("rest",0.)) if s.get("cast","")=="" else 0.
 	var up=smoothstep(.04,.55,t)
 	var down=smoothstep(.64,.92,t)
 	# From behind the back, over the head, to the ground in front.
-	var angle=-2.+2.*up+2.02*down if t>0. else (2.02 if stuck>0. else -2.+.03*sin(a*2.)*run)
+	var angle=-2.+2.*up+2.02*down if t>0. else lerpf(-2.+.03*sin(a*2.)*run,2.02,stuck)
 	var bend=.42-.5*up*(1.-down)+.55*maxf(down,stuck)
 	z.torso.position=Vector3(0,.9+.03*absf(sin(a))*run-.1*maxf(down,stuck),0)
 	z.torso.rotation=Vector3(bend,.05*sin(a)*run,.05*sin(a)*run)
@@ -888,7 +890,7 @@ static func hang(z,s,a,run,cast,draw,go):
 
 static func whip(z,s,a,run,cast,t,draw,go):
 	var flying=cast in ["lash","lead"]
-	var reach=smoothstep(.65,1.,t) if flying else 0.
+	var reach=smoothstep(.65,1.,t)*smoothstep(0.,1.,z.move_left) if flying else 0.
 	z.torso.position=Vector3(0,.9+.035*absf(sin(a))*run,0)
 	z.torso.rotation=Vector3(.28+.12*run-.25*draw+.35*go,.1*sin(a)*run-.55*draw+.5*go,.05*sin(a)*run)
 	# The first head aims the first blow, the second head the next one.
@@ -913,7 +915,7 @@ static func whip(z,s,a,run,cast,t,draw,go):
 
 static func shuffle(z,s,a,run,draw,go):
 	if s.has("yaw"):z.rotation.y=PI*.5-s.yaw
-	var fallen=float(s.get("rest",0.)>.4) if s.get("cast","")=="" else 0.
+	var fallen=smoothstep(.0,.6,s.get("rest",0.)) if s.get("cast","")=="" else 0.
 	var lean=1.05*maxf(go,fallen)
 	z.torso.position=Vector3(0,.16+.015*absf(sin(a))*run+.05*draw,.1*lean)
 	z.torso.rotation=Vector3(-.3*draw+lean,.03*sin(a*.5),.035*sin(a)*run)

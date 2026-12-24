@@ -72,7 +72,7 @@ static func path(points,t):
 
 # Bends both legs so the hips sink by d. The feet stand at `feet` ahead of them.
 static func sink(a,d,feet=[0.,0.]):
-	a.pivot.position.y=-d
+	a.pivot.position=Vector3(0,-d,0)
 	for i in 2:
 		var side=i*2-1
 		var f=.035+sin(a.clock)*a.stride_weight*side*.322+feet[i]
@@ -105,7 +105,6 @@ static func body(a,dt):
 		var t=a.act_time/LENGTH[a.act]
 		if t>=1.:stop(a)
 		else:low=move(a,t)
-	if a.act not in ["open","rise"] and a.roll_elapsed<0. and a.pivot.position.y!=0.:a.pivot.position=Vector3.ZERO
 	return low
 
 static func reach(a,point,palm=null):
@@ -149,14 +148,14 @@ static func move(a,t):
 			return .42*bell
 		"open":
 			var k=bell*(1.-.75*a.stride_weight)
-			sink(a,.3*k,[-.16*k,.16*k])
+			a.crouch=Vector3(.3,-.16,.16)*k
 			a.torso.rotation.x+=.36*k
 			reach(a,path([[0.,Vector3(.2,.4,.4)],[.35,Vector3(.16,.05,.6)],[.55,Vector3(.24,.02,.56)],[.75,Vector3(.24,.34,.6)]],t))
 			return .5*bell
 		"rise":
 			# Struck down to one knee, a hand on the ground, then up again.
 			var k=smoothstep(0.,.14,t)*(1.-smoothstep(.55,1.,t))*(1.-.6*a.stride_weight)
-			sink(a,.43*k,[-.34*k,.2*k])
+			a.crouch=Vector3(.43,-.34,.2)*k
 			a.torso.rotation.x+=.62*k
 			a.torso.rotation.z+=.12*k
 			a.head.rotation.x+=.3*k*(1.-smoothstep(.35,.6,t))

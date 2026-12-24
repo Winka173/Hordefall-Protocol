@@ -3,7 +3,8 @@
 // Default target is game/sounds. New files then need one Godot --import.
 // Each recipe owns its noise stream, so one sample can be made again alone.
 const fs=require('fs'),path=require('path')
-const RATE=22050,TAU=Math.PI*2
+let RATE=22050
+const TAU=Math.PI*2
 const target=process.argv[2]||path.join(__dirname,'../game/sounds'),only=process.argv.slice(3)
 let seed=1
 function n(){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2147483648-1}
@@ -13,10 +14,10 @@ const lerp=(a,b,x)=>a+(b-a)*x
 // Straight lines through [x,y] points.
 const curve=(p,x)=>{for(let i=1;i<p.length;i++)if(x<p[i][0])return lerp(p[i-1][1],p[i][1],max(0,(x-p[i-1][0])/(p[i][0]-p[i-1][0])));return p[p.length-1][1]}
 const hit=(t,k,at=0,rise=.0009)=>t<at?0:smooth(0,rise,t-at)*exp(-(t-at)*k)
-const low=()=>{let s=0;return(v,hz)=>s+=(v-s)*(1-exp(-TAU*min(hz,9000)/RATE))}
+const low=()=>{let s=0;return(v,hz)=>s+=(v-s)*(1-exp(-TAU*min(hz,RATE*.41)/RATE))}
 const high=()=>{const l=low();return(v,hz)=>v-l(v,hz)}
 // State variable band pass, stays stable while the pitch moves.
-const band=()=>{let a=0,b=0;return(v,hz,q)=>{const g=Math.tan(Math.PI*min(hz,9500)/RATE),k=1/q,d=1/(1+g*(g+k)),x=v-b,y=d*(a+g*x),z=b+g*y;a=2*y-a;b=2*z-b;return y*k}}
+const band=()=>{let a=0,b=0;return(v,hz,q)=>{const g=Math.tan(Math.PI*min(hz,RATE*.43)/RATE),k=1/q,d=1/(1+g*(g+k)),x=v-b,y=d*(a+g*x),z=b+g*y;a=2*y-a;b=2*z-b;return y*k}}
 const osc=()=>{let p=0;return hz=>p=(p+hz/RATE)%1}
 // Ringing body: a set of partials struck by the same blow.
 const bell=(rows)=>(t,at=0)=>{if(t<at)return 0;let v=0;for(const [hz,k,a]of rows)v+=sin(TAU*hz*(t-at))*a*exp(-(t-at)*k);return v*smooth(0,.0012,t-at)}
@@ -151,10 +152,37 @@ function world(){
 	make('far_knocks',3.4,()=>{const a=bell([[205,26,1],[498,38,.6],[1130,60,.3]]),b=bell([[158,24,1],[391,36,.6],[870,60,.3]]);return away(t=>a(t,.03)+a(t,.4)*.9+b(t,1.75)*.55+b(t,2.12)*.5,1500,[[.31,.4],[.62,.22],[1.02,.1]])},FAR)
 	// Any place by night: many throats at once, too far to count.
 	make('far_moan',4.4,()=>{const v=[[0,3.4,88],[.35,3.6,104],[.7,3.2,79],[1.1,3,131]].map(([at,len,hz],k)=>[at,len,throat({pitch:x=>hz*curve([[0,.9],[.3,1.1],[.7,1],[1,.78]],x),env:arc(.35,.55,1.2),f:[[430+40*k,4,1.6],[840+70*k,6,1]],gape:x=>.3+.4*sin(Math.PI*x),rough:.18,air:.35,split:.2,drive:1.2})]);return away(t=>{let s=0;for(const[at,len,f]of v)if(t>at&&t<at+len)s+=f(t,(t-at)/len);return s},800)},{...FAR,loud:-12})
-	// Stings. drift.wav keeps a drone near D, so both stay on that chord.
-	const string=(hz,cut)=>{const a=osc(),b=osc(),c=osc(),l=low();return()=>l((a(hz)*2-1)+(b(hz*1.004)*2-1)*.8+(c(hz*.5)*2-1)*.5,cut)}
-	make('sting_find',2.3,()=>{const s=[146.8,220,293.7].map(h=>string(h,900)),notes=[[.0,587.3],[.09,880],[.18,1174.7],[.32,1480],[.32,1760]];return t=>{let v=0;for(const f of s)v+=f()*.16;v*=smooth(0,.3,t)*exp(-max(0,t-.4)*1.9);for(const[q,hz]of notes)if(t>q)v+=(sin(TAU*hz*(t-q))+.3*sin(TAU*hz*2*(t-q))+.14*sin(TAU*hz*3.01*(t-q))*exp(-(t-q)*8))*hit(t,2.9,q,.003)*.42;return v}},{loud:-10,peak:.8,out:.3})
-	make('sting_alpha',3.4,()=>{const s=[73.4,77.8,110,155.6].map((h,k)=>string(h,[1500,1700,1900,2400][k])),l=low(),b=band(),c=bell([[73.4,1.6,.5],[220,2.6,.5],[311,3.6,.45],[587,5.5,.3]]);return t=>{let v=0;s.forEach((f,k)=>v+=f()*[.34,.22,.24,.2][k]);v*=1.7*(smooth(.0,.75,t)*.75+.5*hit(t,2.2,.8,.01))*(1-smooth(1.7,3.3,t))*(1+.18*sin(TAU*6.2*t)*smooth(.2,.8,t));for(const[q,g]of[[0,.75],[.8,1.25]])v+=(c(t,q)+sin(TAU*(38*(t-q)+1.9*(1-exp(-max(0,t-q)*18))))*.8*hit(t,3.6,q,.003)+l(n(),700)*1.5*hit(t,11,q))*g;return tanh((v+b(n(),900+2600*smooth(0,.8,t),2)*.7*smooth(.1,.78,t)*(t<.8?1:0))*1.2)}},{loud:-6,peak:.88,out:.4})
 }
+// The infected who were people. Each voice has several takes, so a crowd is a
+// crowd and not one sample. Formants are those of open, broken vowels.
+const VOWEL={uh:[[640,5,1.5],[1190,7,1.1],[2390,9,.7],[3350,9,.4]],aa:[[760,5,1.5],[1240,7,1.2],[2600,9,.8],[3500,9,.45]],oo:[[360,5,1.5],[820,7,1.],[2240,9,.45],[3200,9,.25]],eh:[[540,5,1.4],[1720,8,1.1],[2480,9,.9],[3600,9,.5]]}
+function people(){
+	// Wet breath over the voice: air drawn through a full throat.
+	const wet=(fn,share=.35)=>{const b=band(),w=low();return(t,x)=>{const g=max(0,w(n(),34)*7);return fn(t,x)+b(n(),900+500*sin(t*17),2.4)*g*share}}
+	const slow=(a,b)=>x=>arc(a,b)(x)
+	// A long groan, a question, a sob, a mutter.
+	const G=[[1.5,[[0,78],[.25,104],[.7,92],[1,66]],'uh'],[1.25,[[0,92],[.6,96],[1,128]],'oo'],[1.35,[[0,118],[.2,96],[.45,112],[.7,86],[1,74]],'eh'],[1.05,[[0,84],[.5,79],[1,70]],'aa']]
+	G.forEach(([len,p,v],i)=>make('voice_hunter'+i,len,()=>wet(throat({pitch:x=>curve(p,x),env:x=>slow(.18,.55)(x)*(i==3?.55+.45*pow(sin(x*13),2):1),f:VOWEL[v],gape:x=>.25+.6*sin(PI1*x),rough:.6,air:.6,split:.5,growl:.45,growl_hz:21+4*i,drive:1.9})),{loud:-7}))
+	// The run in: a snarl that opens as the arms come up.
+	const L=[[.52,[[0,120],[.3,238],[.7,180],[1,110]],'aa'],[.44,[[0,150],[.4,265],[1,140]],'eh'],[.6,[[0,96],[.35,190],[.65,205],[1,92]],'uh'],[.48,[[0,170],[.25,220],[1,96]],'aa']]
+	L.forEach(([len,p,v],i)=>make('snarl'+i,len,()=>wet(throat({pitch:x=>curve(p,x),env:x=>smooth(0,.14,x)*(1-smooth(.6,1,x)),f:VOWEL[v],gape:x=>smooth(0,.4,x),rough:.75,air:.75,split:.6,growl:.6,growl_hz:38+5*i,drive:2.8,bright:.7}),.25),{loud:-8}))
+	for(let i=0;i<2;i++)make('voice_heavy'+i,[1.7,1.4][i],()=>wet(throat({pitch:x=>curve([[[0,44],[.3,62],[.75,54],[1,36]],[[0,58],[.4,49],[1,41]]][i],x),env:slow(.2,.6),f:[[380,4,1.6],[790,6,1.2],[1900,8,.6],[2700,8,.35]],gape:x=>.3+.5*sin(PI1*x),rough:.5,air:.4,split:.6,growl:.6,growl_hz:15,drive:2.4}),.3),{loud:-6.5})
+	for(let i=0;i<2;i++)make('voice_spit'+i,[1.1,.9][i],()=>{const f=throat({pitch:x=>curve([[0,96],[.4,132],[1,82]],x)*[1,1.2][i],env:slow(.15,.6),f:VOWEL.oo,rough:.5,air:.5,split:.5,growl:.85,growl_hz:11+3*i,drive:2}),b=band(),o=osc(),w=low();return(t,x)=>{const bub=max(0,sin(TAU*o(9+7*sin(t*5+i))));return f(t,x)*.8+b(n(),520+900*bub,4)*bub*1.4*arc(.1,.7)(x)}},{loud:-7})
+	// The caller: a wail that climbs and cracks.
+	for(let i=0;i<2;i++)make('voice_caller'+i,[2.,1.7][i],()=>{const p=[[[0,170],[.35,310],[.6,335],[.8,300],[1,180]],[[0,220],[.25,390],[.5,350],[.7,410],[1,200]]][i],a=throat({pitch:(x,t)=>curve(p,x)*(1+.03*sin(t*34)),env:slow(.2,.7),f:VOWEL.aa,gape:x=>.4+.6*sin(PI1*x),rough:.35,air:.45,split:.3,growl:.25,growl_hz:52,drive:2,bright:.6}),b=throat({pitch:x=>curve(p,x)*.503,env:slow(.25,.7),f:VOWEL.oo,rough:.4,split:.5});return(t,x)=>a(t,x)+.45*b(t,x)},{loud:-6.5})
+	// Two throats in one neck.
+	for(let i=0;i<3;i++)make('voice_mutant'+i,[1.3,1.1,1.5][i],()=>{const a=throat({pitch:x=>curve([[0,61],[.4,84],[1,52]],x)*[1,1.25,.86][i],env:slow(.15,.6),f:VOWEL.uh,rough:.7,air:.5,split:.7,growl:.7,growl_hz:19,drive:2.4}),b=throat({pitch:x=>curve([[0,212],[.3,167],[.7,246],[1,150]],x)*[1,.8,1.15][i],env:slow(.3,.75),f:VOWEL.eh,rough:.8,air:.9,split:.6,growl:.4,growl_hz:43,drive:2});return wet((t,x)=>a(t,x)+.5*b(t,x))},{loud:-6.5})
+	// Going down: the cry is cut, breath leaves through something wet.
+	const D=[[.75,[[0,210],[.2,250],[.6,120],[1,58]],'aa'],[.62,[[0,150],[.15,196],[1,66]],'uh'],[.9,[[0,240],[.12,205],[.4,160],[1,70]],'eh'],[.55,[[0,128],[.3,140],[1,52]],'oo'],[.7,[[0,176],[.5,150],[1,88]],'aa']]
+	D.forEach(([len,p,v],i)=>make('die'+i,len,()=>{const f=throat({pitch:x=>curve(p,x),env:x=>smooth(0,.03,x)*pow(1-x,1.1),f:VOWEL[v],gape:x=>1-.8*x,rough:.7,air:.7,split:.55,growl:.55*1,growl_hz:29+3*i,drive:2.6,bright:.55}),b=band(),w=low();return(t,x)=>f(t,x)+b(n(),700-300*x,2.2)*max(0,w(n(),26)*8)*smooth(.3,.6,x)*(1-smooth(.85,1,x))*.7},{loud:-6.5}))
+	for(let i=0;i<2;i++)make('die_heavy'+i,[1.3,1.1][i],()=>wet(throat({pitch:x=>curve([[0,92],[.15,118],[.6,62],[1,30]],x)*[1,.88][i],env:x=>smooth(0,.04,x)*pow(1-x,.9),f:[[420,4,1.6],[880,6,1.2],[2000,8,.6]],gape:x=>1-.7*x,rough:.6,air:.5,split:.6,growl:.7,growl_hz:17,drive:2.8}),.5),{loud:-8})
+	// The pack is coming. Several throats, some far, and the street around them.
+	for(let i=0;i<3;i++)make('howl'+i,[2.6,2.3,2.9][i],()=>{const row=[[0,1,1],[.16,1.27,.6],[.34,.8,.7],[.5,1.6,.35]].map(([at,k,g],j)=>[at,g,throat({pitch:(x,t)=>curve([[[0,150],[.2,290],[.55,320],[.8,270],[1,140]],[[0,210],[.3,250],[.5,360],[1,170]],[[0,120],[.4,230],[.6,215],[.75,280],[1,110]]][i],x)*k*(1+.025*sin(t*(29+j*3))),env:arc(.16,.5,1.2),f:j%2?VOWEL.oo:VOWEL.aa,gape:x=>.3+.7*sin(PI1*x),rough:.45,air:.5,split:.35,growl:.35,growl_hz:36+7*j,drive:2.2,bright:.5})]),mem=new Float64Array(RATE*2),d=low();let q=0;return(t,x)=>{let v=0;for(const [at,g,f]of row){const y=(t-at)/1.7;if(y>=0&&y<1)v+=f(t,y)*g}const e=d(mem[(q+mem.length-floor(.137*RATE))%mem.length]*.42+mem[(q+mem.length-floor(.311*RATE))%mem.length]*.34+mem[(q+mem.length-floor(.467*RATE))%mem.length]*.22,1700);mem[q]=v+e*.55;q=(q+1)%mem.length;return v+e}},{loud:-8.5,out:.3})
+	// Teeth.
+	for(let i=0;i<3;i++)make('bite'+i,.32,()=>{const c=bell([[1750,150,1],[2900,210,.7],[640,95,.8]]),b=band(),l=low(),f=[1,.88,1.13][i];return t=>c(t*f,.012)*.9+c(t*f,.021)*.5+b(n(),(520+1500*exp(-t*38))*f,1.6)*hit(t,17,.01)*2.6+l(n(),260)*hit(t,38,.01)*3},{loud:-8})
+}
+const PI1=Math.PI
 beasts();gore();world()
+RATE=44100
+people()
 console.log(made.length+' samples in '+target)

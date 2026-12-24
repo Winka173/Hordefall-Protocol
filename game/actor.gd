@@ -90,6 +90,41 @@ const Breed=preload("res://breed_rig.gd")
 const Forms=preload("res://forms.gd")
 const Beast=preload("res://beast_rig.gd")
 const Horror=preload("res://horror_rig.gd")
+# The trunk behind its legs, the blow being struck, feet and hips. See footwork.gd.
+const Footwork=preload("res://footwork.gd")
+var lag:=Vector3.ZERO
+var lag_v:=Vector3.ZERO
+var tread:=0.
+var facing:=0.
+var quirk:=.5
+var footfall:=0
+var shuffle:=0.
+var shove:=0.
+var blow:=-1.
+var blow_kind:=0
+var grip:=0.
+var lead:=1.
+static var row:=PackedFloat32Array([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0])
+var span0=Vector3.ONE
+var span1=Vector3.ONE
+# The move of a beast, a horror or a drowned one, and how it fades out after.
+var move:=""
+var move_t:=0.
+var move_draw:=0.
+var move_go:=0.
+var move_left:=0.
+var move_land:=0.
+var swipe_seen=0.
+var wait_seen=0.
+var kick_seen=0.
+var hip_yaw=0.
+var backing=false
+var stepping=false
+var drive=Vector2.ZERO
+var squat=0.
+var squat_v=0.
+# How low poses.gd wants the hips and how far each foot goes ahead of them.
+var crouch=Vector3.ZERO
 var hit_side=0.
 var stride_weight=0.
 var travel_yaw=0.
@@ -171,6 +206,7 @@ func create(type):
 		torso.scale.x=[1.,.91,1.02,.82,.91,.99,1.31,1.47][kind]
 		head.scale.x=.906/pow(torso.scale.x,.67)
 		clock=randf()*6.28
+		quirk=fposmod(clock*7.13,1.)
 		scale=Vector3.ONE*[1.,1.,1.06,.94,.98,1.04,1.39,1.75][kind]
 	animate(0,0,0)
 
@@ -348,96 +384,321 @@ func animate(dt,speed,angle):
 	if dying:
 		Poses.die(self,dt)
 		return
+	# Ice slows the picture of a body as well as the body.
+	var beat=dt*.22 if kind and frozen>0. else dt
 	var moving=clampf(speed*.33,0.,1.)
 	var weight=1.-exp(-dt*(17. if moving>stride_weight else 23.))
 	stride_weight=lerpf(stride_weight,moving,weight)
-	breath+=dt*2.56
+	breath+=beat*2.56
 	var prev=clock
-	clock+=dt*(2.7+speed*2.43)
+	clock+=beat*(2.7+speed*2.43)
 	step_contact=not kind and speed>1. and floor((prev-PI*.5)/PI)!=floor((clock-PI*.5)/PI)
 	if kind==8:
-		gallop(speed)
+		gallop(dt,speed)
 		return
+	# Every shot, hit and blow sets this, so a rise means a new one.
+	if stagger>kick_seen+.01 and not kind and dt>0.:Footwork.kick(self,Vector3(-stagger*7.,0.,0.))
 	stagger*=exp(-dt*(21. if not kind else 11.))
-	var step=sin(clock)*stride_weight
+	kick_seen=stagger
 	var heading=rotation.y+angle
 	if dt==0.:
 		travel_yaw=heading
 		stride_weight=moving
 	else:
 		travel_yaw=lerp_angle(travel_yaw,heading,1.-exp(-dt*(15. if moving>0. else 10.)))
-	if not kind:
-		combat_pose=lerpf(combat_pose,float(firing_pose),1.-exp(-dt*17.))
-	var hips=wrapf(travel_yaw-rotation.y,-PI,PI)
+	if kind:
+		if swipe>swipe_seen+.02 and breed<0:Footwork.begin(self)
+		elif kind==5 and cooldown>wait_seen+2.4 and breed<0 and dt>0.:Footwork.begin(self,Footwork.RETCH)
+		wait_seen=cooldown
+		var hips=wrapf(travel_yaw-rotation.y,-PI,PI)
+		pivot.rotation=Vector3(0.,hips,0.)
+		shamble(beat,speed,hips)
+		if form>=0:Forms.pose(self,dt,speed)
+		if breed>19:Horror.pose(self,dt,speed)
+		elif breed>9:Beast.pose(self,dt,speed)
+		elif breed>=0:Breed.pose(self,dt,speed)
+		elif crippled or mutation>=21 or mutation==5:
+			Feral.pose(self,dt,speed)
+			if blow>=0.:swing(hips)
+		else:
+			swipe=maxf(0.,swipe-dt)
+			if blow>=0.:swing(hips)
+		swipe_seen=swipe
+		return
+	combat_pose=lerpf(combat_pose,float(firing_pose),1.-exp(-dt*17.))
+	var step=sin(clock)*stride_weight
+	var hips=stand(dt,speed,heading)
 	pivot.rotation=Vector3(0.,hips,0.)
-	var sway=step*(.108 if kind else .032)
 	var bob=cos(clock*2.)*stride_weight
 	var lean=.072*dash_pose+.065*combat_pose*stride_weight
-	torso.position.y=.916-.026*bob+.009*sin(breath)-lean
-	torso.rotation=Vector3((.106+.049*stride_weight+lean if not kind else .482+.17*sin(clock*.51))-stagger*(.122 if not kind else .51),-hips+sway,.047*step+hit_side*stagger*.28)
-	head.rotation=Vector3(-.13-.036*stride_weight+.017*bob-.21*stagger,(.12*sin(clock*.46) if kind else -sway*.8),(-.156 if kind else 0.)-.036*step+hit_side*stagger*.37)
+	torso.position.y=.916+.009*sin(breath)-lean*.6
+	torso.rotation=Vector3(.106+.049*stride_weight+lean-stagger*.122+lag.x-.02*bob,-hips+step*.032+lag.y,.047*step+hit_side*stagger*.28+lag.z)
+	head.rotation=Vector3(-.13-.036*stride_weight+.017*bob-.21*stagger-lag.x*.55-lag_v.x*.012,-step*.026-lag.y*.6,-.036*step+hit_side*stagger*.37-lag.z*.7)
+	var brace=combat_pose*stride_weight
+	var loose=(1.-combat_pose)*stride_weight
+	var lower=draw_motion*.89+load_motion*.32+dash_pose*.14+.28*loose-.09*brace
+	torso.rotation.z+=.064*step*loose
+	torso.rotation.y+=.102*step*loose-.023*step*brace
+	head.rotation.x-=.068*brace
+	head.rotation.y-=.106*step*loose
+	# A badly hurt body sinks onto the bad leg. Picture only, speed is untouched.
+	if limp>0.:
+		var weak=maxf(0.,sin(clock))*stride_weight*limp
+		torso.position.y-=.035*weak
+		torso.rotation.z+=.1*weak
+		torso.rotation.x+=.06*limp
+	toss=maxf(0.,toss-dt)
+	flinch=maxf(0.,flinch-dt)
+	lower+=Poses.body(self,dt)
+	var recoil=sin(PI*flinch/.26)
+	torso.rotation.z+=recoil*hit_side*.139
+	torso.rotation.x-=recoil*.126
+	head.rotation.x+=recoil*.156
+	blade=lerpf(blade,Pose.STANCE[stance][0]*(1.-.45*loose),1.-exp(-dt*14.) if dt>0. else 1.)
+	torso.rotation.y+=blade
+	head.rotation.y-=blade*.93
+	weapon.transform=Pose.place(self,lower-stagger*wrist_kick,.13*load_motion,load_motion*.42-.23*draw_motion,Vector3(0,-.05*load_motion,-stagger*pullback-.04*load_motion))
+	if action:action.tick(dt)
+	if roll_elapsed>=0.:
+		if leaping:Poses.leap(self,dt)
+		else:roll_pose(dt)
+	Pose.solve(self,dt)
+	Wardrobe.motion(self,dt)
+
+# The hero's hips, feet and balance. Returns how far the hips turn from the aim.
+# Feet follow the way of travel, never the pointer: running backwards they step
+# backwards, sideways they cross, and a standing body turns by stepping round.
+func stand(dt,speed,heading):
+	var off=wrapf(heading-rotation.y,-PI,PI)
+	if speed<.4:backing=false
+	elif absf(off)<1.45:backing=false
+	elif absf(off)>2.05:backing=true
+	if backing:off=wrapf(off+PI,-PI,PI)
+	var turned=wrapf(rotation.y-facing,-PI,PI)
+	facing=rotation.y
+	if dt==0.:
+		hip_yaw=rotation.y+off*.62
+		drive=Vector2.ZERO
+		lag=Vector3.ZERO
+		lag_v=Vector3.ZERO
+		squat=0.
+	else:
+		var goal=rotation.y+off*.62
+		var gap=wrapf(goal-hip_yaw,-PI,PI)
+		var rate=15.
+		if speed<.3:
+			# A slow turntable carries the feet along.
+			if absf(turned)<dt*.8:hip_yaw+=turned
+			elif absf(gap)>.6:stepping=true
+			gap=wrapf(goal-hip_yaw,-PI,PI)
+			if absf(gap)<.05:stepping=false
+			rate=10. if stepping or absf(gap)>1. else 0.
+		else:stepping=false
+		var turn=clampf(gap*(1.-exp(-dt*rate)),-dt*17.,dt*17.)
+		hip_yaw+=turn
+		shuffle=lerpf(shuffle,minf(1.,absf(turn)/dt*.25)*(1.-stride_weight),1.-exp(-dt*16.))
+		clock+=shuffle*dt*11.
+		# Lean into a start, sit back into a stop, bank into a turn.
+		var now=Vector2(sin(heading),cos(heading))*speed
+		var gain=(now-drive).rotated(rotation.y)
+		drive=now
+		Footwork.kick(self,Vector3(gain.y*.62,0.,-gain.x*.5))
+		spring(dt,230.,17.)
+		var h=minf(dt,.034)
+		squat_v+=(-squat*260.-squat_v*19.)*h
+		squat+=squat_v*h
+	var w=stride_weight
+	var ground=lerpf(.56,GROUND_RUN,smoothstep(1.5,4.,speed))
+	var stride=minf(Footwork.reach(speed,ground),.4)*(-1. if backing else 1.)
+	var still=1.-w
+	var brace=combat_pose*still
+	var way=wrapf(heading+(PI if backing else 0.)-hip_yaw,-PI,PI) if speed>.3 else 0.
+	var y=-(.02+.045*w+.05*brace+.043*dash_pose+.05*shuffle+clampf(squat,-.03,.3)+.028*cos(clock*2.)*w+crouch.x)
+	var shift=-cos(clock)*.03*w
+	pivot.position=Vector3(shift,y,0.)
+	var fore=cos(way)
+	var aside=sin(way)
 	for i in 2:
 		var side=i*2-1
-		var swing=step*side
-		var lift=maxf(0.,cos(clock)*side)*stride_weight
-		if kind:
-			thighs[i].rotation.x=-.189-swing*.69
-			calves[i].rotation.x=.285+lift*.89
-			arms[i].rotation.x=[-.56,-.94,-.81,-.58,-.39,-.96,-.46,-.35][kind]+swing*.69-.21*i-.24*sin(clock*.43)
-			if i==0:arms[i].rotation.x-=reach_weight*.91*absf(sin(clock*.43))
-			arms[i].rotation.z=side*.165
+		var f=Footwork.foot(fposmod((clock-PI*i)/TAU+ground*.5,1.),ground,stride,(.17+.05*w)*minf(1.,w*1.6)+.08*shuffle)
+		# Set for a shot: left foot ahead, right foot out behind.
+		Footwork.leg(thighs[i],calves[i],.03+f.x*fore+side*(.05*still+.12*brace)+(crouch.z if i else crouch.y),Footwork.HIP+y-f.y,f.x*aside-shift+side*(.02+.045*brace))
+	crouch=Vector3.ZERO
+	return wrapf(hip_yaw-rotation.y,-PI,PI)
+const GROUND_RUN=.4
+
+func spring(dt:float,stiff:float,calm:float)->void:
+	var h:=minf(dt,.034)
+	lag_v+=(-lag*stiff-lag_v*calm)*h
+	lag+=lag_v*h
+
+const HANG:Array[float]=[-.56,-.94,-.81,-.58,-.39,-.96,-.46,-.35]
+# The walk of the infected. Twenty-five of these run every frame on a phone:
+# typed, no arrays made, each part written once.
+func shamble(dt:float,speed:float,hips:float)->void:
+	var type:int=kind
+	var c:float=clock
+	var w:float=stride_weight
+	var q:=quirk
+	var air:float=breath
+	var jar:float=stagger
+	if dt>0.:
+		var was:=tread
+		tread=lerpf(was,speed,1.-exp(-dt*13.))
+		var look:=rotation.y
+		var turn:=wrapf(look-facing,-PI,PI)
+		facing=look
+		shuffle=lerpf(shuffle,minf(1.,absf(turn)/dt*.3)*(1.-w),1.-exp(-dt*12.))
+		var push_v:=Vector3((was-tread)*1.2,clampf(turn,-.5,.5)*-4.5,0.)
+		# Every foot that comes down sends a jolt up the body, most of all a heavy one.
+		var fall_:=floori(c/PI+Footwork.GROUND[type])
+		if fall_!=footfall:
+			footfall=fall_
+			var jolt:=(1.45 if type>5 else .35)*w
+			push_v.x+=jolt
+			push_v.z+=-jolt if fall_%2==0 else jolt
+		lag_v+=push_v
+		spring(dt,185.,10.5)
+	else:
+		tread=speed
+		facing=rotation.y
+	var run:=smoothstep(2.,3.6,tread)
+	var ground:=clampf(Footwork.GROUND[type]-.05*tread,.38,.7)
+	var reach:=minf(tread*ground*PI/(2.7+tread*2.43)/scale.y,.46)
+	# A rig with parts of its own keeps the height it was built for.
+	var own:bool=breed>=0
+	var push:=0.
+	var dip:=0.
+	if blow>=0.:
+		strike(dt)
+		if not own:
+			push=row[14]*grip
+			dip=row[13]*grip
+	var still:=1.-w
+	var bob:=cos(c*2.)*w
+	var roll:=cos(c)*w
+	var shift:=-roll*(.05+.02*q)*(1.-.5*run)+.03*sin(air*.31+q*6.)*still
+	var y:=0. if own else -.035-.05*q-.4*reach*reach-dip-.05*shuffle+(.024-.06*run)*bob
+	pivot.position=Vector3(shift,y,push)
+	var high:=(.05+.05*q+.17*run)*minf(1.,w*2.)+.07*shuffle
+	var brace:=(still*(.1+.08*q)+.17*grip)*lead
+	for i in 2:
+		var side:=float(i*2-1)
+		# See Footwork.foot() and Footwork.leg(), written out here for speed.
+		var phase:=fposmod((c-PI*i)/TAU+ground*.5,1.)
+		var ahead:=.02+brace*side-push
+		var lift:=0.
+		if phase<ground:ahead+=reach*(1.-2.*phase/ground)
 		else:
-			# Solve the two segments from the planted sole to the hip. Lift on the return stroke.
-			var forward=.035+swing*.322
-			var down=.936-.176*lift-.056*swing*swing-.043*dash_pose
-			var length=clampf(Vector2(forward,down).length(),.12,.946)
-			var knee=acos(clampf((length*length-.443*.443-.504*.504)/(2.*.443*.504),-1.,1.))
-			thighs[i].rotation.x=-atan2(forward,down)-atan2(.504*sin(knee),.443+.504*cos(knee))
-			calves[i].rotation.x=knee
-	if form>=0:Forms.pose(self,dt,speed)
-	if not kind:
-		var brace=combat_pose*stride_weight
-		var loose=(1.-combat_pose)*stride_weight
-		var lower=draw_motion*.89+load_motion*.32+dash_pose*.14+.28*loose-.09*brace
-		torso.rotation.z+=.064*step*loose
-		torso.rotation.y+=.102*step*loose-.023*step*brace
-		head.rotation.x-=.068*brace
-		head.rotation.y-=.106*step*loose
-		# A badly hurt body sinks onto the bad leg. Picture only, speed is untouched.
-		if limp>0.:
-			var weak=maxf(0.,sin(clock))*stride_weight*limp
-			torso.position.y-=.035*weak
-			torso.rotation.z+=.1*weak
-			torso.rotation.x+=.06*limp
-		toss=maxf(0.,toss-dt)
-		flinch=maxf(0.,flinch-dt)
-		lower+=Poses.body(self,dt)
-		var recoil=sin(PI*flinch/.26)
-		torso.rotation.z+=recoil*hit_side*.139
-		torso.rotation.x-=recoil*.126
-		head.rotation.x+=recoil*.156
-		blade=lerpf(blade,Pose.STANCE[stance][0]*(1.-.45*loose),1.-exp(-dt*14.) if dt>0. else 1.)
-		torso.rotation.y+=blade
-		head.rotation.y-=blade*.93
-		weapon.transform=Pose.place(self,lower-stagger*wrist_kick,.13*load_motion,load_motion*.42-.23*draw_motion,Vector3(0,-.05*load_motion,-stagger*pullback-.04*load_motion))
-		if action:action.tick(dt)
-		if roll_elapsed>=0.:
-			if leaping:Poses.leap(self,dt)
-			else:roll_pose(dt)
-		Pose.solve(self,dt)
-		Wardrobe.motion(self,dt)
-	elif breed>19:Horror.pose(self,dt,speed)
-	elif breed>9:Beast.pose(self,dt,speed)
-	elif breed>=0:Breed.pose(self,dt,speed)
-	elif crippled or mutation>=21 or mutation==5:
-		Feral.pose(self,dt,speed)
-	elif swipe>0.:
-		swipe=maxf(0.,swipe-dt)
-		var swipe_phase=sin(PI*swipe/.35)
-		arms[0].rotation.x-=swipe_phase*.74
-		arms[0].rotation.y=swipe_phase*.69
-		torso.rotation.y+=swipe_phase*.31
-		head.rotation.x+=swipe_phase*.34
+			var u:=(phase-ground)/(1.-ground)
+			ahead+=reach*(2.*u*u*(3.-2.*u)-1.)
+			lift=high*sin(PI*u)
+		# Shoved: one foot stays and drags, the other hurries after the body.
+		if shove!=0.:
+			if side==lead:ahead-=shove*.34
+			else:
+				ahead+=shove*.3
+				lift+=absf(shove)*.13
+		var down:=.937+y-lift
+		var wide:=side*(.03+.05*dip)-shift
+		var n:=clampf(sqrt(ahead*ahead+down*down),.3,.944)
+		var knee:=acos(clampf((n*n-.450265)/.446544,-1.,1.))
+		var bone:Node3D=thighs[i]
+		bone.rotation=Vector3(-atan2(ahead,down)-atan2(.504*sin(knee),.443+.504*cos(knee)),0.,atan2(wide,down))
+		bone=calves[i]
+		bone.rotation=Vector3(knee,0.,0.)
+	# The trunk rolls over the leg that carries it, the head comes a little late.
+	var step:=sin(c)*w
+	var late:=sin(c-.75)*w
+	var slow:=sin(air*.5+q*9.)
+	var hit:float=hit_side*jar
+	var trunk:Node3D=torso
+	trunk.position.y=.916+.008*sin(air)
+	trunk.rotation=Vector3(.24+.3*q+.07*slow+.05*w+.2*run-jar*.51+lag.x-.03*bob,-hips+step*(.13+.08*q)+lag.y+.05*slow*still,roll*(.06+.05*q)*(1.-.6*run)+.03*step+lag.z+hit*.28-shift*.9*still)
+	var skull:Node3D=head
+	skull.rotation=Vector3(-.2-.18*q-.05*w-.12*run+.05*cos(c*2.-.9)*w-.21*jar-lag_v.x*.024,.13*sin(air*.43+q*5.)-late*.09-lag.y*.8,-.17+.3*q-cos(c-.75)*w*.07+hit*.37-lag_v.z*.024)
+	# One arm always hangs lower than the other, and both come up near food.
+	var near:float=reach_weight
+	var bend:float=HANG[type]
+	for i in 2:
+		var side:=float(i*2-1)
+		var claw:=near*(.5+.3*sin(air*3.+i*2.2))
+		var arm:Node3D=arms[i]
+		arm.rotation=Vector3(bend+late*side*.6+(q-.62)*side*.55-.14*sin(air*.6+i)-claw-lag_v.x*.045,-side*.12*near,side*(.165+.05*slow)-lag_v.z*.03+lag.y*.25)
+
+# Advances a blow, fills `row` from its keys and sets `grip`, how much shows.
+func strike(dt:float)->void:
+	blow+=dt
+	var keys:PackedFloat32Array=Footwork.table(blow_kind)
+	var end:float=Footwork.LAST[blow_kind]
+	if blow>=end:
+		Footwork.settle(self)
+		return
+	grip=smoothstep(0.,keys[0]*.95,blow)*(1.-smoothstep(end-.24,end,blow))
+	var last:=keys.size()-15
+	var to:=0
+	while to<last and blow>=keys[to]:to+=15
+	var from:=to-15
+	if to==0 or blow>=keys[to]:
+		for i in range(2,15):row[i]=keys[to+i]
+		return
+	var u:=(blow-keys[from])/(keys[to]-keys[from])
+	var shape:=keys[to+1]
+	if shape==1.:u=1.-(1.-u)*(1.-u)
+	elif shape==2.:u=u*u
+	else:u=u*u*(3.-2.*u)
+	for i in range(2,15):row[i]=lerpf(keys[from+i],keys[to+i],u)
+
+# Lays the blow over whatever the walk and the build have made of the body.
+func swing(hips:float)->void:
+	var k:=grip
+	var s:=lead
+	var trunk:Node3D=torso
+	if blow_kind==Footwork.BUTT:
+		trunk.rotation.x=lerpf(trunk.rotation.x,row[2],k)
+		return
+	trunk.rotation=trunk.rotation.lerp(Vector3(row[2]+lag.x,row[3]*s-hips,row[4]*s+lag.z),k)
+	var skull:Node3D=head
+	skull.rotation=skull.rotation.lerp(Vector3(row[5],row[6]*s,-row[4]*s*.5),k)
+	# Drawn out along its own length for the few frames in which it is fastest.
+	var smear:=.26*maxf(0.,1.-absf(blow-.175)/.05)
+	var both:bool=blow_kind<=Footwork.SLAM
+	for i in 2:
+		var side:=float(i*2-1)
+		var arm:Node3D=arms[i]
+		var j:=7 if side==s else 10
+		arm.rotation=arm.rotation.lerp(Vector3(row[j],row[j+1]*side,row[j+2]*side),k)
+		if j==7 or both:arm.scale=(span1 if i else span0)*Vector3(1.-.2*smear,1.+smear,1.)
+
+# Reads the cast of a species for its rig. The wind-up shows as move_draw, the
+# strike as move_go. A move that is over does not vanish: it lands, then fades.
+const PLANTED=["maul","gnaw","web","clasp","topple","rake","press","drop","burst","foam"]
+func follow(s:Dictionary,dt:float)->void:
+	var now:String=s.get("cast","")
+	move_land=0.
+	if now:
+		move=now
+		move_t=clampf(1.-s.time/maxf(.01,s.duration),0.,1.)
+		move_left=1.
+		# Bodies that stay put strike when the damage falls, at the very end. The
+		# others are carried by the move from .62 on.
+		var late:=now in PLANTED
+		move_draw=smoothstep(0.,.5,move_t)*(1.-(smoothstep(.85,.98,move_t) if late else smoothstep(.63,.82,move_t)))
+		move_go=smoothstep(.86,1.,move_t) if late else smoothstep(.62,.79,move_t)
+	elif move:
+		var done:=move_t>.97
+		move_t=minf(1.,move_t+dt*3.)
+		move_left-=dt*2.6
+		if move_left<=0.:
+			move=""
+			move_t=0.
+			move_draw=0.
+			move_go=0.
+			return
+		var keep:=exp(-dt*5.5)*(1. if move_left>.25 else move_left/(move_left+dt*2.6))
+		move_draw*=keep
+		move_go*=keep
+		if done:move_land=sin(PI*clampf((1.-move_left)*2.,0.,1.))
 
 func start_roll(dir,leap=false):
 	leaping=leap
@@ -467,6 +728,10 @@ func roll_pose(dt):
 	if t>=1.:
 		pivot.position=Vector3.ZERO
 		roll_elapsed=-1.
+		# Up on bent knees, then straight.
+		squat=.16
+		squat_v=0.
+		Footwork.kick(self,Vector3(2.6,0.,0.))
 
 func barrel_position(aim):
 	if roll_elapsed<0.:return weapon.to_global(Vector3(0,0,muzzle_length))
@@ -507,14 +772,42 @@ func create_hound():
 	clock=randf()*TAU
 	animate(0,0,0)
 
-func gallop(speed):
-	var phase=sin(clock)*stride_weight
-	torso.position.y=.609+absf(phase)*.098+.009*sin(breath)
-	torso.rotation.x=phase*.156
-	head.rotation.x=-phase*.23
+# Hind legs push, the back opens, front legs catch: a real gallop, and a trot
+# when slow. The bite crouches, springs with the jaws open and shakes.
+func gallop(dt:float,speed:float)->void:
+	var c:float=clock
+	var w:float=stride_weight
+	var fast:=smoothstep(1.,3.4,speed)
+	if dt>0.:
+		var turn:=wrapf(rotation.y-facing,-PI,PI)
+		lag_v+=Vector3((tread-speed)*.5,clampf(turn,-.5,.5)*-3.5,clampf(turn,-.5,.5)*-2.5)
+		spring(dt,170.,11.)
+		if swipe>swipe_seen+.02:blow=0.
+		swipe=maxf(0.,swipe-dt)
+		swipe_seen=swipe
+	tread=speed
+	facing=rotation.y
+	var back:=0.
+	var snap:=0.
+	if blow>=0.:
+		blow+=dt
+		back=smoothstep(0.,.1,blow)*(1.-smoothstep(.12,.18,blow))
+		snap=smoothstep(.12,.19,blow)*(1.-smoothstep(.27,.55,blow))
+		if blow>.6:blow=-1.
+	var beat:=sin(c)*w
+	var hop:=maxf(0.,sin(c+.5))*w
+	pivot.position=Vector3(0.,.12*snap,-.16*back+.34*snap)
+	torso.position.y=.609+hop*.13*fast-.07*back+.009*sin(breath)-.03*w*(1.-fast)*cos(c*2.)
+	torso.rotation=Vector3(beat*.19*fast+.16*back-.3*snap+lag.x,lag.y,.05*sin(c)*w*(1.-fast)+lag.z)
+	var shake:=snap*sin(blow*46.)*smoothstep(.2,.26,blow)
+	head.rotation=Vector3(-beat*.27*fast+.1*sin(breath*.7)*(1.-w)-.45*back+.35*snap-lag_v.x*.02,.4*shake-lag.y*.8+.3*sin(breath*.31)*(1.-w),.25*shake)
+	var swing:=(.165+.112*speed)*w
 	for i in arms.size():
-		arms[i].rotation.x=sin(clock+i*.66)*(.165+.112*speed)*stride_weight
-
+		var side:=float(i%2)
+		# Trot: opposite corners together. Gallop: a pair at a time, a beat apart.
+		var phase:=lerpf(PI*float((i==0) or (i==3)),(PI*.85 if i>1 else 0.)+side*.55,fast)
+		var leg:Node3D=arms[i]
+		leg.rotation.x=sin(c+phase)*swing-torso.rotation.x*.8+(-.75 if i<2 else .5)*snap+(.35 if i<2 else -.25)*back
 
 func uniform(g):
 	for side in [-1,1]:

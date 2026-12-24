@@ -28,8 +28,9 @@ func run():
 	check(w.shield==210 and original-w.health>65,"shield flank")
 	g.damage(w,140,Vector2.UP,false,true,"RIFLE")
 	check(w.shield==0. and not w.guard.visible,"shield shatter")
-	g.damage(w,122,Vector2.LEFT,true,false,"RIFLE")
-	check(g.op.s.breaks==2,"first break")
+	# A weak point holds an eighth of the body, and the body grows with the region.
+	g.damage(w,ceili(w.vitality*.125)+1,Vector2.LEFT,true,false,"RIFLE")
+	check(g.op.s.breaks==2 and w.health>0,"first break")
 	w.set_meta("ability",0.)
 	g.op.threat.tick(g,.02)
 	g.op.threat.tick(g,.41)
@@ -50,7 +51,8 @@ func run():
 	g.blood=0
 	var seen=[]
 	var alpha_kinds=g.op.threat.alpha.Moves.KINDS
-	for id in 44:
+	var species=40+g.op.threat.alpha.Titan.PACE.size()
+	for id in species:
 		g.op.threat.boss(g,place,id)
 		var z=g.current_boss
 		var alpha=g.op.threat.alpha
@@ -101,7 +103,7 @@ func run():
 		await process_frame
 	alpha_kinds=alpha_kinds+g.op.threat.alpha.Titan.KINDS
 	check(seen.size()==44+alpha_kinds.size() and alpha_kinds.all(func(m):return m in seen),"missing attacks "+str(alpha_kinds.filter(func(m):return m not in seen)))
-	print("44 Alphas x 3 phases, 572 attacks, unique actions ",seen.size()," ",seen)
+	print(species," Alphas x 3 phases, ",species*13," attacks, unique actions ",seen.size()," ",seen)
 	g.op.finish(g,false)
 	g.desk.open(g,"records18")
 	g.choice("breakdown")

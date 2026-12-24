@@ -597,6 +597,12 @@ func compose():
 			var arm=Vector2(s,j)
 			line(mark+arm*gap,mark+arm*(gap+6),"ff533e",3)
 			if fx.hit_time>0:line(mark+arm*2,mark+arm*6,"fff6c1",3)
+			# A kill opens the cross for a moment. A lucky hit is gold.
+			if game.feel.kill_mark>0.:
+				var open=smoothstep(.2,.0,game.feel.kill_mark)
+				line(mark+arm*(7.+7.*open),mark+arm*(15.+9.*open),Color("2a0c0a",1.-open),7)
+				line(mark+arm*(7.+7.*open),mark+arm*(15.+9.*open),Color("ff3b28",1.-open*open),4)
+			elif game.feel.crit_mark>0.:line(mark+arm*4,mark+arm*12,Color("ffca51",game.feel.crit_mark/.13),4)
 	game.feel.draw(self)
 	if fx.caption_time>0 and game.captions and game.story.train_time<0:
 		label(fx.warning,Vector2(view.x*.5,top+249),20,"ffd17c")

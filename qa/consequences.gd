@@ -44,9 +44,13 @@ func run():
 	var count=book.targets.size()
 	g.checkpoint()
 	var expected=book.landed.size()
-	for key in meshkeys:
-		check(book.landed.any(func(item):return item[0][0]=="body" and item[0][1]==key) or key.begins_with("7socket"),"lost "+key)
-		g.Actor.models.erase(key)
+	# An alpha falls whole (sever.gd): only its guard, weak points and plates fly
+	# off. Its old trim "7mantle1" is still needed by debris in older saves.
+	var lies=func(key):return book.landed.any(func(item):return item[0][0]=="body" and item[0][1].begins_with(key))
+	for key in ["7riot","7socket1/","#plate:1"]:check(lies.call(key),"lost "+key)
+	check(w in g.fallen and w.visible and w.torso.visible and w.head.visible,"alpha body gone")
+	check(w.sockets.all(func(part):return not part.visible) and not w.guard.visible,"alpha parts doubled")
+	for key in meshkeys:g.Actor.models.erase(key)
 	g.menu()
 	g.choice("hq")
 	check(g.run_seed==4242 and g.arena.wreckage.targets.size()==count,"restored wrong map")

@@ -13,6 +13,7 @@ func _initialize():
 func check(value,desc):
 	if not value:errors.append(str(map_id, "/", game.story.zone," ",desc))
 
+# Cells are .8 or 1 m apart, so four of them reach past every distance asked for.
 func near(p,far):
 	var c=game.nav_cell(p)
 	for x in range(-4,5):
@@ -142,12 +143,7 @@ func run():
 			for p in game.expedition.evac.sites:check(game.flow.has(game.nav_cell(p)),"evacuation access")
 			if area:pressure()
 			for obj in game.op.front.objects:
-				var reached=false
-				for key in game.flow:
-					if game.nav_point(key).distance_to(obj.pos)<1.95:
-						reached=true
-						break
-				check(reached,"out of reach "+str(obj.kind))
+				check(near(obj.pos,1.95),"out of reach "+str(obj.kind))
 			for event in game.op.director.jobs:check(game.flow.has(game.nav_cell(event.pos)),"radio objective %s %s"%[event.kind,event.pos])
 		for house in sites.buildings:
 			total+=1
@@ -192,12 +188,7 @@ func run():
 			interactions+=1
 			var p=spot.pos
 			check(game.resolve(p,.36).distance_to(p)<.01,"blocked loot "+str(p))
-			var access=false
-			for key in game.flow:
-				if game.nav_point(key).distance_to(p)<1.33:
-					access=true
-					break
-			check(access,"no route to "+str(p))
+			check(near(p,1.33),"no route to "+str(p))
 		await process_frame
 	print("Checked 30 region configurations, " if regions else "Checked 12 story sectors, 4 arcade stations, range, ",total," facades, ",interactions," points. Issues ",errors)
 	game.sound.settings(false,false)

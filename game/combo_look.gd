@@ -86,6 +86,7 @@ func share():return .4 if items.size()>130 else (.65 if items.size()>70 else 1.)
 func fireball(g,p,size,sup):
 	g.pyro.burst(g,p,size,true)
 	var at=g.surface(p,.8)
+	g.pyro.glint(at,"ff8f38",5.5+6.*size,5.5,.42)
 	dot(at,3.*size,"fff1c4" if sup else "ffb14a",.14)
 	for i in (5 if g.reduced else int(11*share())):
 		var v=Vector3(rng.randf_range(-1,1),rng.randf_range(.2,1.3),rng.randf_range(-1,1))*rng.randf_range(5.,9.)*sqrt(size)
@@ -112,6 +113,7 @@ func bolt(g,a,b,width,sup,life=.34):
 	var from=g.surface(a,1.15)
 	var to=g.surface(b,1.05)
 	strike(from,to,width,sup,life)
+	g.pyro.glint(to,"7f9bff",4.2,4.*width,.18)
 	if width in STORM:
 		# The pack is one web: a second strand, and sparks run into the ground.
 		strike(from,to,.55,sup,life*1.5,.55)
@@ -133,7 +135,13 @@ func strike(from,to,width,sup,life,sag=.32):
 
 func orb(g,p,r,sup):
 	var at=g.surface(p,1.)
+	g.pyro.glint(at,"7f9bff",4.+2.4*r,8.,.36)
+	dot(at,r*1.1,"ffffff",.07)
 	dot(at,r*.7,TINT[1],.3)
+	# Sparks fall out of the crown and skip over the ground.
+	for i in (4 if g.reduced else int(14*share())):
+		var v=Vector3(rng.randf_range(-1,1),rng.randf_range(.3,1.2),rng.randf_range(-1,1)).normalized()*rng.randf_range(5.,11.)
+		ribbon(TRACE,at,at+v*.045,.1,HOT[1] if i%2 else "9db2ff",rng.randf_range(.18,.42),1.,v)
 	for i in (6 if g.reduced else 10):
 		var d=Vector2.from_angle(TAU*i/10.+rng.randf()*.4)
 		strike(at+g.world(d*.2),g.surface(p+d*r*rng.randf_range(.75,1.1),rng.randf_range(.1,1.3)),.95,sup,rng.randf_range(.26,.5))
@@ -141,6 +149,9 @@ func orb(g,p,r,sup):
 func shards(g,p,r,sup=false):
 	var at=g.surface(p,.75)
 	dot(at,.5*r,"dff7ff",.16)
+	if r>1.:
+		g.pyro.glint(at,"bfeaff",3.5+2.*r,4.5,.4)
+		mist(g,p,r,"d9f2fa",.5)
 	var n=4 if g.reduced else int((6+r*3)*share())
 	for i in n:
 		var v=Vector3(rng.randf_range(-1,1),rng.randf_range(.1,1.1),rng.randf_range(-1,1)).normalized()*rng.randf_range(2.8,6.2)*sqrt(r)
@@ -152,8 +163,22 @@ func shards(g,p,r,sup=false):
 			var d=Vector2.from_angle(TAU*i/11.+rng.randf()*.4)
 			spike(g,p+d*r*rng.randf_range(.4,.75),d*1.1,rng.randf_range(.8,1.4)*sqrt(r)*.8,.03+rng.randf()*.06,rng.randf_range(.8,1.2),sup)
 
+# A cloud that rolls out low and stays a moment.
+func mist(g,p,r,tint,alpha):
+	for i in (3 if g.reduced else int(9*share())):
+		var d=Vector2.from_angle(TAU*i/9.+rng.randf()*.5)
+		g.air.puff(g.surface(p+d*r*.25,.3),g.world(d*rng.randf_range(1.6,3.4)*sqrt(r),rng.randf_range(.1,.5)),g.air.STEAM,.5,rng.randf_range(1.1,1.9)*sqrt(r)*.8,rng.randf_range(.7,1.3),Color(tint),alpha,2.6,.05,.5)
+
 func splash(g,p,r):
 	var at=g.surface(p,.6)
+	if r>1.:
+		g.pyro.glint(at,"b9f23a",3.5+2.*r,4.2,.55)
+		mist(g,p,r,"8fb81c",.62)
+		# The sheet of liquid thrown up by the hit, before it breaks into drops.
+		for i in (5 if g.reduced else int(12*share())):
+			var d=Vector2.from_angle(TAU*i/12.+rng.randf()*.3)
+			var v=g.world(d*rng.randf_range(3.,5.)*sqrt(r),rng.randf_range(3.6,6.4))
+			ribbon(DROP,at,at+v*.13,.34*sqrt(r),TINT[3] if i%3 else HOT[3],rng.randf_range(.34,.6),1.,v)
 	for i in (5 if g.reduced else int((7+r*5)*share())):
 		var d=Vector2.from_angle(TAU*i/(7.+r*5.)+rng.randf()*.5)
 		var v=g.world(d*rng.randf_range(.8,1.9)*maxf(.8,r),rng.randf_range(2.2,4.4))
@@ -190,6 +215,7 @@ func lick(g,a,b,sup):
 	# Fire runs over the ground from one body to the next.
 	var n=4 if g.reduced else clampi(int(a.distance_to(b)*2.6),4,9)
 	var side=a.direction_to(b).orthogonal()
+	g.pyro.glint(g.surface((a+b)*.5,.8),"ff8f38",5.,3.2,.5)
 	for i in n+1:
 		var q=a.lerp(b,i/float(n))+side*sin(i*2.1)*.2
 		flare(g,q,rng.randf_range(.75,1.15)*(1.3 if sup else 1.),i*.025,rng.randf_range(.75,1.1))

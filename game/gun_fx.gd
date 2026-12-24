@@ -55,21 +55,28 @@ func muzzle(game,p,dir,gun,shotgun):
 		rig.fire(game.ammo[gun])
 	low=game.reduced
 	var tint=tone(gun,game.ammo[gun])
+	# The element in the gun colours what leaves it.
+	var loaded=game.mix.elements(gun)
+	if loaded:tint=["ff8a2a","8fa8ff","b4ecff","c4f52e"][loaded[0][0]]
 	game.air.muzzle(game,p,dir,shotgun)
-	var power=1.36 if shotgun or gun in [5,10,15,16] else (.46 if gun in [3,12,17,20,22] else .85)
+	var power=1.75 if shotgun or gun in [5,10,15,16] else (.46 if gun in [3,12,17,20,22] else 1.08)
 	game.flash_light.position=p
 	game.flash_light.light_color=Color(tint)
-	game.flash_light.light_energy=3.1*power
+	game.flash_light.light_energy=2.7*power
 	game.flash_light.omni_range=4.1+power*1.9
 	var axis=game.world(dir)
 	if gun in [18,19,23,24,25,28,31]:
 		flare(RING,p,.68*power,tint,.19)
 	elif gun not in [20,22]:
-		ribbon(FLASH,p-axis*.31*power,p+axis*1.34*power,1.29*power,tint,.098 if shotgun else .076)
+		var reach=noise.randf_range(.86,1.2)*power
+		ribbon(FLASH,p-axis*.31*power,p+axis*1.34*reach,1.2*power,tint,.098 if shotgun else .07)
+		# A tongue of gas ahead of the star, and a white core for one frame.
+		ribbon(TRACE,p-axis*.1,p+axis*2.1*reach,.42*power,tint,.06,.8)
+		flare(IMPACT,p+axis*.18,.3*power,"fff1cf",.045)
 	if gun in [3,20,22,23,24]:return
-	for i in (2 if low else 5):
-		var v=game.world(dir.rotated(noise.randf_range(-.45,.45)),noise.randf_range(-.32,.49))*noise.randf_range(2.,6.)*power
-		ribbon(TRACE,p,p+v*.053,.056,tint,.128,.92,0.,v)
+	for i in (2 if low else (11 if shotgun else 6)):
+		var v=game.world(dir.rotated(noise.randf_range(-.45,.45)),noise.randf_range(-.32,.49))*noise.randf_range(3.,9.)*power
+		ribbon(TRACE,p,p+v*.053,.06,tint,noise.randf_range(.09,.2),.92,0.,v)
 
 func trail(game,p,q,gun,pellet):
 	var tint=tone(gun,game.ammo[gun])
@@ -121,7 +128,7 @@ func bounce(game,fx,ground):
 	fx[6].y=ground+.008
 	var velocity=fx[1]
 	if fx[8]==0 and casing_delay<=0. and not low:
-		game.sound.warning("metal",Vector2(fx[6].x,fx[6].z)-game.flat(game.player),-29.,noise.randf_range(1.36,1.66))
+		game.sound.warning("casing",Vector2(fx[6].x,fx[6].z)-game.flat(game.player),-22.,noise.randf_range(.9,1.12))
 		casing_delay=.18
 	if fx[8]<2:
 		fx[1]=velocity*Vector3(.58,-.38,.58)

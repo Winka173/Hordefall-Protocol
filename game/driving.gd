@@ -260,7 +260,7 @@ func gun_on(game,c,dt,fire):
 	var end=from+dir*reach
 	game.gun_fx.muzzle(game,muzzle,dir,6,false)
 	game.gun_fx.trail(game,muzzle,game.surface(end,1.1),6,false)
-	game.sound.play("rifle",-9.,.8 if kind=="jeep" else .62)
+	game.sound.play("gun_heavy",-9.,.8 if kind=="jeep" else .62)
 	game.op.threat.noise(from,"gun",15.*game.op.weather.hush,1.,.8)
 	if best:game.damage(best,roundi(spec.hit*game.op.build.friend_power(0,.4)),dir,false,false,"VEHICLE")
 	elif is_equal_approx(reach,free) and reach<15.:

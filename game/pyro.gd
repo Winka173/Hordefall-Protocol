@@ -4,8 +4,8 @@ const Shock=preload("res://shock.gd")
 var shock=Shock.new()
 enum { SMOKE, BALL, TONGUE, DUST, HALO, WAVE, BURST_SMOKE, BURST_BALL }
 # Separate the impact from the ongoing fire so a chain reaction cannot evict the burning wreck.
-const LIMITS=[39,24,84,62,26,12,57,44]
-const LOW_LIMITS=[18,10,38,27,13,6,28,22]
+const LIMITS=[64,66,84,74,26,12,57,44]
+const LOW_LIMITS=[22,22,38,27,13,6,28,22]
 const LAYERS=[SMOKE,BALL,TONGUE,DUST,HALO,WAVE,SMOKE,BALL]
 const FIRE_NOISE=preload("res://fire_noise.png")
 var groups=[]
@@ -23,6 +23,10 @@ var recent=[]
 # The shared wind, set by air.gd. Flames were drawn for a calm (-.94, .26).
 var breeze=Vector3(-.94,0.,.26)
 var tone=Vector3.ONE
+# Burning pieces thrown out of a blast: place, speed, seconds left, clock, size.
+var flyers=[]
+# Short coloured light of an element: light, seconds left, all seconds, energy.
+var glints=[]
 
 func setup(game):
 	rng.seed=240731
@@ -85,6 +89,11 @@ func setup(game):
 		light.visible=false
 		game.level.add_child(light)
 		lights.append([light,0.,0.])
+	for i in 4:
+		var light=OmniLight3D.new()
+		light.visible=false
+		game.level.add_child(light)
+		glints.append([light,0.,1.,0.])
 
 func lean(v,share=.7):return v+(breeze-Vector3(-.94,0.,.26))*share
 
@@ -96,10 +105,14 @@ func reset():
 	for l in lights:
 		l[1]=0.
 		l[0].visible=false
+	for l in glints:
+		l[1]=0.
+		l[0].visible=false
 	for fill in fire_lights:fill.visible=false
 	ember_clock=0.
 	ember_index=0
 	recent.clear()
+	flyers.clear()
 	warm_time=0.
 	glow.visible=false
 
@@ -111,13 +124,32 @@ func emit(kind,p,travel,size,life,heat,density,delay=0.,jet=false):
 		items.pop_front()
 	items.append([p,travel,size,life,-delay,rng.randf(),heat,density,jet])
 
+func glint(p,tint,reach,energy,life):
+	if low and energy<3.:return
+	var g=glints[0]
+	for other in glints:
+		# The same spot lights up again rather than twice.
+		if other[1]>0. and other[0].position.distance_squared_to(p)<4.:
+			g=other
+			break
+		if other[1]/other[2]*other[3]<g[1]/g[2]*g[3]:g=other
+	if g[1]>0. and g[1]/g[2]*g[3]>energy:return
+	g[0].position=p+Vector3.UP*.5
+	g[0].light_color=Color(tint)
+	g[0].omni_range=reach
+	g[0].light_energy=energy
+	g[0].visible=true
+	g[1]=life
+	g[2]=life
+	g[3]=energy
+
 func flash(p,size):
 	var l=lights[0]
 	for other in lights:
 		if other[1]<l[1]:l=other
 	l[0].position=p+Vector3.UP*.87
-	l[0].light_color=Color("ff973c")
-	l[0].omni_range=8.5*size
+	l[0].light_color=Color("ff6a22")
+	l[0].omni_range=11.5*size
 	l[0].light_energy=5.5
 	l[0].visible=true
 	l[1]=1.19
@@ -135,6 +167,11 @@ func burst(game,at,size,secondary=false):
 	if not secondary:
 		recent.append([p,size,.23])
 		flash(p,size)
+		throw_fire(game,p,size)
+		game.feel.boomed(game,at,size)
+		# One white frame first, then the fire.
+		emit(HALO,p+Vector3.UP*.5,Vector3.ZERO,13.*size,.1,1.,.75)
+		emit(HALO,p+Vector3.UP*.5,Vector3.ZERO,6.2*size,.2,1.,1.)
 		emit(WAVE,Vector3(p.x,.138,p.z),Vector3.ZERO,Shock.SIZE*size*2./.895,Shock.DURATION,0.,.92)
 		shock.start(game,at,size)
 		var segments=14 if low else 26
@@ -145,7 +182,7 @@ func burst(game,at,size,secondary=false):
 			var foot=p+dir*.1-Vector3.UP*.28
 			var velocity=dir*distance+Vector3.UP*rng.randf_range(.24,.95)
 			# Gaps keep the front torn. air.gd fills it with dust that hangs longer.
-			if i%5!=2 and i%7!=4:emit(DUST,foot,velocity*rng.randf_range(.72,1.06),rng.randf_range(1.2,2.7)*size,rng.randf_range(1.04,1.53),.15,rng.randf_range(.24,.5))
+			if i%5!=2 and i%7!=4:emit(DUST,foot,velocity*rng.randf_range(.72,1.06),rng.randf_range(1.7,3.3)*size,rng.randf_range(.9,1.6),.15,rng.randf_range(.5,.86))
 			if i%4==0:
 				var column=(dir*rng.randf_range(2.65,4.32)+Vector3.UP*rng.randf_range(1.5,4.16))*size
 				emit(BURST_SMOKE,p,column*.89,2.26*size,2.97,.85,.75,.075)
@@ -153,7 +190,7 @@ func burst(game,at,size,secondary=false):
 				emit(BURST_BALL,p,column*.63,.31*size,.83,1.24,.93,.023,true)
 				emit(BURST_SMOKE,p+column*.18,column*.48,.94*size,1.84,.76,.76,.082,true)
 		emit(HALO,p+Vector3.UP*.64,Vector3.UP*.44,10.8*size,.52,1.,.39)
-		emit(BURST_BALL,p,Vector3.UP*size*1.33,3.34*size,.69,.93,.92)
+		emit(BURST_BALL,p,Vector3.UP*size*1.33,4.7*size,.74,1.,.95)
 	else:
 		emit(HALO,p,Vector3.UP*.29,6.6*size,.57,.32,.18)
 	var count=(3 if secondary else 9) if low else (5 if secondary else 14)
@@ -166,7 +203,8 @@ func burst(game,at,size,secondary=false):
 		var distance=rng.randf_range(1.64,2.92) if outer else rng.randf_range(.26,1.43)
 		var span=radial*distance*size
 		var reach=span+Vector3.UP*h*size
-		var delay=rng.randf_range(.01,.18)
+		# The inner half goes off at once, the outer fire rolls out behind it.
+		var delay=rng.randf_range(.03,.16) if outer else 0.
 		var diameter=rng.randf_range(1.63,2.76)*size
 		var duration=rng.randf_range(1.13,1.62) if outer else rng.randf_range(1.41,1.88)
 		emit(BURST_BALL,p+span*.097,reach,diameter,duration,rng.randf_range(.59,.95),.98,delay)
@@ -179,6 +217,42 @@ func burst(game,at,size,secondary=false):
 			emit(BURST_SMOKE,p-Vector3.UP*.29,radial*size*rng.randf_range(3.5,5.3)+Vector3.UP*.59,1.81*size,1.53,.71,.54,delay)
 	if not secondary:
 		emit(HALO,p+Vector3.UP*1.24,Vector3.UP*size,8.*size,1.28,.09,.14,.19)
+
+# Pieces that burn while they fly draw an arc of fire and smoke behind them.
+func throw_fire(game,p,size):
+	var n=roundi((3 if low else 8)*clampf(size,.5,1.25))
+	for i in n:
+		var a=(i+rng.randf_range(-.3,.3))*TAU/n
+		var far=rng.randf_range(4.6,9.4)*sqrt(size)
+		flyers.append([p,Vector3(cos(a)*far,rng.randf_range(5.6,10.4)*sqrt(size),sin(a)*far),rng.randf_range(.9,1.7),0.,rng.randf_range(.22,.44)*size,false])
+	while flyers.size()>(6 if low else 26):flyers.pop_front()
+	# Sparks: long at first, they shorten and drop.
+	for i in (9 if low else 30):
+		var a=i*2.39996+rng.randf()*.5
+		var v=Vector3(cos(a),rng.randf_range(.12,1.05),sin(a)).normalized()*rng.randf_range(7.,19.)*sqrt(size)
+		game.gun_fx.ribbon(1,p+v*.03,p+v*.085,rng.randf_range(.07,.13),"ffc061" if i%3 else "fff0c4",rng.randf_range(.22,.62),1.,0.,v)
+
+func fly(game,dt):
+	for i in range(flyers.size()-1,-1,-1):
+		var f=flyers[i]
+		f[2]-=dt
+		if f[2]<=0.:
+			flyers.remove_at(i)
+			continue
+		f[1].y-=15.*dt
+		f[0]+=f[1]*dt
+		var ground=game.arena.terrain.height(Vector2(f[0].x,f[0].z))+.12
+		if f[0].y<ground:
+			f[0].y=ground
+			f[1]=f[1]*Vector3(.45,-.32,.45)
+			if not f[5]:emit(DUST,f[0],Vector3(0,.3,0),.9,.5,.05,.5)
+			f[5]=true
+		f[3]-=dt
+		if f[3]>0.:continue
+		f[3]=.05 if low else .026
+		var left=clampf(f[2]*1.6,.25,1.)
+		emit(BALL,f[0],f[1]*.03+Vector3(0,.2,0),f[4]*1.5*left,.3,1.15,.95)
+		if rng.randf()<.7:emit(SMOKE,f[0],Vector3(-.4,.7,.1),f[4]*2.1,rng.randf_range(.8,1.3),.7,.5)
 
 func flame(p,size,wind=Vector3(-.46,1.36,.13)):
 	if warm_time<=.16:
@@ -235,6 +309,7 @@ func update(game,dt):
 	glow.visible=warm_time>0.
 	if glow.visible:glow.light_energy=(1.37+.29*sin(seconds*8.6)+.18*sin(seconds*19.4))*smoothstep(0.,.21,warm_time)
 	ground_fire(game,dt)
+	fly(game,dt)
 	shock.update(game,dt)
 	for old in recent.duplicate():
 		old[2]-=dt
@@ -243,8 +318,17 @@ func update(game,dt):
 		if l[1]<=0:continue
 		l[1]-=dt
 		var t=clampf(l[1]/1.19,0,1)
-		l[0].light_energy=(3.26*t*t*t+.68*t)*minf(l[2],1.12)
+		# A stroke of white light, then the glow of the fire.
+		var stroke=exp(-(1.19-l[1])*38.)
+		l[0].light_color=Color("ff6a22").lerp(Color("fff3d8"),stroke)
+		l[0].light_energy=(2.5*t*t*t+.6*t+5.2*stroke)*minf(l[2],1.12)
 		l[0].visible=l[1]>0.
+	for l in glints:
+		if l[1]<=0.:continue
+		l[1]-=dt
+		var t=maxf(0.,l[1]/l[2])
+		l[0].light_energy=l[3]*t*t
+		l[0].visible=t>0.
 	var focus=game.player.position+Vector3.UP*1.1 if game.player.visible else Vector3(0,-150,0)
 	for kind in groups.size():
 		var g=groups[kind]
@@ -269,8 +353,9 @@ func update(game,dt):
 			var rotation=Basis.IDENTITY
 			match layer:
 				BALL:
-					progress=1.-pow(1.-t,2.73)
-					k=(.19+.88*(1.-pow(1.-t,5.)))*(1.-.66*smoothstep(.54,1.,t))
+					# Nearly full size within four frames. After that it only rolls and thins.
+					progress=1.-pow(1.-t,4.6)
+					k=(.55+.52*(1.-pow(1.-t,13.)))*(1.-.66*smoothstep(.54,1.,t))
 					stretch=Vector3(1.,1.+.29*t,1.)
 				SMOKE:
 					progress=1.-pow(1.-t,1.49)

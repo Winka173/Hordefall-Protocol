@@ -611,10 +611,11 @@ static func pose(z,dt,speed):
 	var s=z.get_meta("breed") if z.has_meta("breed") else {}
 	z.run_cycle+=dt*(3.2+speed*2.3)
 	var a=z.run_cycle
-	var cast=s.get("cast","")
-	var t=clampf(1.-s.time/maxf(.01,s.duration),0.,1.) if cast else 0.
-	var draw=smoothstep(0.,.6,t)*(1.-smoothstep(.66,.86,t))
-	var go=smoothstep(.62,.8,t)
+	z.follow(s,dt)
+	var cast=z.move
+	var t=z.move_t
+	var draw=z.move_draw
+	var go=z.move_go
 	z.pivot.position.y=0.
 	match z.breed:
 		0:
@@ -627,7 +628,7 @@ static func pose(z,dt,speed):
 		1:
 			# Flat on the ground, sculling with the tail.
 			var grip=s.get("hold",0.)>0.
-			z.pivot.position.y=-.62+.4*sin(PI*go)
+			z.pivot.position.y=-.62+.4*sin(PI*clampf((t-.62)/.38,0.,1.))
 			z.torso.rotation=Vector3(1.42-.35*draw-(.75 if grip else 0.),.14*sin(a),.1*sin(a*.5))
 			z.head.rotation=Vector3(-1.05-.3*draw+(.6 if grip else 0.),-.1*sin(a),0)
 			for j in 3:z.limbs[j].rotation=Vector3(-.07,0,(.2+.13*j)*sin(a*1.4-j*.9))

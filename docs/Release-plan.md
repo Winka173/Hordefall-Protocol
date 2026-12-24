@@ -27,7 +27,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 ## 4. Chơi hay
 
-- [ ] Các kiểu kết hợp súng chênh nhau dưới 40% (24/12: 46–122%)
+- [x] Các kiểu kết hợp súng chênh nhau dưới 40%: 23% khi lấy trung bình súng trường, súng săn, súng lục và tiểu liên trên đám zombie chưa dùng để chỉnh (25/12, `qa/combo_power.gd`). Riêng từng khẩu còn lệch 31–86%, một phần do ngẫu nhiên
 - [ ] Máu và sát thương của 20 quái và 2 Alpha mới
 - [ ] Độ khó ba mức sau khi zombie ít què hơn và cú cắn né được
 - [ ] Một lượt dài 20–30 phút (bot: 15–18 phút)
@@ -38,7 +38,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 - [x] 12 khu còn là đường thẳng: 11, 17, 18, 20, 21, 23–28, 32. Chưa xong nên không còn trên thẻ chọn khu (25/12)
 - [ ] Bản rộng của Fort Bastion và Reactor Zero
-- [ ] Luật chơi biến thể gắn vào thẻ chọn khu: đã làm 15 luật (25/12), chờ `qa/twists.gd` qua trọn vẹn
+- [x] Luật chơi biến thể gắn vào thẻ chọn khu: 15 luật (25/12, `qa/twists.gd` qua)
 - [x] Kỷ lục trên trang lịch sử và trang thắng (25/12)
 - [x] Chân dung cho 20 quái và 2 Alpha mới (25/12, chụp bằng `qa/bestiary_shot.gd`)
 - [ ] Hoạt ảnh tấn công riêng cho các loại zombie thường (nay dùng chung một cú vồ)

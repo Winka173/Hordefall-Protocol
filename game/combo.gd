@@ -104,7 +104,7 @@ func card(g,f):return g.op.build.perk("fo%d"%f)
 
 # Evens out the twenty pairs so that none clears a crowd much faster than the
 # others. Rows fire, shock, ice, acid. Measured by qa/combo_power.gd.
-const BAL=[[.42,.74,.29,1.15,1.9],[1.35,1.1,.34,1.2,2.3],[1.55,2.15,1.75,.78,1.35],[.34,.33,.24,.3,1.05]]
+static var BAL=[[.337,.673,.229,.938,1.62],[1.52,1.36,.373,1.68,2.34],[1.66,3.98,2.72,1.25,2.11],[.191,.339,.17,.269,.938]]
 func bal(e,f):return BAL[e][f] if e>=0 and f>=0 else 1.
 func first(s):return s.el[0][0] if s.el else -1
 

@@ -17,6 +17,7 @@ func shares():
 	return out
 
 # The flow field is rooted at the player. Follow it backwards from a goal.
+var via=null
 var careful=false        # step by step along the grid, for whoever got stuck
 func path(goal):
 	var c=g.nav_cell(goal)
@@ -30,22 +31,23 @@ func path(goal):
 	if not g.flow.has(c):
 		# Beyond the flow window one follows the road, as the arrow suggests.
 		if not g.arena.area:return null
-		var road=g.arena.area.way(g.flat(g.player),goal)
-		var on=null
-		for q in road:
-			var cell=g.nav_cell(g.resolve(q,.5))
-			if g.flow.has(cell) and g.flat(g.player).distance_to(q)>4.:on=cell
-			elif on!=null:break
-		if on==null:
-			# No road here: the farthest ground on the straight line.
-			var here=g.flat(g.player)
-			for i in range(1,80):
-				var cell=g.nav_cell(g.resolve(goal.move_toward(here,i*2.),.5))
-				if g.flow.has(cell):
-					on=cell
-					break
-		if on==null:return null
-		c=on
+		# One mark is kept until it is reached: choosing anew at every step can
+		# send the script to and fro between two of them.
+		var here=g.flat(g.player)
+		if via==null or via[0].distance_to(goal)>3. or here.distance_to(g.nav_point(via[1]))<4. or not g.flow.has(via[1]):
+			via=null
+			for q in g.arena.area.way(here,goal):
+				var cell=g.nav_cell(g.resolve(q,.5))
+				if g.flow.has(cell) and here.distance_to(q)>4.:via=[goal,cell]
+			if via==null:
+				# No road here: the farthest ground on the straight line.
+				for i in range(1,80):
+					var cell=g.nav_cell(g.resolve(goal.move_toward(here,i*2.),.5))
+					if g.flow.has(cell):
+						via=[goal,cell]
+						break
+		if via==null:return null
+		c=via[1]
 	var chain=[c]
 	while g.flow[c]!=c:
 		c=g.flow[c]

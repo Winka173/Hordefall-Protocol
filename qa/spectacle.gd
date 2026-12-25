@@ -61,7 +61,7 @@ func first(kind,test=func(_t):return true):
 
 func pictures():
 	var S=Spectacle
-	var car=first("car",func(t):return Spectacle.deck(t,1.6)<1.2 and not is_same(t,g.convoy.vehicle))
+	var car=first("car",func(t):return t.get("state",0)!=3 and Spectacle.deck(t,1.6)<1.2 and not is_same(t,g.convoy.vehicle))
 	if car:
 		var foot=car.bounds.reduce(func(m,w):return maxf(m,absf((w[0]-car.pos).rotated(car.yaw).x)+w[2].x),0.)
 		throw(car,Vector2(foot,1.7),Vector2(-1,0),70)

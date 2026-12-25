@@ -45,7 +45,8 @@ static func dress(g,z):
 	s.seed=int(z.get_meta("look",-1))
 	if s.seed<0:s.seed=int(g.feel.looks.randi()%100000)
 	z.set_meta("look",s.seed)
-	if z.kind<1 or z.kind>6 or z.has_meta("boss") or z.has_meta("nest"):return
+	# The drowned, the fused, beasts and horrors come in a skin of their own.
+	if z.kind<1 or z.kind>6 or z.breed>=0 or z.has_meta("boss") or z.has_meta("nest"):return
 	var place=g.feel.ambience.place
 	var id=z.get_meta("type_id",-1)
 	var ordinary=id>=0 and id<10
@@ -54,21 +55,24 @@ static func dress(g,z):
 	var common=z.mutation==0 and id<10
 	s.fit=fit
 	var tone=s.seed/7%3
-	if z.kind<6:wear(z,fit,tone,2 if id==3 else int(common or ordinary))
+	var build=z.Builds.pick(z,id,s.seed)
+	if z.kind<6:wear(z,fit,tone,2 if id==3 else int(common or ordinary),build)
 	# Build and height stay inside the shared pivot, away from the hit width.
 	if z.mutation<21:
-		var bulk=[1.,.86,1.17,.95,1.07][s.seed/3%5] if common else [1.,.95,1.05][s.seed/3%3]
-		z.pivot.scale=Vector3(bulk,[1.,1.06,.94,1.02][s.seed/11%4],lerpf(1.,bulk,.8))
-		s.gait=WAYS.get(id,[0,4,5,6][s.seed/5%4]) if common and not z.crippled else 0
+		if common and z.kind<6 and id<1:z.Builds.fit(g,z,build,s.seed)
+		else:z.pivot.scale=Vector3([1.,.95,1.05][s.seed/3%3],[1.,1.04,.97,1.02][s.seed/11%4],1.)*z.Forms.stature(z)
+		s.gait=WAYS.get(id,[0,4,5,6][s.seed/5%4] if build==0 else int(build==z.Builds.LEGS)) if common and not z.crippled else 0
 	# An elite stands a head above the crowd.
-	if z.has_meta("elite"):z.pivot.scale*=1.17
+	if z.has_meta("elite"):z.pivot.scale*=z.Forms.rank(z.get_meta("elite"))
 
 # Reuse the actor's cache. Keys rebuild on their own after a load.
-static func wear(z,fit,tone,common):
+static func wear(z,fit,tone,common,build=0):
 	var tag="/%d.%d.%d"%[fit,tone,int(common)]
 	for row in [[z.torso,"body"],[z.head,"skull"],[z.arms[0],"arm-1"],[z.arms[1],"arm1"],[z.thighs[0],"leg"],[z.thighs[1],"leg"],[z.calves[0],"calf"],[z.calves[1],"calf"]]:
 		if not row[0].has_meta("salvage"):continue
 		var id=str(z.kind)+row[1]+tag
+		# The tens of the last number are the body type, only a trunk has one.
+		if row[1]=="body" and build in z.Builds.BAKED:id="%dbody/%d.%d.%d"%[z.kind,fit,tone,int(common)+10*build]
 		row[0].mesh=mesh(z,id)
 		row[0].set_meta("salvage",["body",id])
 
@@ -88,11 +92,13 @@ static func mesh(z,id):
 		_:z.arm_mesh(g,-1 if part=="arm-1" else 1)
 	var skin=SKINS[(int(spec[1])*2+z.kind)%5]
 	recolour(g,z,fit,skin)
-	if int(spec[2]):
+	var build=int(spec[2])/10
+	if int(spec[2])%10:
 		match part:
 			"body":
 				garment(g,fit,skin)
-				if int(spec[2])==2:luggage(g,int(spec[1]))
+				if int(spec[2])%10==2:luggage(g,int(spec[1]))
+				if build:z.Builds.bake(g,build,fit[1],skin)
 			"skull":hat(g,fit,int(spec[1]),skin)
 			"leg":trousers(g,fit,skin)
 			"calf":boots(g,fit,skin)
@@ -232,19 +238,20 @@ static func garment(g,fit,skin):
 static func luggage(g,tone):
 	match tone:
 		0:
-			g.solid(Vector3(0,.36,-.36),Vector3(.5,.58,.32),"b8452f",.84,Vector3.ZERO,7)
-			g.box(Vector3(0,.25,-.53),Vector3(.32,.24,.09),"d98a3c")
-			g.rod(Vector3(-.3,.72,-.36),Vector3(.3,.72,-.36),.1,"5d7f86",1.,8)
+			g.solid(Vector3(0,.42,-.4),Vector3(.58,.82,.4),"b8452f",.84,Vector3.ZERO,7)
+			g.box(Vector3(0,.25,-.61),Vector3(.36,.28,.09),"d98a3c")
+			g.rod(Vector3(-.44,.92,-.4),Vector3(.44,.92,-.4),.13,"5d7f86",1.,8)
 			for s in [-1,1]:g.rod(Vector3(s*.16,.64,-.2),Vector3(s*.19,.22,.22),.034,"3a2c26",1.,5)
 		1:
 			g.rod(Vector3(-.16,.7,.02),Vector3(.33,.12,.05),.03,"3a2c26",1.,5)
-			g.solid(Vector3(.4,-.08,.04),Vector3(.2,.44,.46),"ded2ae",1.1,Vector3.ZERO,4)
-			for j in 3:g.solid(Vector3(.4,.18,-.08+.12*j),Vector3(.14,.2,.13),["6f8a3c","c8a24a","b8452f"][j],.6,Vector3.ZERO,6)
+			for s in [-1,1]:
+				g.solid(Vector3(.5*s,-.1,.04),Vector3(.32,.54,.54),"ded2ae",1.1,Vector3.ZERO,4)
+				for j in 3:g.solid(Vector3(.5*s,.22,-.12+.15*j),Vector3(.2,.26,.17),["6f8a3c","c8a24a","b8452f"][j],.6,Vector3.ZERO,6)
 			g.solid(Vector3(0,.66,.02),Vector3(.42,.15,.4),"b8452f",.86,Vector3.ZERO,8)
 		2:
-			g.solid(Vector3(-.1,.22,-.32),Vector3(.44,.36,.17),"5a3a26",.8,Vector3(0,0,.32),8)
-			g.solid(Vector3(-.01,.48,-.33),Vector3(.32,.28,.16),"64432c",.7,Vector3(0,0,.32),8)
-			g.rod(Vector3(.05,.58,-.34),Vector3(.32,1.16,-.36),.06,"5a3a26",1.2,6)
+			g.solid(Vector3(-.16,.16,-.34),Vector3(.66,.54,.2),"5a3a26",.8,Vector3(0,0,.5),8)
+			g.solid(Vector3(.02,.5,-.35),Vector3(.46,.4,.18),"64432c",.7,Vector3(0,0,.5),8)
+			g.rod(Vector3(.12,.66,-.36),Vector3(.62,1.4,-.38),.075,"5a3a26",1.2,6)
 			g.rod(Vector3(-.2,.12,.2),Vector3(.18,.66,.16),.03,"c9a24a",1.,5)
 
 static func hat(g,fit,tone,skin):

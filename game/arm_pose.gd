@@ -71,8 +71,9 @@ static func rest(a):
 static func place(a,pitch,yaw,roll,shift):
 	var s=STANCE[a.stance]
 	var level=(a.pivot.basis*a.torso.basis).orthonormalized().inverse()
-	var basis=level*Basis.from_euler(Vector3(pitch+s[3],yaw-s[2],roll))
-	return Transform3D(basis,s[1]-basis*a.anchor+basis*shift)
+	# A gun keeps its size in the hands of a giant and rests outside of a big chest.
+	var basis=(level*Basis.from_euler(Vector3(pitch+s[3],yaw-s[2],roll))).scaled(Vector3.ONE/a.tall)
+	return Transform3D(basis,s[1]+a.hold*(Vector3(1.8,1,1.5) if a.stance=="hip" else Vector3.ONE)-basis*a.anchor+basis*shift)
 
 static func solve(a,dt):
 	for i in 2:
@@ -89,6 +90,13 @@ static func solve(a,dt):
 			palm=a.weapon.transform.basis*a.palms[i]
 		h.blend=maxf(0.,h.blend-dt*h.rate) if dt>0. else 0.
 		if h.blend>0.:target=target.lerp(h.from,smoothstep(0.,1.,h.blend))
+		if a.belly.x>0. and h.on and target.y<.42 and target.z>-.1:
+			# Working hands go round a belly, not through it.
+			var deep=Vector2(target.x/a.belly.x,target.z/a.belly.y).length()
+			if deep<1.:
+				var out=1./maxf(.2,deep)
+				target.x*=out
+				target.z*=out
 		h.last=target
 		h.set=true
 		if palm==null:palm=Vector3(-side,0,.2)
@@ -99,12 +107,13 @@ static func bend(a,i,side,target,palm):
 	var d=target-root
 	var dir=d.normalized()
 	# A long foregrip may stretch the arm a little. Beyond that the hand slips.
-	var k=clampf(d.length()/REACH,1.,STRETCH)
+	var k=clampf(d.length()/REACH,1.,STRETCH if a.belly.x<=0. else 1.2)
 	var u=UPPER*k
 	var l=LOWER*k
 	var reach=clampf(d.length(),.1,(u+l)*.996)
 	var along=(u*u+reach*reach-l*l)/(2.*reach)
-	var pole=Vector3(side*.62,-.86,-.2).slide(dir).normalized()
+	# Elbows stand out from a big belly instead of sinking into it.
+	var pole=Vector3(side*(.62+2.4*a.belly.x),-.86+.9*a.belly.x,-.2).slide(dir).normalized()
 	var elbow=root+dir*along+pole*sqrt(maxf(0.,u*u-along*along))
 	var hand=root+dir*reach
 	var upper=limb(elbow-root,-pole)

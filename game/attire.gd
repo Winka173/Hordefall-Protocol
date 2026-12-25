@@ -12,22 +12,22 @@ const TONES=["bd875c","8d5a3a","d3a077","6b432c","a87650"]
 const HAIRS=["392b25","1f1b1a","6e4a2b","8d8a83","a5793f"]
 # c main cloth, p trousers, g leather and webbing, k accent.
 const JOBS=[
-	{"c":"a94329","p":"5a5136","g":"4d3a27","k":"d8a94a","top":"tactical","arm":"rolled","leg":"cargo","head":"goggles","pack":"ruck","pad":"pad"},
-	{"c":"c98a2c","p":"4a5358","g":"3b3a37","k":"f2b841","top":"apron","arm":"rolled","leg":"cargo","head":"hardhat","pack":"tools","pad":"","boot":"heavy"},
-	{"c":"3f7f80","p":"33424a","g":"2b3438","k":"53d6de","top":"hoodie","arm":"long","leg":"tight","head":"visor","pack":"drone","pad":""},
-	{"c":"757a45","p":"55583a","g":"5b4022","k":"e4b84e","top":"coat","arm":"long","leg":"cargo","head":"peaked","pack":"radio","pad":"epaulette","tail":"coat","boot":"tall"},
-	{"c":"75695a","p":"3d3d3c","g":"2e3133","k":"d98a35","top":"plate","arm":"plate","leg":"plate","head":"great","pack":"reactor","pad":"massive","w":1.16,"boot":"heavy"},
-	{"c":"829351","p":"4c4638","g":"5a3a2c","k":"c0dc57","top":"bare","arm":"mutant","leg":"torn","head":"mutant","pack":"spines","pad":"growth","skin":"8f9a5c","boot":"claw","w":1.06},
-	{"c":"576951","p":"4b5138","g":"3f3826","k":"8c8640","top":"jacket","arm":"long","leg":"cargo","head":"ghillie","pack":"case","pad":"","tail":"ghillie"},
-	{"c":"70463a","p":"4f3a30","g":"2e2824","k":"ff9a34","top":"quilt","arm":"quilt","leg":"quilt","head":"blast","pack":"shells","pad":"quilt","w":1.13,"boot":"heavy"},
-	{"c":"cfd3bf","p":"5f7474","g":"8a4136","k":"d23b2a","top":"jacket","arm":"band","leg":"cargo","head":"medic","pack":"medbag","pad":""},
-	{"c":"8f4a30","p":"4d3a2c","g":"35281f","k":"ded2b0","top":"bare","arm":"wrap","leg":"torn","head":"horns","pack":"axes","pad":"fur","tail":"kilt","boot":"fur","w":1.04},
-	{"c":"6d5a86","p":"2f2a38","g":"3a2f35","k":"b887e1","top":"robe","arm":"robe","leg":"tight","head":"skull","pack":"bones","pad":"bone","tail":"robe","boot":"wrap"},
-	{"c":"a9b13c","p":"8b9437","g":"31382b","k":"8be04b","top":"hazmat","arm":"puffy","leg":"wader","head":"hazmat","pack":"tanks","pad":"","w":1.05,"boot":"heavy"},
-	{"c":"3a5a6e","p":"23303c","g":"1f262d","k":"8fd9ec","top":"suit","arm":"tight","leg":"tight","head":"ninja","pack":"blades","pad":"","tail":"scarf","w":.92,"boot":"wrap"},
-	{"c":"3f7489","p":"2c3b48","g":"20272e","k":"63d0ff","top":"jacket","arm":"cable","leg":"cargo","head":"tech","pack":"coils","pad":"pad"},
-	{"c":"b3a88c","p":"56616b","g":"4b3521","k":"5fa8a0","top":"patched","arm":"wrap","leg":"patched","head":"boonie","pack":"heap","pad":""},
-	{"c":"23704f","p":"2e2b30","g":"4a2f20","k":"f0c648","top":"coat","arm":"long","leg":"tight","head":"stetson","pack":"satchel","pad":"","tail":"duster","boot":"western"}]
+	{"c":"a94329","p":"5a5136","g":"4d3a27","k":"d8a94a","top":"tactical","arm":"rolled","leg":"cargo","head":"goggles","pack":"breach","pad":"pad"},
+	{"c":"d08c22","p":"4a5358","g":"3b3a37","k":"f2b841","top":"apron","arm":"hydraulic","leg":"cargo","head":"hardhat","pack":"crane","pad":"","boot":"heavy"},
+	{"c":"3f8586","p":"33424a","g":"2b3438","k":"53d6de","top":"hoodie","arm":"long","leg":"tight","head":"visor","pack":"rotors","pad":""},
+	{"c":"85764a","p":"55503a","g":"5b4022","k":"e4b84e","top":"coat","arm":"long","leg":"cargo","head":"peaked","pack":"banner","pad":"mantle","tail":"greatcoat","boot":"tall"},
+	{"c":"69747b","p":"3a4044","g":"2e3133","k":"d98a35","top":"plate","arm":"plate","leg":"plate","head":"great","pack":"furnace","pad":"massive","tail":"tassets","boot":"heavy"},
+	{"c":"829351","p":"4c4638","g":"5a3a2c","k":"c0dc57","top":"bare","arm":"mutant","leg":"torn","head":"mutant","pack":"spines","pad":"growth","skin":"8f9a5c","boot":"claw"},
+	{"c":"4a5a3e","p":"454a34","g":"3f3826","k":"8c8640","top":"jacket","arm":"long","leg":"cargo","head":"ghillie","pack":"barrel","pad":"","tail":"shroud"},
+	{"c":"7a4630","p":"4f3a30","g":"2e2824","k":"ff9a34","top":"quilt","arm":"quilt","leg":"quilt","head":"blast","pack":"bombs","pad":"","tail":"shellbelt","boot":"heavy"},
+	{"c":"cfd3bf","p":"5f7474","g":"8a4136","k":"d23b2a","top":"jacket","arm":"band","leg":"cargo","head":"medic","pack":"cross","pad":"","tail":"smock"},
+	{"c":"8f4a30","p":"4d3a2c","g":"35281f","k":"ded2b0","top":"bare","arm":"wrap","leg":"torn","head":"horns","pack":"greataxes","pad":"fur","tail":"kilt","boot":"fur"},
+	{"c":"6d5a86","p":"2f2a38","g":"3a2f35","k":"b887e1","top":"robe","arm":"robe","leg":"tight","head":"skull","pack":"lyre","pad":"","tail":"bell","boot":"wrap"},
+	{"c":"a9b13c","p":"8b9437","g":"31382b","k":"8be04b","top":"hazmat","arm":"puffy","leg":"wader","head":"hazmat","pack":"flask","pad":"","boot":"heavy"},
+	{"c":"2f4660","p":"1f2a36","g":"1f262d","k":"8fd9ec","top":"suit","arm":"tight","leg":"tight","head":"ninja","pack":"blades","pad":"","tail":"streamer","boot":"wrap"},
+	{"c":"3b5f9c","p":"2c3b48","g":"20272e","k":"63d0ff","top":"jacket","arm":"cable","leg":"cargo","head":"tech","pack":"tesla","pad":"pad"},
+	{"c":"b3a88c","p":"56616b","g":"4b3521","k":"5fa8a0","top":"patched","arm":"wrap","leg":"patched","head":"boonie","pack":"hoard","pad":""},
+	{"c":"23704f","p":"2e2b30","g":"4a2f20","k":"f0c648","top":"coat","arm":"long","leg":"tight","head":"stetson","pack":"satchel","pad":"","tail":"swallow","boot":"western"}]
 # PILOT, MECHANIC, MEDIC, FIREFIGHTER, HUNTER, DRIVER, COURIER, SCIENTIST, BRAWLER, HANDLER, CARRIER
 const PILOTS=[
 	{"c":"6e653d","p":"5c5132","g":"6b4a2a","k":"c13d24","top":"tactical","arm":"rolled","leg":"cargo","head":"pilot","pack":"ruck","pad":"","tail":"scarf","k2":"b43523"},
@@ -208,6 +208,55 @@ static func tail(g,o,rank):
 		"cape","ghillie":
 			g.drape(.66,-.24,Vector2(.3,.24),Vector2(.47,.5),1.35,TAU-1.35,c,.85,trim,9,.16)
 			if o.tail=="ghillie":rags(g,26)
+		"greatcoat":
+			# Falls from the shoulders to the boots, a short cape over it.
+			for s in [-1,1]:g.drape(.17,-.7,Vector2(.25,.2),Vector2(.47,.44),s*.5,s*3.12,c,.6,trim,7,.03)
+			g.drape(.7,.2,Vector2(.27,.22),Vector2(.46,.4),.95,TAU-.95,T.shade(c,.1),.45,T.shade(o.k,.4),11)
+			g.drape(.16,-.66,Vector2(.225,.17),Vector2(.4,.36),.9,TAU-.9,"8e2f26",.5,null,9)
+		"smock":
+			for s in [-1,1]:g.drape(.17,-.36,Vector2(.25,.19),Vector2(.36,.33),s*.3,s*3.1,c,.55,o.k,7)
+		"tassets":
+			# Plates that hang from the belt all round.
+			for j in 7:
+				var a=j*TAU/7.
+				var p=Vector3(sin(a)*.27,-.02,cos(a)*.215)
+				g.solid(p,Vector3(.23,.3,.06),T.shade(c,.08*(j%2)),.78,Vector3(-.2,a,0),6)
+				g.box(p+Vector3(sin(a)*.045,-.09,cos(a)*.045),Vector3(.15,.03,.02),o.k,Vector3(-.2,a,0))
+		"shroud":
+			g.drape(.68,-.56,Vector2(.31,.25),Vector2(.5,.52),1.25,TAU-1.25,c,.8,trim,11,.22)
+			rags(g,30,-.5)
+		"shellbelt":
+			# Shells as thick as a wrist all the way round the belly.
+			for j in 9:
+				var a=-2.05+j*.5125
+				var p=Vector3(sin(a)*.262,.1,cos(a)*.205)
+				g.rod(p-Vector3(0,.12,0),p+Vector3(0,.06,0),.036,"5d6a3a" if j%2 else "6b5a34",1.,7)
+				g.rod(p+Vector3(0,.06,0),p+Vector3(0,.17,0),.036,o.k if j%2 else RED,.25,7)
+			g.solid(Vector3(0,.06,0),Vector3(.5,.045,.39),DARK)
+		"bell":
+			# Hides the legs to the ankle: a bell of cloth that seems to float.
+			g.drape(.18,-.79,Vector2(.27,.23),Vector2(.6,.62),.22,TAU-.22,c,.42,trim,15,.12)
+			g.drape(.64,.12,Vector2(.28,.24),Vector2(.42,.4),1.1,TAU-1.1,T.shade(c,.2),.5,trim,9,.12)
+		"swallow":
+			# Two long tails, wide apart, and a collar turned up behind the ears.
+			for s in [-1,1]:
+				g.drape(.17,-.8,Vector2(.255,.2),Vector2(.6,.56),s*.95,s*2.85,c,.95,trim,6,.05)
+				g.drape(.16,-.74,Vector2(.24,.18),Vector2(.55,.5),s*1.05,s*2.75,T.shade(o.k,.35),.9,null,5)
+				g.solid(Vector3(.17*s,.73,-.09),Vector3(.09,.26,.24),T.shade(c,-.05),1.2,Vector3(0,.3*s,-.24*s),6)
+		"streamer":
+			# The scarf is longer than its wearer and never hangs still.
+			g.solid(Vector3(0,.695,.012),Vector3(.4,.14,.4),o.k,.84)
+			g.solid(Vector3(0,.64,.05),Vector3(.36,.1,.36),T.shade(o.k,.2),1.1)
+			for s in [-1,1]:
+				var rows=[]
+				for r in 7:
+					var t=r/6.
+					# Out to the left and back, falling, so it never stands up behind the head.
+					var p=Vector3(.06,.7,-.18).lerp(Vector3(1.05,.16,-1.) if s>0 else Vector3(.1,-.2,-.62),t)+Vector3(0,.09*sin(PI*t)+.05*sin(r*1.7+s),0)
+					var half=(.08+(.13 if s>0 else .06)*t)*(1.-.5*float(r==6))
+					var across=Vector3(.62,.3,.72) if s>0 else Vector3(1,.1,0)
+					rows.append([p-across*half,p+across*half])
+				g.cloth(rows,T.shade(o.k,.16 if s>0 else .28),.9,T.shade(o.k,.45))
 		"scarf":
 			var k=o.get("k2",o.k)
 			g.solid(Vector3(0,.695,.012),Vector3(.33,.12,.34),k,.86)
@@ -219,11 +268,11 @@ static func tail(g,o,rank):
 				g.cloth(rows,k if s>0 else T.shade(k,.16),1.)
 
 # Leaf strips sewn on a cape or on the shoulders.
-static func rags(g,n):
+static func rags(g,n,low=-.16):
 	for i in n:
 		var a=lerpf(1.4,TAU-1.4,fmod(i*.381,1.))
 		var t=fmod(i*.618,1.)
-		var p=Vector3(sin(a)*lerpf(.32,.47,t),lerpf(.6,-.16,t),cos(a)*lerpf(.26,.49,t))
+		var p=Vector3(sin(a)*lerpf(.32,.47,t),lerpf(.6,low,t),cos(a)*lerpf(.26,.49,t))
 		var from=g.mark()
 		g.solid(p,Vector3(.075,.2,.05),["606434","8c8640","39462d","6f5d33"][i%4],.15,Vector3(cos(a)*.6,a,PI-.3*sin(i)),4)
 		g.flex(from,func(_v):return .2+.7*t)
@@ -239,6 +288,10 @@ static func pads(g,o,rank):
 			"epaulette":
 				g.box(Vector3(.27*s,.635,0),Vector3(.24,.045,.17),o.k,Vector3(0,0,-.2*s))
 				for j in 6:g.rod(Vector3(.375*s,.6,-.09+j*.036),Vector3(.4*s,.52,-.1+j*.04),.017,o.k)
+			"mantle":
+				g.solid(Vector3(.28*s,.625,0),Vector3(.3,.11,.36),T.shade(c,-.05),.7,Vector3(0,0,-.26*s))
+				g.box(Vector3(.29*s,.68,0),Vector3(.2,.03,.14),T.shade(o.k,.15),Vector3(0,0,-.26*s))
+				for j in 5:g.rod(Vector3(.39*s,.62,-.08+j*.04),Vector3(.42*s,.54,-.09+j*.045),.017,T.shade(o.k,.15))
 			"massive":
 				g.solid(Vector3(.37*s,.6,0),Vector3(.36,.22,.5),c,.72,Vector3(0,0,-.24*s))
 				g.solid(Vector3(.4*s,.685,0),Vector3(.24,.07,.4),T.shade(c,-.13),.8,Vector3(0,0,-.24*s))
@@ -249,8 +302,8 @@ static func pads(g,o,rank):
 			"fur":
 				for j in 13:
 					var a=j*TAU/13.
-					var p=Vector3((.26+.09*cos(a))*s,.6+.02*sin(j*3.),.2*sin(a))
-					g.solid(p,Vector3(.15,.2,.15),["6b5138","4d3825","8a6c49"][j%3],.25,Vector3(.7*sin(a),0,(-1.2-.3*cos(a))*s),5)
+					var p=Vector3((.26+.11*cos(a))*s,.61+.02*sin(j*3.),.23*sin(a))
+					g.solid(p,Vector3(.16,.21,.16),["6b5138","4d3825","8a6c49"][j%3],.25,Vector3(.7*sin(a),0,(-1.2-.3*cos(a))*s),5)
 				g.solid(Vector3(.27*s,.63,0),Vector3(.3,.1,.4),"5c4530",.8,Vector3(0,0,-.25*s))
 			"bone":
 				g.solid(Vector3(.31*s,.61,.0),Vector3(.22,.17,.26),BONE,.7,Vector3(0,0,-.3*s))
@@ -262,8 +315,9 @@ static func pads(g,o,rank):
 				for j in 4:g.spike(Vector3(.33*s,.64,-.1+.07*j),Vector3(.43*s,.79,-.12+.08*j),.028,PALE)
 			"growth":
 				if s<0:
-					g.ball(Vector3(.36*s,.59,-.01),Vector3(.42,.36,.42),T.shade(skin(o),-.06))
-					for j in 5:g.spike(Vector3((.35+.05*sin(j*2.))*s,.7,-.14+.07*j),Vector3((.47+.07*sin(j*2.))*s,.93-.03*absf(j-2),-.2+.08*j),.04,BONE)
+					g.ball(Vector3(.37*s,.62,-.02),Vector3(.52,.5,.56),T.shade(skin(o),-.06))
+					g.ball(Vector3(.2*s,.68,-.2),Vector3(.42,.36,.36),T.shade(skin(o),.06))
+					for j in 5:g.spike(Vector3((.36+.06*sin(j*2.))*s,.78,-.18+.08*j),Vector3((.52+.1*sin(j*2.))*s,1.12-.05*absf(j-2),-.3+.1*j),.055,BONE)
 					for j in 4:g.ball(Vector3((.44-.02*j)*s,.5+.06*j,.17-.02*j),Vector3.ONE*(.1-.012*j),T.glow(o.k,.55),6)
 				else:g.solid(Vector3(.3*s,.585,0),Vector3(.2,.15,.25),T.shade(skin(o),.08),.7,Vector3(0,0,-.3*s))
 	if rank==0:return
@@ -349,7 +403,7 @@ static func pack(g,o,rank):
 			for j in 7:
 				var y=.12+.092*j
 				g.solid(Vector3(0,y,-.2-.05*sin(j*.55)),Vector3(.12,.08,.1),T.shade(tone,.24),.8,Vector3.ZERO,6)
-				g.spike(Vector3(0,y,-.22),Vector3(.02*sin(j*2.),y+.17,-.36-.07*sin(j*.5)),.036,BONE)
+				g.spike(Vector3(0,y,-.22),Vector3(.05*sin(j*2.),y+.3+.04*j,-.42-.2*sin(j*.5)),.052,BONE)
 			for j in 5:g.ball(Vector3(-.17+.08*j,.3+.05*(j%3),-.2),Vector3.ONE*(.1+.02*(j%2)),T.glow(k,.5),6)
 		"case":
 			var low=Vector3(.26,.02,-.27)
@@ -413,9 +467,13 @@ static func pack(g,o,rank):
 			g.rod(Vector3(-.27,.1,-.2),Vector3(-.27,.72,-.28),.024,"8a4a2c")
 			g.solid(Vector3(-.27,.74,-.24),Vector3(.05,.1,.24),RED,.8)
 		"blades":
+			# A long blade and a short one across the small of the back, hilt to the hand.
 			for s in [-1,1]:
-				var a=Vector3(.22*s,.02,-.23)
-				var b=Vector3(-.17*s,.78,-.27)
+				var a=Vector3(.58*s,.0,-.24-.05*s)
+				var b=Vector3(-.3*s,.2,-.24-.05*s)
+				if s<0:
+					a=Vector3(-.4,.12,-.19)
+					b=Vector3(.2,.02,-.19)
 				var d=(b-a).normalized()
 				g.limb(a,b,[[0,.04,.06],[1,.045,.065]],"161b22",4)
 				g.limb(b,b+d*.05,[[0,.1,.1],[1,.1,.1]],k,6)
@@ -445,6 +503,260 @@ static func pack(g,o,rank):
 			g.box(Vector3(0,.42,-.483),Vector3(.2,.05,.012),"a43b28",Vector3(0,0,.13))
 			g.rod(Vector3(.16,.7,-.3),Vector3(.26,1.32,-.36),.016,PALE)
 			g.rod(Vector3(.26,1.32,-.36),Vector3(.12,1.4,-.38),.014,PALE)
+		# --- One big thing for each class, made to be known from above ---------
+		"breach":
+			# A breaching shield slung over a flat pack: a slab taller than the back.
+			g.solid(Vector3(0,.4,-.3),Vector3(.44,.5,.2),T.shade(l,-.2),.93)
+			for s in [-1,1]:g.box(Vector3(.27*s,.3,-.28),Vector3(.13,.3,.2),T.shade(l,-.1))
+			var old=g.frame
+			g.frame=old*Transform3D(Basis.from_euler(Vector3(.06,0,.3)),Vector3(.07,.6,-.46))
+			g.solid(Vector3.ZERO,Vector3(.8,1.26,.07),c,.97)
+			g.box(Vector3(0,.0,-.045),Vector3(.64,1.06,.03),T.shade(c,.16))
+			for s in [-1,1]:
+				g.box(Vector3(.38*s,0,-.02),Vector3(.05,1.2,.09),STEEL)
+				for y in [-.5,-.17,.17,.5]:g.solid(Vector3(.38*s,y,-.07),Vector3(.035,.035,.03),PALE,1.,Vector3.ZERO,6)
+			for y in [-1,1]:g.box(Vector3(0,.6*y,-.02),Vector3(.78,.05,.09),STEEL)
+			g.box(Vector3(0,.36,-.03),Vector3(.42,.14,.1),"14181b")
+			g.box(Vector3(0,.36,.04),Vector3(.38,.1,.02),"8fb5b2")
+			for j in 3:g.box(Vector3(-.16+.16*j,-.12,-.063),Vector3(.09,.34,.012),"e2d2ac",Vector3(0,0,.5))
+			for j in 4:g.box(Vector3(.23*sin(j*2.4),-.38+.13*j,-.066),Vector3(.13,.018,.01),"2b2523",Vector3(0,0,j*1.3))
+			g.frame=old
+		"crane":
+			# Hydraulic arm over the left shoulder: two booms, a piston and a claw.
+			var skin_=k
+			g.box(Vector3(0,.4,-.3),Vector3(.5,.5,.2),DARK)
+			g.box(Vector3(-.09,.4,-.43),Vector3(.28,.36,.14),T.shade(l,-.2))
+			for j in 3:g.box(Vector3(-.09,.3+.1*j,-.51),Vector3(.22,.04,.02),k)
+			g.rod(Vector3(-.2,.62,-.36),Vector3(-.21,.94,-.38),.036,STEEL)
+			g.rod(Vector3(-.21,.94,-.38),Vector3(-.21,.98,-.38),.05,DARK)
+			var base=Vector3(.24,.68,-.34)
+			var elbow=Vector3(.5,1.34,-.44)
+			var wrist=Vector3(.82,1.2,.12)
+			g.rod(base-Vector3(0,.2,0),base+Vector3(0,.05,0),.13,STEEL,.9,9)
+			g.rod(base+Vector3(-.13,.06,0),base+Vector3(.13,.06,0),.11,DARK,1.,9)
+			g.limb(base,elbow,[[0,.2,.2],[.2,.23,.22],[.8,.18,.18],[1,.15,.16]],skin_,6)
+			g.limb(elbow,wrist,[[0,.18,.18],[.3,.2,.19],[1,.13,.13]],skin_,6)
+			for t in [.42,.62]:
+				var p=base.lerp(elbow,t)
+				g.limb(p,base.lerp(elbow,t+.09),[[0,.235,.225],[1,.23,.22]],DARK,6)
+			g.rod(elbow+Vector3(-.13,0,.05),elbow+Vector3(.13,0,-.05),.12,DARK,1.,9)
+			g.rod(elbow+Vector3(-.15,0,.06),elbow+Vector3(.15,0,-.06),.05,PALE,1.,7)
+			# The piston lies outside of the booms.
+			g.rod(base+Vector3(.17,.12,-.05),base.lerp(elbow,.62)+Vector3(.14,.02,-.07),.04,STEEL)
+			g.rod(base.lerp(elbow,.6)+Vector3(.14,.02,-.07),elbow+Vector3(.12,-.02,.1),.022,"c9cfcc")
+			g.rod(wrist-Vector3(.03,.02,.05),wrist+Vector3(.03,.0,.05),.1,DARK,1.,9)
+			var out=(wrist-elbow).normalized()
+			var flat=out.cross(Vector3.UP).normalized()
+			for s in [-1,1]:
+				var a=wrist+out*.08+flat*.07*s
+				var b=a+out*.13+flat*.15*s
+				var d=b+out*.2-flat*.05*s
+				g.limb(a,b,[[0,.09,.12],[1,.08,.12]],STEEL,5)
+				g.limb(b,d,[[0,.09,.12],[1,.04,.07]],STEEL,5)
+				g.spike(d,d+out*.09-flat*.1*s,.035,PALE)
+			var thumb=wrist+out*.06-Vector3(0,.1,0)
+			g.limb(thumb,thumb+out*.22-Vector3(0,.06,0),[[0,.09,.09],[1,.05,.06]],STEEL,5)
+			g.cord([Vector3(.1,.6,-.42),Vector3(.18,1.06,-.56),elbow+Vector3(-.06,.12,-.1),elbow.lerp(wrist,.5)+Vector3(-.06,.14,0),wrist+Vector3(0,.08,0)],.026,"17191b")
+		"rotors":
+			# The machine rides on its docking frame, four rotors wide open.
+			g.solid(Vector3(0,.38,-.28),Vector3(.36,.46,.2),T.shade(l,-.14),.88)
+			g.box(Vector3(0,.4,-.39),Vector3(.22,.2,.03),T.glow(k,.6))
+			for s in [-1,1]:g.rod(Vector3(.12*s,.56,-.32),Vector3(.09*s,.9,-.42),.03,STEEL)
+			var old=g.frame
+			g.frame=old*Transform3D(Basis(Vector3.RIGHT,-.34),Vector3(0,1.,-.46))
+			g.solid(Vector3.ZERO,Vector3(.32,.17,.44),"d8d4c2",.72)
+			g.box(Vector3(0,.0,.225),Vector3(.18,.08,.04),DARK)
+			g.box(Vector3(0,.0,.25),Vector3(.12,.05,.02),T.glow(k,.95))
+			g.box(Vector3(0,.1,-.02),Vector3(.1,.04,.3),c)
+			for x in [-1,1]:
+				for z in [-1,1]:
+					var tip=Vector3(.44*x,.07,.28*z)
+					g.limb(Vector3(.1*x,.02,.1*z),tip,[[0,.08,.06],[1,.05,.045]],DARK,5)
+					g.rod(tip-Vector3(0,.05,0),tip+Vector3(0,.05,0),.05,STEEL,.8,7)
+					# A thin guard ring and two blades instead of a solid plate.
+					for j in 10:
+						var a=j*TAU/10.
+						var b=(j+1)*TAU/10.
+						g.rod(tip+Vector3(cos(a)*.24,.03,sin(a)*.24),tip+Vector3(cos(b)*.24,.03,sin(b)*.24),.018,k,1.,4)
+					g.box(tip+Vector3(0,.055,0),Vector3(.44,.014,.06),"dfe7e4",Vector3(.12,.6*x+z,0))
+					g.box(tip+Vector3(0,.055,0),Vector3(.44,.014,.06),"dfe7e4",Vector3(-.12,.6*x+z+PI*.5,0))
+			g.frame=old
+			var from=g.mark()
+			g.rod(Vector3(-.17,.5,-.33),Vector3(-.21,1.72,-.4),.02,DARK,.55)
+			for j in 3:g.rod(Vector3(-.3+.02*j,1.4+.11*j,-.4),Vector3(-.1-.02*j,1.4+.11*j,-.4),.012,PALE,1.,4)
+			g.flex(from,func(v):return (v.y-1.)*.35)
+		"banner":
+			g.box(Vector3(.05,.42,-.31),Vector3(.38,.44,.23),"4c5236")
+			g.box(Vector3(.05,.52,-.43),Vector3(.3,.15,.02),"24281f")
+			for j in 3:g.box(Vector3(-.05+.1*j,.54,-.445),Vector3(.05,.04,.015),T.glow(k,.7))
+			g.rod(Vector3(.05,.66,-.27),Vector3(.24,.69,-.25),.032,DARK)
+			# Company colours hang from a bar over the head, torn at the lower edge.
+			g.rod(Vector3(-.12,.04,-.38),Vector3(-.12,1.94,-.44),.028,"5a4630",.85)
+			g.solid(Vector3(-.12,2.,-.44),Vector3(.08,.16,.08),k,.1,Vector3.ZERO,5)
+			for y in [.3,.62]:g.box(Vector3(-.12,y,-.39),Vector3(.08,.06,.08),DARK)
+			var old=g.frame
+			# Turned against the stance, so that it faces the way the gun points.
+			g.frame=old*Transform3D(Basis(Vector3.UP,.35),Vector3(-.12,1.84,-.46))
+			g.rod(Vector3(-.4,0,0),Vector3(.4,0,0),.022,"5a4630")
+			var from=g.mark()
+			for part in [[0.,.12,"5a5a34"],[.12,.7,"96442a"],[.7,.8,"d8c8a0"],[.8,1.,"5a5a34"]]:
+				var rows=[]
+				for r in 3:
+					var t=lerpf(part[0],part[1],r/2.)
+					var line=[]
+					for i in 7:line.append(Vector3(-.36+.12*i,-.76*t-(.16*absf(sin(i*2.6)) if t==1. else 0.),.03*sin(i*1.7+t*3.)))
+					rows.append(line)
+				g.cloth(rows,part[2],0.)
+			g.flex(from,func(v):return (1.84-v.y)*.7)
+			for z in [-.04,.04]:
+				for j in 2:
+					for s in [-1,1]:g.box(Vector3(.085*s,-.22-.13*j,z),Vector3(.2,.055,.012),"d8c8a0",Vector3(0,0,.6*s))
+			g.frame=old
+		"furnace":
+			g.solid(Vector3(0,.47,-.42),Vector3(.86,.66,.3),c,.82)
+			g.solid(Vector3(0,.42,-.58),Vector3(.5,.4,.1),T.shade(c,.3),.9)
+			for j in 4:g.box(Vector3(0,.28+.085*j,-.635),Vector3(.36,.04,.04),T.glow(k,.85))
+			g.rod(Vector3(-.4,.82,-.42),Vector3(.4,.82,-.42),.14,T.shade(c,.3),1.,9)
+			for s in [-1,1]:
+				g.rod(Vector3(.4*s,.82,-.42),Vector3(.45*s,.82,-.42),.1,DARK,1.,9)
+				g.rod(Vector3(.3*s,.8,-.5),Vector3(.33*s,1.2,-.56),.085,"3a3b3c",.92,8)
+				g.rod(Vector3(.33*s,1.2,-.56),Vector3(.33*s,1.24,-.57),.1,DARK,1.,8)
+				g.rod(Vector3(.33*s,1.235,-.57),Vector3(.33*s,1.25,-.57),.065,T.glow("ff7a2a",.8),1.,8)
+				for j in 2:g.solid(Vector3(.37*s,.26+.4*j,-.58),Vector3(.05,.05,.05),PALE,.8,Vector3.ZERO,6)
+		"barrel":
+			# A rifle as long as its owner, wrapped up, from the calf to over the head.
+			var low=Vector3(.42,-.42,-.42)
+			var high=Vector3(-.4,1.62,-.5)
+			g.limb(low,high,[[0,.1,.1],[.04,.17,.14],[.2,.23,.15],[.42,.22,.17],[.56,.13,.12],[.9,.1,.1],[.905,.15,.15],[1,.14,.14]],T.shade(l,.05),7)
+			for t in [.12,.3,.5,.66,.8]:
+				var p=low.lerp(high,t)
+				var w=.25-.1*float(t>.55)
+				g.limb(p,low.lerp(high,t+.035),[[0,w,.19],[1,w,.19]],T.shade(k,.1),6)
+			var eye=low.lerp(high,.44)+Vector3(0,0,-.13)
+			g.rod(eye,eye+(high-low).normalized()*.34,.05,DARK,1.1,8)
+			for j in 5:
+				var p=low.lerp(high,.55+.09*j)
+				var from=g.mark()
+				g.cloth([[p+Vector3(-.05,0,-.05),p+Vector3(.05,.03,-.05)],[p+Vector3(-.09,-.16,-.1),p+Vector3(.03,-.13,-.1)],[p+Vector3(-.1,-.3-.05*(j%2),-.12),p+Vector3(-.05,-.3,-.12)]],["606434","8c8640","39462d"][j%3],.8)
+				g.flex(from,func(v):return clampf((p.y-v.y)*2.,0.,.8))
+			g.rod(Vector3(-.2,.2,-.29),Vector3(.18,.2,-.29),.08,c)
+		"bombs":
+			# Four shells fan out beside the head like the fingers of a hand.
+			g.solid(Vector3(0,.4,-.44),Vector3(.62,.44,.3),l,.92)
+			g.box(Vector3(0,.4,-.6),Vector3(.4,.12,.03),k)
+			for j in 3:
+				g.box(Vector3(-.12+.12*j,.4,-.618),Vector3(.045,.12,.01),DARK,Vector3(0,0,.5))
+			for i in 4:
+				var s=[-1.,-.36,.36,1.][i]
+				var way=Vector3(.95*s,1.,-.06).normalized()
+				var a=Vector3(.24*s,.4,-.46)
+				var long=.76 if absf(s)==1. else .84
+				g.rod(a,a+way*long,.1,"5d6a3a" if i%2 else "6b5a34",1.,9)
+				g.rod(a+way*(long-.12),a+way*(long-.05),.108,DARK,1.,9)
+				g.rod(a+way*long,a+way*(long+.27),.1,k if i%2 else RED,.12,9)
+				g.rod(a+way*.24,a+way*.31,.11,k,1.,9)
+		"cross":
+			# The bag itself is the cross: arms wider than the shoulders.
+			var old=g.frame
+			g.frame=old*Transform3D(Basis(Vector3.RIGHT,.2),Vector3(0,.68,-.38))
+			g.solid(Vector3(0,.02,0),Vector3(.36,1.12,.24),"e4e0cf",.96)
+			g.solid(Vector3(0,.12,0),Vector3(1.2,.36,.24),"e4e0cf",.98)
+			g.box(Vector3(0,.12,-.125),Vector3(.84,.15,.02),RED)
+			g.box(Vector3(0,.08,-.127),Vector3(.15,.72,.02),RED)
+			for s in [-1,1]:
+				g.box(Vector3(.5*s,.12,0),Vector3(.05,.375,.25),"8f9c98")
+				g.box(Vector3(.3*s,.305,0),Vector3(.12,.02,.08),"8a4136")
+			g.box(Vector3(0,.585,0),Vector3(.2,.03,.13),RED)
+			g.box(Vector3(0,.12,.125),Vector3(.9,.06,.02),l)
+			g.frame=old
+			for s in [-1,1]:
+				g.solid(Vector3(.33*s,.03,-.06),Vector3(.15,.25,.26),"d6d2c0",.92)
+				g.cross(Vector3(.41*s,.04,-.06),.13,RED,Vector3(0,PI*.5,0))
+		"greataxes":
+			for s in [-1,1]:
+				var a=Vector3(.36*s,-.16,-.3)
+				var b=Vector3(-.5*s,1.2,-.37-.04*s)
+				g.rod(a,b,.032,"6a4526")
+				g.rod(a,a.lerp(b,.14),.042,"2f2620")
+				var old=g.frame
+				g.frame=old*Transform3D(Basis(Vector3.BACK,.55*s),b.lerp(a,.1))
+				for x in [-1,1]:
+					g.solid(Vector3(.14*x,0,0),Vector3(.2,.26,.05),"7c8284",1.,Vector3.ZERO,6)
+					g.solid(Vector3(.25*x,0,0),Vector3(.09,.44,.035),"8b9193",1.,Vector3.ZERO,6)
+					g.solid(Vector3(.3*x,0,0),Vector3(.035,.48,.018),"d0d5d0",1.,Vector3.ZERO,4)
+				g.solid(Vector3.ZERO,Vector3(.12,.17,.09),DARK)
+				g.solid(Vector3(.2*s,.05,-.03),Vector3(.1,.12,.012),"6a1d16",.6,Vector3.ZERO,5)
+				g.frame=old
+		"lyre":
+			# Two great ribs rise from the spine and close over the head.
+			g.box(Vector3(0,.42,-.22),Vector3(.1,.5,.09),T.shade(BONE,.16))
+			for s in [-1,1]:
+				for j in 4:g.cord([Vector3(.02*s,.22+.11*j,-.2),Vector3(.2*s,.27+.11*j,-.3),Vector3((.3-.02*j)*s,.22+.11*j,-.18)],.03,BONE,.5)
+				g.cord([Vector3(.05*s,.56,-.27),Vector3(.36*s,.74,-.42),Vector3(.58*s,1.06,-.44),Vector3(.58*s,1.4,-.38),Vector3(.4*s,1.68,-.3),Vector3(.18*s,1.78,-.24)],.066,BONE,.22,6)
+				for j in 3:g.spike(Vector3([.4,.58,.56][j]*s,[.78,1.1,1.46][j],-.42),Vector3([.6,.8,.74][j]*s,[.74,1.16,1.62][j],-.46),.036,BONE)
+			g.ball(Vector3(0,1.42,-.34),Vector3(.2,.22,.2),BONE)
+			for s in [-1,1]:g.ball(Vector3(.05*s,1.43,-.25),Vector3(.06,.06,.04),T.glow(k,1.),6)
+			g.solid(Vector3(0,1.62,-.34),Vector3(.17,.24,.17),T.glow(k,.9),.1,Vector3.ZERO,7)
+			g.cord([Vector3(0,.66,-.26),Vector3(0,1.,-.42),Vector3(0,1.34,-.36)],.03,T.shade(BONE,.25),.7)
+		"flask":
+			# A round flask in an iron cage, its pipes running round to the chest.
+			var p=Vector3(0,.5,-.54)
+			g.rod(p-Vector3(0,.42,0),p-Vector3(0,.26,0),.27,DARK,.9,10)
+			g.loft([[.16,.4,.4,p.z],[.26,.66,.66,p.z],[.42,.78,.78,p.z],[.58,.76,.76,p.z],[.74,.6,.6,p.z],[.86,.3,.3,p.z]],T.glow(k,.5),12)
+			g.solid(p+Vector3(0,.02,0),Vector3(.82,.05,.82),STEEL,1.,Vector3.ZERO,12)
+			for j in 4:
+				var a=PI*.25+j*PI*.5
+				var way=Vector3(cos(a),0,sin(a))
+				g.cord([p+way*.27-Vector3(0,.3,0),p+way*.405,p+way*.28+Vector3(0,.3,0),p+way*.1+Vector3(0,.4,0)],.024,STEEL)
+			g.rod(p+Vector3(0,.36,0),p+Vector3(0,.7,0),.12,"b98343",.8,9)
+			g.rod(p+Vector3(0,.7,0),p+Vector3(0,.76,0),.15,"8d6a3a",1.,9)
+			g.box(p+Vector3(0,.15,-.39),Vector3(.2,.14,.02),"efe6c6",Vector3(.25,0,0))
+			for s in [-1,1]:
+				g.cord([p+Vector3(.06*s,.62,0),p+Vector3(.3*s,.7,.05),Vector3(.52*s,1.0,-.3),Vector3(.56*s,.66,-.04),Vector3(.44*s,.38,.12),Vector3(.22*s,.3,.26)],.042,"b98343",.85,6)
+				g.rod(Vector3(.5*s,.94,-.24),Vector3(.55*s,.88,-.2),.06,DARK)
+			for j in 5:g.ball(p+Vector3(.2*sin(j*2.4),-.02+.07*j,-.3-.06*cos(j*1.7)),Vector3.ONE*(.05+.02*(j%3)),T.glow("d8ff8a",.9),6)
+		"tesla":
+			g.box(Vector3(0,.4,-.32),Vector3(.5,.46,.24),T.shade(l,-.12))
+			for j in 3:g.box(Vector3(0,.28+.11*j,-.445),Vector3(.32,.05,.03),T.glow(k,.75))
+			g.box(Vector3(0,.66,-.33),Vector3(.86,.08,.15),STEEL)
+			for s in [-1,1]:
+				var a=Vector3(.38*s,.6,-.34)
+				var b=Vector3(.46*s,1.5,-.4)
+				g.rod(a-Vector3(0,.14,0),a+Vector3(0,.1,0),.12,DARK,.85,8)
+				g.rod(a,b,.05,"8d6a3a",.7)
+				for j in 5:
+					var t=.2+.155*j
+					g.solid(a.lerp(b,t),Vector3(.34-.036*j,.055,.34-.036*j),"b98343",.92,Vector3(0,0,-.09*s),10)
+				g.solid(b-Vector3(0,.04,0),Vector3(.3,.07,.3),STEEL,.8,Vector3.ZERO,10)
+				g.ball(b+Vector3(0,.07,0),Vector3(.22,.22,.22),T.glow(k,1.),8)
+				g.cord([Vector3(.14*s,.5,-.44),Vector3(.3*s,.42,-.5),Vector3(.38*s,.56,-.4)],.026,T.glow(k,.4))
+			g.cord([Vector3(-.46,1.57,-.4),Vector3(-.27,1.7,-.42),Vector3(-.1,1.56,-.4),Vector3(.09,1.72,-.42),Vector3(.28,1.58,-.4),Vector3(.46,1.57,-.4)],.018,T.glow("d8f4ff",1.))
+		"hoard":
+			# Everything worth carrying, and a tyre. Twice as wide as the one below.
+			g.solid(Vector3(0,.5,-.5),Vector3(.94,.92,.52),l,.86)
+			g.solid(Vector3(.04,1.02,-.48),Vector3(.84,.3,.5),T.shade(c,.12),.62)
+			g.box(Vector3(0,.12,-.5),Vector3(1.02,.06,.56),"6d5334")
+			g.rod(Vector3(-.72,1.24,-.46),Vector3(.62,1.3,-.46),.14,k,1.,9)
+			for x in [-.4,.3]:g.rod(Vector3(x-.03,1.255,-.46),Vector3(x+.03,1.26,-.46),.15,DARK,1.,9)
+			for s in [-1,1]:g.box(Vector3(.26*s,.56,-.765),Vector3(.06,.86,.03),DARK)
+			# Tyre on the left, pots on the right.
+			var hub=Vector3(.62,.5,-.52)
+			for j in 10:
+				var a=j*TAU/10.
+				var b=(j+1)*TAU/10.
+				g.rod(hub+Vector3(0,cos(a),sin(a))*.24,hub+Vector3(0,cos(b),sin(b))*.24,.1,"242526",1.,6)
+			g.rod(hub-Vector3(.05,0,0),hub+Vector3(.05,0,0),.14,PALE,1.,8)
+			g.solid(Vector3(-.56,.74,-.56),Vector3(.34,.09,.34),"3a3a3b",1.1,Vector3(0,0,1.45),10)
+			g.rod(Vector3(-.57,.9,-.56),Vector3(-.64,1.16,-.56),.022,"3a3a3b")
+			g.solid(Vector3(-.6,.32,-.5),Vector3(.24,.24,.24),"8f8a7a",.92,Vector3(0,0,.2),9)
+			g.rod(Vector3(-.5,.62,-.3),Vector3(-.52,.48,-.28),.012,DARK)
+			g.solid(Vector3(-.52,.38,-.28),Vector3(.13,.17,.13),T.glow("ffbe55",.9),.8,Vector3.ZERO,6)
+			g.solid(Vector3(-.52,.48,-.28),Vector3(.15,.035,.15),DARK,.6,Vector3.ZERO,6)
+			g.box(Vector3(.05,.56,-.775),Vector3(.44,.32,.03),"b9b29a",Vector3(0,0,.13))
+			g.box(Vector3(.05,.56,-.795),Vector3(.3,.07,.012),"a43b28",Vector3(0,0,.13))
+			g.limb(Vector3(.3,1.05,-.6),Vector3(.5,1.72,-.62),[[0,.06,.06],[1,.05,.05]],"7a5a38",5)
+			g.limb(Vector3(.1,1.1,-.6),Vector3(.02,1.66,-.66),[[0,.05,.05],[1,.04,.04]],"7a5a38",5)
+			g.box(Vector3(.26,1.64,-.64),Vector3(.56,.07,.06),"8a6a44",Vector3(0,0,.1))
 		"satchel","messenger":
 			g.limb(Vector3(-.2,.63,.05),Vector3(.2,.17,.19),[[0,.07,.05],[1,.07,.05]],l,4)
 			g.limb(Vector3(-.2,.63,-.08),Vector3(.24,.2,-.2),[[0,.07,.05],[1,.07,.05]],l,4)
@@ -473,6 +785,11 @@ static func upper(g,o,s,rank):
 	var c=cloth(o.c,rank)
 	var tone=skin(o)
 	var arm=o.arm
+	if arm=="hydraulic":
+		if s>0:
+			machine_upper(g,o,s)
+			return
+		arm="rolled"
 	var base=tone if arm in ["bare","wrap","mutant"] else c
 	var w={"tight":.88,"puffy":1.14,"quilt":1.16,"plate":1.05,"robe":1.12,"mutant":1.1 if s>0 else 1.42}.get(arm,1.)
 	# Deltoid, triceps behind, biceps ahead, then a narrow joint above the elbow.
@@ -510,6 +827,11 @@ static func fore(g,o,s,rank):
 	var c=cloth(o.c,rank)
 	var tone=skin(o)
 	var arm=o.arm
+	if arm=="hydraulic":
+		if s>0:
+			machine_fore(g,o,s)
+			return
+		arm="rolled"
 	var base=tone if arm in ["rolled","bare","wrap","mutant"] else c
 	var w={"tight":.88,"puffy":1.16,"quilt":1.14,"plate":1.08,"mutant":1. if s>0 else 1.4}.get(arm,1.)
 	g.loft([[-.285,.076*w,.07*w,0],[-.22,.088*w,.084*w,0],[-.13,.124*w,.122*w,.004],[-.05,.138*w,.14*w,.004],[.02,.118*w,.126*w,0]],base,9)
@@ -526,8 +848,31 @@ static func fore(g,o,s,rank):
 		"tight":g.solid(Vector3(0,-.16,-.03),Vector3(.11,.18,.08),DARK,1.1)
 	var naked=arm in ["bare","mutant"]
 	var glove=tone if naked else T.shade(o.g,-.12)
-	hand(g,s,glove,1.35 if arm=="mutant" and s<0 else 1.08,arm=="mutant")
+	hand(g,s,glove,1.75 if arm=="mutant" and s<0 else 1.08,arm=="mutant")
 	if not naked:g.solid(Vector3(0,-.285,0),Vector3(.108,.055,.1),T.shade(glove,.12))
+
+# The left arm of the engineer is a machine: a drum at the shoulder, a strut
+# with its piston, a forearm as thick as a thigh and three steel jaws.
+static func machine_upper(g,o,s):
+	g.rod(Vector3(-.09*s,.0,0),Vector3(.13*s,.0,0),.15,o.k,.95,10)
+	g.rod(Vector3(.13*s,.0,0),Vector3(.155*s,.0,0),.09,DARK,1.,8)
+	g.solid(Vector3(.02*s,-.17,0),Vector3(.15,.28,.16),STEEL,1.1)
+	g.box(Vector3(.1*s,-.16,0),Vector3(.03,.22,.1),o.k)
+	g.rod(Vector3(.0,-.02,-.13),Vector3(0,-.2,-.13),.036,DARK)
+	g.rod(Vector3(0,-.2,-.13),Vector3(0,-.34,-.1),.022,"c9cfcc")
+	g.rod(Vector3(-.11,-.34,0),Vector3(.11,-.34,0),.09,DARK,1.,8)
+
+static func machine_fore(g,o,s):
+	g.loft([[-.27,.24,.23,.0],[-.2,.28,.27,.0],[-.06,.25,.25,0],[.02,.17,.18,0]],o.k,8)
+	for j in 2:g.solid(Vector3(0,-.11-.1*j,0),Vector3(.29,.035,.28),DARK)
+	g.rod(Vector3(.15*s,-.02,-.05),Vector3(.15*s,-.16,-.05),.034,DARK)
+	g.rod(Vector3(.15*s,-.16,-.05),Vector3(.12*s,-.31,-.02),.02,"c9cfcc")
+	g.box(Vector3(.0,-.14,-.14),Vector3(.13,.16,.02),"8a4a20")
+	g.rod(Vector3(0,-.27,0),Vector3(0,-.33,0),.1,STEEL,.85,8)
+	for x in [-1,1]:
+		g.limb(Vector3(.05*x,-.32,-.01),Vector3(.095*x,-.41,.0),[[0,.06,.085],[1,.055,.08]],STEEL,5)
+		g.limb(Vector3(.095*x,-.41,.0),Vector3(.05*x,-.485,.06),[[0,.055,.08],[1,.03,.05]],PALE,5)
+	g.limb(Vector3(0,-.33,-.05),Vector3(0,-.44,-.045),[[0,.07,.06],[1,.05,.05]],STEEL,5)
 
 # Palm towards +Z, thumb on the inner side, fingers curled around a grip.
 static func hand(g,s,c,k=1.,claw=false):

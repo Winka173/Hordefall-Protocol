@@ -39,7 +39,10 @@ static func mark(z,ids,restore=false):
 		var id=ids[i]
 		label.append(LABELS[id])
 		if i==0:
-			z.piece(z.torso,"crest%d"%id,func(m):z.Forms.crest(m,id))
+			# Drawn for a man, worn by something larger.
+			var top=z.piece(z.torso,"crest%d"%id,func(m):z.Forms.crest(m,id))
+			top.scale=Vector3.ONE*1.24
+			top.position.y=-.12
 			continue
 		var node=z.piece(z.torso,"strain-%d-%d"%[id,i],func(m):
 			var c=HUES[id]

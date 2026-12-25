@@ -8,6 +8,8 @@ const CLOTH=Geo.Paint.BURLAP
 const STEEL=Geo.Paint.MACHINE
 const SLICK=Geo.Paint.GROWTH
 const SIZE=[1.16,1.2,1.22,1.24,1.18,1.36,1.12,1.2,1.14,1.22]
+# Six of the ten are men in heavy gear, so their frames differ on purpose.
+const FRAME=[Vector3(1.12,1.04,1.1),Vector3.ONE,Vector3(1.16,.94,1.16),Vector3.ONE,Vector3(.9,1.14,.9),Vector3(1.12,1.02,1.1),Vector3(.92,.94,.92),Vector3(.86,1.2,.86),Vector3(1.04,.88,1.04),Vector3(1.24,.86,1.24)]
 const IRON="4d5356"
 const DARK="24282b"
 const BRASS="b58a3f"
@@ -602,6 +604,7 @@ static func dress(z,id):
 	z.torso.scale=Vector3.ONE
 	z.head.scale=Vector3.ONE
 	z.scale=Vector3.ONE*SIZE[z.breed]
+	z.pivot.scale=FRAME[z.breed]
 	[diver,undertow,bloat,stalker,lantern,plated,trooper,coil,sprayer,sapper][z.breed].call(z)
 	pose(z,0.,0.)
 

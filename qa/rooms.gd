@@ -80,9 +80,22 @@ func run():
 			if id==26:check(g.op.s.calls>=2,"no support")
 		await process_frame
 		if seen.size()==40:break
-	check(seen.size()==40,"room coverage "+str(seen.size()))
-	visit(6)
-	var fuse=g.story.spots.filter(func(s):return s.get("address",-1)==18)
+	# A seed may leave a house out of a planned map: deal again where the plan lists it.
+	const Area=preload("res://area.gd")
+	var fuse=[]
+	for id in range(40).filter(func(v):return v!=18 and not seen.has(v))+[18]:
+		var maps=Area.PLANS.keys().filter(func(m):return load(Area.PLANS[m]).new().SLOTS.any(func(v):return id in v.ids))
+		for n in 12 if maps else 0:
+			visit(maps[n%maps.size()])
+			fuse=g.story.spots.filter(func(v):return v.get("address",-1)==id)
+			if not fuse.is_empty():break
+			g.run_seed+=1
+		if fuse.is_empty():continue
+		if not seen.has(id) and id!=18:touch(fuse[0])
+		seen[id]=true
+	fuse=g.story.spots.filter(func(v):return v.get("address",-1)==18)
+	if fuse.is_empty():check(false,"no fuse store")
+	check(seen.size()==40,"room coverage %d, not %s"%[seen.size(),range(40).filter(func(v):return not seen.has(v))])
 	check(fuse.size()==2,"missing fuses")
 	if fuse.size()!=2:
 		await done()

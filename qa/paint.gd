@@ -51,7 +51,8 @@ func run():
 	check(g.arena.ground_material.get_shader_parameter("painted"),"ground")
 	for target in g.arena.wreckage.targets:
 		if target.kind not in ["house","car"]:continue
-		var expected=Paint.object_type(target.kind)
+		# Modern houses are concrete, the old ones timber and brick.
+		var expected=target.get("finish",Paint.object_type(target.kind))
 		# Every car carries its own coat of paint on the vehicle shader.
 		var worn=target.parts[0].material_override
 		check(worn==Paint.surface(expected) or target.kind=="car" and worn.shader==preload("res://vehicle.gdshader"),"intact "+target.kind)

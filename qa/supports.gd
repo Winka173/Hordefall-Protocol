@@ -279,7 +279,8 @@ func supports(lang):
 	o.s.support=11
 	check(o.auxiliary.cycle(g)==12,"second region")
 	stage([])
-	var spot=g.resolve(Road.street(-4.,1.8),.5)
+	# Machines come by road, so the hero stands beside one.
+	var spot=g.resolve(g.arena.area.near_road(g.arena.area.posts[0],2.5).p if g.arena.area else Road.street(-4.,1.8),.5)
 	g.player.position=g.surface(spot)
 	# Dozer
 	var axis=Road.FORWARD.normalized()
@@ -384,6 +385,9 @@ func supports(lang):
 	# No road: the call comes back.
 	stage([])
 	var shut=[]
+	if g.arena.area:
+		for v in g.arena.area.lanes(g.flat(g.player)):
+			for x in range(1,int(v.hi),2):shut.append([v.at(x),v.yaw(x),Vector2(.5,3.2)])
 	for x in range(-60,61,2):shut.append([Road.street(x,0.),-Road.FORWARD.angle(),Vector2(.5,3.2)])
 	g.arena.walls.append_array(shut)
 	o.s.support=Aux.FIRST+Aux.SIREN

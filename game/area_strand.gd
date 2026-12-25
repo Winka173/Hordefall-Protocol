@@ -95,7 +95,7 @@ func _init():
 	for v in SMOKE:pads.append([v[0],v[1],4.5])
 	for x in HUTS:pads.append([x,114.4,4.])
 	ready_lots(pads)
-	CORE=[[-23,-27.4,0,"ICE HOUSE",44,2,0],[-1.6,-29.4,0,"LIFEBOAT",49,0,1],[-33,-9,62,"NET LOFT",45,0,0]]
+	CORE=[[-23,-27.4,0,"ICE HOUSE",44,2,0],[-1.6,-29.4,0,"LIFEBOAT",49,0,1],[-32.3,-9.4,62,"NET LOFT",45,0,0]]
 	LOT=[57,-110.4,0]
 	SLOTS=[
 		{"take":2,"ids":[28,31,5],"at":row("Coast Road",60.,16.,-1,110.)+row("Coast Road",60.,16.,1,150.)},

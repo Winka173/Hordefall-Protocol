@@ -46,7 +46,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 ## 6. Đóng gói
 
-- [ ] Chốt tên game (trong dự án còn cả RotGun lẫn Hordefall Protocol) trước khi đăng ký mã gói vĩnh viễn trên cửa hàng
+- [x] Tên game: **Hordefall Protocol** (chủ dự án chốt 25/12). Mã gói vẫn là `com.rotgun.survival`, phần này thuộc agent cửa hàng; đổi trước khi đăng ký mã gói vĩnh viễn trên cửa hàng
 - [ ] Đổi phiên bản, xuất Windows và Android, chạy thử từng tệp đã xuất
 - [ ] Ký Windows; khóa ký Android của chủ dự án
 - [ ] iOS: cần máy Mac, tài khoản Apple và mã Team ID (nay là `YOURTEAMID`)

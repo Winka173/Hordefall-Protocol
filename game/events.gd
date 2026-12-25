@@ -60,7 +60,9 @@ func away(game,id):
 		if gap<19. or gap>43. or not game.flow.has(game.nav_cell(p)):continue
 		if game.expedition.evac.sites.any(func(s):return s.distance_to(p)<7.):continue
 		var busy=game.bag.s.ground.any(func(row):return row.pos.distance_to(p)<8.) if game.bag.on else false
-		ranked.append([absf(gap-30.)+r.randf()*9.+20.*float(busy),p])
+		# A second call goes to another place than the one on the air.
+		var taken=active().any(func(j):return j.pos.distance_to(p)<12.)
+		ranked.append([absf(gap-30.)+r.randf()*9.+20.*float(busy)+40.*float(taken),p])
 	if not ranked:return null
 	ranked.sort_custom(func(a,b):return a[0]<b[0])
 	return ranked[0][1]
@@ -94,7 +96,7 @@ func place(game,id,kind,i):
 		p=loc if kind in [RESCUE,REPAIR] else game.arena.area.near_road(loc,2.5).p if game.arena.area else Road.street(loc.dot(Road.FORWARD.normalized()),-2.+(i%3)*2.)
 	game.recent_flow(game.flat(game.player))
 	var found=null
-	for j in 40:
+	for j in 110:
 		var point=game.resolve(p+Vector2.from_angle(j*2.4)*(.13*j),.56)
 		if not game.flow.has(game.nav_cell(point)) or point.length()<3.:continue
 		if game.arena.barrels.any(func(b):return b[0].distance_to(point)<1.45):continue

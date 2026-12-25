@@ -11,6 +11,8 @@ static func dress(z,id):
 	var idx=id-21
 	var skin=COLOR[idx]
 	z.scale=Vector3.ONE*SCALE[idx]
+	# Toads are squat, whatever hops or vaults is long in the leg.
+	z.pivot.scale=[Vector3.ONE,Vector3(.9,1.12,.9),Vector3(.88,1.2,.88),Vector3(1.34,.84,1.3),Vector3(.86,1.16,.86),Vector3.ONE,Vector3.ONE,Vector3(1.05,1.1,1.05)][idx]
 	z.stride=[1.15,1.12,.91,.85,1.09,.74,1.13,.97][idx]
 	if id==21:z.crippled=true
 	if id in [21,22]:

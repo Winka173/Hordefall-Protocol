@@ -23,7 +23,8 @@ func run():
 	for p in path:
 		g.player.position=g.surface(p)
 		check(ex.horde.choose(g),"no valid spawn near detour")
-	g.player.position=g.surface(path[12])
+	# The wide maps have no bypass: fight beside the road at a far place.
+	g.player.position=g.surface(path[12] if path.size()>12 else g.resolve(g.arena.area.near_road(g.arena.area.posts.back(),2.5).p,.5))
 	ex.explored=31.
 	ex.prepare(g,false)
 	ex.battle=15.

@@ -393,7 +393,7 @@ func inside(i):
 	var half=3.46*k.x
 	var m
 	if pick<(.62 if info.door else .3) and k.x>=.8 and k.y>=.8:
-		var gap_width=1.95
+		var gap_width=2.35   # the dead need a whole cell of their grid to get in
 		var z=.42*k.y
 		Parts.partition(low,high,half,gap_width,z,b[4].paint,i)
 		var c=(half+gap_width*.5)*.5

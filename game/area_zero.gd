@@ -110,7 +110,7 @@ func _init():
 	for v in CORE+[LOT]:taken.append([Vector2(v[0],v[1]),8.])
 	taken.append([Vector2(START[0],START[1]),9.])
 	SLOTS=[
-		{"take":4,"ids":[3,5,10,36,4],"at":row("Neon Lane",10.,14.,1,150.).slice(0,5)},
+		{"take":4,"wide":true,"ids":[3,5,10,36,4],"at":row("Neon Lane",10.,14.,1,150.).slice(0,5)},
 		{"take":7,"ids":[8,3,5,1,10,6,3,8],"at":row("Neon Lane",8.,14.4,-1,154.).slice(0,8)},
 		{"take":2,"ids":[1,0,8],"at":row("Canal Street",6.,15.,-1,50.).slice(0,3)},
 		{"take":2,"ids":[9,28,10],"at":row("First Street",66.,14.,-1).slice(0,3)},

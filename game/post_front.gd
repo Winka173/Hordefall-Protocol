@@ -109,13 +109,12 @@ static func after(h,c):
 	var recap=g.last_hits.fatal
 	var rows=[]
 	if o.enabled:
-		rows=[[h.caps(C.CLASSES[o.s.job].name),Post.w(h,"Class","Lớp")],[o.s.cleared,Post.w(h,"Zones","Khu đã dọn")],[o.s.bosses,Post.w(h,"Alphas","Alpha")],[o.s.events,Post.w(h,"Events","Sự kiện")],[o.s.danger,Post.w(h,"Danger","Nguy hiểm")]]
+		rows=[[h.caps(C.CLASSES[o.s.job].name),Post.w(h,"Class","Lớp")],[o.s.cleared,Post.w(h,"Zones","Khu đã dọn")],[o.s.bosses,Post.w(h,"Alphas","Alpha")],[o.s.events,Post.w(h,"Events","Sự kiện")]]
 		if o.s.endless:rows.append([h.clock(o.s.overtime),Post.w(h,"Endless","Vô tận")])
 	else:
 		rows=[[h.caps(g.CHARACTERS[g.pilot]),Post.w(h,"Operator","Nhân vật")],[g.room+1,Post.w(h,"Room","Phòng")],[g.fx_field.stats.damage,Post.w(h,"Damage","Sát thương")]]
 	rows.push_front([h.clock(g.run_time_total),Post.w(h,"Time","Thời gian")])
 	if o.enabled:rows.insert(1,["+%d"%o.s.reward,Post.w(h,"Money","Tiền")])
-	rows.append([g.run_seed,Post.w(h,"Seed","Mã trận")])
 	var wide=1052./rows.size()
 	for i in rows.size():Post.tag(h,c+Vector2(-526+i*wide,-222),wide,rows[i][0],rows[i][1])
 	if recap:g.LastHits.render(h,c+Vector2(-505,-100),recap)

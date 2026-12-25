@@ -90,7 +90,7 @@ var SHUT=[[-152,59],[-162,-30],[-12,-141],[163,-51],[153,48],[-39,125]]
 
 # ---- buildings -------------------------------------------------------------
 var CORE=[[-67,83,86,"SHELTER",24,0,0],[-107,-12,82,"BOILER",18,0,0],[127,-55,-4,"SONDE",27,0,1]]
-var LOT=[-32,96,-150]
+var LOT=[-31,96,-150]
 var SLOTS=[]
 var MARK=[17,14,-34]
 # Open sheds one walks through: [x, y, degrees, half length, half depth, what].

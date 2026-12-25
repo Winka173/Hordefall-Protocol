@@ -530,6 +530,8 @@ func stripped(g,z,dir):
 		g.level.add_child(piece)
 		piece.global_transform=part.global_transform
 		part.visible=false
+		# A weak point torn off by the last hit leaves its hole on the body too.
+		if part.has_meta("wound"):part.get_meta("wound").visible=true
 		fling(g,piece,dir.rotated(rng.randf_range(-.9,.9))*rng.randf_range(2.4,5.),rng.randf_range(3.,5.6),"","","")
 	plates(g,z,dir,4 if g.reduced else 8)
 

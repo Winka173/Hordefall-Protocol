@@ -133,7 +133,7 @@ var SHUT=[[-160,36],[-8,138],[116,144],[151,31],[98,-117]]
 # 0 house, 1 hall, 2 kiosk]. The first list never changes, the seed deals the
 # other slots.
 var CORE=[[-97,15,0,"CUSTOMS",6,2,0],[13,-9,0,"HARBOUR OFFICE",27,1,0],[17,29,90,"CARGO 8",16,3,1]]
-var LOT=[-15.2,36,90]
+var LOT=[-15.7,36,90]
 var SLOTS=[
 	{"take":2,"ids":[28,9],"at":[[-151,12,20,0],[-72,8.4,0,0]]},
 	{"take":3,"ids":[17,31,15],"at":[[-63,-54,-90,1],[-63,-86,-90,1],[-92,-23,0,0]]},

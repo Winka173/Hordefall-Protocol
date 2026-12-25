@@ -98,7 +98,7 @@ static func draw(g,o,rank):
 			hair(g,mane,"short")
 			g.loft([[.09,.34,.36,-.005],[.16,.36,.38,-.005]],"8e2f26",10)
 			g.solid(Vector3(0,.235,-.02),Vector3(.38,.15,.4),c,1.36,Vector3(-.17,0,0),10)
-			g.solid(Vector3(0,.318,-.035),Vector3(.52,.03,.54),T.shade(c,-.08),.9,Vector3(-.17,0,0),10)
+			g.solid(Vector3(0,.318,-.035),Vector3(.58,.035,.58),T.shade(c,-.08),.9,Vector3(-.17,0,0),10)
 			g.solid(Vector3(0,.095,.2),Vector3(.31,.03,.2),"17181b",.9,Vector3(.3,0,0))
 			g.box(Vector3(0,.232,.21),Vector3(.11,.1,.03),k,Vector3(-.2,0,.785))
 			g.rod(Vector3(-.16,.135,.16),Vector3(.16,.135,.16),.016,k)
@@ -156,7 +156,7 @@ static func draw(g,o,rank):
 			g.solid(Vector3(0,.115,0),Vector3(.33,.06,.35),"57432e")
 			for s in [-1,1]:
 				g.rod(Vector3(.15*s,.13,.02),Vector3(.21*s,.15,.02),.065,STEEL,.9,7)
-				g.cord([Vector3(.19*s,.15,.02),Vector3(.32*s,.2,.04),Vector3(.39*s,.36,.08),Vector3(.33*s,.47,.13)],.058,BONE,.1,6)
+				g.cord([Vector3(.19*s,.15,.02),Vector3(.37*s,.19,.04),Vector3(.49*s,.37,.08),Vector3(.43*s,.56,.15)],.075,BONE,.1,6)
 				g.box(Vector3(.09*s,-.01,.165),Vector3(.03,.13,.02),"b5321f",Vector3(0,.35*s,.14*s))
 		"skull":
 			hood(g,c,1.35,1.)
@@ -202,10 +202,11 @@ static func draw(g,o,rank):
 				g.rod(Vector3(.067*s,.185,.18),Vector3(.067*s,.19,.215),.052,DARK,1.,8)
 				g.rod(Vector3(.067*s,.19,.215),Vector3(.067*s,.19,.22),.04,"a8894b",1.,8)
 		"stetson":
-			g.solid(Vector3(0,.105,.0),Vector3(.72,.032,.74),T.shade(c,.12),.97,Vector3(.05,0,0),12)
-			for s in [-1,1]:g.solid(Vector3(.33*s,.135,0),Vector3(.12,.05,.5),T.shade(c,.05),.7,Vector3(0,0,.5*s),6)
-			g.loft([[.11,.36,.4,-.005],[.2,.35,.39,-.01],[.31,.28,.33,-.02],[.335,.19,.27,-.02]],c,10)
-			g.box(Vector3(0,.335,-.02),Vector3(.05,.03,.26),T.shade(c,.4))
+			# The brim is the class: from above it hides the shoulders.
+			g.solid(Vector3(0,.105,.0),Vector3(1.02,.034,.96),T.shade(c,.12),.97,Vector3(.06,0,-.05),14)
+			for s in [-1,1]:g.solid(Vector3(.465*s,.145-.025*s,0),Vector3(.14,.06,.62),T.shade(c,.05),.7,Vector3(0,0,.5*s),6)
+			g.loft([[.11,.38,.42,-.005],[.22,.36,.4,-.01],[.36,.3,.35,-.02],[.39,.2,.28,-.02]],c,10)
+			g.box(Vector3(0,.39,-.02),Vector3(.05,.03,.26),T.shade(c,.4))
 			g.solid(Vector3(0,.145,-.005),Vector3(.372,.05,.412),k,1.,Vector3.ZERO,10)
 			g.box(Vector3(.17,.2,.1),Vector3(.015,.13,.09),"f0e8d2",Vector3(.2,.35,-.2))
 			for s in [-1,1]:g.solid(Vector3(.045*s,-.062,.186),Vector3(.09,.026,.03),mane,.5,Vector3(0,0,.3*s),5)

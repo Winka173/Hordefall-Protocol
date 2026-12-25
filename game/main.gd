@@ -444,6 +444,7 @@ func start(resume=false,kind="classic"):
 			arena.terrain.restore(data.get("terrain",null))
 			convoy.restore(self,data)
 			if op.enabled:op.front.make(self,data.protocol.get("field_sites",{}))
+			if op.enabled and arena.area:story.unseal(self)
 			arena.wreckage.restore(self,data)
 			arena.timber.restore(self,data.get("trees",[]))
 			player.position=surface(resolve(data.get("position",Vector2.ZERO),.34))

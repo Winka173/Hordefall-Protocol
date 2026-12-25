@@ -12,6 +12,9 @@ func run():
 	g.choice("skip")
 	for z in g.enemies:z.queue_free()
 	g.enemies.clear()
+	# The first frames light every surface once, see feel.gd sweep().
+	while g.air.hold:await process_frame
+	for i in 10:await process_frame
 	var a=g.air
 	check(a.lamps.size()>4 and a.vents.size()>2,"lamps and vents read from the map")
 	check(a.lamps.any(func(l):return l.kind==a.PANE),"houses have window light")

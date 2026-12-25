@@ -1,4 +1,4 @@
-# RotGun — quy tắc của dự án
+# Hordefall Protocol (tên cũ: RotGun) — quy tắc của dự án
 
 Áp dụng cho mọi thay đổi về model, màn chơi, hoạt ảnh và giao diện trong dự án này. Ưu tiên yêu cầu mới nhất của chủ dự án.
 

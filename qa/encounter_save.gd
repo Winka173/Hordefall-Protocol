@@ -136,13 +136,14 @@ func run():
 	begin()
 	g.expedition.horde.cooldown=999.
 	var first=opt("QA_FROM",start)
-	for id in range(first,mini(80,first+opt("QA_COUNT",40))):
-		midway(id)
-		if id%4==0:await process_frame
+	# Two at once come first: a run that has seen forty calls has few left to pair.
 	var both=0
 	if first==0:
 		both=pairs()
 		check(both>=8,"only %d pairs fit"%both)
-		await shops()
+	for id in range(first,mini(80,first+opt("QA_COUNT",40))):
+		midway(id)
+		if id%4==0:await process_frame
+	if first==0:await shops()
 	print("Calls resumed midway ",resumed,", pairs ",both)
 	await done()

@@ -103,6 +103,13 @@ func setup(game,entry):
 		# A bike or a yard module may already stand there.
 		if game.arena.area:p=game.arena.area.crates[i]
 		if game.arena.layout_version>=6:p=game.resolve(p,.42)
+		if game.arena.area:
+			# Pushed out of one post and into the next: look for free ground around it.
+			for k in 40:
+				var q=p+Vector2.from_angle(k*2.4)*.35*sqrt(k)
+				if game.resolve(q,.62).distance_to(q)<.001:
+					p=q
+					break
 		spots.append({"pos":p,"node":stash(game,p,i,false),"kind":"gear" if i else "part","id":i,"done":false})
 	if game.arena.area:
 		for v in game.arena.area.places:spots.append({"pos":v.pos,"node":stash(game,v.pos,spots.size()%3,false),"kind":v.kind,"id":spots.size(),"done":false})
@@ -134,6 +141,43 @@ func setup(game,entry):
 			return
 		craft.park()
 	game.land()
+
+# Fences, sheds and shelves are dealt out by the seed and now and then close a
+# corner. What lies in there moves to the nearest ground one can walk to.
+# Boarded houses are shut on purpose.
+const POCKET=420
+func unseal(game):
+	if game.walkable.is_empty():game.rebuild_navigation()
+	for spot in spots:
+		if game.op.front.lots.blocked(spot.get("address",-1)):continue
+		if not free_way(game,spot.pos,1.33).is_empty():continue
+		for k in 160:
+			var q=spot.pos+Vector2.from_angle(k*2.4)*.8*sqrt(k)
+			if not game.walkable.has(game.nav_cell(q)) or game.resolve(q,.62).distance_to(q)>.001:continue
+			if spots.any(func(o):return o!=spot and o.pos.distance_to(q)<1.8):continue
+			if free_way(game,q,.7).is_empty():continue
+			spot.node.position+=Vector3(q.x-spot.pos.x,0,q.y-spot.pos.y)
+			spot.pos=q
+			break
+
+# The cells around a point from which one gets away, empty in a pocket.
+func free_way(game,p,far):
+	var c=game.nav_cell(p)
+	for x in range(-2,3):
+		for y in range(-2,3):
+			var from=c+Vector2i(x,y)
+			if not game.walkable.has(from) or game.nav_point(from).distance_to(p)>far:continue
+			var seen={from:true}
+			var queue=[from]
+			var i=0
+			while i<queue.size() and queue.size()<POCKET:
+				for next in game.links(queue[i]):
+					if seen.has(next):continue
+					seen[next]=true
+					queue.append(next)
+				i+=1
+			if queue.size()>=POCKET:return queue
+	return []
 
 func stash(game,p,i,objective):
 	var g=Geo.new()

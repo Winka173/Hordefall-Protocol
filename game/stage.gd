@@ -420,6 +420,8 @@ func frame(g,dt):
 	if brief:
 		goal=Vector4(0,1.42,5.35,1.03)
 		spot=.5-251./(size.x/maxf(1.,minf(size.y/696.,size.x/1160.)))
+	# A banner or a pair of coils must not leave the picture.
+	goal+=Vector4(0.,.35,2.2,.5)*g.player.crown
 	goal.x=-(spot-.5)*2.*goal.z*tan(deg_to_rad(FOV)*.5)*wide
 	view=goal if view==Vector4.ZERO or g.preview else view.lerp(goal,1.-exp(-dt*7.))
 	var sway=Vector3(.05*sin(seconds*.31),.022*sin(seconds*.47),0.)

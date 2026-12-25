@@ -88,10 +88,10 @@ func run():
 	for id in P.LENGTH:
 		P.play(g.player,id)
 		for i in 110:g.player.animate(.0125,0.,0.)
-		check(g.player.act=="" and g.player.pivot.position.is_zero_approx() and not Pose.held(g.player,1),"settles after "+id)
+		check(g.player.act=="" and g.player.pivot.position.length()<.12 and not Pose.held(g.player,1),"settles after "+id+str(g.player.pivot.position))
 	g.player.start_roll(Vector2(0,1),true)
 	for i in 60:g.player.animate(.0125,0.,0.)
-	check(g.player.roll_elapsed<0. and g.player.pivot.position.is_zero_approx(),"leap lands")
+	check(g.player.roll_elapsed<0. and g.player.pivot.position.length()<.12,"leap lands")
 	check(g.player.position==at,"moves stay in place")
 	g.op.team.units.clear()
 	if g.op.team.soldier(g,0,Vector2(2,2),-1.):

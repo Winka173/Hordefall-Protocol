@@ -36,6 +36,19 @@ var spare_id=-1
 const Wardrobe=preload("res://wardrobe.gd")
 var look={}
 var fabric
+# The build of a class, set by physique.gd. Height, gun pushed out by the chest,
+# belly the hands go round, then how the body holds itself.
+var tall:=1.
+var bulk:=0.
+var girth:=1.
+var crown:=0.
+var behind:=0.
+var hold:=Vector3.ZERO
+var belly:=Vector2.ZERO
+var stoop:=0.
+var sink:=0.
+var splay:=0.
+var waddle:=0.
 var orbs=[]
 var wear={}
 var drift=Vector3.ZERO
@@ -166,6 +179,10 @@ var feel={}
 var breed=-1
 # Specialist species with a silhouette of its own. See forms.gd.
 var form=-1
+# Body type of an ordinary one and the arm it lost long ago. See builds.gd.
+const Builds=preload("res://builds.gd")
+var build:=0
+var stub:=-1
 
 func piece(parent,key,fn):
 	var id=str(kind)+key
@@ -209,7 +226,7 @@ func create(type):
 		Wardrobe.outfit(self,"p0")
 	else:
 		stride=randf_range(.88,1.12)
-		torso.scale.x=[1.,.91,1.02,.82,.91,.99,1.31,1.47][kind]
+		torso.scale.x=Forms.GIRTH[kind]
 		head.scale.x=.906/pow(torso.scale.x,.67)
 		clock=randf()*6.28
 		quirk=fposmod(clock*7.13,1.)
@@ -376,14 +393,19 @@ func carry(id):
 	spare=MeshInstance3D.new()
 	spare.mesh=Dress.paint(id,"all",Arsenal.whole(id),gun_finish)
 	torso.add_child(spare)
-	if id in [0,5,27]:
-		spare.transform=Transform3D(Basis(Vector3(1,0,0),Vector3(0,.12,.99),Vector3(0,-.99,.12)).orthonormalized().scaled(Vector3.ONE*.86),Vector3(-.315,.22,-.06))
+	strap()
+
+# Where it hangs depends on the hips and on the pack of the class.
+func strap():
+	if spare_id<0 or not is_instance_valid(spare):return
+	if spare_id in [0,5,27]:
+		spare.transform=Transform3D(Basis(Vector3(1,0,0),Vector3(0,.12,.99),Vector3(0,-.99,.12)).orthonormalized().scaled(Vector3.ONE*.86),Vector3(-.315*girth,.22,-.06))
 	else:
 		var along=Vector3(.42,-.9,0).normalized()
 		var flat=Vector3(0,0,-1)
 		var box=spare.mesh.get_aabb()
 		var turn=Basis(flat,along.cross(flat),along)
-		spare.transform=Transform3D(turn.scaled(Vector3.ONE*.9),Vector3(-.02,.4,-.6)-turn*Vector3(0,box.get_center().y,box.get_center().z)*.9)
+		spare.transform=Transform3D(turn.scaled(Vector3.ONE*.9),Vector3(-.02,.4,-.6-behind)-turn*Vector3(0,box.get_center().y,box.get_center().z)*.9)
 
 # Keep the lower body in world space while the gun follows input immediately.
 func animate(dt,speed,angle):
@@ -415,13 +437,16 @@ func animate(dt,speed,angle):
 	else:
 		travel_yaw=lerp_angle(travel_yaw,heading,1.-exp(-dt*(15. if moving>0. else 10.)))
 	if kind:
-		if swipe>swipe_seen+.02 and breed<0:Footwork.begin(self)
+		if swipe>swipe_seen+.02 and breed<0:
+			Footwork.begin(self)
+			if stub>=0 and blow_kind<Footwork.SNATCH:Builds.strike(self,Footwork.SWING)
 		elif kind==5 and cooldown>wait_seen+2.4 and breed<0 and dt>0.:Footwork.begin(self,Footwork.RETCH)
 		wait_seen=cooldown
 		var hips=wrapf(travel_yaw-rotation.y,-PI,PI)
 		pivot.rotation=Vector3(0.,hips,0.)
 		shamble(beat,speed,hips)
 		if form>=0:Forms.pose(self,dt,speed)
+		elif build:Builds.pose(self)
 		if breed>19:Horror.pose(self,dt,speed)
 		elif breed>9:Beast.pose(self,dt,speed)
 		elif breed>=0:Breed.pose(self,dt,speed)
@@ -442,6 +467,12 @@ func animate(dt,speed,angle):
 	torso.position.y=.916+.009*sin(breath)-lean*.6
 	torso.rotation=Vector3(.106+.049*stride_weight+lean-stagger*.122+lag.x-.02*bob,-hips+step*.032+lag.y,.047*step+hit_side*stagger*.28+lag.z)
 	head.rotation=Vector3(-.13-.036*stride_weight+.017*bob-.21*stagger-lag.x*.55-lag_v.x*.012,-step*.026-lag.y*.6,-.036*step+hit_side*stagger*.37-lag.z*.7)
+	# Every class has a bearing of its own: bent, upright, rolling on fat legs.
+	torso.rotation.x+=stoop
+	head.rotation.x-=stoop*.9
+	var roll=cos(clock)*stride_weight*waddle
+	torso.rotation.z+=roll
+	head.rotation.z-=roll*.7
 	var brace=combat_pose*stride_weight
 	var loose=(1.-combat_pose)*stride_weight
 	var lower=draw_motion*.89+load_motion*.32+dash_pose*.14+.28*loose-.09*brace
@@ -530,20 +561,21 @@ func stand(dt,speed,heading):
 		squat+=squat_v*h
 	var w=stride_weight
 	var ground=lerpf(.56,GROUND_RUN,smoothstep(1.5,4.,tread))
-	var stride=minf(Footwork.reach(tread,ground),.4)*(-1. if backing else 1.)
+	var stride=minf(Footwork.reach(tread,ground)/tall,.4)*(-1. if backing else 1.)
 	var still=1.-w
 	var brace=combat_pose*still
 	var way=wrapf(heading+(PI if backing else 0.)-hip_yaw,-PI,PI) if tread>.3 else 0.
 	var y=-(.02+.045*w+.05*brace+.043*dash_pose+.05*shuffle+clampf(squat,-.03,.3)+.028*cos(clock*2.)*w+crouch.x)
-	var shift=-cos(clock)*.03*w
-	pivot.position=Vector3(shift,y,0.)
+	y-=sink
+	var shift=-cos(clock)*(.03+.5*maxf(0.,waddle))*w
+	pivot.position=Vector3(shift,y,0.)*tall
 	var fore=cos(way)
 	var aside=sin(way)
 	for i in 2:
 		var side=i*2-1
 		var f=Footwork.foot(fposmod((clock-PI*i)/TAU+ground*.5,1.),ground,stride,(.17+.05*w)*minf(1.,w*1.6)+.08*shuffle)
 		# Set for a shot: left foot ahead, right foot out behind.
-		Footwork.leg(thighs[i],calves[i],.03+f.x*fore+side*(.05*still+.12*brace)+(crouch.z if i else crouch.y),Footwork.HIP+y-f.y,f.x*aside-shift+side*(.02+.045*brace))
+		Footwork.leg(thighs[i],calves[i],.03+f.x*fore+side*(.05*still+.12*brace)+(crouch.z if i else crouch.y),Footwork.HIP+y-f.y,f.x*aside-shift+side*(.02+.045*brace+splay))
 	crouch=Vector3.ZERO
 	return wrapf(hip_yaw-rotation.y,-PI,PI)
 const GROUND_RUN=.4
@@ -745,9 +777,9 @@ func roll_pose(dt):
 	var yaw=wrapf(roll_heading-rotation.y,-PI,PI)
 	var axis=Vector3(cos(yaw),0,-sin(yaw))
 	var turn=Basis(axis,spin)
-	var center=Vector3(0,.99,0)
-	pivot.basis=turn*Basis(Vector3.UP,lerp_angle(pivot.rotation.y,yaw,tuck))
-	pivot.position=Vector3(0,.99-.45*tuck+.1*sin(PI*t),0)-turn*center
+	var center=Vector3(0,.99*tall,0)
+	pivot.basis=(turn*Basis(Vector3.UP,lerp_angle(pivot.rotation.y,yaw,tuck))).scaled(Vector3.ONE*tall)
+	pivot.position=Vector3(0,.99*tall-(.45-bulk)*tuck+.1*sin(PI*t),0)-turn*center
 	torso.rotation=torso.rotation.lerp(Vector3(.96,0,.18),tuck)
 	head.rotation.x=lerpf(head.rotation.x,.58,tuck)
 	for i in 2:
@@ -865,52 +897,8 @@ func costume(type):
 	if type>=21:
 		Feral.dress(self,type)
 		return
-	var tint=["","a84427","bea53f","454c55","635848","9e4938","974735","804839","b55c31","463d2c","ac9470","728f82","3b4454","896535","748849","674432","5d5341","bc6b2a","682f36","685658","c49a39"][type]
-	if type in [3,8,10,17,18]:
-		shield=48 if type!=3 else 89
-		plate=piece(torso,"armor"+str(type),func(g):
-			g.solid(Vector3(0,.375,.066),Vector3(.561,.484,.401),tint,1.18)
-			for i in 4:g.box(Vector3(0,.234+i*.092,.294),Vector3(.425,.052,.077),"483e34")
-			if type==3:
-				g.box(Vector3(.047,.259,.536),Vector3(.786,1.048,.097),"34373d",Vector3(-.111,0,0))
-				for j in [-1,1]:g.box(Vector3(.047+.32*j,.259,.598),Vector3(.035,.957,.052),"97999b",Vector3(-.111,0,0))
-				g.box(Vector3(.047,.54,.566),Vector3(.511,.129,.05),"8d9b99"))
-	piece(torso,"gear"+str(type),func(g):
-		match type:
-			1,8,12,20:
-				g.rod(Vector3(0,.065,-.363),Vector3(0,.762,-.363),.199,tint,1,10)
-				for y in [.161,.314,.627]:g.rod(Vector3(0,y,-.363),Vector3(0,y+.067,-.363),.209,"423730",1,10)
-				g.rod(Vector3(0,.778,-.363),Vector3(.263,.833,-.391),.038,"cfa153")
-				g.rod(Vector3(.195,.832,-.363),Vector3(.32,.48,-.14),.022,"3f3934")
-				g.box(Vector3(0,.491,-.562),Vector3(.209,.208,.03),"e4cc87",Vector3(0,0,.785))
-			6:
-				g.rod(Vector3(0,.747,.212),Vector3(.151,.478,.428),.046,"ad412e")
-				g.rod(Vector3(.151,.478,.428),Vector3(-.045,.144,.441),.048,"963525",.42)
-			2,7,14,18:
-				for i in 7:
-					var a=i*2.4
-					g.solid(Vector3(.254*sin(a),.42+.217*cos(a),-.257),Vector3(.247,.296,.24),Color(tint).lightened(.074*i),.76,Vector3.ZERO,6)
-				g.solid(Vector3(0,.675,.188),Vector3(.34,.261,.369),tint,.809)
-			11,15:
-				g.solid(Vector3(0,.371,-.339),Vector3(.481,.46,.326),tint)
-				g.box(Vector3(0,.381,-.517),Vector3(.31,.093,.031),"f9eed9")
-				g.box(Vector3(0,.381,-.517),Vector3(.089,.303,.031),"f9eed9")
-			17:
-				g.rod(Vector3(.4,-.52,.25),Vector3(.4,1.05,.25),.037,"524535")
-				g.solid(Vector3(.4,1.039,.25),Vector3(.527,.074,.527),"b13e2a",1,Vector3(PI*.5,0,0))
-				g.box(Vector3(.4,1.039,.302),Vector3(.348,.082,.037),"eadbb5")
-			_:
-				for side in [-1,1]:
-					g.solid(Vector3(.291*side,.534,0),Vector3(.273,.251,.362),tint,.766)
-					g.rod(Vector3(side*.198,.156,-.18),Vector3(side*.153,.581,-.229),.038,"514432")
-				g.solid(Vector3(0,.216,0),Vector3(.534,.17,.417),tint)
-		return
-	)
-	if type in [1,3,8,11,16,17,20]:
-		piece(head,"hat"+str(type),func(g):
-			g.solid(Vector3(0,.201,0),Vector3(.461,.245,.48),tint,.727)
-			g.solid(Vector3(0,.134,.028),Vector3(.498,.058,.553),tint)
-			if type in [3,8]:g.box(Vector3(0,.008,.232),Vector3(.422,.172,.063),"2f3c41",Vector3(-.153,0,0)))
+	# Each one wears the outline of the species it became later. See forms.gd.
+	Forms.role(self,type)
 
 func alpha(index):
 	boss_type=index

@@ -6,6 +6,7 @@ const T=preload("res://tailor.gd")
 const A=preload("res://attire.gd")
 const Heads=preload("res://heads.gd")
 const Gear=preload("res://trappings.gd")
+const Physique=preload("res://physique.gd")
 const Paint=preload("res://art/materials.gd")
 const CLOTH=preload("res://art/wear.gdshader")
 const BONES=["torso","head","upper0","upper1","fore0","fore1","thigh0","thigh1","calf0","calf1"]
@@ -146,16 +147,19 @@ static func layers(bone,o):
 
 static func mesh(bone,o):
 	var list=layers(bone,o)
-	var key=bone+"|"+"|".join(list.map(func(row):return row[0]))
+	# Clothes of a class are cut to its own body, see physique.gd.
+	var own=o.id if o.id[0]=="j" else ""
+	var key=own+bone+"|"+"|".join(list.map(func(row):return row[0]))
 	if meshes.has(key):return meshes[key]
 	var v=PackedVector3Array()
 	var n=PackedVector3Array()
 	var c=PackedColorArray()
 	for row in list:
-		var id=bone+row[0]
+		var id=own+bone+row[0]
 		if not drawn.has(id):
 			var g=T.new()
 			row[1].call(g)
+			Physique.fit(g,o.id,bone,row[0])
 			drawn[id]=[g.vertices,g.normals,g.colors]
 		var part=drawn[id]
 		v.append_array(part[0])
@@ -198,6 +202,7 @@ static func dress(a,o):
 		node.mesh=mesh(name,o)
 		node.material_override=a.fabric
 	a.look=o.duplicate(true)
+	Physique.shape(a,o.id)
 	var orbs=o.rise[4]
 	while a.orbs.size()>orbs:a.orbs.pop_back().queue_free()
 	while a.orbs.size()<orbs:

@@ -16,10 +16,12 @@ var arena
 var rng
 var hard
 var shells
+const Modern=preload("res://area_modern.gd")
 var cast            # poured concrete and paint on it, see area_modern.gd
 var chunks={}
 var kept=[]          # ground that must stay clear: [pos, yaw, half size]
 var stamps={}
+var doors=[]         # ground a hero walks to a front door
 var spare=[]         # house slots the seed left empty
 var missed=[]
 
@@ -109,6 +111,10 @@ func raise(d):
 		d.lot_spot=Vector2(plan.LOT[0],plan.LOT[1])
 		d.lot_yaw=deg_to_rad(plan.LOT[2])
 		d.cache=d.lot_spot-front(d.lot_yaw)*.21
+		# The outpost itself is raised later, its way in is held from now on.
+		var way=[d.lot_spot+front(d.lot_yaw)*2.8,d.lot_yaw,Vector2(.45,2.8)]
+		doors.append(way)
+		keep(way[0]+front(d.lot_yaw)*2.5,Vector2(1.2,2.8),d.lot_yaw)
 	var m=plan.MARK
 	preload("res://monuments.gd").place(arena,area.id,Vector2(m[0],m[1]),deg_to_rad(m[2]))
 	if arena.night:arena.sector.glow(arena)
@@ -119,14 +125,31 @@ func doorway(b):
 	var size=b[4].footprint
 	keep(b[0],Vector2(3.9,3.)*size,b[3])
 	keep(b[0]+out*(2.7*size.y+2.6),Vector2(1.3,2.8),b[3])
+	doors.append([b[0]+out*2.8,b[3],Vector2(.45,2.8)])
+
+# Set pieces and road blocks are drawn by hand and the houses are dealt, so a
+# solid piece that would stand in a doorway is left out.
+func shuts(row,p,yaw):
+	if row[0]=="reeds" or not doors.any(func(v):return v[0].distance_squared_to(p)<90.):return false
+	var room=taken(row)
+	yaw+=PI*.5 if row[0] in ["car","fleet","truck"] else 0.
+	for w in doors:
+		var q=(p-w[0]).rotated(w[1]).abs()-w[2]
+		var c=absf(cos(w[1]-yaw))
+		var s=absf(sin(w[1]-yaw))
+		if q.x<room[0]*c+room[1]*s and q.y<room[0]*s+room[1]*c:return true
+	return false
 
 func homes(d):
 	for g in plan.SLOTS:
 		var ids=shuffle(g.ids.duplicate())
 		var slots=shuffle(g.at.duplicate())
+		# One lot of this row takes a broad house, or the market would never be dealt.
+		if g.has("wide"):slots[0]=slots[0].slice(0,3)+[1]
+		var left=g.take
 		for i in slots.size():
 			var v=slots[i]
-			if i>=g.take:
+			if left<=0:
 				spare.append(v)
 				continue
 			if ids.is_empty():ids=shuffle(g.ids.duplicate())
@@ -139,7 +162,17 @@ func homes(d):
 			var p=Vector2(v[0],v[1])
 			own(p)
 			var size=Vector3(1.3,1.2,1.14) if v[3]==1 else (Vector3(.74,.9,.8) if v[3]==2 else Vector3(rng.randf_range(.9,1.1),rng.randf_range(.94,1.12),rng.randf_range(.88,1.06)))
-			d.structure(arena,p,4,Region.SIGNS[id],Region.PALETTE[(id+i*3)%8],deg_to_rad(v[2]+rng.randf_range(-2.,2.)),size,id)
+			var yaw=deg_to_rad(v[2]+rng.randf_range(-2.,2.))
+			var free=clear_road(p,yaw,size,id)
+			if free==null and slots.size()-i>left:
+				# No room for this one here, and there are other places.
+				ids.push_front(id)
+				spare.append(v)
+				continue
+			left-=1
+			if free!=null:p=free
+			own(p)
+			d.structure(arena,p,4,Region.SIGNS[id],Region.PALETTE[(id+i*3)%8],yaw,size,id)
 			var b=d.buildings.back()
 			b[4]["address"]=id
 			b[4]["loot"]=Region.LOOT[Region.category(id)]
@@ -147,7 +180,31 @@ func homes(d):
 			doorway(b)
 			if g.has("yard"):yard(b)
 
-# A picket or hedge around the back of a house, with one gap.
+# The drawing names a place for a house of the usual size. A bigger one steps
+# back from the kerb, and so does one whose roof would hide the road behind it.
+func clear_road(p,yaw,size,id):
+	var from=p
+	var points=[[-3.5,0.],[3.7,0.],[-3.6,3.9],[0.,5.7]]
+	var style=Modern.style(arena,p,id)
+	if style and Modern.LOOKS[style][9]==1 and size.y>.95:points.append([-2.2,7.9])
+	for turn in 3:
+		var push=Vector2.ZERO
+		for x in [-1,0,1]:
+			for v in points:
+				var q=p+Vector2(4.3*x*size.x,v[0]*size.z).rotated(-yaw)-Vector2(0,v[1]*size.y*1.22)
+				var near=area.near_road(q,2.5 if v[1] else 0.)
+				if near.gap==INF:continue
+				var out=near.dir.orthogonal()
+				if (p-near.p).dot(out)<0.:out=-out
+				var lack=near.half+(-1.8 if v[1] else .8)-(q-near.p).dot(out)
+				if lack>push.length():push=out*lack
+		if push.length()<.1:return p if p==from or area.room(p)>3.4 else null
+		p+=push
+		if p.distance_to(from)>2.6:return null
+	return null
+
+# A picket or hedge around the back of a house, with two gaps: a neighbour may
+# stand in front of one.
 func yard(b):
 	var out=front(b[3])
 	var right=Vector2(out.y,-out.x)
@@ -157,7 +214,7 @@ func yard(b):
 	var k=0
 	for v in [[-1,.2],[-1,-.8],[-.62,-1.3],[.0,-1.3],[.62,-1.3],[1,-.8],[1,.2]]:
 		k+=1
-		if k-1==gap:continue
+		if k-1==gap or k-1==(gap+3)%7:continue
 		var p=b[0]+right*v[0]*(size.x+.9)-out*(size.y*0.+(-v[1])*(size.y+1.6))
 		var turn=b[3]+(PI*.5 if absf(v[0])>.9 else 0.)
 		if area.inside(p) and area.road_gap(p)>.5 and open(p,[1.3,.2],turn,.05):put(kind,p,turn)
@@ -174,6 +231,7 @@ const PLAIN={"wire":[3],"hedge":[4.4],"hesco":[4],"reeds":[[1.6,.8]],"crops":[[3
 
 # Repeated props are built once and copied, which keeps the map quick to load.
 func put(row,p,yaw):
+	if shuts(row,p,yaw):return
 	own(p)
 	var kind=row[0]
 	if row.size()<2 and PLAIN.has(kind):row=[kind]+PLAIN[kind]
@@ -203,11 +261,14 @@ func copy(s,g,p,yaw,y=0.,code=-1):
 	var t=Transform3D(Basis(Vector3.UP,yaw),Vector3(p.x,y,p.y))
 	g.copy(t,s[0] if s[0] is Geo else s,code)
 
+func taken(row):
+	if row[0] in ["car","fleet"]:return [1.3,2.6]
+	if row[0]=="truck":return [1.6,4.6]
+	if row[0]=="crops" and row.size()>1:return [row[1][0]*.5+.2,row[1][1]*.5+.2]
+	return Outer.space(row[0])
+
 func add(row,p,yaw,margin=.4):
-	var size=Outer.space(row[0])
-	if row[0] in ["car","fleet"]:size=[1.3,2.6]
-	if row[0]=="truck":size=[1.6,4.6]
-	if row[0]=="crops":size=[row[1][0]*.5+.2,row[1][1]*.5+.2]
+	var size=taken(row)
 	if not open(p,size,yaw+(PI*.5 if row[0] in ["car","fleet","truck"] else 0.),margin):
 		missed.append([row[0],p.round()])
 		return false
@@ -285,11 +346,20 @@ func choose_sites():
 	for v in list:
 		if area.works.size()>=8:break
 		var spot=area.roadside(Vector2(v[0],v[1]),2.7)
-		if not open(spot[0],[4.2,1.5],spot[1],.1):
+		if not open(spot[0],[4.3,2.2],spot[1],.1):
 			missed.append(["site",v])
 			continue
 		area.works.append(spot)
-		keep(spot[0],Vector2(4.4,1.7),spot[1])
+		keep(spot[0],Vector2(4.5,2.3),spot[1])
+	# Where the seed put something on too many of them, a few steps along the road.
+	for v in list:
+		for k in 7:
+			if area.works.size()>=8:return
+			var spot=area.roadside(Vector2(v[0],v[1])+Vector2.from_angle(k*.9)*7.,2.7)
+			if area.works.any(func(o):return o[0].distance_to(spot[0])<14.) or not open(spot[0],[4.3,2.2],spot[1],.1):continue
+			area.works.append(spot)
+			keep(spot[0],Vector2(4.5,2.3),spot[1])
+			break
 
 func caches():
 	for v in shuffle(plan.PLACES.duplicate()):

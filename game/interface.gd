@@ -342,20 +342,20 @@ func draw(h,c):
 	if report:
 		preload("res://post_front.gd").ending(h,c)
 		return true
-	if g.state=="atlas":h.panel(c-Vector2(566,327),1132,655,11)
-	elif g.state=="bag" or g.state=="paths" and bags.live(g):
+	if g.state=="bag" or g.state=="paths" and bags.live(g):
 		bags.render(h,c,g.state=="paths")
 		return true
 	elif g.state!="brief" or not g.stage.on(g):Post.panel(h,c)
 	if not g.state in ["forge","board"]:more=false
 	var titles=["EXPEDITION",Post.w(h,"BASE","CĂN CỨ"),"SKILLS","WORKSHOP","NEXT SECTOR",Post.w(h,"YOU WON","THẮNG RỒI"),"RESEARCH","RUN HISTORY",Post.w(h,"COLLECTION","SỔ SƯU TẬP"),"FIELD MAP",Post.w(h,"CLASSES AND LOOKS","LỚP VÀ NGOẠI HÌNH"),"SYNERGIES","BUILD TEST","RESEARCH FOCUS","ADVANCED GEAR",Post.w(h,"GOALS","MỤC TIÊU"),"STARTING KIT","ALPHA REWARD","RULES",o.director.Deals.TITLE.get(o.director.counter.get("kind",""),"") if o.enabled else "","COSMETICS","FITTING ROOM",""]
 	var title=titles[PANELS.find(g.state)]
-	if g.state=="atlas":h.banner(title,c-Vector2(0,302),45)
-	elif g.state!="brief":Post.header(h,c,{"forge":Post.w(h,"MORE","KHÁC"),"board":Post.w(h,"RECORDS","KỶ LỤC")}[g.state] if more else title)
+	if g.state=="atlas":title=C.MAPS[o.s.map][0]
+	if g.state!="brief":Post.header(h,c,{"forge":Post.w(h,"MORE","KHÁC"),"board":Post.w(h,"RECORDS","KỶ LỤC")}[g.state] if more else title)
 	match g.state:
 		"atlas":
 			preload("res://atlas.gd").render(h,c)
-			if o.s.calls and not o.Rules.active(o.s,o.Rules.ISOLATED):key(h,c+Vector2(238,248),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
+			h.label(("KHU" if g.language==1 else "SECTOR")+" %d / 4"%(g.room+1),c+Vector2(526,-285),28,Post.FADED,1,0)
+			if o.s.calls and not o.Rules.active(o.s,o.Rules.ISOLATED):key(h,c+Vector2(238,252),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
 		"preferences":
 			o.Focus.render(h,c,self)
 		"ascend":b.Ascend.render(h,c,self)
@@ -419,8 +419,7 @@ func draw(h,c):
 			elif filter==29:Codex.parts(h,c,self)
 			elif filter in [0,2]:Codex.portraits(h,c,self,rows,CODEX[filter])
 			else:Codex.list(h,c,self,groups[filter],CODEX[filter],rows)
-	if g.state=="atlas":key(h,c+Vector2(-510,252),285,"BACK","return")
-	else:Post.back(h,c)
+	Post.back(h,c)
 	return true
 
 func combat(h):

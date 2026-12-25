@@ -1572,6 +1572,10 @@ static func vacant(arena,p,yaw,foot,room=.2):
 		if w[0].distance_squared_to(p)<400. and apart(p,yaw,foot,w)<room:return false
 	for b in arena.barrels:
 		if apart(p,yaw,foot,[b[0],0.,Vector2(.4,.4)])<room:return false
+	# The field sites are set down after the cars, so their ground is held.
+	if arena.area:
+		for w in arena.area.works:
+			if apart(p,yaw,foot,[w[0],w[1],Vector2(4.55,1.6)])<room:return false
 	var d=arena.get_meta("district")
 	# Story.gd puts two crates on the kerb here.
 	for x in ([-14.5,14.5] if not arena.area else []):

@@ -118,7 +118,7 @@ func _init():
 	taken.append([Vector2(START[0],START[1]),9.])
 	SLOTS=[
 		{"take":3,"ids":[3,5,10,8],"at":row("Mall Boulevard",150.,15.,-1).slice(0,4)},
-		{"take":3,"ids":[4,6,3,5],"at":row("Mall Boulevard East",8.,15.,-1,96.).slice(0,4)},
+		{"take":3,"wide":true,"ids":[4,6,3,5],"at":row("Mall Boulevard East",8.,15.,-1,96.).slice(0,4)},
 		{"take":2,"ids":[10,8,1],"at":row("Mall Boulevard East",128.,14.,-1).slice(0,3)},
 		{"take":2,"ids":[15,2,33],"at":row("Loading Street",58.,16.,1,150.).slice(0,3)},
 		{"take":3,"ids":[8,1,6,5],"at":row("Cinema Drive",10.,15.,-1).slice(0,4)},

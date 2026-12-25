@@ -124,3 +124,11 @@ Nhạc cũ (ba vòng lặp mono 24 giây) được thay bằng 12 file trong `ga
 - **Chỉ còn khu rộng trên thẻ:** `Routes.open` bỏ 12 khu đường thẳng cũ. Từ khu thứ hai, thẻ lấy từ cả danh sách đầu và cuối.
 - **Cài đặt:** âm lượng hiệu ứng và nhạc chỉnh theo thanh (100, 80, … 0). Trang giới thiệu có toàn văn giấy phép của Godot, thư viện và phông chữ.
 - **Kỷ lục:** trang lịch sử tô vàng lượt thắng nhanh nhất, hạ nhiều nhất, nhiều tiền nhất. Trang thắng báo kỷ lục mới.
+
+### 25/12/2026: cây cháy, bố trí nhà, chạy thử không hiện cửa sổ
+
+- **Cây:** bom, lửa và đạn mạnh làm từng cây gãy riêng. Cây bắt lửa, cháy 7,5 đến 11 giây, lan sang cây gần, rồi đổ khi còn cháy hoặc đứng lại thành than. Trạng thái được lưu (`game/timber.gd`, `qa/timber.gd`).
+- **Nhà:** ở các vùng rộng, nhà tự lùi khỏi mép đường và cả đường phía sau; lô không đủ chỗ thì nhà sang lô khác. Thùng đồ và vật phẩm rơi vào góc kín được dời ra chỗ tới được, kể cả khi tải lượt cũ (`unseal` trong `story.gd`).
+- **Cuộc gọi hỗ trợ và sự kiện** thứ hai chọn chỗ khác với cuộc đang diễn ra.
+- **Chạy thử:** `qa/tool/hide.cs` mở game trên một màn hình nền riêng, không hiện cửa sổ và không có tiếng.
+- **Tên game:** chốt là Hordefall Protocol. Thư mục lưu cũ tên RotGun vẫn được đọc.

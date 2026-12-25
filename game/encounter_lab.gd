@@ -94,7 +94,7 @@ func render(h,c,desk,d):
 		[["EVENT",C.EVENTS[event][0],"testevent"],["START EVENT","testradio"]],
 		[["EXTRACTION",C.EXTRACTIONS[evacuation][0],"testevac"],["TEST EXTRACTION","testsignal"]],
 		[["NHỊP TRẬN" if vi else "PACE",STAGES[pace],"testpace"],["INSPECT ON" if inspect else "INSPECT OFF","testinspect",inspect]]])
-	if not d.message:
+	if inspect and not d.message:
 		var msg=("ĐE DỌA" if vi else "THREAT")+"    %d / %d     •     "%[t.count(g),t.budget]+STAGES[o.director.stage]
 		h.label(msg,c+Vector2(0,208),20,h.GOLD)
 

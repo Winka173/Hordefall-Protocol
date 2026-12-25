@@ -95,6 +95,7 @@ func enter(game):
 	threat.configure(game)
 	if game.expedition.restoring:return
 	front.make(game)
+	if game.arena.area:game.story.unseal(game)
 	if transfer:team.restore(game,transfer,true)
 	transfer=[]
 	if build.job==2 and team.units.is_empty():team.add(game,1,Variety.kind(game,1),Vector2(1,0),-1.,"class")

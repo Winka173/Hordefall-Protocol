@@ -288,7 +288,7 @@ func work():
 		task=-1
 	for i in wait.size():
 		var row=wait[i]
-		if row[2][1]>=0 and not WorkerThreadPool.is_task_completed(row[2][1]):continue
+		if not Geo.ready(row[2]):continue
 		fill(row)
 		wait.remove_at(i)
 		return true
@@ -308,8 +308,7 @@ func work():
 	return true
 
 static func fill(row):
-	if row[2][1]>=0:WorkerThreadPool.wait_for_task_completion(row[2][1])
-	row[2][1]=-1
+	Geo.take(row[2])
 	if not row[2][0]._v.is_empty():row[2][0]._fill(row[0],row[1])
 
 # The open entry first, then the pictures of the list from top to bottom.

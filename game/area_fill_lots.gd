@@ -67,10 +67,19 @@ static func to_line(p,line):
 	for i in line.size()-1:best=minf(best,Geometry2D.get_closest_point_to_segment(p,line[i],line[i+1]).distance_to(p))
 	return best
 
+var hulls=[]     # box of every road in lines
 func gap(p,least=0.):
 	var best=INF
-	for l in lines:
-		if l[1]>=least:best=minf(best,to_line(p,l[2])-l[1])
+	for j in range(hulls.size(),lines.size()):
+		var hull=Rect2(lines[j][2][0],Vector2.ZERO)
+		for q in lines[j][2]:hull=hull.expand(q)
+		hulls.append(hull)
+	for j in lines.size():
+		var l=lines[j]
+		if l[1]<least:continue
+		# A road whose box is farther than the best so far cannot be nearer itself.
+		if p.distance_to(p.clamp(hulls[j].position,hulls[j].end))-l[1]>=best:continue
+		best=minf(best,to_line(p,l[2])-l[1])
 	return best
 
 func fits(v):

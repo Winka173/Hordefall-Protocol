@@ -184,6 +184,7 @@ func take(g,z,part,dir=Vector2.ZERO,grade="light",e="",quiet=false):
 	var i=part.right(1).to_int()
 	var node=node_of(z,what,i)
 	if node==null or not quiet and not node.visible:return false
+	preload("res://crowd.gd").out(z)
 	var ink=ink_of(g,e)
 	var shape="clean" if ink=="ice" or grade in ["pierce","blade"] else "end"
 	var store=g.arena.wreckage

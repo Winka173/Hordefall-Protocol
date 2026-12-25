@@ -276,6 +276,7 @@ func pole(g,s,_dt,me):
 		if beat%4==0:g.sound.warning("scrape",t.pos-me,-7.,.6+.05*beat)
 		var top=g.surface(t.pos,3.6)
 		g.particle(top,Vector3(rng.randf_range(-2.,2.),rng.randf_range(-.5,2.),rng.randf_range(-2.,2.)),.07,"bfe0ff",.8,true)
+		preload("res://bundle.gd").loosen(t)
 		if t.parts and is_instance_valid(t.parts[0]):t.parts[0].rotation.x=.012*beat*sin(s.t*30.)
 	if s.t<1.35:return
 	s.over=true

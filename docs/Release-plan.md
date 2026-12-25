@@ -11,9 +11,9 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 ## 2. Chạy đúng
 
-- [ ] Chạy hết khoảng 90 bài trong [check.ps1](../qa/check.ps1), sửa tới khi đều qua
+- [ ] Chạy hết khoảng 90 bài trong [check.ps1](../qa/check.ps1), sửa tới khi đều qua. 25/12: hơn 40 bài hoặc phần bài qua trên commit `726f2f0`. Chủ dự án dừng chạy thử ngày 26/12, phần sau đó chưa chạy hết
 - [ ] 21 vùng rộng: thêm ít nhất hai seed, xem ở góc máy chơi ban ngày, ban đêm và trong nhà
-- [ ] Đi trọn bốn khu bằng bot, ít nhất một lượt mỗi lớp
+- [ ] Đi trọn bốn khu bằng bot, ít nhất một lượt mỗi lớp. 26/12: 13 trên 16 lớp, 23 lượt, thắng 22, xem [balance.md](progress/balance.md). Còn Technomancer, Scavenger, Gambler
 - [x] Mở được bản lưu của 1.12.3 mà không mất tiến độ (25/12: bản sao một `player.cfg` thật, `qa/old_profile.gd`; bốn lượt mẫu trong `qa/saves` chờ `qa/legacy.gd` chạy lại)
 - [x] Tìm nguồn lỗi "Lambda capture at index 0 was freed" (bộ hẹn giờ trong feel.gd)
 - [ ] Endless chạy 2 giờ không lỗi, bộ nhớ không tăng dần
@@ -22,7 +22,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 - [ ] Phát súng, vụ nổ và quái đầu tiên không khựng. 25/12, CPU bị ghìm ở 22%: phát súng săn đầu tiên từ 12.510 ms (lần chạy sau 1.248 ms) còn 27 ms, 7 trên 34 thao tác còn quá 50 ms, tệ nhất 239 ms (`qa/stall.gd`). Chưa đo lại trên máy có bộ nhớ đệm đồ họa trống
 - [ ] Giữ 60 FPS với 25 zombie trên Windows; đo cả mức đồ họa thấp
-- [x] Giảm thời gian vào khu đầu tiên (25/12: từ khoảng 13 giây còn 1,8 giây trên máy phát triển)
+- [x] Giảm thời gian vào khu đầu tiên (26/12: vùng rộng lần đầu 1,3–2,2 giây, Dawn Field lớn 3,5 giây trên máy phát triển, xem [perf.md](progress/perf.md)). Lúc tải, hình còn đứng 1–3 giây
 - [ ] Đo trên điện thoại Android thật: FPS, nhiệt, bộ nhớ, cỡ chữ, nút bấm
 
 ## 4. Chơi hay
@@ -30,7 +30,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 - [x] Các kiểu kết hợp súng chênh nhau dưới 40%: 23% khi lấy trung bình súng trường, súng săn, súng lục và tiểu liên trên đám zombie chưa dùng để chỉnh (25/12, `qa/combo_power.gd`). Riêng từng khẩu còn lệch 31–86%, một phần do ngẫu nhiên
 - [ ] Máu và sát thương của 20 quái và 2 Alpha mới
 - [ ] Độ khó ba mức sau khi zombie ít què hơn và cú cắn né được
-- [ ] Một lượt dài 20–30 phút (bot: 15–18 phút)
+- [ ] Một lượt dài 20–30 phút (bot: 15–19 phút, đo 26/12)
 - [ ] Lượt đầu tiên của người mới: hiểu cách bắn, né, nhặt, ghép mà không cần đọc
 - [ ] Nghe và chỉnh 67 âm thanh mới
 

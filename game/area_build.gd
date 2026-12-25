@@ -291,6 +291,8 @@ func furnish():
 		finish()
 		arena.stock=main
 		return
+	# The big moment takes its ground before the scenery around it.
+	arena.setpiece.claim(self)
 	plan.furnish(self)
 	Geo.lap("set pieces")
 	choose_sites()
@@ -472,11 +474,13 @@ func kerbs():
 		if r.ground==1:continue
 		var lane=area.Lane.new(r.points)
 		var n=int(lane.hi/1.5)
+		# gap_to() is boundless for a road whose box is more than 14 metres away.
+		var others=area.roads.filter(func(o):return not is_same(o,r) and o.box.grow(14.).intersects(r.box.grow(r.half+2.),true))
 		for k in n:
 			var x=(k+.5)*lane.hi/n
 			var d=lane.dir(x)
 			var mid=lane.at(x)
-			var clean=area.roads.all(func(o):return is_same(o,r) or gap_to(o,mid)>r.half+1.)
+			var clean=others.all(func(o):return gap_to(o,mid)>r.half+1.)
 			own(mid)
 			var g=arena.stock
 			if r.ground==0 and r.half>3.3 and clean and k%4<2 and rng.randf()<.9:
@@ -485,7 +489,7 @@ func kerbs():
 			if plan.get("SHOULDER"):continue
 			for s in [-1,1]:
 				var p=mid+d.orthogonal()*s*(r.half+.12)
-				if not area.inside(p) or area.roads.any(func(o):return not is_same(o,r) and gap_to(o,p)<.25) or area.height(p)<0.:continue
+				if not area.inside(p) or others.any(func(o):return gap_to(o,p)<.25) or area.height(p)<0.:continue
 				if rng.randf()<.06:continue
 				g.at(Vector3(p.x,area.height(p),p.y),-d.angle()+rng.randf_range(-.02,.02))
 				g.box(Vector3(0,.05,0),Vector3(lane.hi/n-.05,.14,.22),Color("a59f90" if r.ground==0 else "8d8779").darkened(rng.randf()*.2))
@@ -659,10 +663,13 @@ func finish():
 	# The squares copy the stamps on other threads, so those must be done.
 	for key in stamps:
 		if stamps[key] is Array and stamps[key][0] is Geo:stamps[key][0].work()
+	# The meshes wait for bundle.gd, the corners are worked out meanwhile.
 	for key in chunks:
-		var c=chunks[key]
-		if c[0].filled():c[0].build(arena,Geo.Paint.OUTDOOR)
-		if c[1].filled():c[1].build(arena,Geo.Paint.MACHINE)
-		if c[2].filled():c[2].build(arena,Geo.Paint.STRUCTURE)
-		if c[3].filled():c[3].build(arena,Geo.Paint.CONCRETE)
+		var row={}
+		for i in 4:
+			var g=chunks[key][i]
+			if not g.filled():continue
+			row[[Geo.Paint.OUTDOOR,Geo.Paint.MACHINE,Geo.Paint.STRUCTURE,Geo.Paint.CONCRETE][i]]=g
+			if Geo.lazy:g.dispatch()
+		arena.squares[key]=row
 	chunks.clear()

@@ -14,7 +14,7 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 ## Chỗ trống lớn, xếp theo mức quan trọng
 
 1. **Chưa có người chơi thật và điện thoại thật.** Độ dài lượt đo bằng bot là 15–18 phút, mục tiêu là 20–30. Đề xuất: chủ dự án chơi 3 lượt ở mức Chuẩn trên máy tính và 1 lượt trên điện thoại, ghi thời gian từng khu. Từ đó chỉnh giờ mở trạm và cỡ đợt lớn trong [horde.gd](../game/horde.gd), không thêm hệ thống mới.
-2. **Cả 33 khu đã là vùng rộng** (25/12/2026). Đã thêm: cảnh ở sân trống cho 27 khu, độ cao thật cho năm khu (7, 9, 16, 30, 31). Đang làm: cảnh lớn, phần thưởng ở góc xa, bản thử Dawn Field 500 × 400 m.
+2. **Cả 33 khu đã là vùng rộng**, mỗi khu có một cảnh lớn và phần thưởng ở góc xa. 27 khu có cảnh ở sân trống, năm khu có độ cao thật (7, 9, 16, 30, 31). Dawn Field rộng khoảng 500 × 390 m từ lượt chơi mới. Bản lớn của Red Mesa dựng dở, chưa bật ([mesa-grand.md](progress/mesa-grand.md)); Line Nine chưa bắt đầu.
 3. **Luật chiến dịch đã gặp được:** từ khu 2, một trong hai thẻ chọn khu có thể mang một trong 15 luật ([qa/twists.gd](../qa/twists.gd) qua).
 4. **Sự kiện:** lượt thường rút từ 59 trong 80 sự kiện, chọn theo loại khu, nhớ 8 sự kiện gần nhất. Sáu chuỗi nối các khu với nhau. 13 sự kiện trùng ý chỉ có ở Vô tận, 8 sự kiện buôn bán đã bỏ. Số liệu chưa cân bằng. Xem [Events.md](Events.md).
 5. **Vô tận:** cửa hàng có thêm món Tăng lực khi súng đã hết bậc: +8% sát thương mỗi lần, giá 90 rồi tăng 45. Đã chạy [qa/late.gd](../qa/late.gd). Chưa đo cân bằng.
@@ -22,7 +22,7 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 7. **Ác mộng khó dần:** thắng một lần thì lên bậc 9 (dị thể Apex tới sớm, tiền +90%), thắng tiếp thì lên bậc 10 (mất điện, tiền +100%). Không thêm nút. Bậc 1, 2, 4–7 vẫn không chọn được, đúng ý chỉ có ba mức khó.
 8. **Kỷ lục** đã hiện ở trang lịch sử và trang thắng (25/12). Dấu hoàn thành theo lớp vẫn chưa có trang.
 
-## Tình hình tối 25/12
+## Tình hình ngày 26/12
 
 Đã xong, mỗi phần đã qua bài kiểm tra riêng, **chưa chơi trọn lượt**:
 
@@ -30,9 +30,11 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 - 59 loại sự kiện ở lượt thường, sáu chuỗi nối các khu. [Events.md](Events.md)
 - 39 Alpha có đòn riêng, 46 Alpha có cảnh gục riêng. [alpha-moves.md](progress/alpha-moves.md)
 - Các mục trong [Visual-backlog.md](Visual-backlog.md).
-- Sân trống ở 27 khu có cảnh; năm khu có độ cao.
+- Sân trống ở 27 khu có cảnh; năm khu có độ cao; phần thưởng ở góc xa của 33 khu. [prizes.md](progress/prizes.md)
+- 33 cảnh lớn, mỗi khu một cảnh. Chưa thử ban đêm ở đa số khu. [setpieces.md](progress/setpieces.md)
+- Dawn Field lớn và tải bản đồ nhanh hơn 2–4 lần ở lần đầu. [perf.md](progress/perf.md)
 
-Đang làm: cảnh lớn cho từng khu, phần thưởng ở góc xa, bản thử Dawn Field 500 × 400 m.
+Còn dở: Red Mesa lớn. Chủ dự án yêu cầu dừng chạy thử ngày 26/12.
 
 Sau đó: cân bằng 16 lớp, 20 quái, ba mức khó; chạy hết bộ kiểm tra; đo khựng và Vô tận 2 giờ; xuất bản thử.
 

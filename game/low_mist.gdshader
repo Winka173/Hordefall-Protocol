@@ -13,6 +13,12 @@ uniform vec3 tint=vec3(.5);
 uniform vec2 wind;
 uniform float base=1.;
 uniform float flat_out;
+// Heights of a planned map. The sheets thin out where the ground climbs to them,
+// or a bank would cut them off in a hard line.
+uniform sampler2D relief : repeat_disable, filter_linear;
+uniform float pace;
+uniform vec2 turn=vec2(1.,0.);
+varying flat float lift;
 // Set by air.gd.
 uniform float dark;
 uniform float thick=.6;
@@ -29,6 +35,7 @@ void vertex(){
 	vec4 w=MODEL_MATRIX*vec4(VERTEX,1.);
 	ground=w.xz;
 	level=UV2.x;
+	lift=w.y;
 	VERTEX=(VIEW_MATRIX*w).xyz;
 }
 void fragment(){
@@ -74,6 +81,10 @@ void fragment(){
 		float all=a+g*(1.-a);
 		color=mix(color,grade.rgb,g/max(all,.001));
 		a=all;
+	}
+	if(pace>0.){
+		vec2 at=vec2(ground.x*turn.x+ground.y*turn.y,-ground.x*turn.y+ground.y*turn.x)/pace/vec2(textureSize(relief,0))+.5;
+		a*=1.-smoothstep(.03,lift*.92,texture(relief,at).r);
 	}
 	ALBEDO=color;
 	ALPHA=clamp(a,0.,.86);

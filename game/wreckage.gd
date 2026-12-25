@@ -96,6 +96,7 @@ func distance_to_wall(point,wall):
 	return (local-wall[2]).max(Vector2.ZERO).length()
 
 func shot(game,point,dir,amount):
+	if game.arena.setpiece.shot(game,point,dir,amount):return "works"
 	if game.op.enabled:
 		var contact=game.op.front.shot(game,point,dir,amount)
 		if contact:return contact
@@ -118,6 +119,7 @@ func shot(game,point,dir,amount):
 func pressure(game,point,r,amount):
 	if game.op.enabled:game.op.threat.alpha.moves.pressure(game,point,r,amount)
 	game.arena.timber.pressure(game,point,r,amount)
+	game.arena.setpiece.pressure(game,point,r,amount)
 	for t in targets:
 		if not t.intact or t.pos.distance_to(point)>r+8:continue
 		var dist=r
@@ -177,6 +179,7 @@ func cut_box(t,index):
 
 func refresh(t):
 	if not t.surface:
+		preload("res://bundle.gd").loosen(t)
 		t.surface=ShaderMaterial.new()
 		t.surface.shader=preload("res://breach.gdshader")
 		Geo.Paint.bind(t.surface,t.get("finish",Geo.Paint.object_type(t.kind)))
@@ -484,6 +487,7 @@ func store_mesh(game,spec,pose):
 func update(game,dt):
 	bounce(dt)
 	game.arena.timber.tick(game,dt)
+	game.arena.setpiece.tick(game,dt)
 	if dirty:
 		game.reroute()
 		game.origin=Vector2i(99,99)

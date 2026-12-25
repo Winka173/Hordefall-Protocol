@@ -168,7 +168,7 @@ static func clear_spot(g,p,room,away=[],reach=48):
 			var q=g.resolve(p+Vector2.from_angle(i*2.4)*(.15*i),room if pass_id==0 else .56)
 			if not g.flow.has(g.nav_cell(q)) or q.length()<3.:continue
 			if g.arena.barrels.any(func(b):return b[0].distance_to(q)<1.45):continue
-			if pass_id==0 and (away.any(func(v):return v.distance_to(q)<3.4) or g.story.spots.any(func(v):return v.pos.distance_to(q)<1.9)):continue
+			if pass_id==0 and (away.any(func(v):return v.distance_to(q)<3.4) or g.story.spots.any(func(v):return v.pos.distance_to(q)<1.9) or g.arena.setpiece.taken(q)):continue
 			if pass_id==0 and not g.resolve(q,room).is_equal_approx(q):continue
 			return q
 	return null

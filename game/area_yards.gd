@@ -230,10 +230,13 @@ static func edge(b,what,at,dice):
 static func room(b,p,yaw,size,mouths):
 	var half=Vector2(size[0],size[1])
 	var mark=size.size()>2
-	if mouths.any(func(v):return v.distance_to(p)<half.x+1.6):return false
+	for v in mouths:
+		if v.distance_to(p)<half.x+1.6:return false
+	# Most places fail on what already stands there, so that is asked first.
+	if not mark and not b.open(p,[half.x,half.y],yaw,.5):return false
 	var high=b.area.height(p)
 	for x in [-1,0,1]:
 		for z in [-1,0,1]:
 			var q=p+(half*Vector2(x,z)).rotated(-yaw)
 			if not b.area.inside(q) or b.area.road_gap(q)<(.3 if mark else 1.1) or absf(b.area.height(q)-high)>.1 or b.wet(q):return false
-	return mark or b.open(p,[half.x,half.y],yaw,.5)
+	return true

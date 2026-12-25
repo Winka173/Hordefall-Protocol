@@ -1,44 +1,53 @@
-# Load time and frame cost
+# Load time and draw calls
 
-Work stopped on 24 Dec when the owner ruled out tests and measuring. Little of what follows was tested.
+State of 25 Dec, evening. Laptop with 32 cores, headless for times, seed 4415. Numbers of one run compare, numbers of different days do not.
 
-## Ground sheets follow the plan (area.gd, terrain.gd)
-- `measure()` sizes the sheets from the outline plus 44 m. 308 x 294 m stays the smallest size, so Dry Dock and Black Pine keep 440 x 420 texels and the same cache names (seen in a run). Cells grow only beyond 512 m, no sheet is wider than 1024 texels.
-- The shader reads sizes from uniforms and the map page scales by the outline, so neither needed an edit. The page was not looked at with a large plan.
-- `area.limit` replaces the fixed 180 m in main.gd, the mist scales with it. Terrain goes from 5 to 7 tiles a side when needed.
-- Run once, `qa/big_sheet.gd`, PASS: Black Pine stretched 1.5 times (348 x 321 m) got 560 x 526 texels, 784 x 736 floors, 673 x 673 terrain points, and a crater at the far corner. Picture: qa/big-sheet.png. That was before the painting and lookup changes below.
-- That first painting took 7.4 s for the sheets and 3.8 s for the relief on the loaded machine.
+## Load time
+Cold = ground sheets painted anew. Again = the same region once more with stored sheets.
 
-## Measured: Black Pine, headless, loaded machine, one run, seeds 4415 and 9021
-| | total ms | set pieces | border wood | fill | tufts | annex | homes |
-|---|---|---|---|---|---|---|---|
-| one thread | 53421, 31525 | 26393, 9150 | 6381, 6350 | 3100, 2863 | 3023, 3068 | 4107, 2420 | 2483, 3019 |
-| worker threads | 25769, 22562 | 6155, 4664 | 5619, 5847 | 2563, 2531 | 3157, 2781 | 3192, 2583 | 480, 488 |
+| region | cold before | cold now | again before | again now |
+|---|---|---|---|---|
+| 29 grand (not switched on) | 10.8 s | 3.5 s | 5.5 s | 2.0-2.7 s |
+| 29 | 5.6 | 1.3 | 1.8 | .7 |
+| 7 | 7.7 | 2.2 | 1.9 | .9 |
+| 30 | 7.7 | 2.1 | 2.1 | 1.2 |
+| 1 | 5.7 | 1.5 | 1.7 | .9-1.2 |
 
-- From the start of a map to its first frame, threads on: 26-46 s in the same run.
-- These are far above the 2.6-8.7 s in pine.md, from other runs. Only numbers inside one run compare, and one-thread builds came first.
-- **The comparison failed:** walls, triangles and nodes had the same counts, but the fingerprint of the threaded map differed. The cause is unknown. It was never checked whether two one-thread builds agree with each other.
-- No draw calls and no frame times were measured by me.
+What took the time and what was done:
+- **Too many threads.** With a task for every mesh the threads fought over memory: 12 at once were 3 to 7 times slower each than 4. Now three workers take meshes from one list (`Geo.crew`), and a mesh nobody has begun is made by whoever needs it. 2, 3, 4 or 6 workers take equally long. Relief and sheets run in 3 or 4 tasks: 3-4 s became .3-.5 s.
+- **Workers are on** (`Geo.threads=true`). They also fill the meshes, not only the lists.
+- **Look-ups.** `area.lines()` alone cost 2.1 s of the grand map. Roads, blocks and polygons are now found through squares of 8, 32 and 128 m; `room()`, `gap()`, `kerbs()`, `close_back()` and `clear()` ask the cheap questions first.
+- **Boxes and prisms** are made by one transform instead of corner by corner.
+- Worn cars get their dents on a worker (`Geo.later`).
+- Sheets of the last two regions stay in memory.
 
-## Changed
-- **Worker threads for meshes** (geometry.gd): a load notes its pieces, workers make the triangles. Because of the failed comparison this is **switched off** (`Geo.threads=false`), so the game gets none of the gain above.
-- Final state: one picture run of Black Pine built the map (24 houses) with no parse or script error in its log, then hit its 110 s limit before writing a picture. So the code loads. That the map is unchanged was **not** checked, by picture or fingerprint. Two full parse checks ended without a verdict.
-- Changed after the measurements, never compared with the old code:
-  - sheets and relief are painted on workers, the relief is kept in `user://relief-*`
-  - `near_road`, `laid`, `district`, `wet` and `gap_to` look in squares or stored outlines instead of searching everything. They are meant to return the same as before
-  - tufts and litter keep their density on plans larger than the usual sheet
-- Edits outside my files: main.gd (one line), scenery.gd (mist, timing marks, `generate` split in two), sector.gd and annex.gd (`filled()`), area_pine_parts.gd (`stamp`).
+### Nothing else changed
+Fingerprints of the code before (walls, drums, targets, fixtures, random state, every vertex, normal and colour) against now, seeds 4415 and 9021: equal for 29 (both plans), 7, 30, 13 and for 1 with seed 4415. Region 1 with seed 9021 has one drum 17 cm further, from another edit (`clear_of_walls` in area_yards.gd). Layouts 2 to 5 keep their exact sums (`Geo.exact`).
 
-## Not done
-Fewer draw calls for people and foes, cheaper low setting, distant houses built late, the many placement tries, and the loops over all walls (wreckage.gd `shot`, barrage.gd, telegraph.gd, main.gd), which grow with the map.
+### Not reached
+The game thread still stands still for the whole load (1-3 s), so the .3 s limit is not met. On Android the picture only changes once the main loop returns; that needs `begin()`, `start()` and travel as coroutines, with every caller waiting for them.
 
-## To run later, on a quiet machine
-All from the project folder, with G = `bash <scratchpad>/gd.sh qa/profile-perf/profile-exp19 800 --path game`.
-gd.sh now cuts every run at 120 s. That is too short for steps 2 to 4, raise its limit first.
-1. `G --headless --script ../qa/big_sheet.gd --quit-after 40000`: sheets painted on workers equal the stored ones, quick lookups equal a plain search. Do this first, the new lookups decide where things stand.
-2. `QA_WHAT=load QA_BOTH=1 QA_ONLY=12,8 G --headless --script ../qa/perf.gd --quit-after 400000`: twice on one thread, once on workers. "differing parts" lists what is not equal. Set `threads=true` in geometry.gd only if the first two agree and the third agrees with them.
-3. `QA_ONLY=12,8 QA_WHAT=entry,frame,horde G --resolution 1280x720 --script ../qa/perf.gd --quit-after 400000`: start, draw calls, triangles, frame times with 25 foes, full and low. Three times. The frame and horde parts have never run, and the last edits to perf.gd and big_sheet.gd were not parsed.
-4. regions, layout, lots, sections, destruction, survive, pine_reach, dock_reach, and landmarks with `QA_OLD=2,3`, `QA_OLD=4,5` and `QA_OLD=- QA_ONLY=8,12`. **None of these ran on this code**, so layouts 2-5 are not confirmed identical.
+## Draw calls
+`qa/calls.gd` stands every 22 m, no foes, HUD on, 1280 x 720. Worst ten:
 
-## Cause of the different fingerprint (25 Dec, found by reading, not run)
-`_loft` ended with `tri()` instead of `_tri()`. While a load is lazy, `tri()` only notes the cap triangles down again, so they were drawn after everything else in that mesh: same counts, other order. A mesh handed over by a worker could even lose those caps. Fixed in geometry.gd. `threads` stays off until command 2 above shows equal fingerprints; then set `threads=true`, which halved the load in the only comparison so far.
+| region | before | now | places over 160 |
+|---|---|---|---|
+| 7 | 201 178 177 176 166 160 158 158 158 156 | 188 171 167 166 154 149 147 146 144 144 | 5 -> 4 of 73 |
+| 30 | 185 174 173 172 171 167 167 166 164 161 | 174 168 162 161 159 159 159 156 156 153 | 10 -> 4 of 72 |
+| 1 | 227 191 190 184 184 181 178 173 172 171 | 203 171 171 170 169 165 165 162 161 158 | 19 -> 9 of 74 |
+
+- **bundle.gd**: fences, sandbags, lamps, pumps, yard scenes, low parts of houses are drawn with their 32 m square until the first hit. `loosen(t)` empties their place in the square and shows the thing itself. Whoever moves or changes a part of a target must call it first (wreckage.gd `refresh`, omens.gd do).
+- **crowd.gd**: parts of foes and of the fallen that share a mesh are drawn in one go. The nodes stay and move as before, only with `layers=0`. Whoever copies such a node must call `Crowd.out(z)` first (feel.gd `dim`, sever.gd `take` do). Region 7 with 18 foes: 449 -> 319 calls, low setting 445 -> 315, same picture (only the rain differs). Costs .25 ms of script on the laptop.
+
+What the rest is made of: 40 % are shadows. Player 13 parts x 2, HUD about 20, every house 2-4 parts x 2, four materials for every square x 2, cars x 2.
+
+Left out: one shadow mesh for each square would save about 10 calls and cost 12 bytes a vertex. All sheets in one texture array would make one draw out of four, but touches every surface shader. Trunks of foes are the next big part, since eight body types rarely meet their like.
+
+## Commands
+- `QA_ONLY=7,30,1 QA_TOP=3 … --script ../qa/calls.gd` (window): draw calls all over a map and what they are. `QA_FRAME=4 QA_ONLY=29` for the grand plan.
+- `… --script ../qa/crowd.gd` (window): crowd together against one by one, then a fight. `QA_SHOT=name` writes both pictures.
+- `… --script ../qa/bundle.gd` (window): every kind of thing in a square, hit and loaded from a save.
+- `QA_WHAT=load QA_BOTH=1 QA_ONLY=7 … --headless --script ../qa/perf.gd`: one thread against workers.
+
+## Tests on this state
+PASS: destruction, sections, layout, annex, persistence, gore, feel, reactions, timber, story, bundle (regions 7, 29, 1), crowd (region 7), landmarks with `QA_OLD=2,3` and `4,5` (saves of layouts 2-5 keep their maps). Not run: phone, regions, a long play through several regions.

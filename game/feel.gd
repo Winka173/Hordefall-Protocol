@@ -350,6 +350,7 @@ static func shell_of(z):
 	return [z.torso,z.head].filter(func(n):return is_instance_valid(n) and n is MeshInstance3D)
 # Before a body comes apart. A piece on the ground must not keep the light.
 func dim(z):
+	preload("res://crowd.gd").out(z)
 	if not lit.erase(z.get_instance_id()):return
 	for part in shell_of(z):part.material_overlay=null
 

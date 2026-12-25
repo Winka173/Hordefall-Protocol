@@ -490,7 +490,8 @@ static func boot(g,s,tub):
 # ---- finishing passes
 
 # Push the skin in around a point. Only faces near the hit are touched.
-static func crush(g,at,r,push,rough=.35):
+static func crush(g,at,r,push,rough=.35):g.later(func(h):pressed(h,at,r,push,rough))
+static func pressed(g,at,r,push,rough):
 	var v=g.vertices
 	var n=g.normals
 	var c=g.colors

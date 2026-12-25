@@ -8,7 +8,7 @@ const Road=preload("res://district.gd")
 const PLANS={25:"res://area_bunker.gd",26:"res://area_quarantine.gd",27:"res://area_missile.gd",32:"res://area_vesper.gd",11:"res://area_spillway.gd",17:"res://area_ashland.gd",18:"res://area_relay.gd",20:"res://area_blacksite.gd",21:"res://area_lab.gd",23:"res://area_drone.gd",24:"res://area_depot.gd",28:"res://area_hive.gd",1:"res://area_zero.gd",2:"res://area_clinic.gd",3:"res://area_mall.gd",5:"res://area_prison.gd",6:"res://area_iron.gd",10:"res://area_toll.gd",14:"res://area_marsh.gd",15:"res://area_pit.gd",16:"res://area_snow.gd",30:"res://area_mesa.gd",31:"res://area_strand.gd",0:"res://area_suburb.gd",4:"res://area_campus.gd",7:"res://area_fill.gd",8:"res://area_dock.gd",9:"res://area_rail.gd",12:"res://area_pine.gd",13:"res://area_silos.gd",19:"res://area_fort_wide.gd",29:"res://area_dawn.gd",22:"res://area_reactor_wide.gd"}
 # Plans that grew after runs were saved on them. A run keeps the plan of the frame
 # it began with, so what was wrecked and where one stood still fit: [frame, plan].
-const GROWN={}
+const GROWN={29:[4,"res://area_dawn_grand.gd"]}
 enum {TAR,SOIL,PAVE}
 enum {GRASS,SLAB,COBBLE,CONCRETE,PLANK,BALLAST,STEEL,YARD}
 const STEP=.7
@@ -84,6 +84,7 @@ func lay():
 	roads.clear()
 	stretches=[]
 	near={}
+	wider={}
 	quarters=[]
 	shapes=plan.shapes().map(func(v):return PackedVector2Array(v.map(func(q):return Vector2(q[0],q[1]))))
 	bounds=Rect2(shapes[0][0],Vector2.ZERO)
@@ -157,28 +158,48 @@ func near_road(p,least=0.):
 # eight metres. Each square is worked out when it is first asked for.
 var stretches=[]
 var near={}
+var wider={}     # the same for squares of 32 and 128 metres, the small ones pick from them
 func lines(p:Vector2,least):
 	var c:=Vector2i((p/8.).floor())
 	var key:=Vector3(c.x,c.y,least)
-	if near.has(key):return near[key]
-	if stretches.is_empty():
+	var out=near.get(key)
+	if out==null:
+		out=pick(p,least,8.)
+		near[key]=out
+	return out
+
+func pick(p:Vector2,least,wide:float):
+	var from=stretches
+	if wide<100.:
+		var big:float=wide*4.
+		var c:=Vector2i((p/big).floor())
+		var key:=Vector4(c.x,c.y,least,big)
+		if not wider.has(key):wider[key]=pick(p,least,big)
+		from=wider[key]
+	elif stretches.is_empty():
 		for r in roads:
 			for i in r.points.size()-1:stretches.append([r.points[i],r.points[i+1],float(r.half),r])
-	var mid:=Vector2(c)*8.+Vector2(4.,4.)
+		from=stretches
+	var mid:=((p/wide).floor()+Vector2(.5,.5))*wide
 	var gaps:=PackedFloat32Array()
 	var best:=INF
-	for v in stretches:
+	for v in from:
 		var d:float=INF if v[3].half<least else Geometry2D.get_closest_point_to_segment(mid,v[0],v[1]).distance_to(mid)-v[2]
 		gaps.push_back(d)
 		best=minf(best,d)
 	var out=[]
-	# Half the diagonal, there and back, and a little for rounding.
+	# Half the diagonal, there and back, and a little for rounding. A large square
+	# also has to hold what its small ones may take on top of that.
+	var more:float={8.:11.4,32.:57.,128.:240.}[wide]
 	for i in gaps.size():
-		if gaps[i]<=best+11.4 and gaps[i]<INF:out.append(stretches[i])
-	near[key]=out
+		if gaps[i]<=best+more and gaps[i]<INF:out.append(from[i])
 	return out
 
-func road_gap(p):return near_road(p).gap
+func road_gap(p):
+	var gap:=INF
+	var point:Vector2=p
+	for v in lines(point,0.):gap=minf(gap,Geometry2D.get_closest_point_to_segment(point,v[0],v[1]).distance_to(point)-v[2])
+	return gap
 
 func way(a,b):
 	return net.get_point_path(net.get_closest_point(a),net.get_closest_point(b))
@@ -454,7 +475,7 @@ func sheets():
 		bands.resize(BANDS)
 		var coast=WorkerThreadPool.add_task(wash.bind(shore),true)
 		var floors=WorkerThreadPool.add_task(tile.bind(zone),true)
-		var lanes=WorkerThreadPool.add_group_task(pave.bind(bands),BANDS,-1,true)
+		var lanes=WorkerThreadPool.add_group_task(pave.bind(bands),BANDS,3,true)
 		WorkerThreadPool.wait_for_group_task_completion(lanes)
 		WorkerThreadPool.wait_for_task_completion(coast)
 		WorkerThreadPool.wait_for_task_completion(floors)
@@ -463,6 +484,9 @@ func sheets():
 		made[id]=[bytes.duplicate(),shore,zone]
 		pack()
 	else:bytes=made[id][0].duplicate()
+	# This region and the last one. The others come back from the disk.
+	for other in made.keys():
+		if made.size()>2 and other!=id:made.erase(other)
 
 const BANDS=12
 func pave(k,out):
@@ -501,7 +525,7 @@ func folds(wide,deep,step):
 	var rows=[]
 	rows.resize(deep)
 	height(Vector2.ZERO)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(fold.bind(rows,wide,deep,step),deep,-1,true))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(fold.bind(rows,wide,deep,step),deep,4,true))
 	var all=PackedFloat32Array()
 	for row in rows:all.append_array(row)
 	var img=Image.create_from_data(wide,deep,false,Image.FORMAT_RF,all.to_byte_array())
@@ -569,7 +593,13 @@ static func soften(poly,k):
 static func fill(img,poly,cell,c):
 	var half=Vector2(img.get_size())*.5
 	var points=poly.map(func(q):return Vector2(q[0],q[1])/cell+half-Vector2(.5,.5))
-	for y in img.get_height():
+	var lo:=INF
+	var hi:=-INF
+	for q in points:
+		lo=minf(lo,q.y)
+		hi=maxf(hi,q.y)
+	if points.is_empty():return
+	for y in range(maxi(0,floori(lo)),mini(img.get_height()-1,ceili(hi))+1):
 		var cuts=crossings(points,y)
 		for i in range(0,cuts.size()-1,2):
 			var x=maxi(0,ceili(cuts[i]))

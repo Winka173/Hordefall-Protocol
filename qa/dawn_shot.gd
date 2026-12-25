@@ -27,6 +27,7 @@ func run():
 	g.start(false,"expedition")
 	g.choice("skip")
 	var id=int(option("QA_MAPS","29"))
+	for pair in option("QA_PLAN","").split(",",false):load("res://area.gd").swap[int(pair.get_slice("=",0))]=pair.get_slice("=",1)
 	visit(id)
 	light(option("QA_LIGHT","day"))
 	g.hud.visible=false

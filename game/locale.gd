@@ -431,6 +431,7 @@ const PHRASES={
 	"ALPHA BRAIN":"NÃO ALPHA",
 	"DEALT":"ĐÃ GÂY RA",
 	"BLAST":"VỤ NỔ",
+	"LANDMARK":"CÔNG TRÌNH SẬP",
 	"TOXIN":"ĐỘC TỐ",
 	"FREIGHT TRAIN":"TÀU HÀNG",
 	"POUNCE":"VỒ",

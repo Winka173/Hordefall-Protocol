@@ -51,6 +51,9 @@ static func lay(b,key,draw,p,yaw=0.,k=1.,y=0.):
 	if not b.plan.stamps.has(key):
 		var s=[Geo.new(),Geo.new()]
 		draw.call(s[0],s[1])
+		if Geo.lazy:   # two workers must not draw it at once, see geometry.gd
+			for g in s:
+				if g.filled():g.dispatch()
 		b.plan.stamps[key]=s
 	var s=b.plan.stamps[key]
 	var t=Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*k),Vector3(p.x,b.area.height(p)+y,p.y))

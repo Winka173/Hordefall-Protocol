@@ -192,20 +192,24 @@ func clear(c,yaw,half,margin,skip=-1):
 	var near=[]
 	for w in arena.walls:
 		if w[0].distance_to(c)<half.length()+w[2].length()+margin and not (w.size()>3 and w[3]==skip):near.append(w)
-	near.append_array(blocked)
+	for w in blocked:
+		if w[0].distance_to(c)<half.length()+w[2].length()+margin+.1:near.append(w)
+	var drums=arena.barrels.filter(func(b):return b[0].distance_to(c)<half.length()+margin+.6)
 	var steps=Vector2i((half*2./.45).ceil())
 	for i in steps.x+1:
 		for j in steps.y+1:
 			var p=c+(Vector2(i,j)/Vector2(steps)*2.-Vector2.ONE)*half*Vector2.ONE
 			p=c+(p-c).rotated(-yaw)
-			var x=p.dot(along)
-			var y=p.dot(cross)
-			if arena.area:
-				if arena.area.road_gap(p)<1.6 or arena.area.edge_gap(p)>0. or arena.area.height(p)<0.:return false
-			elif absf(y)<8.5 or absf(x)>arena.half_length-1. or y*arena.detour.side>20.3 or y*arena.detour.side<-19.2:return false
+			# Quick questions first, the answer does not depend on the order.
 			for w in near:
 				if gap(p,w)<margin:return false
-			for b in arena.barrels:
+			if arena.area:
+				if arena.area.road_gap(p)<1.6 or arena.area.edge_gap(p)>0. or arena.area.height(p)<0.:return false
+			else:
+				var x=p.dot(along)
+				var y=p.dot(cross)
+				if absf(y)<8.5 or absf(x)>arena.half_length-1. or y*arena.detour.side>20.3 or y*arena.detour.side<-19.2:return false
+			for b in drums:
 				if p.distance_to(b[0])<margin+.5:return false
 	return true
 
@@ -223,6 +227,7 @@ func raise(b,geos,walls,kind,health,tint,center):
 	for g in geos:
 		if g.filled():nodes.append(g.build(arena,Geo.Paint.STRUCTURE))
 	var t=arena.wreckage.register(arena,first,nodes,kind,health,tint,at(b,center))
+	t["annex"]=true
 	return {"t":t,"nodes":nodes,"solids":[],"gone":false}
 
 func solid(m,b,local,half):
@@ -421,7 +426,7 @@ func close_back(i):
 	var c=at(b,Vector2(0,-2.78*k.y-.95))
 	var free=true
 	for w in arena.walls:
-		if w.size()>3 and w[3]==b[4].bounds[0][3]:continue
+		if w[0].distance_to(c)>w[2].length()+1.3 or w.size()>3 and w[3]==b[4].bounds[0][3]:continue
 		for x in [-.4,0.,.4]:
 			for y in [-.6,0.,.6]:
 				if gap(c+Vector2(x,y).rotated(-b[3]),w)<.42:free=false

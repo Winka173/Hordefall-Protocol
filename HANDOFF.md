@@ -1,6 +1,6 @@
 # Hordefall Protocol · Bàn giao
 
-Cập nhật 25/12/2026. Dự án dùng **Godot 4.7.2, GDScript, GL Compatibility**. Thư mục mở trong Godot là `game/`. Tên RotGun trong tài liệu cũ và mã gói Android `com.rotgun.survival` vẫn là dự án này.
+Cập nhật 26/12/2026. Dự án dùng **Godot 4.7.2, GDScript, GL Compatibility**. Thư mục mở trong Godot là `game/`. Tên RotGun trong tài liệu cũ và mã gói Android `com.rotgun.survival` vẫn là dự án này.
 
 ## Game hiện giờ
 
@@ -10,7 +10,7 @@ Cập nhật 25/12/2026. Dự án dùng **Godot 4.7.2, GDScript, GL Compatibilit
 - **Bản đồ:** 33 khu. Các vùng rộng nằm trong `PLANS` của [area.gd](game/area.gd), mỗi vùng một tệp `area_*.gd`. Khu chưa có trong danh sách vẫn là con đường thẳng.
 - **Còn thiếu gì:** xem đầu [docs/Prompt-status.md](docs/Prompt-status.md). Hình ảnh xem [docs/Visual-backlog.md](docs/Visual-backlog.md). Ghi chép từng mảng ở `docs/progress/`.
 
-**Trạng thái thư mục:** rất nhiều thay đổi trên nhánh `main` chưa commit, mốc commit gần nhất là `fef849d`. Phần lớn thay đổi từ tối 24/12 mới viết, chưa chạy thử: chủ dự án đã dừng các việc nặng máy. Mỗi tệp trong `docs/progress/` có mục "To run later" ghi bài kiểm tra còn nợ. Chạy hết các mục đó trước khi phát hành.
+**Trạng thái thư mục:** làm việc trên nhánh `gun-combos`, đã đẩy lên GitHub. Commit `726f2f0` đã qua hơn 40 bài hoặc phần bài kiểm tra. Commit chốt ngày 26/12 (cảnh lớn, Dawn Field lớn, tải nhanh hơn) chỉ chạy một phần vì chủ dự án yêu cầu dừng chạy thử. Việc còn nợ nằm trong [Release-plan.md](docs/Release-plan.md) và [balance.md](docs/progress/balance.md).
 
 ## Bắt đầu nhận việc
 

@@ -173,7 +173,7 @@ func run():
 			var loop=game.arena.detour
 			check(loop.active,"detour")
 			for lot in game.op.front.lots.list:
-				check(game.flow.has(game.nav_cell(game.resolve(lot.porch,.41))),"no way to a boarded door")
+				check(game.flow.has(game.nav_cell(game.resolve(lot.porch,.41))),"no way to a boarded door at "+str(lot.porch.round()))
 				if lot.wall:game.op.front.lots.hit(game,lot,999.,Vector2.UP)
 			game.refresh_flow(Vector2.ZERO)
 			for point in loop.nodes if not area else []:

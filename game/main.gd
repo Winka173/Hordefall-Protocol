@@ -221,6 +221,7 @@ var expedition_saved={}
 const Operation=preload("res://operation.gd")
 const Interface=preload("res://interface.gd")
 const Feel=preload("res://feel.gd")
+const Crowd=preload("res://crowd.gd")
 var feel=Feel.new()
 var op=Operation.new()
 const LastHits=preload("res://last_hits.gd")
@@ -381,6 +382,7 @@ func checkpoint():
 		convoy.save_into(snapshot)
 		snapshot.merge(arena.wreckage.export_state())
 		snapshot.trees=arena.timber.export_state()
+		snapshot.piece=arena.setpiece.export_state()
 		snapshot["hazards"]=fx_field.pack()
 		snapshot["terrain"]=arena.terrain.pack()
 	if mode=="expedition":
@@ -467,6 +469,7 @@ func start(resume=false,kind="classic"):
 			if op.enabled and arena.area:story.unseal(self)
 			arena.wreckage.restore(self,data)
 			arena.timber.restore(self,data.get("trees",[]))
+			arena.setpiece.restore(self,data.get("piece",{}))
 			player.position=surface(resolve(data.get("position",Vector2.ZERO),.34))
 			story.restore(self,data)
 			fx_field.unpack(self,data.get("hazards",{}))
@@ -559,6 +562,9 @@ func load_level():
 	pyro.setup(self)
 	gun_fx=GunFX.new()
 	gun_fx.setup(self)
+	var crowd=Crowd.new()
+	level.add_child(crowd)
+	crowd.setup(self)
 	fx_field=Field.new()
 	fx_field.region=story.zone if story_mode else -1
 	feel=Feel.new()
@@ -579,6 +585,8 @@ func load_level():
 				arena.area.frame=op.s.frame
 				world_limit=180.
 		op.weather.prepare(self)
+	# An old save was built without a big moment and keeps its streets.
+	arena.setpiece.asleep=expedition.restoring and not expedition_saved.has("piece")
 	arena.generate(room,map_id)
 	if arena.area:world_limit=arena.area.limit
 	if op.enabled:op.weather.mount(self)
@@ -1147,7 +1155,7 @@ func framing():
 var rise=0.
 func track(_dt):
 	rise=lerpf(rise,footing(flat(player)),1.-exp(-_dt*4.6)) if _dt>0. else footing(flat(player))
-	camera.size=lerpf(camera.size,framing()+(2.8 if convoy.driving else 0.),1.-exp(-_dt*4.6))
+	camera.size=lerpf(camera.size,framing()+(2.8 if convoy.driving else 0.)+arena.setpiece.wide,1.-exp(-_dt*4.6))
 	camera.position=world(flat(player)+feel.look(self,_dt))+Vector3(0,23.+rise,27)
 	if shake_setting>0:camera.position+=world(pyro.shock.camera_offset()*minf(1.65,shake_setting)+feel.camera_offset(self))
 	if shake>0 and shake_setting>0:camera.position+=world(Vector2(sin(run_time*61),cos(run_time*46))*shake*.18*shake_setting)

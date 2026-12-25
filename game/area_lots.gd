@@ -61,10 +61,18 @@ func around(mid,far,list):
 			taken.append([q,6.2])
 	return out
 
+var hulls=[]     # box of every road in lines
 func gap(p,least=0.):
 	var best=INF
-	for l in lines:
+	for j in range(hulls.size(),lines.size()):
+		var hull=Rect2(lines[j][2][0],Vector2.ZERO)
+		for q in lines[j][2]:hull=hull.expand(q)
+		hulls.append(hull)
+	for j in lines.size():
+		var l=lines[j]
 		if l[1]<least:continue
+		# A road whose box is farther than the best so far cannot be nearer itself.
+		if p.distance_to(p.clamp(hulls[j].position,hulls[j].end))-l[1]>=best:continue
 		for i in l[2].size()-1:best=minf(best,Geometry2D.get_closest_point_to_segment(p,l[2][i],l[2][i+1]).distance_to(p)-l[1])
 	return best
 
@@ -76,8 +84,8 @@ func fits(v):
 	if taken.any(func(t):return t[0].distance_to(p)<t[1]+6.4):return false
 	for c in [Vector2(-4.4,-3.4),Vector2(4.4,-3.4),Vector2(4.4,4.4),Vector2(-4.4,4.4),Vector2(0,-3.4),Vector2.ZERO]:
 		var q=p+c.rotated(-yaw)
-		if gap(q)<1.9 or gap(q-Vector2(0,5.),2.5)<-1.6 or barred(q):return false
-		if not Geometry2D.is_point_in_polygon(q,land()):return false
+		if not Geometry2D.is_point_in_polygon(q,land()) or barred(q):return false
+		if gap(q)<1.9 or gap(q-Vector2(0,5.),2.5)<-1.6:return false
 	var poly=land()
 	for i in poly.size():
 		if Geometry2D.get_closest_point_to_segment(p,poly[i],poly[(i+1)%poly.size()]).distance_to(p)<6.6:return false

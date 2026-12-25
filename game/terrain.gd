@@ -60,6 +60,10 @@ func spread(ground,mat,plan):
 	if not reliefs.has(area.id):
 		folded[area.id]=area.folds(wide,deep,step)
 		reliefs[area.id]=ImageTexture.create_from_image(folded[area.id])
+		for other in reliefs.keys():
+			if reliefs.size()>2 and other!=area.id:
+				reliefs.erase(other)
+				folded.erase(other)
 	mat.set_shader_parameter("relief",reliefs[area.id])
 	mat.set_shader_parameter("pace",step)
 

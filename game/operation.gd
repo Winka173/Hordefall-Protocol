@@ -56,7 +56,7 @@ func setup(game,data):
 		s.regional=2
 		s.far=true
 		s.version=preload("res://region.gd").VERSION
-		s.frame=3
+		s.frame=4
 		s.job=game.job
 		s.preference=game.desk.preference
 		if game.desk.blueprint in Focus.plans(game):s.blueprint=game.desk.blueprint
@@ -326,7 +326,7 @@ func travel(game,i):
 	s.wound=0.
 	s.wound_owner=""
 	s.map=s.route[i]
-	s.frame=3
+	s.frame=4
 	s.zones.append(s.map)
 	s.route=[]
 	s.twist=s.ways[i] if i<s.get("ways",[]).size() else 0

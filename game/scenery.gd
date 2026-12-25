@@ -7,6 +7,7 @@ var walls=[]
 var stock=Geo.new()
 var wreckage=preload("res://wreckage.gd").new()
 var timber=preload("res://timber.gd").new()
+var setpiece=preload("res://setpiece.gd").new()
 var rng=RandomNumberGenerator.new()
 var barrels=[]
 var night=false
@@ -20,6 +21,7 @@ var annex
 var blades=["c0b969","928b3b","e0c784","67692c"]
 var half_length=0.
 var area             # a map with its own plan, see area.gd
+var squares={}       # what area_build.gd drew, by square and material, until bundle.gd is done
 var blackout=false
 var ground_material: ShaderMaterial
 var sun: DirectionalLight3D
@@ -35,10 +37,21 @@ func lighting(outage=false):
 
 # Workers draw the meshes while this lays the map out. See geometry.gd.
 func generate(index,zone=-1):
+	Geo.exact=layout_version<6
 	Geo.lazy=Geo.threads
+	Geo.whole=Geo.threads
+	if area:Geo.sources={}
 	lay_out(index,zone)
+	if area:
+		Geo.lap("last things")
+		preload("res://bundle.gd").gather(self,squares,preload("res://area_build.gd").CHUNK)
+		squares={}
+		Geo.sources=null
+		Geo.lap("bundles")
 	Geo.lazy=false
+	Geo.whole=false
 	Geo.settle()
+	Geo.exact=false
 	Geo.lap("last meshes")
 
 func lay_out(index,zone):
@@ -109,6 +122,8 @@ func lay_out(index,zone):
 	vapor.set_shader_parameter("grain",mat.get_shader_parameter("grain"))
 	vapor.set_shader_parameter("night",float(night))
 	vapor.set_shader_parameter("flat_out",float(area!=null))
+	if area:
+		for key in ["relief","pace","turn"]:vapor.set_shader_parameter(key,mat.get_shader_parameter(key))
 	mist.material_override=vapor
 	add_child(mist)
 	if not area and (zone>=0 or station or zone==-2):

@@ -36,7 +36,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 ## 5. Đủ nội dung
 
-- [x] 12 khu còn là đường thẳng: 11, 17, 18, 20, 21, 23–28, 32. Chưa xong nên không còn trên thẻ chọn khu (25/12)
+- [x] Cả 33 khu đều là bản đồ rộng (25/12: thêm 11, 17, 18, 20, 21, 23–28, 32; đi bộ và bố trí nhà đều qua, đã xem ảnh). Còn sửa: công trình lớn che đường ở 11, 17, 24; ánh sáng và lối thoát của hầm 25
 - [x] Bản rộng của Fort Bastion và Reactor Zero (25/12, đi tới được mọi nơi ở ba seed, xem ban ngày)
 - [x] Luật chơi biến thể gắn vào thẻ chọn khu: 15 luật (25/12, `qa/twists.gd` qua)
 - [x] Kỷ lục trên trang lịch sử và trang thắng (25/12)

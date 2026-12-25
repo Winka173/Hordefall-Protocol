@@ -306,8 +306,9 @@ func change_profile():
 
 func read_save():
 	if preview:return
-	var cfg=ConfigFile.new()
-	if cfg.load("user://"+file_for("player"))!=OK and cfg.load("user://"+file_for("backup"))!=OK:return
+	var cfg=whole("user://"+file_for("player"))
+	if cfg==null:cfg=whole("user://"+file_for("backup"))
+	if cfg==null:return
 	best=cfg.get_value("profile","best",0)
 	setting_fx=cfg.get_value("profile","effects",true)
 	setting_music=cfg.get_value("profile","music",true)
@@ -334,15 +335,34 @@ func apply_options():
 	var height=maxi(DisplayServer.window_get_size().y,1)
 	get_viewport().scaling_3d_scale=clampf(756./height,.625,1.) if reduced and mobile else 1.
 
+# Half a file still reads as a valid one, with half of the progress. The last
+# line tells them apart. Saves from before the seal are taken as they are.
+static func whole(path):
+	var cfg=ConfigFile.new()
+	if cfg.load(path)!=OK:return null
+	return null if cfg.get_value("profile","sealed",false) and not cfg.has_section_key("end","sealed") else cfg
+
+# A full disk cuts a file short without an error. Such a file must never take
+# the place of a good save.
+static func written(path,bytes):
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	if file==null:return false
+	file.store_buffer(bytes)
+	file.close()
+	file=FileAccess.open(path,FileAccess.READ)
+	return file!=null and file.get_length()==bytes.size() and file.get_buffer(bytes.size())==bytes
+
 func save_game():
 	if preview or drill.profile:return
 	var cfg=ConfigFile.new()
+	cfg.set_value("profile","sealed",true)
 	cfg.set_value("profile","best",best)
 	cfg.set_value("profile","run",saved)
 	cfg.set_value("profile","expedition",expedition_saved)
 	cfg.set_value("profile","account",account)
 	for key in OPTIONS:cfg.set_value("options",key,get(key))
-	if cfg.save("user://"+file_for("pending"))!=OK:return
+	cfg.set_value("end","sealed",true)
+	if not written("user://"+file_for("pending"),cfg.encode_to_text().to_utf8_buffer()):return
 	var folder=DirAccess.open("user://")
 	if folder.file_exists(file_for("player")):
 		if folder.file_exists(file_for("backup")):folder.remove(file_for("backup"))

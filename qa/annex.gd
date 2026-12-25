@@ -72,9 +72,22 @@ func visit(id):
 	kill()
 
 func reach(p):
+	# In play the walking map covers the ground around the hero. Here it has to
+	# cover a wide map from end to end, and stay as it was for the game.
+	var keep=[g.flow,g.origin,g.centre,g.nav_reach]
+	g.nav_reach=999
+	g.origin=Vector2i(9999,9999)
 	g.refresh_flow(Vector2.ZERO)
-	for key in g.flow:
-		if g.nav_point(key).distance_to(p)<1.3:return true
+	var all=g.flow
+	g.flow=keep[0]
+	g.origin=keep[1]
+	g.centre=keep[2]
+	g.nav_reach=keep[3]
+	var c=g.nav_cell(p)
+	for x in range(-2,3):
+		for y in range(-2,3):
+			var key=c+Vector2i(x,y)
+			if all.has(key) and g.nav_point(key).distance_to(p)<1.3:return true
 	return false
 
 func use(p,label):

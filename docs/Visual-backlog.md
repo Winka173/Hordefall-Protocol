@@ -11,7 +11,7 @@ Lập ngày 24/12/2026 sau khi soi ảnh trong game và tham khảo cách làm c
 - [x] G06 Bộ phận chuyển động: khóa nòng lùi, ổ quay, bơm, đòn bẩy, dây đạn, lưỡi cưa, dây cung.
 - [x] G07 Thay đạn thấy được: tháo băng, băng rơi xuống đất, lắp băng mới, kéo khóa nòng. Mỗi nhóm súng một kiểu.
 - [x] G08 Vỏ đạn đúng cỡ và hướng, nằm lại trên đất, có tiếng chạm.
-- [ ] G09 Nòng nóng đỏ và bốc khói sau khi bắn dài. _Nòng đỏ đã thấy trong ảnh, khói đã nối nhưng chưa thấy rõ trong ảnh._
+- [x] G09 Nòng nóng đỏ và bốc khói sau khi bắn dài. _qa/touch-barrel.png: ban ngày thấy rõ, ban đêm mờ hơn._
 - [x] G10 Súng dự phòng đeo trên lưng hoặc bên hông.
 - [x] G11 Súng rơi trên đất dùng đúng model, có thế nằm tự nhiên.
 - [x] G12 Đồng đội cầm model riêng theo vai trò. _Đã xem gần cả 18 lính và 10 đồng đội: `qa/evac-squad0.png` đến `evac-squad3.png`._
@@ -61,12 +61,12 @@ Lập ngày 24/12/2026 sau khi soi ảnh trong game và tham khảo cách làm c
 - [x] A10 Ánh lửa hắt và nhấp nháy lên tường, xe và nhân vật gần đó.
 - [x] A11 Chớp nòng chiếu sáng xung quanh, có bóng ở mức đồ họa cao.
 - [x] A12 Bóng tiếp xúc dưới nhân vật, xe và đồ vật.
-- [ ] A13 Mặt đất: vệt máu, dấu chân máu, vệt cháy, vũng nước phản sáng đèn. _Ảnh qa/light-marks.png có máu, vệt cháy, than. Vũng nước loang quá sáng, đã sửa nhưng chưa chụp lại. Chưa thấy đèn soi trong vũng và dấu chân máu._
+- [x] A13 Mặt đất: vệt máu, dấu chân máu, vệt cháy, vũng nước phản sáng đèn. _qa/touch-water.png: vũng nước không còn quá sáng, đèn pin soi rõ, đèn đường chỉ phản chiếu nhẹ. qa/touch-feet.png: dấu chân máu, vệt kéo liền mạch, tắt máu thì sạch._
 - [x] A14 Chỉnh màu theo khu và theo tình huống: báo động đỏ, vùng độc, máu thấp.
 - [x] A15 Đốm sáng quanh đèn không cần HDR.
-- [ ] A16 Ruồi, đom đóm, quạ bay lên khi có tiếng súng. _Đã thấy quạ bay: qa/light-crows.png. Ruồi có trong code (air.gd) nhưng chưa chụp được._
+- [x] A16 Ruồi, đom đóm, quạ bay lên khi có tiếng súng. _Đã thấy quạ bay: qa/light-crows.png. Ruồi quanh xác nằm lâu hơn 4 giây ban ngày: qa/touch-dead.png. Đom đóm chỉ còn sáng khi trời tối._
 - [x] A17 Lửa: méo khí nóng, than hồng, khói đen, cháy lan trên cỏ.
-- [ ] A18 Mức đồ họa thấp có bản rẻ cho từng hiệu ứng, đo chi phí từng thứ. _Có bản rẻ và kiểm thử; chưa đo chi phí từng lớp. Công cụ sẵn: QA_COST=1 với qa/light_shot.gd._
+- [x] A18 Mức đồ họa thấp có bản rẻ cho từng hiệu ứng, đo chi phí từng thứ. _Đo 25/12 trên máy tính (RTX 5060, khu 0, đêm mưa, có lửa): cả khung hình tốn 0,8–1,1 ms GPU ở mức thấp, 1,6–2,1 ms ở mức thường. Từng lớp chênh dưới mức nhiễu ±0,35 ms. Script khoảng 0,2 ms, gần một nửa là bóng tiếp xúc. Chưa đo trên điện thoại. Đo lại: QA_COST=2 với qa/light_shot.gd._
 
 ## F · Cảm giác chiến đấu và âm thanh
 - [x] F01 Zombie phản ứng theo chỗ trúng: vai giật, khuỵu gối, ngã sấp hoặc ngã ngửa.

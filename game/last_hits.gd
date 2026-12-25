@@ -25,7 +25,12 @@ const MOVES={
 	"pounce":"VỒ","gnaw":"GẶM","gore":"HÚC NANH","maul":"TÁT","snap":"KẸP","web":"TƠ NHỆN","gulp":"NUỐT","gallop":"HÚC GẠC","swoop":"BỔ NHÀO",
 	"anchor":"QUĂNG NEO","tide":"SÓNG DỮ","maw":"NGOẠM","geyser":"PHUN TRÀO","flak":"PHÁO CHÙM","barrage":"PHÁO DÃ CHIẾN","pylon":"CỌC ĐIỆN","skyfall":"GIÁNG THẾ",
 	"clasp":"ÔM SIẾT","cross":"NHẢY CHÉO","topple":"ĐỔ ẬP","reach":"VƯƠN TAY","birth":"NHẢ ẤU TRÙNG","wail":"TIẾNG KHÓC","roll":"LĂN","timber":"BỔ CỘT",
-	"flurry":"BẦY QUẠ","drop":"RƠI XUỐNG","lash":"QUẬT XÍCH","press":"ĐÈ BẸP","triple":"BA HÀM","heave":"SÓNG XÁC","bodies":"MƯA XÁC"
+	"flurry":"BẦY QUẠ","drop":"RƠI XUỐNG","lash":"QUẬT XÍCH","press":"ĐÈ BẸP","triple":"BA HÀM","heave":"SÓNG XÁC","bodies":"MƯA XÁC",
+	"plough":"CÀY ĐẤT","cell":"LỒNG SẮT","cleaver":"NÉM DAO PHAY","recall":"GỌI XƯƠNG VỀ","freight":"HÚC KHÔNG DỪNG","verdict":"PHÁN QUYẾT","fuse":"NGÒI CHÁY",
+	"hunt":"SÉT SĂN MỒI","miasma":"CHƯỚNG KHÍ","whiteout":"BÃO TRẮNG","sump":"HỐ AXIT","loop":"VÒNG LỬA","clap":"VỖ SẤM","charges":"CHUỖI THUỐC NỔ","clutch":"Ổ TRỨNG",
+	"leech":"VÒI HÚT","inhale":"HÍT VÀO","loom":"KHUNG THỊT","scourge":"ROI MÁU","drift":"MÂY BÀO TỬ","limb":"CÁNH TAY RỜI","crossing":"ĐÀN CON TRÀN QUA","feint":"ĐÒN NHỬ",
+	"tunnel":"ĐƯỜNG HẦM","shred":"NĂM NHÁT","shades":"BÓNG ĐEN","images":"ẢNH ẢO","hound":"TRUY ĐUỔI","crescendo":"TIẾNG THÉT DÂNG","crossfire":"BẮN CHÉO","march":"HÀNH QUÂN",
+	"raze":"SAN PHẲNG","ward":"LÁ CHẮN SỐNG","heads":"BỐN ĐẦU","rise":"XÁC TRỖI DẬY","roots":"RỄ CHẰNG CHỊT","omega":"QUÁ TẢI"
 }
 var hits=[]
 var fatal={}

@@ -14,20 +14,25 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 ## Chỗ trống lớn, xếp theo mức quan trọng
 
 1. **Chưa có người chơi thật và điện thoại thật.** Độ dài lượt đo bằng bot là 15–18 phút, mục tiêu là 20–30. Đề xuất: chủ dự án chơi 3 lượt ở mức Chuẩn trên máy tính và 1 lượt trên điện thoại, ghi thời gian từng khu. Từ đó chỉnh giờ mở trạm và cỡ đợt lớn trong [horde.gd](../game/horde.gd), không thêm hệ thống mới.
-2. **Cả 33 khu đã là vùng rộng** (25/12/2026). Đang bổ sung: cảnh lớn, phần thưởng ở góc xa, lấp sân trống, độ cao cho năm khu, bản thử Dawn Field 500 × 400 m.
+2. **Cả 33 khu đã là vùng rộng** (25/12/2026). Đã thêm: cảnh ở sân trống cho 27 khu, độ cao thật cho năm khu (7, 9, 16, 30, 31). Đang làm: cảnh lớn, phần thưởng ở góc xa, bản thử Dawn Field 500 × 400 m.
 3. **Luật chiến dịch đã gặp được:** từ khu 2, một trong hai thẻ chọn khu có thể mang một trong 15 luật ([qa/twists.gd](../qa/twists.gd) qua).
-4. **Sự kiện:** lượt thường chỉ rút từ 35 trong 80 sự kiện, chuỗi sự kiện chỉ có ở Vô tận. Đang mở rộng (chiều 25/12).
+4. **Sự kiện:** lượt thường rút từ 59 trong 80 sự kiện, chọn theo loại khu, nhớ 8 sự kiện gần nhất. Sáu chuỗi nối các khu với nhau. 13 sự kiện trùng ý chỉ có ở Vô tận, 8 sự kiện buôn bán đã bỏ. Số liệu chưa cân bằng. Xem [Events.md](Events.md).
 5. **Vô tận:** cửa hàng có thêm món Tăng lực khi súng đã hết bậc: +8% sát thương mỗi lần, giá 90 rồi tăng 45. Đã chạy [qa/late.gd](../qa/late.gd). Chưa đo cân bằng.
 6. **Mẫu vật** tự đổi thành tiền, mỗi mẫu 2, cuối lượt và khi mở hồ sơ cũ. Trang [research.gd](../game/research.gd) vẫn còn trong code nhưng không có nút vào; các món đã mua vẫn giữ.
 7. **Ác mộng khó dần:** thắng một lần thì lên bậc 9 (dị thể Apex tới sớm, tiền +90%), thắng tiếp thì lên bậc 10 (mất điện, tiền +100%). Không thêm nút. Bậc 1, 2, 4–7 vẫn không chọn được, đúng ý chỉ có ba mức khó.
 8. **Kỷ lục** đã hiện ở trang lịch sử và trang thắng (25/12). Dấu hoàn thành theo lớp vẫn chưa có trang.
 
-## Đang làm từ chiều 25/12
+## Tình hình tối 25/12
 
-- Bốn tháp súng và năm drone chưa ai gặp được đưa vào lượt chơi thường. Thẻ cho thấy nó nghiêng về chiêu cuối nào.
-- Sự kiện: mở thêm loại, nối thành chuỗi qua các khu, thưởng gắn với hệ và dạng.
-- Mỗi Alpha có một đòn riêng.
-- Các mục còn mở trong [Visual-backlog.md](Visual-backlog.md).
+Đã xong, mỗi phần đã qua bài kiểm tra riêng, **chưa chơi trọn lượt**:
+
+- Bốn tháp súng và năm drone từng bị khuất giờ tự đến khi cần. Thẻ có dấu tròn hổ phách hoặc thoi xanh cho biết nó nghiêng về chiêu cuối nào. [allies.md](progress/allies.md)
+- 59 loại sự kiện ở lượt thường, sáu chuỗi nối các khu. [Events.md](Events.md)
+- 39 Alpha có đòn riêng, 46 Alpha có cảnh gục riêng. [alpha-moves.md](progress/alpha-moves.md)
+- Các mục trong [Visual-backlog.md](Visual-backlog.md).
+- Sân trống ở 27 khu có cảnh; năm khu có độ cao.
+
+Đang làm: cảnh lớn cho từng khu, phần thưởng ở góc xa, bản thử Dawn Field 500 × 400 m.
 
 Sau đó: cân bằng 16 lớp, 20 quái, ba mức khó; chạy hết bộ kiểm tra; đo khựng và Vô tận 2 giờ; xuất bản thử.
 
@@ -59,7 +64,7 @@ Sau đó: cân bằng 16 lớp, 20 quái, ba mức khó; chạy hết bộ kiể
 | 7 Điểm khám phá | **Có** | Nhà, hòm, trạm, phòng kín, hộp đen. [front.gd](../game/front.gd), [annex.gd](../game/annex.gd) |
 | 8, 10 Rút quân và giữ trạm | **Có** | Tự gọi hoặc bị ép khi hết giờ, hai đợt, nghỉ 22 giây, Alpha. [expedition.gd](../game/expedition.gd) |
 | 9 Bầy đánh theo hướng | **Có** | 12 kiểu tấn công, có đánh vòng, đào hầm và chừa lối thoát. [tactics.gd](../game/tactics.gd) |
-| 11–13 Sự kiện và hậu quả | **Có**, một phần **bị khuất** | Mỗi khu một sự kiện, từ 35 loại. Xem chỗ trống 4. [encounters.gd](../game/encounters.gd) |
+| 11–13 Sự kiện và hậu quả | **Có** | Mỗi khu một sự kiện, từ 59 loại, có sáu chuỗi quay lại ở khu sau. Xem chỗ trống 4. [encounters.gd](../game/encounters.gd) |
 | 11.7 Người bán dạo | **Đã bỏ** | Chỉ mua ở màn hình giữa hai khu. |
 | 14 Yểm trợ quân sự | **Có** | Tự đến từ khu 3, hoặc mọi khu sau khi đã thắng một lần. [variety.gd](../game/variety.gd) |
 | 15 Làm lại từ đầu mỗi lượt | **Có** | Level và kinh nghiệm: **đã bỏ**. |
@@ -84,8 +89,8 @@ Sau đó: cân bằng 16 lớp, 20 quái, ba mức khó; chạy hết bộ kiể
 | Hai nhánh chuyên môn | **Có**, khó thấy | Nhánh nghiêng về phía các thẻ đã chọn, nhưng thẻ không ghi nó thuộc nhánh nào. [identity.gd](../game/identity.gd) |
 | 23 Level lớp | **Đã bỏ** | |
 | 24 Chiêu cuối | **Có** | Mở khi có 4 thẻ. |
-| 26 Mười hai tháp súng | **Có** | Tám loại ra theo súng và thẻ. Bastion, sửa chữa, cứu thương và đẩy lùi vẫn **bị khuất**. [squad.gd](../game/squad.gd) |
-| 27 Mười bốn drone | **Có** | Tám loại ra theo súng. Khiên, sửa chữa, y tế, trinh sát, mẫu hạm vẫn **bị khuất**. |
+| 26 Mười hai tháp súng | **Có** | Tám loại ra theo súng và thẻ. Khiên, sửa chữa, cứu thương và đẩy lùi tự đến khi cần: máu thấp, mất giáp, bị vây, máy hỏng. [variety.gd](../game/variety.gd) |
+| 27 Mười bốn drone | **Có** | Tám loại ra theo súng. Khiên, sửa chữa, y tế, trinh sát và mẫu hạm tự đến khi cần. Xem [allies.md](progress/allies.md). |
 | 28 Mười lính | **Có** | Xoay vòng đủ mười vai. |
 | 29 Tám zombie phe mình | **Có** | Theo hệ đã hạ nó, theo tinh anh, theo dạng của súng và theo thẻ. |
 | 30 Bốn lệnh cho đội | **Đã bỏ** | Đồng đội tự theo và tự đánh. |
@@ -110,7 +115,7 @@ Sau đó: cân bằng 16 lớp, 20 quái, ba mức khó; chạy hết bộ kiể
 | 28–33 Bốn mươi Alpha | **Có** | Thêm bốn. Loại Apex 36–38 từ khu 3. [alpha.gd](../game/alpha.gd), [titan_moves.gd](../game/titan_moves.gd) |
 | 34–35 Lịch ra đòn, phối hợp với bầy | **Có** | [alpha_moves.gd](../game/alpha_moves.gd) |
 | 36 Thưởng Alpha | **Có** | Một món gắn súng và một thẻ, vàng từ khu 2. |
-| 37–41 Tám mươi sự kiện | **Có**, một phần **bị khuất** | Xem chỗ trống 4. Người bán và chợ đen: **đã bỏ**. |
+| 37–41 Tám mươi sự kiện | **Có** | 59 loại ở lượt thường, 72 ở Vô tận. Xem chỗ trống 4. Người bán và chợ đen: **đã bỏ**. |
 | 42 Người sống sót | **Có** | Cứu, dẫn đường, đi cùng một lúc. Cứu người có giá: **đã bỏ**. |
 | 44 Bầy riêng từng vùng | **Có** | [tactics.gd](../game/tactics.gd), [haunt.gd](../game/haunt.gd) |
 | 47–50 Vô tận, nhiều Alpha, Apex | **Có** | Hai Alpha cùng lúc từ cấp 5. |
@@ -160,7 +165,7 @@ Sau đó: cân bằng 16 lớp, 20 quái, ba mức khó; chạy hết bộ kiể
 | 15–16 Phá hủy, 12 vật liệu | **Có** | [wreckage.gd](../game/wreckage.gd), [fixtures.gd](../game/fixtures.gd) |
 | 17–20 Sáu mươi vật thể, điện, lửa, nước, hóa chất | **Có** | Hệ của súng cũng tác động lên chúng. [elements.gd](../game/elements.gd), [grid.gd](../game/grid.gd), [reactions.gd](../game/reactions.gd) |
 | 21 Hai mươi bốn loại địa điểm | **Có** | [fixtures.gd](../game/fixtures.gd) |
-| 22–26 Sự kiện | **Có**, một phần **bị khuất** | Mỗi khu một sự kiện nên chuỗi sự kiện chỉ có ở Vô tận. |
+| 22–26 Sự kiện | **Có** | Mỗi khu một sự kiện; việc làm ở khu trước quay lại ở khu sau. |
 | 27–28 Quân tạm thời, 18 loại lính | **Có** | [squad.gd](../game/squad.gd) |
 | 29–30 Xe và máy bay yểm trợ | **Có** | [reinforcement.gd](../game/reinforcement.gd), [gunship.gd](../game/gunship.gd) |
 | 33–34 Khu vực, tiền tuyến | **Có**, khó thấy | Trạng thái từng góc bản đồ xem ở bản đồ khu. [front.gd](../game/front.gd) |

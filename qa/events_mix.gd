@@ -32,7 +32,7 @@ func pool():
 	var seen={}
 	var verbs={}
 	for id in P.POOL:
-		check(P.PLAN[id][1] not in [P.DEAL,P.BOSS],"dull event kept %d"%id)
+		check(P.PLAN[id][1]!=P.DEAL and (P.PLAN[id][1]!=P.BOSS or id==75),"dull event kept %d"%id)
 		check(P.PLAN[id][0].split(" ").size()<=5,"too many words %d"%id)
 		check(P.SIGNS.has(id) or P.SIGNS.get(id,"")!="" or id in [16,42,59,77],"no sign %d"%id)
 	var maps=[0,1,2,5,8,13,16,19,22,25,26,27,28,29]
@@ -49,7 +49,7 @@ func pool():
 		var j=e.jobs[0]
 		check(P.POOL.has(j.id),"outside the list %d"%j.id)
 		var row=P.POOL[j.id]
-		check(g.room>=row[0] and g.room<=row[1],"wrong region %d in %d"%[j.id,g.room])
+		check(P.back(j) or g.room>=row[0] and g.room<=row[1],"wrong region %d in %d"%[j.id,g.room])
 		var gap=j.pos.distance_to(g.flat(g.player))
 		check(gap>14. and gap<52.,"event at %.0f m, id %d map %d"%[gap,j.id,g.op.s.map])
 		check(j.get("far",false) and not j.has("goal"),"already running %d"%j.id)

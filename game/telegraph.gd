@@ -47,7 +47,7 @@ static func lay(g,parent,kind,p,r,tint,clock,sign=0,owner=0,from=null,puddle=fal
 		grid.size=Vector2.ONE*2.
 		grid.subdivide_width=26
 		grid.subdivide_depth=26
-		grid.custom_aabb=AABB(Vector3(-1,-2,-1),Vector3(2,4,2))
+		grid.custom_aabb=AABB(Vector3(-1,-5,-1),Vector3(2,14,2))
 	n.mesh=grid
 	n.cast_shadow=SHADOW_CASTING_SETTING_OFF
 	var axis=Vector2.RIGHT
@@ -73,7 +73,7 @@ static func lay(g,parent,kind,p,r,tint,clock,sign=0,owner=0,from=null,puddle=fal
 		m.next_pass.render_priority=2
 	n.mat=m
 	n.material_override=m
-	for v in [["scars",g.arena.terrain.map],["cell",g.arena.terrain.step],["turn",Vector2.from_angle(g.arena.area.plan.TURN if g.arena.area else 0.)],["shape",kind],["origin",p],["axis",axis],["radius",r],["span",n.span],["ran",-99.],["live",0.],["tint",Color(tint)],["glyph",sign],["owner",owner]]:n.put(v[0],v[1])
+	for v in [["scars",g.arena.terrain.map],["cell",g.arena.terrain.step],["raised",float(g.arena.area!=null)],["relief",g.arena.terrain.reliefs[g.arena.area.id] if g.arena.area else null],["turn",Vector2.from_angle(g.arena.area.plan.TURN if g.arena.area else 0.)],["shape",kind],["origin",p],["axis",axis],["radius",r],["span",n.span],["ran",-99.],["live",0.],["tint",Color(tint)],["glyph",sign],["owner",owner]]:n.put(v[0],v[1])
 	if kind<=STAY:
 		n.shade(outline(p,r,sign,kind==STAY and sign==3,puddle))
 		n.split(p,r)

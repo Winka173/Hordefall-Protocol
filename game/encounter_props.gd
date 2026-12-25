@@ -531,6 +531,45 @@ static func draw(g,key):
 			P.sandbags(g,Vector3(1.1,0,1.2),Vector3(2.4,0,1.2),2)
 			beacon(g,Vector3(-1.3,0,.7),"ff5a35")
 			P.crate(g,Vector3(1.7,0,.4),Vector3(.8,.5,.5),"6b6f42",.3)
+		"cryo":
+			# A block that froze from the floor up. What stands in it is only a shape.
+			g.solid(Vector3(0,.14,0),Vector3(2.1,.28,1.8),"43494b")
+			P.hazard(g,Vector3(0,.16,.91),1.8,.18,7)
+			g.solid(Vector3(0,1.32,-.12),Vector3(1.72,2.3,1.36),"a9cfd6",.8,Vector3(0,.1,.02),7)
+			g.solid(Vector3(.12,2.5,-.2),Vector3(1.1,.5,.9),"cfe4e6",.45,Vector3(.1,.5,-.06),6)
+			for i in 5:g.solid(Vector3(sin(i*2.4)*.95,.52+.1*(i%3),.24+cos(i*2.4)*.62),Vector3(.46,.86+.2*(i%2),.42),"bcdbe0" if i%2 else "8fb8c4",.25,Vector3(.16*cos(i),i,.2*sin(i*2.4)),5)
+			# Dark through the thin front: shoulders, a head and one hand on the ice.
+			g.solid(Vector3(.02,1.02,.58),Vector3(.78,1.2,.12),"2f4a55",.8,Vector3(-.03,0,0),6)
+			g.solid(Vector3(.02,1.84,.52),Vector3(.4,.44,.1),"2a424d",.7,Vector3(-.03,0,.1),6)
+			for i in 4:g.rod(Vector3(-.5+.07*i,1.42,.6),Vector3(-.54+.09*i,1.66+.04*sin(i*2.),.61),.026,"2a424d",.7,4)
+			for s in [-1,1]:g.rod(Vector3(s*.9,.2,-.6),Vector3(s*.9,2.1,-.7),.07,P.CAST)
+			P.tube(g,[Vector3(-.9,1.9,-.7),Vector3(-1.4,1.,-.3),Vector3(-1.7,.07,.5)],.08,P.RUBBER)
+			for i in 5:g.solid(Vector3(-1.1+.55*i,.05,1.2+.2*sin(i*3.)),Vector3(.32,.1,.24),"cfe4e6",.5,Vector3(0,i,0),5)
+		"dray":
+			# A handcart that lost a wheel, and what is left of its load.
+			g.box(Vector3(0,.5,0),Vector3(1.9,.09,1.1),P.PLANK,Vector3(0,0,-.3))
+			for s in [-1,1]:
+				g.box(Vector3(.02,.68,s*.52),Vector3(1.9,.3,.06),"7f5b34",Vector3(0,0,-.3))
+				g.rod(Vector3(-.9,.74,s*.4),Vector3(-1.95,1.02,s*.34),.04,P.WOOD)
+			P.ring(g,Vector3(-.3,.42,.64),.42,.05,P.WOOD,12,Vector3.BACK)
+			P.ring(g,Vector3(-.3,.42,-.64),.42,.05,P.WOOD,12,Vector3.BACK)
+			P.ring(g,Vector3(1.35,.06,.75),.42,.05,P.WOOD,12,Vector3(.1,1.,.1).normalized())
+			P.bag(g,Vector3(1.1,0,-.3),"b39a63",.7)
+			P.bag(g,Vector3(1.5,0,.1),"a68b56",-.4)
+			g.solid(Vector3(1.6,.05,.5),Vector3(1.2,.1,.8),"c9b27a",.4,Vector3.ZERO,8)
+			P.crate(g,Vector3(-.3,.62,0),Vector3(.62,.4,.5),"6b6f42",.3)
+		"colours":
+			g.box(Vector3(.42,2.42,0),Vector3(.8,.46,.03),"4f7a58",Vector3(0,.12,.04))
+			g.box(Vector3(.42,2.42,.02),Vector3(.24,.24,.02),WHITE,Vector3(0,.12,.79))
+		"flyer":
+			# The drone that was mended, with its red tail and one new grey arm.
+			g.solid(Vector3.ZERO,Vector3(.8,.27,.58),"5f8986",.7)
+			g.box(Vector3(0,.05,-.3),Vector3(.24,.2,.16),RED)
+			g.box(Vector3(0,-.06,.3),Vector3(.2,.14,.12),"22282a")
+			for i in 4:
+				var d=Vector3(cos(i*PI*.5+.8),.08,sin(i*PI*.5+.8))
+				g.rod(Vector3.ZERO,d*.72,.04,"b9b5a6" if i==1 else "535348")
+				g.solid(d*.74+Vector3.UP*.05,Vector3(.62,.02,.62),"34343c",1.,Vector3.ZERO,10)
 		"barricade":
 			for i in 3:g.box(Vector3(0,.3+i*.36,0),Vector3(2.4,.27,.12),P.PLANK if i%2 else "8a6a44",Vector3(0,0,.07*sin(i*2.6)))
 			for s in [-1,1]:

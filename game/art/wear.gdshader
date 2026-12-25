@@ -50,9 +50,16 @@ void fragment(){
 	ROUGHNESS=1.;
 	// Legs sink, chest and head come forward.
 	ALBEDO*=mix(.62,1.35,smoothstep(.72,1.02,low));
+	if(halo.a>0.){
+		// The player alone: by day a little lighter.
+		float l=dot(ALBEDO,vec3(.30,.59,.11));
+		ALBEDO=max(mix(vec3(l),ALBEDO,1.+.04*(1.-sky_dark)),vec3(0.))*(1.+.1*(1.-sky_dark)*smoothstep(.72,1.02,low));
+	}
+	// What glows keeps its colour in the sun instead of burning out to white.
+	ALBEDO*=1.-.75*ember;
 	if(clan.a>0.){
 		float l=dot(ALBEDO,vec3(.30,.59,.11));
 		ALBEDO=mix(ALBEDO,clan.rgb*(.42+1.5*l),clan.a*(1.-ember));
 	}
-	EMISSION=COLOR.rgb*ember*(.95+.4*sin(TIME*3.3+spot.y*7.))+paint_glow(ALBEDO,NORMAL,VIEW,halo);
+	EMISSION=COLOR.rgb*ember*mix(.72,1.,sky_dark)*(.95+.4*sin(TIME*3.3+spot.y*7.))+paint_glow(ALBEDO,NORMAL,VIEW,halo);
 }

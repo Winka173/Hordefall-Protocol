@@ -94,6 +94,18 @@ func grenade(g):
 	var el=g.mix.elements(g.gun)
 	return el[0][0] if el else -1
 
+# The colour a friend's shots take from the gun, or "" when they take nothing.
+const SHAPE="8fe3ff"
+func tint(g,u):
+	var j=job(g)
+	if not FAMILY.has(j) or FAMILY[j]!=u.family:return ""
+	if j==2:return SHAPE if g.mix.form>=0 else ""
+	var e=u.get("el",-1)
+	if j!=10:
+		var el=g.mix.elements(g.gun)
+		e=el[0][0] if el else -1
+	return g.mix.look.TINT[e] if e>=0 else ""
+
 # A friend's shot landed. Kept rare, so the gun in your own hands leads.
 func ally(g,u,foe,dir):
 	var j=job(g)
@@ -107,11 +119,42 @@ func ally(g,u,foe,dir):
 		match m.form:
 			m.BURST:m.burst(g,at,-1,false,20.,.6,foe,.8)
 			m.SPREAD:m.spread(g,foe,-1,false,24.,.7)
+			m.BOUNCE:
+				# From one body to the next and the one after.
+				var used={foe.get_instance_id():true}
+				var from=foe
+				for i in 2:
+					var next=m.near(g,g.flat(from),5.6,used)
+					if not next:break
+					used[next.get_instance_id()]=true
+					ray(g,g.flat(from),g.flat(next))
+					m.strike(g,next,14.,g.flat(from).direction_to(g.flat(next)),false,"DRONE")
+					from=next
+			m.PIERCE:
+				# Straight on through whoever stands behind.
+				var far=g.shot_limit(at,dir,6.)
+				ray(g,at,at+dir*far)
+				var left=3
+				for z in g.enemies.duplicate():
+					var gap=g.flat(z)-at
+					if left<=0:break
+					if z==foe or z.health<=0 or gap.dot(dir)<0. or gap.dot(dir)>far or absf(gap.cross(dir))>.75:continue
+					left-=1
+					m.strike(g,z,16.,dir,false,"DRONE")
 			_:
-				var next=m.near(g,at,5.6,{foe.get_instance_id():true})
-				if next:
-					g.beam(foe.position+Vector3.UP,next.position+Vector3.UP,.03,"8fe3ff",.1)
-					m.strike(g,next,16.,at.direction_to(g.flat(next)),false,"DRONE")
+				# Three splinters fan out from the body that was hit.
+				var used={foe.get_instance_id():true}
+				for i in 3:
+					var d=dir.rotated((i-1)*.6)
+					var end=at+d*g.shot_limit(at,d,3.6)
+					for z in g.enemies.duplicate():
+						var gap=g.flat(z)-at
+						if used.has(z.get_instance_id()) or z.health<=0 or gap.length()>4.2 or absf(d.angle_to(gap))>.42:continue
+						used[z.get_instance_id()]=true
+						end=g.flat(z)
+						m.strike(g,z,13.,d,false,"DRONE")
+						break
+					ray(g,at,end)
 		return
 	var e=u.get("el",-1)
 	var sup=false
@@ -123,6 +166,8 @@ func ally(g,u,foe,dir):
 	if e<0:return
 	u["kin"]=g.run_time_total+.9
 	m.touch(g,foe,e,sup,dir)
+
+func ray(g,a,b):g.beam(g.surface(a,1.),g.surface(b,1.),.05,SHAPE,.2)
 
 # What the fallen was last touched by.
 func mark(g,z):

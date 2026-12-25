@@ -32,12 +32,14 @@ var omens=preload("res://omens.gd").new()
 var pursuer=preload("res://pursuer.gd").new()
 var clues=preload("res://clues.gd").new()
 var voices=preload("res://voices.gd").new()
+var prizes=preload("res://prizes.gd").new()
 
 func setup(g):
 	omens.setup(g)
 	pursuer.setup(g)
 	clues.setup(g)
 	voices.setup(g)
+	prizes.setup(g)
 	rng.seed=g.run_seed*41+g.room*613+77
 	dim=0.
 	creep=false
@@ -76,9 +78,11 @@ func tick(g,dt):
 		radio(g,me,n)
 		voices.tick(g,me,.3)
 		clues.look(g,start,n)
+		prizes.look(g)
 	omens.tick(g,dt,me)
 	pursuer.tick(g,dt,me)
 	clues.tick(g,dt)
+	prizes.tick(g,dt,me)
 	if body and not notes(g).took and me.distance_to(notes(g).bones)<1.5 and not g.convoy.driving:mourn(g)
 	shade(g,dt,me)
 

@@ -387,6 +387,15 @@ func info(h,p):
 	if note:
 		Post.words(h,note,p+Vector2(260,40),480,23,h.GOLD,2,.5)
 		return
+	if not row and g.op.build.Identity.tally(g.op.build).max()>0:
+		# Nothing in hand: what the class has grown into, and what its skill does.
+		var b2=g.op.build
+		var side=b2.Identity.side(b2)
+		var crest=load("res://crest.gd")
+		crest.badge(h,p+Vector2(48,54),29.,b2.job,side,b2.s.ultimate)
+		h.fit(crest.name(h,b2.job,side),p+Vector2(98,27),406,24,crest.TINT[side],0,0)
+		Post.words(h,b2.Identity.text(b2.job,1+side,g.language==1),p+Vector2(98,57),406,20,Post.PEN if b2.s.ultimate else Post.FADED,2)
+		return
 	if not row:
 		h.fit(Post.w(h,"Tap an item, then a lit place","Chạm một món, rồi chạm ô sáng"),p+Vector2(260,53),480,23,Post.FADED,.5,0)
 		return
@@ -534,10 +543,19 @@ func cards(h,c):
 	var g=h.game
 	var rows=g.bag.cards(g)
 	sheet(h,c,1100,500,Post.w(h,"CHOOSE A CARD","CHỌN MỘT THẺ"))
+	# Both sides of the class with what was picked so far. The leading one is lit
+	# and decides what the great skill does.
+	var b=g.op.build
+	var crest=load("res://crest.gd")
+	for i in 2:crest.scale(h,c+Vector2(-526 if i==0 else 526,-208),330.,b,i)
 	for i in rows.size():
 		var p=c+Vector2(-526+i*356,-166)
 		var r=rows[i]
 		Post.slab(h,p,340,386,"b_card_%d"%i)
+		var side=b.Identity.lean(b,r[0])
+		if side>=0:
+			h.rect(p+Vector2(5,4),330,6,crest.TINT[side])
+			crest.badge(h,p+Vector2(40 if side==0 else 300,46),25.,b.job,side)
 		var at=p+Vector2(170,104)
 		h.disk(at,74,Color("141311"))
 		if r[0].begins_with("el"):element(h,at,int(r[0].right(1)),50.,g.mix.look.TINT[int(r[0].right(1))])

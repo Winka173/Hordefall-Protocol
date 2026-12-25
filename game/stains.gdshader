@@ -137,8 +137,9 @@ void fragment(){
 		a=smoothstep(.08,-.12,min(sole,heel))*(.55+.45*step(.35,fract(at.y*3.4)))*smoothstep(.12,.5,grit+.1);
 		wet=true;
 	}else if(kind==8){
-		// Dragged: streaks along the way, heavy where it began.
-		float streak=n(vec2(at.x*8.+s.x,at.y*half_.y*1.7+s.y));
+		// Dragged: streaks along the way. The pieces of one trail share their seed,
+		// and row.z tells how far along a piece lies, so the streaks run through.
+		float streak=n(vec2(at.x*8.+s.x,(at.y*half_.y+row.z)*1.7+s.y));
 		a=smoothstep(.32,.6,streak)*smoothstep(1.,.65,abs(at.x))*smoothstep(1.,.88,abs(at.y));
 		a*=mix(1.,.6-.4*at.y,row.w);
 		wet=true;

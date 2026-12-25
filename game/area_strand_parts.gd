@@ -12,6 +12,7 @@ const PAINT=["8f4a3a","4f6f7a","a5833f","5f7550","8a8578"]
 
 static func furnish(b,plan):
 	Dawn.weeds(b)
+	plan.relief.dress(b)
 	for h in b.arena.get_meta("district").buildings:
 		var name=b.area.district(h[0]).name
 		if name!="THE DRAINED HARBOUR":Yards.house(b,h,"works" if name=="NET LANE" else ("town" if name=="THE BREACH" else "home"))
@@ -357,7 +358,7 @@ static func walkway(b,p):
 # A lifeguard's chair that ended as a guard post.
 static func watch(b,p,yaw):
 	if not room(b,p,yaw,1.,1.,.1,"chair"):return
-	var g=wood(b,p,yaw)
+	var g=wood(b,p,yaw,b.area.height(p))
 	for x in [-.8,.8]:
 		g.rod(Vector3(x,0,.9),Vector3(x*.7,2.6,.2),.08,SALTY,1.,6)
 		g.rod(Vector3(x,0,-.8),Vector3(x*.7,2.6,-.4),.08,SALTY,1.,6)
@@ -455,7 +456,8 @@ static func shoreline(b,_plan):
 	round_(b,2.6,func(p,out,yaw,w,k,i):
 		if not b.wet(p+out*2.4):return
 		var name=b.area.district(p-out*2.).name
-		var g=earth(b,p,yaw)
+		var y=b.area.height(p-out*.4)
+		var g=earth(b,p,yaw,y)
 		var o=(Vector3(out.x,0,out.y)*g.frame.basis).normalized()
 		var deck_=b.area.shapes.slice(1).any(func(s):return Geometry2D.is_point_in_polygon(p+out*1.,s))
 		if name=="THE BREACH" and not deck_:
@@ -468,7 +470,7 @@ static func shoreline(b,_plan):
 		g.solid(o*.5+Vector3(0,-.13,0),Vector3(w+1.2,.3,2.6*wet_),"a5946e",.8,Vector3(.1*signf(o.z),0,0),8)
 		g.solid(o*1.7+Vector3(0,-.36,0),Vector3(w+1.4,.3,3.*wet_),"85775a",.8,Vector3(.13*signf(o.z),0,0),8)
 		g.solid(o*3.1+Vector3(0,-.62,0),Vector3(w+1.6,.3,3.2),"6d6852",.8,Vector3(.13*signf(o.z),0,0),8)
-		if k%2==0:g.box(o*(2.7+.3*sin(k*2.))+Vector3(0,-.42,0),Vector3(w*1.2,.03,.3),"c3c8bc",Vector3(0,.12*sin(k*3.),0))
+		if k%2==0 and y>-.5:g.box(o*(2.7+.3*sin(k*2.))+Vector3(0,-.42,0),Vector3(w*1.2,.03,.3),"c3c8bc",Vector3(0,.12*sin(k*3.),0))
 		if deck_:return
 		if (k*5+i)%7==2:P.rock(g,o*(1.6+sin(k*3.))+Vector3(0,-.4,0),Vector3(1.3,.8,1.),"77736a",k)
 		if (k*3+i)%8==4:
@@ -478,7 +480,7 @@ static func shoreline(b,_plan):
 		if name=="HUT ROW" and k%5==2:
 			for j in 7:
 				var q=p+out*(j*1.1-.6)
-				wood(b,q,j).rod(Vector3(0,-1.6,0),Vector3(0,.75-.16*j+.12*sin(j*3.),0),.17,"5d4f40",.9,7))
+				wood(b,q,j,y).rod(Vector3(0,-1.6,0),Vector3(0,.75-.16*j+.12*sin(j*3.),0),.17,"5d4f40",.9,7))
 
 # Landwards a bank of dunes closes the map, with a storm fence that the sand has
 # half swallowed.

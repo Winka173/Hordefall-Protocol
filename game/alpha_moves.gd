@@ -48,6 +48,8 @@ var falls=[]
 var fling=[]
 var jam=0.
 var spark=0.
+var signs=preload("res://alpha_signs.gd").new()
+var deaths=preload("res://alpha_deaths.gd").new()
 static var stock={}
 
 static func theme(id):return THEME[id] if id<THEME.size() else 0
@@ -70,6 +72,8 @@ func clear(g):
 	falls=[]
 	fling=[]
 	jam=0.
+	signs.clear()
+	deaths.clear()
 
 func pack():
 	var shots=salvos.map(func(s):
@@ -77,7 +81,7 @@ func pack():
 		row.erase("nodes")
 		row.erase("mark")
 		return row)
-	return {"shots":shots,"wrecks":wrecks.map(func(w):return [w.p,w.yaw,w.style,w.tint,w.hp,w.solid,w.life]),"routes":routes.map(func(r):return [r.p,r.left,r.time]),"jam":jam}
+	return {"shots":shots,"wrecks":wrecks.map(func(w):return [w.p,w.yaw,w.style,w.tint,w.hp,w.solid,w.life]),"routes":routes.map(func(r):return [r.p,r.left,r.time]),"jam":jam,"things":signs.pack()}
 
 func restore(g,data):
 	clear(g)
@@ -85,6 +89,7 @@ func restore(g,data):
 	for w in data.get("wrecks",[]):place(g,w[0],w[1],w[2],w[3],w[4],w[5],w[6])
 	for r in data.get("routes",[]):routes.append({"p":r[0],"left":r[1],"time":r[2]})
 	jam=data.get("jam",0.)
+	signs.restore(g,data.get("things",[]))
 
 # ---- Phases ----------------------------------------------------------------
 func phase(z,a,now,dt):
@@ -112,6 +117,8 @@ func fallen(g,z):
 				drop_salvo(s)
 		# The noise dies away instead of ending with the last shot.
 		if z.get_meta("boss")==35:jam=minf(jam,4.)
+		signs.fallen(g,z)
+		deaths.start(g,z)
 		return
 	for foe in g.enemies:
 		if not foe.has_meta("alpha_state"):continue
@@ -325,9 +332,10 @@ func interrupt(g,z,a,damage):
 	return true
 
 # A lost organ loosens the grip and cuts the beam short.
-static func breaks(a):return a.cast in ["grab","beam"] and a.get("act",0.)>0.
+static func breaks(a):return a.has("sig") or a.cast in ["grab","beam"] and a.get("act",0.)>0.
 
 func finish(z,a):
+	a.erase("sig")
 	a.act=0.
 	a.ran=0.
 	a.caught=false
@@ -531,7 +539,7 @@ func carry(g,z,a,t):
 	if t<.12 and g.pyro.rng.randf()<.5:
 		g.pyro.emit(g.Pyro.DUST,g.surface(a.from+way*1.1,.2),g.world(way.orthogonal()*g.pyro.rng.randf_range(-1.4,1.4),1.1),.9,.7,.05,.6)
 
-const SHAPE={"car":[Vector2(2.15,.86),150.,-1.],"slab":[Vector2(.95,.72),110.,-1.],"bone":[Vector2(.62,.62),70.,17.],"ice":[Vector2(.62,.62),60.,14.],"flesh":[Vector2(.66,.66),75.,17.]}
+const SHAPE={"car":[Vector2(2.15,.86),150.,-1.],"slab":[Vector2(.95,.72),110.,-1.],"bone":[Vector2(.62,.62),70.,17.],"ice":[Vector2(.62,.62),60.,14.],"flesh":[Vector2(.66,.66),75.,17.],"bars":[Vector2(2.3,.16),90.,3.1]}
 
 func raise(g,p,attacker):
 	var id=int(attacker.get_slice(".",1)) if attacker.begins_with("boss.") else 4
@@ -573,6 +581,14 @@ func place(g,p,yaw,style,tint,hp=-1.,solid=null,life=-2.):
 	if firm.size()>5:crumble(g,firm[0])
 	if wrecks.size()>10:crumble(g,wrecks[0])
 
+# Taken away whole, without rubble.
+func lift(g,w):
+	wrecks.erase(w)
+	if w.has("wall"):
+		g.arena.walls.erase(w.wall)
+		g.arena.wreckage.dirty=true
+	if is_instance_valid(w.node):w.node.queue_free()
+
 # The pieces join the lasting rubble of the zone.
 func crumble(g,w):
 	wrecks.erase(w)
@@ -588,7 +604,7 @@ func struck(g,point,dir,amount):
 	for w in wrecks:
 		if not w.has("wall") or g.arena.wreckage.distance_to_wall(point+dir*.004,w.wall)>.03:continue
 		wear(g,w,amount)
-		return "car" if w.style in ["car","slab"] else "stone"
+		return "car" if w.style in ["car","slab","bars"] else "stone"
 	return ""
 
 func pressure(g,p,r,amount):
@@ -657,6 +673,7 @@ func drop_salvo(s):
 
 # Bullets and blasts knock slow shots out of the air.
 func shot(g,start,dir,limit):
+	signs.shot(g,start,dir,limit)
 	for s in salvos:
 		for k in s.rays.size():
 			if not s.rays[k][3]:continue
@@ -664,6 +681,7 @@ func shot(g,start,dir,limit):
 			if dir.dot(to)>0. and dir.dot(to)<limit+.4 and absf(dir.cross(to))<.52:pop(g,s,k,true)
 
 func blast(g,p,r):
+	signs.blast(g,p,r)
 	for s in salvos:
 		for k in s.rays.size():
 			if s.rays[k][3] and ball(s,s.rays[k]).distance_to(p)<r:pop(g,s,k,true)
@@ -711,6 +729,8 @@ func lose(r):
 
 # ---- Every step ------------------------------------------------------------
 func tick(g,dt):
+	signs.step(g,dt)
+	deaths.tick(g,dt)
 	if fling:
 		fling[0]-=dt
 		var t=clampf(1.-fling[0]/fling[1],0.,1.)
@@ -861,6 +881,15 @@ static func body(style,tint):
 		"rock":
 			g.solid(Vector3.ZERO,Vector3(.72,.62,.6),Color(tint).lerp(Color("4d4246"),.55).to_html(false),.6,Vector3(.4,.2,.3),6)
 			g.solid(Vector3(.16,.2,.08),Vector3(.44,.4,.42),tint,.3,Vector3(-.3,.6,.2),5)
+		"bars":
+			# A cell front, bent where it came down.
+			kind=Geo.Paint.MACHINE
+			for y in [.12,1.05,1.95]:g.box(Vector3(0,y,0),Vector3(4.6,.11,.13),"4b4f52",Vector3(0,0,.012*(1-y)))
+			for i in 12:
+				var x=-2.2+.4*i
+				g.rod(Vector3(x,0,0),Vector3(x+.05*sin(i*2.1),2.15+.12*sin(i*3.3),.04*sin(i)),.05,tint if i%3 else "8a4a2f",.9,6)
+			for x in [-2.28,2.28]:g.box(Vector3(x,1.05,0),Vector3(.16,2.2,.18),"3a3d40")
+			g.box(Vector3(.5,1.05,.09),Vector3(.5,.36,.1),"9a8f7e")
 		_:
 			var pale={"bone":["d7be91","a58a63"],"ice":["cfeaf5","7fb0cd"],"flesh":["95504a","b8ce5a"]}[style]
 			for i in 8:

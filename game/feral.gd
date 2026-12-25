@@ -211,9 +211,9 @@ static func attack(game,z,p,dir,dist,dt):
 		var ring=game.disc(z.focus_point,1.41,"ff9741",.11,"crack")
 		ring.position=game.surface(z.focus_point,.045)
 		game.incidents.append([z.windup+z.launch_time,"landing",ring,z,z.windup+z.launch_time])
-		game.beam(game.world(p,.11),game.world(z.focus_point,.11),.041,"ff9741",z.windup)
+		game.beam(game.surface(p,.11),game.surface(z.focus_point,.11),.041,"ff9741",z.windup)
 	else:
-		game.beam(z.position+Vector3.UP*1.55,game.world(z.focus_point,.12),.032,"ff7044" if id==23 else "bef552",z.windup)
+		game.beam(z.position+Vector3.UP*1.55,game.surface(z.focus_point,.12),.032,"ff7044" if id==23 else "bef552",z.windup)
 	game.sound.warning("howl",p-game.flat(game.player),-18.,.55 if heavy else 1.24)
 	return 0.
 
@@ -250,7 +250,7 @@ static func volley(game,event):
 		game.injure(11,"HEMLOCK",point,event[8] if event.size()>8 else "","volley")
 	game.op.team.strike(game,point,.94,11,"volley",event[8] if event.size()>8 else "")
 	for i in 9:
-		game.particle(game.world(point,.16),game.world(Vector2.from_angle(i*2.4)*1.7,.78+.37*(i%4)),.115,event[7],.37,true)
+		game.particle(game.surface(point,.16),game.world(Vector2.from_angle(i*2.4)*1.7,.78+.37*(i%4)),.115,event[7],.37,true)
 	if game.blood:game.stain(point,.67,"912322",2.6)
 
 static func smash(game,event):

@@ -49,7 +49,7 @@ func pool(g,p,r,colour,delay=.35):
 	for m in marks:
 		if m[7]==null and Vector2(m[0].x,m[0].z).distance_squared_to(p)<.2:return
 	var flat=Basis(Vector3.RIGHT,-PI*.5).rotated(Vector3.UP,rng.randf()*TAU)
-	put(g,[g.surface(p,.04+.0002*(marks.size()%40)),flat*Basis.from_scale(Vector3(r,r*rng.randf_range(.72,1.),1.)*2.),Color(colour),rng.randf(),0.,-delay,rng.randf_range(3.4,5.6),null,null,true])
+	put(g,[g.surface(p,.04+.0002*(marks.size()%40)),g.tilt(p)*flat*Basis.from_scale(Vector3(r,r*rng.randf_range(.72,1.),1.)*2.),Color(colour),rng.randf(),0.,-delay,rng.randf_range(3.4,5.6),null,null,true])
 
 func contact(g,p,dir,reach):
 	var limit=g.shot_limit(p,dir,reach)

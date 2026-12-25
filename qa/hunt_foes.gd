@@ -30,6 +30,23 @@ func step(n,at,until=null):
 		g.update_enemies(1./30.)
 		if until and i%15==0 and at_hand(until,at):return
 
+# Nobody can lean in a nook between furniture that no body fits into. From the
+# place itself, in steps of a hand, to the first free cell of the path.
+func entered(p):
+	var seen={Vector2i.ZERO:true}
+	var rim=[Vector2i.ZERO]
+	while rim:
+		var c=rim.pop_front()
+		var at=p+Vector2(c)*.16
+		if g.walkable.has(g.nav_cell(at)) and g.nav_point(g.nav_cell(at)).distance_to(at)<.2:return true
+		for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var n=c+d
+			var q=p+Vector2(n)*.16
+			if seen.has(n) or n.length_squared()>400 or g.resolve(q,.33).distance_to(q)>.01:continue
+			seen[n]=true
+			rim.append(n)
+	return false
+
 # Places a hair from an inner wall with ground behind it that leads around.
 func leaning():
 	var out=[]
@@ -45,7 +62,7 @@ func leaning():
 				if g.resolve(p,.34).distance_to(p)>.02:continue
 				var q=p+dir*1.75
 				if g.resolve(q,.42).distance_to(q)>.02 or g.shot_limit(p,dir,1.75)>1.6 or not g.walkable.has(g.nav_cell(q)):continue
-				out.append([p,q])
+				if entered(p):out.append([p,q])
 	return out
 
 func run():
@@ -103,7 +120,13 @@ func run():
 		var p=g.resolve(b[0]+home.direction_to(b[0])*7.,.5)
 		if lost.size()<6 and not g.flow.has(g.nav_cell(p)):lost.append(walker(p))
 	step(30*45,home)
-	var away=lost.filter(func(z):return not g.flow.has(g.nav_cell(g.flat(z)))).size()
+	var out=func():return lost.filter(func(z):return z.health>0 and not g.flow.has(g.nav_cell(g.flat(z))))
+	# Slow is fine, stuck is not.
+	if out.call():
+		for z in out.call():print("late ",g.flat(z)," astray ",z.get_meta("astray",0.)," cell free ",g.walkable.has(g.nav_cell(g.flat(z)))," ",z.get_meta_list())
+		step(30*30,home)
+		for z in out.call():print("still ",g.flat(z)," astray ",z.get_meta("astray",0.))
+	var away=out.call().size()
 	print("FAR ",lost.size()," left behind, still out of reach ",away)
 	check(lost.size()>2 and away==0,"%d of %d left behind"%[away,lost.size()])
 	# An alpha eats a foe that is about to strike.

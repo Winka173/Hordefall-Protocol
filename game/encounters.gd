@@ -14,13 +14,15 @@ enum {HOLD,KILL,FREE,WALK,WORK,GATHER,BOSS,DEAL,CALL,TAKE,ENDURE,SMASH,CHASE}
 #  camp: infected already on site   foes: what keeps coming, batch at a time
 #  gift: rewards on top of the 9 scrap every success pays
 #  ok / bad: the call that can follow a success or a failure
+# In a normal run a row may carry "back": the event of an earlier region that
+# comes home here, "who": the soldier it was, "look": his clothes.
 const PLAN=[
 	["HOLD THE LINE",HOLD,16,"post",{"squad":[0,0,2],"foes":[0,3,10,9,4],"lanes":1,"gift":[["armor",1]]}],
 	["FREE THE SOLDIERS",FREE,1,"flare",{"men":[0,1],"camp":[0,3,9,0,10],"ok":15}],
 	["FIND THE PATROL",FREE,1,"flare",{"men":[0,14],"camp":[0,9,10,13],"hidden":true,"gift":[["scan",25]],"ok":76}],
 	["COVER THE LANDING",KILL,6,"post",{"squad":[0,15],"lift":[6,[1,2]],"foes":[0,3,10,4],"batch":4,"crowd":true}],
 	["REACH THE LAST SOLDIER",FREE,1,"stand",{"men":[15],"camp":[0,4,10,5,9],"stay":true,"gift":[["item",0]]}],
-	["PROTECT THE MEDICS",HOLD,16,"medtent",{"squad":[9,0],"foes":[0,9,3,10],"lanes":2,"gift":[["heal",45],["item",3]]}],
+	["PROTECT THE MEDICS",HOLD,16,"medtent",{"squad":[9,0],"men":[1,3],"foes":[0,9,3,10],"lanes":2,"gift":[["heal",45],["item",3]]}],
 	["PROTECT THE ENGINEER",HOLD,15,"generator",{"squad":[10,0],"foes":[4,0,10,13],"lanes":2,"gift":[["tools",1]],"ok":55}],
 	["COVER THE SNIPER",KILL,3,"tower",{"squad":[4],"foes":[20,22,27],"batch":2,"pace":3.,"gift":[["item",2]]}],
 	["ESCORT THE CONVOY",WALK,1,"",{"fleet":3,"foes":[0,10,9,24],"lanes":2,"gift":[["tools",2],["item",-1]],"bad":46}],
@@ -64,7 +66,7 @@ const PLAN=[
 	["OPEN THE ARMORY",DEAL,1,"rack",{"deal":"armory","camp":[5,6,5],"ok":0}],
 	["OPEN THE TEST CRATE",DEAL,1,"testcrate",{"deal":"trial","plane":true}],
 	["MEET THE TRADER",DEAL,1,"stall",{"deal":"trader"}],
-	["COLLECT THE SUPPLIES",GATHER,4,"",{"part":"box","gift":[["tools",2],["scrap",6]]}],
+	["COLLECT THE SUPPLIES",GATHER,4,"dray",{"part":"box","camp":[9,0,3],"gift":[["tools",2],["scrap",6]]}],
 	["USE THE WORKSHOP",DEAL,1,"bench",{"deal":"workshop"}],
 	["USE THE EVOLUTION STATION",DEAL,1,"tank",{"deal":"evolve"}],
 	["CHOOSE A MUTATION",DEAL,1,"pods",{"deal":"pods"}],
@@ -96,7 +98,7 @@ const PLAN=[
 	["FREE THE RADIO OPERATOR",FREE,1,"mast",{"men":[11],"camp":[0,5,9,10],"ok":13}],
 
 	["FIGHT WITH THE TASK FORCE",KILL,14,"post",{"squad":[16,2,6],"lift":[2,[]],"storm":true,"foes":[0,10,20,3,4,30],"batch":7,"pace":.55,"crowd":true,"lanes":2,"gift":[["item",-1],["item",-1],["call",11]]}],
-	["KILL THE EXPERIMENT",BOSS,1,"cells",{"gift":[["part",-1],["item",-1],["sample",1]]}],
+	["BREAK THE ICE",BOSS,1,"cryo",{"gift":[["part",-1],["item",-1],["sample",1]]}],
 	["RELIEVE THE BATTALION",KILL,12,"post",{"men":[0,0,2,0,1],"squad":[15,2],"foes":[0,3,10,4,20],"batch":6,"pace":.6,"crowd":true,"lanes":2,"gift":[["armor",2],["item",0]]}],
 	["OPEN THE VAULT",GATHER,3,"vault",{"part":"lock","dwell":1.4,"camp":[25,20,46],"hard":true,"gift":[["gun",0],["gear",-1]]}],
 	["DESTROY THE SOURCES",SMASH,3,"",{"gift":[["part",16],["part",3],["item",-1]]}],
@@ -107,13 +109,17 @@ const AIR=[3,13,14,17,18,19,20,22,24,25,74,79]
 const DARK=[54,55,60,65]
 const RARE=[25,41,53,74,75,76,77,78,79]
 # Set pieces the player walks around in rather than up to.
-const OPEN=["post","ruin","flare","stand","lz","shelter","planks","ammo","sacs","boards","stretcher","samples","parts","buried","door","medtent","plane"]
+const OPEN=["post","ruin","flare","stand","lz","shelter","planks","ammo","sacs","boards","stretcher","samples","parts","buried","door","medtent","plane","dray"]
 const LURE=[HOLD,FREE,WALK,WORK]
 # Runs with a bag draw from this list only: first and last region, home ground
 # (Tactics.HABITAT, empty for anywhere) and the elements it goes well with.
-# Left out: traders, seven more "hold", nine more "kill", every extra Alpha and
-# the calls that only start a support flight. See docs/study/events.md.
+# Left out: the eight traders, and thirteen that repeat another one or what a
+# region does anyway (extra Alphas, one more horde). See docs/Events.md.
 const POOL={
+	0:[0,3,[3],[]],5:[0,3,[0,2,3],[1]],9:[1,3,[3,5],[0]],11:[1,3,[1,3,7],[1]],15:[1,3,[0,3,5,7],[]],22:[1,3,[3,5,7,8],[]],
+	23:[2,3,[],[]],24:[2,3,[1,3,6],[1]],25:[2,3,[3],[]],28:[2,3,[],[]],37:[0,3,[2,4,6],[0,3]],46:[0,3,[0,7,8,9],[]],50:[1,3,[1,2,6],[1]],
+	53:[2,3,[3,6],[]],55:[0,3,[0,1,9],[1]],58:[1,3,[1,2,6],[2]],68:[0,3,[0,2,5,7,8,9],[]],71:[0,3,[2,6],[]],72:[0,3,[0,1,7],[]],73:[2,3,[1,3,5],[]],
+	74:[3,3,[3],[]],75:[2,3,[1,2,3,6],[2]],76:[2,3,[3,5],[]],79:[3,3,[3],[]],
 	1:[0,3,[],[]],2:[1,3,[3,5,7,9],[]],4:[1,3,[0,3],[]],66:[0,3,[0,8,9],[]],
 	6:[0,3,[0,1,6],[1]],10:[0,2,[0,5,9],[]],19:[1,3,[0,2,4,8],[]],39:[1,3,[0,9],[]],
 	8:[1,3,[0,1,3,7],[]],67:[1,3,[0,4,9],[]],
@@ -123,15 +129,30 @@ const POOL={
 	16:[0,1,[],[]],42:[0,3,[0,5,7,9],[]],17:[2,3,[],[]],18:[2,3,[0,1,3],[]],
 	7:[1,3,[3,5,9],[]],14:[2,3,[0,3,7],[]],35:[2,3,[3],[3]],36:[1,3,[],[]],
 	29:[0,3,[4,5,7,9],[]],31:[1,3,[2,6],[]],30:[1,3,[1,2,4,6],[0]],78:[3,3,[2,4,6],[0]],59:[1,3,[0,1,9],[]]}
+# Soldiers on site. They stay away under "no reinforcement".
+const TROOPS=[0,5,11,15,74,76]
+# What one region starts and a later one brings back: the freed man on watch,
+# the mended drone, the nest nobody burned, the expert and what he has built.
+const RETURNS={1:0,2:0,68:0,12:24,72:11,71:50}
+const REGROWN={30:78}
+const HOME={0:"THE MAN YOU SAVED STANDS WATCH",24:"THE DRONE YOU MENDED IS BACK",78:"THE NEST YOU LEFT HAS SPREAD",11:"THE MECHANIC BUILT YOU A GUN",50:"THE SCIENTIST KNOWS YOUR GUN"}
+# The part an event was about, by index of bag.gd ITEMS. An empty list hands out
+# what the gun still lacks. Events that are not here pay as before.
+const GIVES={0:[],6:[5],7:[14],9:[14,16],11:[15],12:[5],14:[16],16:[13,15],21:[4,16],23:[13,15],24:[5],28:[0,1,2,3],29:[8],30:[9,12],31:[8,12],35:[14],36:[10],37:[3],42:[],46:[13,15],
+	50:[],53:[15,16],54:[5],55:[5],56:[4],57:[7],58:[2,3],60:[5],61:[6],62:[6],63:[4],64:[5],65:[5,6],75:[2],77:[14,16],78:[9,3]}
 # The gun lends a hand: standing at the work with this element doubles its pace.
-const HELP={6:[1],12:[1],54:[1],60:[1],56:[2],57:[2],61:[2],62:[2],65:[2],63:[2]}
+const HELP={5:[1],11:[1],50:[1],55:[1],64:[1],6:[1],12:[1],54:[1],60:[1],56:[2],57:[2],61:[2],62:[2],65:[2],63:[2]}
 # What shows from afar. Colour and sound tell the kind, no words.
-const SIGNS={1:"flare",2:"flare",4:"flare",66:"flare",67:"flare",19:"flare",39:"flare",8:"smoke",14:"smoke",17:"smoke",18:"smoke",7:"smoke",10:"smoke",
+const SIGNS={0:"flare",5:"flare",15:"flare",68:"flare",71:"flare",72:"flare",73:"flare",76:"flare",9:"smoke",11:"smoke",22:"smoke",23:"smoke",24:"smoke",25:"smoke",74:"smoke",79:"smoke",
+	50:"spark",53:"spark",55:"spark",37:"toxic",58:"toxic",28:"beast",46:"beast",75:"frost",
+	1:"flare",2:"flare",4:"flare",66:"flare",67:"flare",19:"flare",39:"flare",8:"smoke",14:"smoke",17:"smoke",18:"smoke",7:"smoke",10:"smoke",
 	6:"spark",12:"spark",54:"spark",60:"spark",64:"spark",56:"burn",61:"steam",63:"burn",21:"burn",62:"steam",65:"steam",57:"toxic",
 	29:"beast",30:"beast",31:"beast",35:"beast",36:"beast",78:"beast"}
 const WAKE=21.
 
 static func opt(j,key,other=null):return PLAN[j.id][4].get(key,other)
+static func back(j):return j.get("back",-1)>=0
+static func title(j):return "KILL THE EXPERIMENT" if j.id==75 and j.get("thaw",1.)>=1. else PLAN[j.id][0]
 
 static func compatible(a,b):
 	if a.id==b.id or a.id in HEAVY or b.id in HEAVY:return false
@@ -172,6 +193,10 @@ static func fit(g,j,old=false):
 		for i in row[4].fleet:j.folk.append([Vector2.ZERO,100.,0,i])
 	for role in row[4].get("men",[]):j.folk.append([Vector2.ZERO,100.,0,role])
 	for look in row[4].get("folk",[]):j.folk.append([Vector2.ZERO,100.,0,look])
+	if back(j) and j.id in [11,50]:j.folk.append([Vector2.ZERO,100.,0,"mechanic" if j.id==11 else "doctor"])
+	# The wounded of the tent lie down until the medic has seen to them.
+	if j.id==5:for f in j.folk:f[2]=2
+	if j.id==75 and not old:j["thaw"]=0.
 	settle(g,j)
 	return j
 
@@ -210,12 +235,22 @@ static func settle(g,j):
 					j.path=[Road.street(x-way*12.,lane),Road.street(x+way*12.,lane)] if road==null else range(5).map(func(k):return at.call(x+way*(k*6.-12.),lane))
 		else:j.path=trail(g,j.pos,Vector2.ZERO,19. if j.id==15 else 24.)
 		j.pos=along(j.path,0.)
+	if j.id==46:
+		# Grain ran out all along the way. The last box lies by the cart.
+		for way in [Vector2.ZERO,j.pos+j.pos.rotated(1.6).normalized()*20.,j.pos-j.pos.rotated(1.6).normalized()*20.]:
+			var line=trail(g,j.pos,g.resolve(way,.5),21.)
+			if span(line)<13.:continue
+			j.path=line
+			for i in 4:
+				var q=g.resolve(along(line,.2+i*(span(line)-.4)/3.),.8)
+				if j.spots.all(func(v):return v.distance_to(q)>2.7):j.spots.append(q)
+			break
 	if row[1]==GATHER or j.id==78:
 		var n=row[2]
 		var start=int(j.id*3+g.run_seed)
 		for i in 40:
 			if j.spots.size()>=n:break
-			var q=clear_spot(g,j.pos+Vector2.from_angle((start+i)*2.4)*(3.7+.5*(i%7)),.8,[],9)
+			var q=clear_spot(g,j.pos+Vector2.from_angle((start+i)*2.4)*(3.7+.5*(i%7)),1.2,[],9)
 			if q!=null and q.distance_to(j.pos)>2.3 and j.spots.all(func(v):return v.distance_to(q)>2.7):j.spots.append(q)
 		while j.spots.size()<n:j.spots.append(j.pos+Vector2.from_angle(j.spots.size()*2.1)*.8)
 		for i in n:j.got.append(false)
@@ -232,6 +267,7 @@ static func stand(g,j,i):
 	if j.id==39 and j.house>=0:return front_of(g.story.district.buildings[j.house],-1.4)+Vector2(i*.9-.4,0)
 	if j.id==19:return g.resolve(j.pos+Vector2.from_angle(1.2+i*.5)*5.4,.32)
 	if j.id==68:return j.pos+Vector2(0,-1.2)
+	if j.id==5:return g.resolve(j.pos+Vector2(-2.1+4.2*i,.9),.3)
 	if j.id==76:return g.resolve(j.pos+Vector2.from_angle(i*TAU/n+.4)*2.5,.3)
 	if j.id==69:return g.resolve(j.pos+Vector2(-1.+i,-.95),.2)
 	return g.resolve(j.pos+Vector2.from_angle(PI*1.2+i*.85)*(.95 if n>1 else .85),.3)
@@ -274,8 +310,9 @@ static func along(path,run):
 
 static func mark_far(g,e,j):
 	var kind=SIGNS.get(j.id,"smoke")
+	if j.id==24 and back(j):e.scene.flyer=Props.node(g.level,"flyer")
 	if kind=="beast" or g.reduced:return
-	e.scene.sign=g.fx_field.marker(g,j.pos,{"flare":"ff3a22","spark":"8fc4ff","burn":"ff8a34","toxic":"b8e020","steam":"cfe6ea"}.get(kind,"8fe39a"),2.4)
+	e.scene.sign=g.fx_field.marker(g,j.pos,{"frost":"8fd0ff","flare":"ff3a22","spark":"8fc4ff","burn":"ff8a34","toxic":"b8e020","steam":"cfe6ea"}.get(kind,"8fe39a"),2.4)
 
 static func beckon(g,e,j,dt):
 	var gap=g.flat(g.player).distance_to(j.pos)
@@ -288,7 +325,15 @@ static func beckon(g,e,j,dt):
 	var lamp=e.scene.get("sign")
 	var off=j.pos-g.flat(g.player)
 	var way=Vector3(-.55,1.7,.15)
+	circle(g,e,j)
 	match kind:
+		"frost":
+			# Cold air runs off the block along the ground.
+			if due.call(.2):
+				var out=Vector2.from_angle(t*2.4)
+				g.air.puff(g.surface(j.pos+out*.8,.25),g.world(out*.9,.12),g.air.STEAM,.5,1.8,3.8,Color("cfeaf4"),.42)
+			if is_instance_valid(lamp):lamp.light_energy=1.1+.3*sin(t*1.3)
+			if due.call(6.5):g.sound.warning("crack_ice",off,-14.-.3*gap,.6)
 		"flare":
 			# One ball climbs, hangs and drops. Its light runs over the roofs.
 			var u=fmod(t,6.)
@@ -325,6 +370,33 @@ static func beckon(g,e,j,dt):
 			if due.call(5.):
 				for i in 3:g.air.puff(g.surface(j.pos,.3),g.world(Vector2.from_angle(t+i*2.)*3.4,2.4),g.air.CROW,.62,1.05,3.4,Color(.05,.055,.075),1.,.05,.8)
 
+# The mended drone turns above the man who sent for it.
+static func circle(g,e,j):
+	var n=e.scene.get("flyer")
+	if not is_instance_valid(n):return
+	var t=g.run_time
+	n.position=g.surface(j.pos+Vector2.from_angle(t*1.15)*2.2,2.7+.2*sin(t*2.3))
+	n.rotation=Vector3(0,-t*1.15,.16)
+
+# What reaches a place right now: -1 any shot, 0 fire, 1 shock, 2 frost, 3 acid.
+# A shot counts when the gun points there and nothing stands between.
+static func felt(g,at,r,fresh):
+	var out=[]
+	var off=at-g.flat(g.player)
+	var far=off.length()
+	if far>22.:return out
+	if fresh and g.aim.dot(off)>0. and absf(g.aim.cross(off))<r and (far<6.4 or g.gun not in g.mix.CONE) and g.shot_limit(g.flat(g.player),g.aim,far)>=far-r-.2:
+		out.append(-1)
+		for el in g.mix.elements(g.gun):out.append(el[0])
+	for l in g.mix.pools:
+		if l.e not in out and Geometry2D.get_closest_point_to_segment(at,l.a,l.b).distance_to(at)<l.r+r*.6:out.append(l.e)
+	if not 0 in out:
+		for f in g.fx_field.fires:
+			if f[0].distance_to(at)<r+.5:
+				out.append(0)
+				break
+	return out
+
 # Standing at the place is enough in a run with a bag. No button.
 static func arrived(g,j,dt):
 	if g.convoy.driving or not j.seen or g.flat(g.player).distance_to(j.pos)>2.2 or not ready(g,j):
@@ -358,7 +430,9 @@ static func pay(g,j):
 	var b=g.bag
 	var heat=g.expedition.heat
 	var ring=func(i):return g.resolve(j.pos+Vector2.from_angle(i*1.7+j.id)*1.3,.3)
-	for i in 3:b.spill(g,ring.call(i),"scrap",0,3+g.room+heat)
+	var part=token(g,j)
+	if part>=0:b.spill(g,ring.call(6),"item",part,2 if j.id==75 else 1)
+	for i in (3 if part<0 else 1):b.spill(g,ring.call(i),"scrap",0,3+g.room+heat)
 	if j.goal in [GATHER,TAKE,SMASH,CHASE] and b.s.house and b.s.house[0][0]=="gear":b.find(g)
 	elif j.goal in [FREE,WALK]:b.spill(g,ring.call(3),"med")
 	else:b.spill(g,ring.call(3),"plate")
@@ -367,6 +441,31 @@ static func pay(g,j):
 		b.spill(g,ring.call(5),"med")
 	for i in (4 if g.reduced else 9):g.particle(g.surface(j.pos,.6),g.world(Vector2.from_angle(i*.7)*1.8,3.2),.08,"ffd98a",.8,true)
 	g.sound.play("loot")
+
+# The part itself, or -1. A region hands out no more parts than bag.gd BUDGET
+# allows, with everything it still owes counted, and its event pays one of them.
+static func token(g,j):
+	var b=g.bag.s
+	var o=g.op
+	if o.s.endless or not GIVES.has(j.id) or b.get("event_part",-1)==g.room:return -1
+	var owed=b.given+b.plan.size()-int(o.build.job==14)+int(g.room==0 and o.s.has("first"))
+	for z in g.enemies:owed+=int(z.has_meta("carry") and z.health>0)
+	if owed>=g.bag.BUDGET[clampi(g.room,0,3)]:return -1
+	b["event_part"]=g.room
+	var native=g.bag.NATIVE.get(o.s.map,0)
+	var list=GIVES[j.id]
+	if not list:
+		list=[native if j.id==50 else 4+native] if not g.bag.has("core") else [13,14,15]
+		if j.id==50 and g.bag.has("core"):list=[8,10,12]   # the scientist grows his own
+	list=list.filter(func(i):return g.room>0 or g.bag.ITEMS[i][2]<2)
+	if not list:return -1
+	# An empty slot first, then anything the gun does not wear yet.
+	for want in [func(i):return not g.bag.has(g.bag.ITEMS[i][0]),func(i):return not b.fit.values().any(func(r):return r and r[0]==i)]:
+		var fit=list.filter(want)
+		if fit:
+			list=fit
+			break
+	return list[o.stream(g,977+j.id).randi_range(0,list.size()-1)]
 
 # --- the scene --------------------------------------------------------------
 
@@ -398,6 +497,9 @@ static func show(g,e,j):
 		e.prop.position=g.surface(seat(j))
 		e.prop.rotation.y=.22*sin(j.id*1.7)
 		if j.id==39 and j.house>=0:e.prop.rotation.y=g.story.district.buildings[j.house][3]
+		if j.id==46:e.prop.position=g.surface(g.resolve(j.spots[-1]+Vector2(.6,-1.7),.6))
+		if j.id==75:e.prop.visible=j.sent==0
+		if j.id==37:e.prop.visible=j.get("sac",1.)>0.
 	if opt(j,"plane") and j.age<3.2 and not Under.at(g.arena):
 		scene.plane=Props.plane(g)
 		scene.chute=Props.node(e.prop,"chute")
@@ -425,14 +527,31 @@ static func show(g,e,j):
 			scene.folk.append(n)
 			n.position=g.surface(f[0])
 			n.rotation.y=.5*sin(i*2.+j.id)
-			if f[1]<=0. or j.id==68:Props.lie(n) if not opt(j,"fleet") else null
-			if j.id==68:n.position=g.surface(f[0],.32)
+			if f[1]<=0. or j.id==68 or f[2]==2:Props.lie(n) if not opt(j,"fleet") else null
+			if j.id==68:n.weapon.visible=true
+			if j.id==68 or f[2]==2:n.position=g.surface(f[0],.32 if j.id==68 else .12)
 			if f[2]==1:n.visible=false
 	match j.id:
 		19,22:
 			if not Under.at(g.arena):
 				scene.bird=Props.bird(g)
 				scene.bird.visible=j.fly>0.
+		0:
+			if j.has("look"):
+				for u in crew(g,j):u.node.Wardrobe.outfit(u.node,j.look)
+		24:
+			if back(j):scene.flyer=Props.node(g.level,"flyer")
+		46:
+			for i in int(span(j.path)/.8) if j.path else 0:g.stain(along(j.path,i*.8)+Vector2(sin(i*2.4),cos(i*1.7))*.22,.16+.13*absf(sin(i*3.1)),"bda565",90.)
+		55:
+			scene.lamps=[]
+			for i in j.spots.size():
+				if j.got[i]:glow(g,e,j.spots[i])
+		78:
+			# The one that was left behind towers over its young, after a load as well.
+			if back(j):
+				for z in mine(g,j):
+					if z.vitality>300 and z.scale.x<1.4:z.scale*=1.75
 		37:
 			scene.gas=g.disc(j.pos,2.7,"a9cf3c",.26,"pool")
 		57:
@@ -459,7 +578,12 @@ static func show(g,e,j):
 			for i in 2:scene.arms.append(Props.fan(g.level,5.4,.13,"7df7e4",.62))
 		59:
 			if j.house>=0:scene.gas=g.disc(front_of(g.story.district.buildings[j.house],.8),2.8,"d8a45a",.3,"crack")
-	if j.id in [54,60,65,64]:scene.lamp=g.fx_field.marker(g,g.flat(e.prop) if e.prop else j.pos,"ff6a3c" if j.id==64 else "8fdcff",2.2)
+	if j.id in [50,54,58,60,65,64]:scene.lamp=g.fx_field.marker(g,g.flat(e.prop) if e.prop else j.pos,"ff6a3c" if j.id in [58,64] else "8fdcff",2.2)
+
+static func glow(g,e,at):
+	var n=g.fx_field.marker(g,at,"ffd79a",2.6)
+	n.omni_range=8.
+	e.scene.lamps.append(n)
 
 # Things that happen once, when the call goes out.
 static func begin(g,e,j):
@@ -467,7 +591,14 @@ static func begin(g,e,j):
 	if opt(j,"dark"):g.dark_time=maxf(25.,g.dark_time)
 	var free=g.op.s.condition!=g.op.Rules.ISOLATED
 	if free:
-		for role in opt(j,"squad",[]):post_soldier(g,j,role)
+		if j.id==0 and back(j):
+			# One man holds the post. He has been through worse.
+			post_soldier(g,j,j.get("who",0))
+			for u in crew(g,j):
+				u.maxhp*=3
+				u.hp=u.maxhp
+		elif not (j.id==11 and back(j)):
+			for role in opt(j,"squad",[]):post_soldier(g,j,role)
 	if j.id==11 and free:g.op.team.add(g,0,1,g.resolve(j.pos+Vector2(.2,-.2),.4),80.,"military")
 	if j.id==54:
 		for a in g.op.front.sites:
@@ -548,13 +679,26 @@ static func supply(g,j,dt,limit):
 	j.reinforce=opt(j,"pace",.8)
 	if mine(g,j).size()>=limit or g.enemies.size()>=g.op.threat.cap-1:return
 	var at=null
-	if j.id in [37,58]:
+	if j.id==58 or j.id==37 and j.get("sac",1.)>0.:
 		at=g.resolve(j.pos+Vector2.from_angle(j.sent*2.4)*2.6,.5)
 		if at.distance_to(g.flat(g.player))<3.2:at=null
 	var z=foe(g,j,list[j.sent%list.size()],at,"hunt" if opt(j,"paid") else "event")
 	if not z:return
 	j.sent+=1
 	match j.id:
+		37:
+			if at!=null:
+				j["heave"]=1.
+				g.sound.warning("squish",j.pos-g.flat(g.player),-9.,.8)
+		58:
+			# Another pane gives way.
+			var pane=g.surface(seat(j),1.1)
+			for i in 7:g.particle(pane,g.world(Vector2.from_angle(i*.9)*2.6,1.8+.3*(i%3)),.08,"bfe8ea",.7,true)
+			g.sound.warning("ice",j.pos-g.flat(g.player),-5.,.8)
+			if j.get("cold",0.)>0.:
+				# Whoever comes out of a frozen cell comes out stiff.
+				z.frozen=1.8
+				z.health=roundi(z.health*.65)
 		7:
 			z.health=roundi(z.health*1.2)
 			z.vitality=z.health
@@ -653,7 +797,9 @@ static func tick(g,e,j,dt):
 				wound(g,j,close,dt)
 				waves(g,j,dt)
 		KILL:
-			if j.status=="engaged" or opt(j,"paid") or j.age>6.:supply(g,j,dt,mini(opt(j,"batch",4),maxi(1,ceili(j.need-j.work))))
+			if j.id==37 and j.get("sac",1.)<=0.:
+				if mine(g,j).is_empty():j.work=j.need
+			elif j.status=="engaged" or opt(j,"paid") or j.age>6.:supply(g,j,dt,mini(opt(j,"batch",4),maxi(1,ceili(j.need-j.work))))
 			if j.has("crew") and j.status=="engaged":wound(g,j,close,dt*.5)
 		WALK:walk(g,e,j,dt,gap,close)
 		WORK:
@@ -721,6 +867,13 @@ static func waves(g,j,dt):
 	j.sent+=1
 
 static func gather(g,e,j,dt,p):
+	# A shock round throws a switch from across the street.
+	if j.id in [55,64]:
+		for i in j.spots.size():
+			if not j.got[i] and 1 in felt(g,j.spots[i],1.,j.get("fresh",false)):
+				j.status="engaged"
+				took(g,e,j,i)
+				if j.work>=j.need:return
 	var at=-1
 	for i in j.spots.size():
 		if not j.got[i] and p.distance_to(j.spots[i])<1.9:at=i
@@ -729,21 +882,7 @@ static func gather(g,e,j,dt,p):
 		j.u=at
 		j.t+=dt*helped(g,e,j,j.spots[at],dt)
 		j.status="engaged"
-		if j.t>=opt(j,"dwell",.35):
-			j.got[at]=true
-			j.work+=1
-			j.t=0.
-			j.u=-1
-			g.sound.play("pickup" if opt(j,"part")=="box" else "servo")
-			if not g.bag.on:g.add_float(j.spots[at],"%d / %d"%[j.work,j.need],"b9f4ff",30)
-			if e.scene.has("parts"):
-				var n=e.scene.parts[at]
-				if opt(j,"part")=="box":n.visible=false
-				else:g.particle(n.position+Vector3.UP*1.4,Vector3.UP*1.2,.3,"9df08a",.6,false)
-			if j.id==51:foe(g,j,[9,10,13][int(j.work)%3])
-			if j.id==63:
-				g.op.front.water(g,j.spots[at])
-				g.fx_field.extinguish(j.spots[at],6.)
+		if j.t>=opt(j,"dwell",.35):took(g,e,j,at)
 	# The waypoint follows the nearest one that is left.
 	if at<0:
 		var best=INF
@@ -753,7 +892,32 @@ static func gather(g,e,j,dt,p):
 				j.pos=j.spots[i]
 	else:j.pos=j.spots[at]
 
+static func took(g,e,j,at):
+	j.got[at]=true
+	j.work+=1
+	j.t=0.
+	j.u=-1
+	g.sound.play("pickup" if opt(j,"part")=="box" else "servo")
+	if not g.bag.on:g.add_float(j.spots[at],"%d / %d"%[j.work,j.need],"b9f4ff",30)
+	if e.scene.has("parts"):
+		var n=e.scene.parts[at]
+		if opt(j,"part")=="box":n.visible=false
+		else:g.particle(n.position+Vector3.UP*1.4,Vector3.UP*1.2,.3,"9df08a",.6,false)
+	match j.id:
+		51:foe(g,j,[9,10,13][int(j.work)%3])
+		55:
+			# One street lamp after another comes on again.
+			glow(g,e,j.spots[at])
+			g.dark_time=minf(g.dark_time,g.dark_time*.55)
+			g.sound.warning("el_hit_shock",j.spots[at]-g.flat(g.player),-6.,.8)
+			for i in 6:g.particle(g.surface(j.spots[at],1.8),g.world(Vector2.from_angle(i*1.05)*2.,2.),.07,"ffe6a8",.6,true)
+		63:
+			g.op.front.water(g,j.spots[at])
+			g.fx_field.extinguish(j.spots[at],6.)
+
 static func alphas(g,j,dt):
+	# It sleeps in the ice until somebody lets it out.
+	if j.id==75 and j.get("thaw",1.)<1.:return
 	j.reinforce-=dt
 	var t=g.op.threat
 	if j.sent<j.need and j.reinforce<=0.:
@@ -761,7 +925,7 @@ static func alphas(g,j,dt):
 		var h=g.expedition.horde
 		var entry=null
 		for i in 8:
-			entry=h.point(g,(j.id+j.sent*3+i)%8)
+			entry=h.point(g,(j.id+j.sent*3+i)%8) if not j.has("thaw") else g.resolve(j.pos,.6)
 			if entry!=null:break
 		if entry!=null and g.enemies.size()<=t.cap:
 			t.boss(g,entry,alpha_id(g,j,j.sent),j.id)
@@ -769,6 +933,10 @@ static func alphas(g,j,dt):
 			if j.id in [33,41]:
 				z.health=roundi(z.health*.72)
 				z.vitality=z.health
+			if j.get("warm",0.)>.5:
+				# Fire was quicker than the ice, and it did not only burn the ice.
+				z.health=roundi(z.health*.78)
+				z.burning=4.
 			if j.id==75 and not z.has_meta("strain"):g.op.tactics.strain(z,(g.run_seed+g.room)%g.op.tactics.STRAINS.size())
 			j.sent+=1
 			j.reinforce=4.5
@@ -873,8 +1041,12 @@ static func smash(g,e,j,dt=0.):
 			var z=g.enemies.back()
 			z.set_meta("objective",j.id)
 			z.health=170 if j.id==30 else 130
+			var old=back(j) and j.sent==0
+			if old:
+				z.health=roundi(520*(1.+.3*g.room))
+				z.scale*=1.75
 			z.vitality=z.health
-			z.set_meta("nest",[7. if j.id==30 else 3.4+j.sent,4 if j.id==30 else 3])
+			z.set_meta("nest",[7. if j.id==30 else 3.4+j.sent,4 if j.id==30 else (6 if old else 3)])
 			g.op.threat.alpha.nest_mesh(z)
 			j.sent+=1
 	elif list.size()<j.need-j.work:j.work=j.need-list.size()
@@ -939,7 +1111,7 @@ static func people(g,e,j,dt,p,close):
 		var f=j.folk[i]
 		if f[1]<=0.:continue
 		alive+=1
-		if f[2]==1 or (j.status!="engaged" and p.distance_to(f[0])>18.):continue
+		if f[2]>0 or (j.status!="engaged" and p.distance_to(f[0])>18.):continue
 		var bites=0
 		for z in g.enemies:
 			if g.flat(z).distance_squared_to(f[0])<(4.4 if fleet else 1.7):
@@ -953,6 +1125,12 @@ static func people(g,e,j,dt,p,close):
 		if not e.scene.has("folk"):continue
 		var n=e.scene.folk[i]
 		if fleet:continue
+		if j.id!=68 and n.pivot.rotation.x<-.04:
+			# On his feet again, slowly.
+			n.pivot.rotation.x=move_toward(n.pivot.rotation.x,0.,dt*1.5)
+			n.pivot.position.y=move_toward(n.pivot.position.y,0.,dt*.75)
+			n.position=g.surface(f[0],-.08*n.pivot.rotation.x)
+			continue
 		if f[3] is int:shoot(g,j,n,f,i,dt)
 		if j.id!=68:n.animate(dt,2.3 if j.goal==WALK and j.status=="engaged" and close==0 else 0.,0.)
 	if alive==0:j.health=0.
@@ -1068,6 +1246,10 @@ static func segment(p,a,b):return Geometry2D.get_closest_point_to_segment(p,a,b)
 
 static func twist(g,e,j,dt,p,gap,close):
 	var scene=e.scene
+	var fresh=g.shot_time>j.get("trig",9.)
+	j["trig"]=g.shot_time
+	j["fresh"]=fresh
+	circle(g,e,j)
 	lift(g,j)
 	if scene.has("plane"):
 		var t=j.age/3.2
@@ -1087,12 +1269,51 @@ static func twist(g,e,j,dt,p,gap,close):
 			e.prop.position=g.surface(seat(j))
 			g.burst(j.pos,.36)
 			g.sound.play("crush")
+			if j.id==23:
+				# It comes down on whoever waited below.
+				for i in 10:g.pyro.emit(g.pyro.DUST,g.surface(j.pos,.1),g.world(Vector2.from_angle(i*.63)*4.6,.5),.9,1.2,.04,.45)
+				g.blast(j.pos,2.9,170,null,"CONVOY")
+				g.shake=maxf(g.shake,.12)
 			if j.id==16:
 				g.drop(g.resolve(j.pos+Vector2(2.1,.5),.34),4)
 				g.drop(g.resolve(j.pos+Vector2(-1.9,.9),.34),g.random_part())
 	match j.id:
 		5:
 			if gap<4.2 and pulse(j,dt,1.) and j.status=="engaged":g.heal(2.5)
+			for i in j.folk.size():
+				var f=j.folk[i]
+				if f[2]!=2 or f[1]<=0. or j.work<j.need*(i+1)*.32:continue
+				f[2]=0
+				g.sound.warning("reload",f[0]-p,-5.)
+				for k in 6:g.particle(g.surface(f[0],.5),g.world(Vector2.from_angle(k*1.05)*.9,1.7),.08,"9df0c0",.8,false)
+		9:
+			# Fire in the crates: the outpost empties its last belts by itself.
+			if not j.has("cook") and 0 in felt(g,j.pos+Vector2(-.7,-.2),1.,fresh):
+				j["cook"]=3.4
+				g.fx_field.kindle(g,j.pos+Vector2(-.7,-.2),1.2,14.)
+			if j.get("cook",0.)>0.:
+				var was=j.cook
+				j.cook=maxf(0.,was-dt)
+				if int(was*9.)!=int(j.cook*9.):
+					var from=j.pos+Vector2(-.7,-.2)
+					var dir=Vector2.from_angle(int(was*9.)*2.4)
+					var hit=null
+					for z in g.enemies:
+						var v=g.flat(z)-from
+						if z.health>0 and v.length()<8. and (hit==null or v.length()<g.flat(hit).distance_to(from)):hit=z
+					# Every other round finds somebody, the rest go wild.
+					if hit!=null and int(was*9.)%2:dir=from.direction_to(g.flat(hit))
+					g.beam(g.surface(from,.7),g.surface(from+dir*7.,1.1+.6*sin(was*31.)),.03,"ffcf7a",.08)
+					g.sound.warning("gun_rifle",from-p,-13.,1.+.2*sin(was*17.))
+					if hit!=null and int(was*9.)%2:g.damage(hit,38,dir,false,false,"FIELD")
+		11:
+			# Current in the turret jumps on to whoever is near.
+			var gun=j.pos+Vector2(.2,-.2)
+			if 1 in felt(g,gun,1.1,fresh):j["live"]=3.5
+			if j.get("live",0.)>0.:
+				j.live-=dt
+				if fmod(j.age,.12)<dt:g.particle(g.surface(gun,1.1),Vector3(sin(j.age*31.)*2.,2.,cos(j.age*23.)*2.),.06,"9fdcff",.3,true)
+				if pulse(j,dt,.55):g.chain(gun,30,3)
 		10:
 			var stage=int(j.work/j.need*3.)
 			if stage>j.u:
@@ -1102,7 +1323,7 @@ static func twist(g,e,j,dt,p,gap,close):
 				j.u=stage
 		12:
 			if pulse(j,dt,.7) and e.prop:g.particle(e.prop.position+Vector3.UP*.5,Vector3(sin(j.age*9.),2.2,.3),.07,"9fe8ff",.4,true)
-		19,22:bird(g,e,j,dt,close)
+		19:bird(g,e,j,dt,close)
 		36:
 			var list=mine(g,j)
 			if list and pulse(j,dt,4.6) and list[0].health>0:
@@ -1115,8 +1336,54 @@ static func twist(g,e,j,dt,p,gap,close):
 				for i in 2:g.op.threat.send(g,0,[10,9][i],"event")
 				j.status="engaged"
 			if list:j.pos=g.flat(list[0])
+		22:bird(g,e,j,dt,close)
+		50:
+			# The power goes once. It comes back by itself, or at once with a jolt.
+			if j.u==0 and j.work>=j.need*.45:
+				j.u=1
+				j.t=3.2
+				g.sound.warning("el_hit_shock",j.pos-p,-4.,.6)
+				for i in 6:g.particle(g.surface(seat(j),1.3),g.world(Vector2.from_angle(i*1.05)*2.2,2.),.07,"bfe0ff",.6,true)
+			if j.u==1:
+				j.t-=dt
+				j.work=minf(j.work,j.need*.45)
+				if j.t<=0. or 1 in felt(g,seat(j),1.,fresh):
+					j.u=2
+					g.sound.warning("pw_tech",j.pos-p,-7.)
+			if scene.has("lamp"):scene.lamp.light_energy=.05 if j.u==1 else 1.5+.5*sin(j.age*9.)*sin(j.age*5.3)
+		58:
+			var cage=seat(j)
+			var hit=felt(g,cage,1.9,fresh)
+			if scene.has("lamp"):scene.lamp.light_energy=2.6*float(fmod(j.age,.9)<.45)
+			if j.status=="engaged" and fmod(j.age,3.6)<dt:g.sound.warning("alarm",cage-p,-15.,.8)
+			if 2 in hit:
+				if j.get("cold",0.)<=0.:g.sound.warning("crack_ice",cage-p,-5.)
+				j["cold"]=4.
+			if j.get("cold",0.)>0.:
+				# Frozen shut: nobody comes while it lasts.
+				j.cold-=dt
+				j.reinforce=maxf(j.reinforce,.3)
+				if fmod(j.age,.3)<dt:g.air.puff(g.surface(cage+Vector2(sin(j.age*5.)*1.6,.3),1.),Vector3(0,-.2,.5),g.air.STEAM,.4,1.2,1.6,Color("d4eef6"),.5)
+			if 1 in hit and j.age>j.get("zap",0.):
+				j["zap"]=j.age+.6
+				for x in [-1.35,0.,1.35]:g.chain(cage+Vector2(x,.4),26,1)
+		68:
+			# He cannot stand, but he can shoot.
+			if j.folk[0][1]>0. and (j.status=="engaged" or gap<9.) and pulse(j,dt,.8):
+				var from=j.folk[0][0]
+				var foe=null
+				for z in g.enemies:
+					var d=g.flat(z).distance_to(from)
+					if z.health>0 and d<8. and (foe==null or d<g.flat(foe).distance_to(from)) and g.shot_limit(from,from.direction_to(g.flat(z)),d)>=d-.2:foe=z
+				if foe:
+					var dir=from.direction_to(g.flat(foe))
+					g.beam(g.surface(from+dir*.5,.6),foe.position+Vector3.UP*.9,.025,"ffd98c",.07)
+					g.sound.warning("gun_pistol",from-p,-15.)
+					g.damage(foe,18,dir,false,false,"INFANTRY")
+		75:thaw(g,e,j,dt,p,gap,fresh)
 		37:
-			if pulse(j,dt,.8):poison(g,j.pos,2.5,p)
+			sac(g,e,j,dt,p,fresh)
+			if j.get("sac",1.)>0. and pulse(j,dt,.8):poison(g,j.pos,2.5,p)
 		56:
 			if pulse(j,dt,3.) and j.u<7:
 				j.u+=1
@@ -1215,6 +1482,79 @@ static func twist(g,e,j,dt,p,gap,close):
 					break
 			if j.id==79 and j.has("alpha") and j.u<2 and not g.enemies.any(func(z):return z.get_meta("incursion",-1)==79):j.u=2
 
+# The bag everybody crawls out of. Burn it, freeze it, burst it with acid or just
+# shoot it: once it is gone nobody follows, and only those outside are left.
+static func sac(g,e,j,dt,p,fresh):
+	if not j.has("sac"):j["sac"]=1.
+	if j.sac<=0.:return
+	var hit=felt(g,j.pos,1.05,fresh)
+	var was=j.sac
+	if 2 in hit:j["cold"]=3.5
+	var cold=j.get("cold",0.)>0.
+	if cold:
+		j.cold-=dt
+		j.reinforce=maxf(j.reinforce,.3)
+	if -1 in hit:j.sac-=.045*(2.4 if cold else 1.)   # brittle
+	if 3 in hit:j.sac-=.34 if fresh else dt*.5
+	if 0 in hit:j["lit"]=6.
+	if j.get("lit",0.)>0.:
+		j.lit-=dt
+		j.sac-=dt*.2
+		if fmod(j.age,.12)<dt:g.particle(g.surface(j.pos+Vector2(sin(j.age*19.),cos(j.age*13.))*.4,.9),Vector3(-.3,2.4,.1),.2,"ff9b36",.5,false)
+	j["heave"]=maxf(0.,j.get("heave",0.)-dt*2.2)
+	if is_instance_valid(e.prop):
+		var beat=0. if cold else .045*sin(j.age*4.)+.2*j.heave
+		e.prop.scale=Vector3(1.+beat,1.-beat*.6,1.+beat)
+	if int(was*5.)!=int(j.sac*5.):g.sound.warning("squish",j.pos-p,-7.,.7)
+	if j.sac>0.:return
+	j.sac=0.
+	j.status="engaged"
+	if is_instance_valid(e.prop):e.prop.visible=false
+	if e.scene.has("gas"):e.scene.gas.visible=false
+	g.sound.warning("splat",j.pos-p,-2.,.7)
+	g.sound.warning("gore_tear",j.pos-p,-6.,.8)
+	g.arena.wreckage.scatter(g,g.surface(j.pos,.8),Vector2.ZERO,"drum","744036",9)
+	for i in 12:g.particle(g.surface(j.pos,.9),g.world(Vector2.from_angle(i*.52)*(2.+i%3),2.4+.4*(i%4)),.14,"b4c94f",.9,true)
+	for i in 5:g.stain(j.pos+Vector2.from_angle(i*1.3)*.9,.6,"5d6a24",60.)
+	g.blast(j.pos,3.,70,null,"TOXIN")
+	j.camp.clear()
+	j.need=j.work+mine(g,j).size()
+	if j.work>=j.need:j.need=j.work
+
+# Something stands in the ice. Shots crack it, fire eats it, frost heals it and
+# whoever stays close warms it. Left alone it never wakes.
+static func thaw(g,e,j,dt,p,gap,fresh):
+	if j.get("thaw",1.)>=1.:return
+	var at=seat(j)
+	var hit=felt(g,at,1.1,fresh)
+	var was=j.thaw
+	if 0 in hit:
+		j.thaw+=.3 if fresh else dt*.3
+		j["warm"]=j.get("warm",0.)+(.3 if fresh else dt*.3)
+	elif 2 in hit:j.thaw=maxf(0.,j.thaw-(.2 if fresh else dt*.2))
+	elif -1 in hit:j.thaw+=.085
+	if gap<2.2 and not g.convoy.driving:j.thaw+=dt*.24
+	if fmod(j.age,.3)<dt:g.air.puff(g.surface(at+Vector2(sin(j.age*3.),.6),.25),Vector3(sin(j.age*3.)*.6,.12,.7),g.air.STEAM,.4,1.5,2.6,Color("d4eef6"),.45)
+	if int(was*5.)!=int(j.thaw*5.) and j.thaw>was:
+		g.sound.warning("crack_ice",at-p,-3.,1.-.25*j.thaw)
+		g.sound.warning("heartbeat",at-p,-6.,.7)
+		for i in 5:g.particle(g.surface(at,1.+.3*i),g.world(Vector2.from_angle(i*1.3)*1.9,1.6),.1,"d8f2f8",.8,true)
+	if is_instance_valid(e.prop):e.prop.rotation.z=.012*sin(j.age*47.)*smoothstep(.35,1.,j.thaw)
+	if j.thaw<1.:return
+	j.thaw=1.
+	j.left=130.
+	j.reinforce=0.
+	j.status="engaged"
+	if is_instance_valid(e.prop):e.prop.visible=false
+	g.sound.warning("re_shatter",at-p,0.,.7)
+	g.sound.warning("howl",at-p,-2.,.7)
+	g.shake=maxf(g.shake,.2)
+	g.arena.wreckage.scatter(g,g.surface(at,1.2),Vector2.ZERO,"drum","bcdbe0",12)
+	for i in 14:g.particle(g.surface(at,1.2),g.world(Vector2.from_angle(i*.45)*(3.+i%3),2.6+.4*(i%4)),.17,"d8f2f8",1.1,true)
+	for i in 6:g.air.puff(g.surface(at,.6),g.world(Vector2.from_angle(i*1.05)*2.6,.4),g.air.STEAM,.8,2.4,2.4,Color("e2f3f8"),.6)
+	for z in g.enemies:
+		if g.flat(z).distance_to(at)<4.:z.frozen=maxf(z.frozen,1.6)
+
 static func inside_flood(p,mid,rise):
 	var local=(p-mid).rotated(-Road.FORWARD.angle())
 	return absf(local.x)<6.2*lerpf(.35,1.,rise) and absf(local.y)<2.9*lerpf(.45,1.,rise)
@@ -1299,7 +1639,17 @@ static func won(g,e,j):
 	match j.goal:
 		CALL:air(g,j)
 	if j.id==6 and o.s.condition!=o.Rules.ISOLATED:o.team.add(g,0,0,g.resolve(j.pos+Vector2(1.7,.4),.4),70.,"military")
-	if j.id==12:o.team.add(g,1,1,j.pos,75.,"rescue")
+	if j.id==12 or j.id==24 and back(j):o.team.add(g,1,1,j.pos,75.,"rescue")
+	if j.id==22 and o.s.condition!=o.Rules.ISOLATED and not Under.at(g.arena):
+		# The cleared ground is used at once: two men jump out before it climbs.
+		for i in 2:
+			if o.team.add(g,2,o.team.BASE[[1,2][i]],g.resolve(j.pos+Vector2(1.6*i-.8,1.7),.4),50.,"rescue"):o.team.uniform(o.team.units.back(),[1,2][i])
+	if j.id==9:
+		var n=Props.node(g.level,"colours")
+		n.rotation.y=.22*sin(9*1.7)
+		n.position=g.surface(j.pos+Vector2(-1.5,-.4).rotated(-n.rotation.y),-1.9)
+		e.root().leaving.append([n,"raise",0.])
+		g.sound.warning("rattle",j.pos-g.flat(g.player),-10.,1.3)
 	if j.id in [56,63]:g.fx_field.extinguish(j.pos,9.)
 	if j.id==56:
 		for s in g.fx_field.oil.duplicate():
@@ -1308,7 +1658,7 @@ static func won(g,e,j):
 				s[1].queue_free()
 	if opt(j,"dark") and not g.arena.blackout:g.dark_time=0.
 	# Saved soldiers fight on for a while. The last one of a squad stays for good.
-	if j.folk and j.goal!=HOLD:
+	if j.folk and (j.goal!=HOLD or j.id==5):
 		for f in j.folk:
 			if f[1]<=0. or not (f[3] is int) or opt(j,"fleet"):continue
 			if o.team.add(g,2,o.team.BASE[f[3]],f[0],-1. if opt(j,"stay") else 60.,"rescue"):
@@ -1354,6 +1704,9 @@ static func farewell(g,e,j,status):
 				out.append([n,"walk",0.])
 			else:n.queue_free()
 		scene.erase("folk")
+	if status=="success":
+		for n in scene.get("lamps",[]):out.append([n,"stay",0.])
+		scene.erase("lamps")
 	if status=="success" and j.goal!=DEAL:
 		if is_instance_valid(e.prop):out.append([e.prop,"stay",0.])
 		e.prop=null
@@ -1373,6 +1726,10 @@ static func depart(g,list,dt):
 		var gone=false
 		match row[1]:
 			"stay":gone=row[2]>4. and g.flat(n).distance_to(p)>14.
+			"raise":
+				# The flag goes up the pole.
+				n.position.y+=dt*1.27*float(row[2]<1.5)
+				gone=row[2]>4. and g.flat(n).distance_to(p)>14.
 			"lift":
 				n.position+=Vector3(5.,2.2+row[2]*1.4,-3.)*dt*minf(1.,row[2])
 				n.rotor.rotation.y+=dt*31.
@@ -1420,12 +1777,12 @@ static func brief(h,e,shift):
 	var y=h.top+(166 if g.story.radio_time>0. else 92)+(40 if shift else 0)
 	if gap<16. or j.status=="engaged":
 		var hot=j.left<10. and j.status=="engaged"
-		h.label(PLAN[j.id][0],Vector2(h.view.x*.5,y),22,"ff8a5c" if hot else "88efff")
+		h.label(title(j),Vector2(h.view.x*.5,y),22,"ff8a5c" if hot else "88efff")
 		if j.goal not in [FREE,TAKE,CALL] and j.status=="engaged":
 			var part=clampf(j.work/j.need,0.,1.) if j.goal not in [CHASE,SMASH] or j.need>1 else 1.-clampf(j.health*.01,0.,1.)
 			h.rect(Vector2(h.view.x*.5-91,y+17),182,8,"171614")
 			h.rect(Vector2(h.view.x*.5-89,y+19),178.*part,4,"ff8a5c" if hot else "88efff")
-	if j.seen and j.goal!=BOSS and gap>2.:h.waypoint(j.pos,"","88efff")
+	if j.seen and (j.goal!=BOSS or j.get("thaw",1.)<1.) and gap>2.:h.waypoint(j.pos,"","88efff")
 	if j.goal in [FREE,WALK] and not opt(j,"fleet") or j.id==39:
 		for f in j.folk:
 			if f[1]<=0. or f[2]==1 or f[1]>=100.:continue

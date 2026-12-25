@@ -45,6 +45,9 @@ var streak_time=0.
 # Seconds the cross at the pointer still answers a kill or a lucky hit.
 var kill_mark=0.
 var crit_mark=0.
+# Things on their way from the ground to the hand: node, share, from, tint, rank.
+var grabs=[]
+var streaked=null
 
 func setup(g):
 	looks.seed=g.run_seed*53+g.room*409+21
@@ -56,6 +59,7 @@ func setup(g):
 	leap_done=1.
 	lead=Vector2.ZERO
 	streak=0
+	grabs.clear()
 	wounds.clear()
 	beams={}
 	body.setup(g)
@@ -178,6 +182,7 @@ var last_way=Vector2.ZERO
 func dashed(g):
 	leap_time=g.dash_time
 	leap_done=0.
+	streaked=g.flat(g.player)
 	pace=1.
 	hold=0.
 	done("dash")
@@ -190,9 +195,18 @@ func leap(g):
 	var far=u*(1.5-.5*u)
 	var step=g.dash_dir*14.*leap_time*(far-leap_done)
 	leap_done=far
+	wake(g,u>=1.)
 	# The body is still low for a moment. A blow that lands now slides past.
 	if u>=1.:g.hurt=maxf(g.hurt,.06)
 	return step
+
+# Air torn open behind a dash: three pale bands along the way really covered.
+func wake(g,last):
+	var p=g.flat(g.player)
+	if streaked==null or p.distance_to(streaked)<(.05 if last else .5):return
+	for h in ([.8] if g.reduced else [.3,.8,1.3]):
+		g.gun_fx.ribbon(g.gun_fx.TRACE,g.surface(streaked,h),g.surface(p,h),.17,"dfe8ee",.2,.3)
+	streaked=null if last else p
 
 # The view leans toward what the player looks at, so the side that matters
 # shows more ground. It follows the pointer or the stick, never a target.
@@ -410,6 +424,7 @@ func tick(g,dt):
 	breeze.tick(g,dt)
 	growl(g,dt)
 	light_loot(g,dt)
+	carry(g,dt)
 
 # Now and then one infected in earshot calls out, from where it stands.
 func growl(g,dt):
@@ -501,6 +516,36 @@ func light_loot(g,dt):
 		beams.erase(key)
 		if is_instance_valid(row[0]):row[0].queue_free()
 		if g.flat(g.player).distance_to(row[2])<1.6:taken(g,row)
+
+# What the bag picks up jumps into the hand instead of blinking out.
+func grab(g,node,tint,rank):
+	var turn=node.get_meta("turn")
+	for c in node.get_children():c.visible=c==turn
+	grabs.append([node,0.,node.position,tint,rank])
+
+func carry(g,dt):
+	for r in grabs.duplicate():
+		if not is_instance_valid(r[0]):
+			grabs.erase(r)
+			continue
+		r[1]=minf(1.,r[1]+dt/.21)
+		var t=r[1]
+		var chest=g.player.position+Vector3.UP*1.1
+		r[0].position=r[2].lerp(chest-Vector3.UP*.3,t*t*(3.-2.*t))+Vector3.UP*.75*sin(PI*t)
+		r[0].scale=Vector3.ONE*(1.+.25*sin(PI*t)-.6*t*t)
+		# The last stretch lies inside the coat.
+		if t<.82:continue
+		grabs.erase(r)
+		r[0].queue_free()
+		buzz(g,"loot",1.+.4*r[4])
+		var fx=g.gun_fx
+		# In front of the coat, seen from the camera, or the body hides it.
+		chest+=g.camera.global_transform.basis.z*.7
+		fx.flare(fx.IMPACT,chest,.26+.08*r[4],r[3],.14)
+		for i in (3 if g.reduced else 4+3*r[4]):
+			var way=Vector2.from_angle(i*2.4+looks.randf())
+			var v=g.world(way*looks.randf_range(1.3,2.4),looks.randf_range(1.,2.6+.5*r[4]))
+			fx.ribbon(fx.TRACE,chest,chest+v*.09,.07,r[3],looks.randf_range(.2,.3+.06*r[4]),1.,0.,v)
 
 func taken(g,row):
 	buzz(g,"loot")

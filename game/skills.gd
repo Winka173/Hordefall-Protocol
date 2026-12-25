@@ -133,7 +133,7 @@ func upgrade(game,i):
 func durability():return 1.+.25*perk("health")+.1*(s.gear[4]-1)
 func friend_power(family,ratio):
 	return 1.+Ascend.ally(self)+items.ally(self)+Pacts.ally(self)+.13*perk("ally")+.1*(s.gear[4]-1)+.06*s.loot[0]*ratio+(.18 if job==family+1 or (job==10 and family==3) else 0.)
-func movement():return 1.+minf(.34,.03*s.loot[6]+.045*perk("speed")+.055*(s.gear[2]-1))+Ascend.move(self)+Pacts.move(self)+(.2 if job==12 and s.active>0 else 0.)+(.18 if s.haste>0. else 0.)
+func movement():return 1.+minf(.34,.03*s.loot[6]+.045*perk("speed")+.055*(s.gear[2]-1))+Ascend.move(self)+Pacts.move(self)+(.2 if job==12 and s.active>0 else 0.)+(.25 if Identity.branch(self,9,1) else 0.)+(.18 if s.haste>0. else 0.)
 func fire_rate():
 	return 1.+Ascend.rate(self)+items.rate(self)+Pacts.rate(self)+(.22 if s.adrenal>0 else 0.)+.147*s.sustain*perk("relentless")+.07*perk("rate")+(.032*s.charge if job==0 else 0.)+((.8 if s.ultimate else .46) if job in [0,9,15] and s.active>0. else 0.)
 func magazine(size):
@@ -269,7 +269,7 @@ func defense(game,n,reason):
 		return 0
 	return n
 
-func field_radius():return 4.74 if job==13 else 6.+float(perk("radius"))
+func field_radius():return 4.74 if job==13 else 6.+float(perk("radius"))+(2. if Identity.branch(self,11,0) else 0.)
 
 func tick(game,dt):
 	s.heal=maxf(0.,s.heal-dt)
@@ -344,20 +344,39 @@ func activate(game):
 		1,2,3,10:
 			var family=3 if job==10 else job-1
 			var id=Variety.kind(game,family)
-			if s.gear[4]==4 or perk("evolve"):id=[2,3,6,7][family]
+			var evolved=s.gear[4]==4 or perk("evolve")
 			if job==10:count+=1
-			if ult and job==1 and s.gear[4]!=4:id=2 if has_skill(5) else 3
 			var life=(22.+perk("duration")*4.)*force
 			# Specialists take the first places so a full squad still has them.
 			var special=[]
 			if perk("medic"):special.append(4)
 			if perk("gunner"):special.append(1)
 			if perk("alpha"):special.append(7)
-			var formation=Identity.side(self) if ult and job==2 else -1
+			var branch=Identity.side(self) if ult else -1
+			var formation=branch if job==2 else -1
+			if not game.bag.on:
+				if evolved:id=[2,3,6,7][family]
+				if ult and job==1 and s.gear[4]!=4:id=2 if has_skill(5) else 3
+			else:
+				# One advanced machine leads, the others still follow the gun.
+				if evolved:special.append([Variety.SHIELD,Variety.CARRIER,6,7][family])
+				if job==1 and branch==0:special.append(Variety.SHIELD)
+				if job==1 and branch==1:special.append(3)
+				if formation==0:special.append(Variety.CARRIER)
+				if job==10 and branch==0:count+=2
+				if job==10 and branch==1:special.append(7)
+				# What is needed right now takes the place of one of them.
+				var help=Variety.need(game,family)
+				if help>=0 and Variety.fresh(game,family,help) and help not in special:
+					special.push_front(help)
+					count-=1
 			if formation==0:
 				id=1
 				count+=2
 			elif formation==1:id=2
+			var once=[]
+			for i in special:if i not in once:once.append(i)
+			special=once
 			for j in count+special.size():
 				team.add(game,family,special[j] if j<special.size() else id,p+game.aim.rotated((j-(count+special.size()-1)*.5)*.8)*1.9,life,"class")
 			if formation==1:
@@ -366,8 +385,18 @@ func activate(game):
 						u["armoured"]=true
 						u.maxhp*=2
 						u.hp=u.maxhp
+			if job==10 and branch==1 and game.bag.on:
+				for u in team.units:
+					if u.family==3 and u.id==7 and u.owner=="class" and not u.get("armoured",false):
+						u["armoured"]=true
+						u.maxhp*=2
+						u.hp=u.maxhp
 			if perk("overclock"):s.overclock=7.
-			if job==3 and ult:game.op.support(game,11)
+			if job==3 and ult:
+				game.op.support(game,11)
+				if branch==0:s.combined=10.
+				else:
+					for i in 6:game.lob(p,p+game.aim*(5.5+1.7*(i/2))+game.aim.orthogonal()*(i%2-.5)*2.6,120,.8+i*.22,"SKILL")
 		4:
 			game.armor=maxi(game.armor,1)
 			game.blast(p,radius,46*force,null,"SKILL")
@@ -389,6 +418,9 @@ func activate(game):
 		7:
 			for i in range(roundi(((7 if ult else 4)+2*perk("extra"))*force)):
 				game.lob(p,p+game.aim*5.5+Vector2.from_angle(i*2.4)*(1.+i*.34),150,.52+i*.18,"SKILL")
+				if ult and Identity.side(self)==1:game.lob(p,p+game.aim*5.5+Vector2.from_angle(i*2.4)*(1.+i*.34),85,1.3+i*.18,"SKILL")
+			if ult and Identity.side(self)==0:
+				for i in 5:game.lob(p,p+game.aim*9.5+Vector2.from_angle(i*2.4)*(.8+i*.42),130,1.7+i*.16,"SKILL")
 		8:game.heal(30.*force)
 		9:
 			s.frenzy=6 if ult else 0
@@ -422,7 +454,10 @@ func activate(game):
 				s.supplied=window
 				game.scrap+=5
 				game.tools+=1
-				if ult:smart_loot(game)
+				if ult:
+					smart_loot(game)
+					if Identity.side(self)==0:game.scrap+=10
+			if ult and Identity.side(self)==1:team.add(game,0,Variety.pick(game,0),p+game.aim*1.9,24.,"class")
 		15:
 			var window=4+game.op.s.tier if game.op.s.endless else game.room
 			s.bank=mini(5,maxi(s.bank,game.op.s.risk))

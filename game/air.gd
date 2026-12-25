@@ -22,6 +22,7 @@ const LOW_PUFFS=150
 const AMBIENT=190
 const LOW_AMBIENT=54
 const FLIES=48
+const SWARM=8           # flies around one spot, the last two swarms follow the dead
 const CROWS=18
 const ACTORS=48
 const BOXES=720
@@ -104,6 +105,8 @@ var shuffle=0.
 var stride=0.
 var side=1.
 var gore=0
+var bloody={}   # ground slots that hold blood, so the option can wipe them
+var seats=PackedFloat32Array()   # what every contact shadow was last written with
 var gore_tint=Color.BLACK
 var trail=Vector2.ZERO
 var gust=0.
@@ -138,7 +141,8 @@ func batch(g,count,shader,priority,mesh):
 	mm.mesh=mesh
 	mm.mesh.material=mat
 	mm.instance_count=count
-	mm.custom_aabb=AABB(Vector3(-90,-2,-90),Vector3(180,24,180))
+	# The regions are wide: with a smaller box all smoke and light went out past 90 metres.
+	mm.custom_aabb=AABB(Vector3(-400,-60,-400),Vector3(800,200,800))
 	var node=MultiMeshInstance3D.new()
 	node.multimesh=mm
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -163,6 +167,9 @@ func setup(g):
 	light_mat=made[1]
 	made=batch(g,ACTORS+BOXES+TRACKS,preload("res://air_ground.gdshader"),-8,quad(true))
 	ground=made[0]
+	bloody.clear()
+	seats.resize(ACTORS)
+	seats.fill(-1.)
 	ground_mat=made[1]
 	if not g.mobile or not OS.has_feature("mobile"):
 		made=batch(g,6,preload("res://air_heat.gdshader"),-7,quad())
@@ -239,7 +246,7 @@ func collect(g):
 				lamp(at+Vector3.UP*f[3][1],Color(f[3][0]),f[3][2],null,HALO)
 				lamps.back()["own"]=true
 			"mast":lamp(at+Vector3.UP*((f[3] if f[3] else 9.4)+1.75),Color("ff4a2a"),0.,null,HALO)
-			"genset":vent(at+turn*Vector3(-.95,2.1,0),"exhaust",.75)
+			"genset":vent(at+turn*Vector3(-.95,2.1,0),"exhaust",.75,bearer(g,p))
 			"vents":
 				for v in [[-1.,0,1.9],[.2,.4,1.5],[1.2,-.3,2.1]]:vent(at+turn*Vector3(v[0],v[2],v[1]),"steam",.6)
 			"cooler":
@@ -276,6 +283,21 @@ func lamp(p,tint,reach,target,kind,axis=Vector3.ZERO,face=Vector3.ZERO,share=-1.
 				lamps.back().wall=w[4]
 
 func broken(t):return not t.intact or t.hp.count(0.)==t.hp.size()
+
+# What stands at p and can be shot to pieces: [thing, its section], or null.
+# soundscape.gd asks too, so what is broken neither smokes nor sounds.
+static func bearer(g,p,reach=1.4):
+	var best=reach
+	var found=null
+	for t in g.arena.wreckage.targets:
+		if absf(t.pos.x-p.x)>14. or absf(t.pos.y-p.y)>14.:continue
+		for w in t.bounds:
+			var d=g.arena.wreckage.distance_to_wall(p,w)
+			if d<best:
+				best=d
+				found=[t,w[4]]
+	return found
+static func lost(row):return row!=null and (not row[0].intact or row[0].hp[row[1]]<=0.)
 
 func vent(p,kind,size,target=null):
 	vents.append({"p":p,"kind":kind,"size":size,"wait":rng.randf(),"target":target})
@@ -368,13 +390,38 @@ func litter():
 
 var fly_count=0
 func flies(p):
-	for i in 8:
-		if fly_count>=FLIES:return
-		var slot=PUFFS+AMBIENT+fly_count
+	for i in SWARM:
+		if fly_count>=FLIES-2*SWARM:return
+		fly(PUFFS+AMBIENT+fly_count,p)
 		fly_count+=1
-		puffs.set_instance_transform(slot,Transform3D(Basis(p+Vector3(rng.randf_range(-.6,.6),rng.randf_range(0.,.6),rng.randf_range(-.5,.5)),Vector3(.075,0,0),Vector3.ZERO),Vector3.ZERO))
-		puffs.set_instance_color(slot,Color(.02,.02,.025,.95))
-		puffs.set_instance_custom_data(slot,Color(FLY,rng.randf(),0.,0.))
+
+# Bodies that have lain for a while draw flies too, as long as it is light.
+var swarms=[null,null]
+func swarm(g,p):
+	var rest=[]
+	if dark<.5 and storm<.3 and not low and not under:
+		for z in g.fallen:
+			if not is_instance_valid(z) or not z.visible or z.breed>=12 or not z.feel.has("end") or z.feel.end.rest<=0. and not z.feel.end.has("still"):continue
+			if z.feel.end.style in [5,7] or g.flat(z).distance_squared_to(p)>190.:continue
+			z.feel["lain"]=z.feel.get("lain",0.)+.3
+			if z.feel.lain>4.:rest.append(z)
+	for i in 2:
+		var z=swarms[i]
+		if z!=null and is_instance_valid(z) and z in rest:
+			rest.erase(z)
+			continue
+		var next=rest.filter(func(o):return not is_same(o,swarms[1-i]))
+		if z==null and not next:continue
+		swarms[i]=next[0] if next else null
+		for k in SWARM:
+			var slot=PUFFS+AMBIENT+FLIES-(i+1)*SWARM+k
+			if next:fly(slot,next[0].position+Vector3.UP*.35)
+			else:puffs.set_instance_color(slot,Color(0,0,0,0))
+
+func fly(slot,p):
+	puffs.set_instance_transform(slot,Transform3D(Basis(p+Vector3(rng.randf_range(-.6,.6),rng.randf_range(0.,.6),rng.randf_range(-.5,.5)),Vector3(.13,0,0),Vector3.ZERO),Vector3.ZERO))
+	puffs.set_instance_color(slot,Color(.02,.02,.025,.95))
+	puffs.set_instance_custom_data(slot,Color(FLY,rng.randf(),0.,0.))
 
 # Drain covers breathe steam on paved streets.
 func place_drains(g):
@@ -386,8 +433,9 @@ func place_drains(g):
 		for w in g.arena.walls:
 			if g.arena.wreckage.distance_to_wall(p,w)<.7:free=false
 		if not free:continue
-		mark(Vector3(p.x,.03,p.y),Vector2(.46,.46),DRAIN,Color(.7,.7,.7),1.,0.)
-		vent(Vector3(p.x,.1,p.y),"drain",.62)
+		if absf(g.footing(p+Vector2(.6,0))-g.footing(p-Vector2(.6,0)))>.02:continue
+		mark(Vector3(p.x,g.footing(p)+.03,p.y),Vector2(.46,.46),DRAIN,Color(.7,.7,.7),1.,0.)
+		vent(Vector3(p.x,g.footing(p)+.1,p.y),"drain",.62)
 
 func flock(g):
 	if g.arena.region<0 or under:return
@@ -398,7 +446,7 @@ func flock(g):
 		var birds=[]
 		for i in CROWS/3:
 			var p=c+Vector2.from_angle(i*2.4)*(.5+.42*i)
-			if g.resolve(p,.3).distance_squared_to(p)>.001:continue
+			if g.resolve(p,.3).distance_squared_to(p)>.001 or g.footing(p)!=0.:continue
 			birds.append([slot+i,p,rng.randf()])
 			still(slot+i,p,birds.back()[2])
 		slot+=CROWS/3
@@ -425,12 +473,14 @@ func puff(p,vel,kind,size,grow,life,tint,alpha,drag=1.2,lift=0.,lean=1.,heat_sha
 	puffs.set_instance_color(cursor,Color(tint.r,tint.g,tint.b,alpha))
 	puffs.set_instance_custom_data(cursor,Color(kind,rng.randf(),heat_share,lean))
 
-func mark(p,size,kind,tint,alpha,life,yaw=0.):
+func mark(p,size,kind,tint,alpha,life,yaw=0.,slope=Basis.IDENTITY):
 	track_cursor=(track_cursor+1)%(LOW_TRACKS if low else TRACKS)
 	var slot=ACTORS+BOXES+track_cursor
-	ground.set_instance_transform(slot,Transform3D(Basis(Vector3(cos(yaw),0,-sin(yaw))*size.x*2.,Vector3(clock,life,0),Vector3(sin(yaw),0,cos(yaw))*size.y*2.),p))
+	ground.set_instance_transform(slot,Transform3D(Basis(slope*Vector3(cos(yaw),0,-sin(yaw))*size.x*2.,Vector3(clock,life,0),slope*Vector3(sin(yaw),0,cos(yaw))*size.y*2.),p))
 	ground.set_instance_color(slot,Color(tint.r,tint.g,tint.b,alpha))
 	ground.set_instance_custom_data(slot,Color(kind,rng.randf(),0,0))
+	bloody.erase(slot)
+	return slot
 
 # What the feet, wheels and bullets throw up here: tint, amount, water share.
 func soil(g,p):
@@ -491,7 +541,7 @@ func muzzle(g,p,dir,shotgun):
 	startle(g.flat(g.player),15.)
 	if skip.has("smoke") or (rng.randf()<.45 and not shotgun):return
 	for i in (3 if shotgun and not low else 1):
-		puff(p+g.world(dir*.15*i),g.world(dir.rotated(rng.randf_range(-.3,.3))*rng.randf_range(.8,2.2),.35),STEAM,.12,.52 if not shotgun else .95,.8,Color("a7a39c"),.32,3.2,.3,.7)
+		puff(p+g.world(dir*.15*i),g.world(dir.rotated(rng.randf_range(-.3,.3))*rng.randf_range(.8,2.2),.35),STEAM,.12,.52 if not shotgun else .95,.8,Color("b3afa8"),.30,3.2,.3,.7,1.)
 
 # Called for every blast. Dust races out, hangs, and comes down slowly.
 func blast(g,at,size,secondary):
@@ -513,8 +563,8 @@ func blast(g,at,size,secondary):
 		puff(g.surface(at,.8),Vector3(rng.randf_range(-3.,3.),rng.randf_range(2.5,6.5),rng.randf_range(-3.,3.)),EMBER,rng.randf_range(.10,.2),.05,rng.randf_range(1.6,3.8),Color("ffa03c"),1.,.8,-.55,1.2)
 	if not low:
 		for i in 7:puff(g.surface(at+Vector2.from_angle(i)*1.6,.2),Vector3(rng.randf_range(-3.4,3.4),rng.randf_range(2.,4.4),rng.randf_range(-3.,3.)),LEAF,rng.randf_range(.16,.3),.2,rng.randf_range(2.4,4.2),Color("cfc6ae") if i%2 else Color(look.leaf),.95,.8,-.9,1.1)
-	mark(g.surface(at,.03),Vector2.ONE*2.4*size,SOOT,Color(.045,.04,.04),.8,0.,rng.randf()*TAU)
-	mark(g.surface(at,.04),Vector2.ONE*1.25*size,COAL,Color(.05,.04,.04),.95,22.,rng.randf()*TAU)
+	mark(g.surface(at,.03),Vector2.ONE*2.4*size,SOOT,Color(.045,.04,.04),.8,0.,rng.randf()*TAU,g.tilt(at))
+	mark(g.surface(at,.04),Vector2.ONE*1.25*size,COAL,Color(.05,.04,.04),.95,22.,rng.randf()*TAU,g.tilt(at))
 
 # Plaster and brick dust from a broken bay. It drifts for seconds, then settles.
 func breach(g,t,p):
@@ -544,13 +594,13 @@ func stain(g,p,r,tint):
 	if r<.3 or skip.has("marks"):return
 	var c=Color(tint)
 	if r>1.2 and c.r<.3:
-		mark(g.surface(p,.03),Vector2.ONE*r*1.25,SOOT,Color(.045,.04,.04),.85,0.,rng.randf()*TAU)
-		mark(g.surface(p,.04),Vector2.ONE*r*.72,COAL,Color(.05,.04,.04),1.,34.,rng.randf()*TAU)
+		mark(g.surface(p,.03),Vector2.ONE*r*1.25,SOOT,Color(.045,.04,.04),.85,0.,rng.randf()*TAU,g.tilt(p))
+		mark(g.surface(p,.04),Vector2.ONE*r*.72,COAL,Color(.05,.04,.04),1.,34.,rng.randf()*TAU,g.tilt(p))
 	elif c.r>c.g*2.2:
 		if not g.blood:return
-		mark(g.surface(p,.035),Vector2.ONE*r*rng.randf_range(1.6,2.3),SPLAT,c.lightened(.04),.95,54.,rng.randf()*TAU)
+		bloody[mark(g.surface(p,.035),Vector2.ONE*r*rng.randf_range(1.6,2.3),SPLAT,c.lightened(.04),.95,54.,rng.randf()*TAU,g.tilt(p))]=true
 		if g.flat(g.player).distance_squared_to(p)<1.4:
-			gore=9
+			gore=14
 			gore_tint=c
 
 # Push the mist aside at p. The oldest gap closes first.
@@ -587,6 +637,11 @@ func tick(g,dt):
 		survey(g,p)
 		if g.arena.walls.size()!=walls_seen or g.arena.area and g.flat(g.player).distance_squared_to(skirted)>64.:skirts(g)
 		danger=threat(g,p)
+		swarm(g,p)
+		if not g.blood and bloody:
+			for slot in bloody:ground.set_instance_color(slot,Color(0,0,0,0))
+			bloody.clear()
+			gore=0
 	pools=0
 	shafts=0
 	if g.state!="menu":
@@ -674,7 +729,7 @@ func boot(g,p,way):
 	var yaw=atan2(way.x,way.y)
 	if gore>0 and g.blood:
 		gore-=1
-		mark(g.surface(p,.035),Vector2(.11,.2),BOOT,gore_tint,.25+.075*gore,40.,yaw)
+		bloody[mark(g.surface(p,.035),Vector2(.18,.36),BOOT,gore_tint,minf(.95,.2+.07*gore),40.,yaw)]=true
 	elif s[1]>=.95 or s[2]:mark(g.surface(p,.033),Vector2(.11,.2),BOOT,s[0].darkened(.62),.52,24.,yaw)
 
 # Smoke, steam and exhaust. Only what is near the view breathes.
@@ -689,7 +744,7 @@ func exhale(g,p,dt):
 		if d>330.:continue
 		v.wait-=.16
 		if v.wait>0.:continue
-		if v.target and not v.target.intact:continue
+		if v.target is Array and lost(v.target) or v.target is Dictionary and not v.target.intact:continue
 		budget-=1
 		if budget<0:return
 		var slow=1.9 if low else 1.
@@ -781,7 +836,7 @@ func fires(g,p):
 		flare.light_energy=flash.light_energy*lerpf(.7,2.1,dark)
 		# Every body in the cone is drawn again for its shadow, so crowds and phones go without.
 		flare.shadow_enabled=g.enemies.size()<=6 and not OS.has_feature("mobile")
-	if flash.light_energy>.05:pool(flash.position,flash.omni_range*1.25,flash.light_color,minf(1.5,flash.light_energy*.42)*lerpf(.35,1.,dark))
+	if flash.light_energy>.05:pool(flash.position,flash.omni_range*1.25,flash.light_color,minf(1.5,flash.light_energy*.42)*lerpf(.35,1.,dark),.7)
 	for l in g.pyro.lights:
 		if l[1]>0.:pool(l[0].position,l[0].omni_range*1.2,l[0].light_color,l[0].light_energy*.42,.6)
 	var shown=0
@@ -896,14 +951,20 @@ func shade(g):
 			ground.set_instance_transform(n,Transform3D(Basis(Vector3.UP,v.yaw)*Basis.from_scale(Vector3(g.convoy.foot.x*2.84,0.,g.convoy.foot.y*2.37)),g.surface(v.pos,.035)))
 			ground.set_instance_color(n,Color(1,1,1,1))
 			ground.set_instance_custom_data(n,Color(BOX,0,0,0))
+			seats[n]=-1.
 			n+=1
-	for i in range(n,actors_drawn):ground.set_instance_color(i,Color(0,0,0,0))
+	for i in range(n,actors_drawn):
+		ground.set_instance_color(i,Color(0,0,0,0))
+		seats[i]=-1.
 	actors_drawn=n
 
 func blob(g,n,p,r,a):
 	ground.set_instance_transform(n,Transform3D(Basis(Vector3(r*2.,0,0),Vector3.ZERO,Vector3(0,0,r*1.5)),g.surface(p,.035)))
-	ground.set_instance_color(n,Color(1,1,1,a))
-	ground.set_instance_custom_data(n,Color(BLOB,0,0,0))
+	# Only what moves is written: the rest of the slot stays as it was.
+	if seats[n]!=a:
+		seats[n]=a
+		ground.set_instance_color(n,Color(1,1,1,a))
+		ground.set_instance_custom_data(n,Color(BLOB,0,0,0))
 	return n+1
 
 # Dark skirts where walls, cars and crates meet the ground.
@@ -924,13 +985,17 @@ func skirts(g):
 		for w in list:
 			if n>=BOXES:break
 			if w[2].x>9. or w[2].y>9.:continue
-			ground.set_instance_transform(ACTORS+n,Transform3D(Basis(Vector3.UP,w[1])*Basis.from_scale(Vector3(w[2].x*2.+1.04,0.,w[2].y*2.+1.04)),Vector3(w[0].x,.035,w[0].y)))
+			# On a hill they lie on the hill. The face of a ledge has a shade of its own.
+			var side=Vector2(0,w[2].y+.5).rotated(-w[1])
+			var foot=g.footing(w[0])
+			if absf(g.footing(w[0]+side)-g.footing(w[0]-side))>.6:continue
+			ground.set_instance_transform(ACTORS+n,Transform3D(g.tilt(w[0])*Basis(Vector3.UP,w[1])*Basis.from_scale(Vector3(w[2].x*2.+1.04,0.,w[2].y*2.+1.04)),Vector3(w[0].x,foot+.035,w[0].y)))
 			ground.set_instance_color(ACTORS+n,Color(1,1,1,1))
 			ground.set_instance_custom_data(ACTORS+n,Color(BOX,0,0,0))
 			n+=1
 		for b in g.arena.barrels:
 			if n>=BOXES:break
-			ground.set_instance_transform(ACTORS+n,Transform3D(Basis.from_scale(Vector3(1.7,0.,1.5)),Vector3(b[0].x,.035,b[0].y)))
+			ground.set_instance_transform(ACTORS+n,Transform3D(Basis.from_scale(Vector3(1.7,0.,1.5)),Vector3(b[0].x,g.footing(b[0])+.035,b[0].y)))
 			ground.set_instance_color(ACTORS+n,Color(1,1,1,1))
 			ground.set_instance_custom_data(ACTORS+n,Color(BLOB,0,0,0))
 			n+=1

@@ -612,6 +612,7 @@ static func drum(b,p):
 	if b.open(p,[.45,.45],0.,.35) and b.area.road_gap(p)>.6:
 		b.own(p)
 		b.arena.drum(p)
+		b.arena.barrels.back()[1].position.y=b.area.height(p)
 	else:b.missed.append(["drum",p])
 
 # Price board by the road.

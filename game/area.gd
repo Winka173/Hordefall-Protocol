@@ -6,6 +6,9 @@ extends RefCounted
 const Road=preload("res://district.gd")
 # Loaded when first needed, so one plan being edited cannot stop the others.
 const PLANS={25:"res://area_bunker.gd",26:"res://area_quarantine.gd",27:"res://area_missile.gd",32:"res://area_vesper.gd",11:"res://area_spillway.gd",17:"res://area_ashland.gd",18:"res://area_relay.gd",20:"res://area_blacksite.gd",21:"res://area_lab.gd",23:"res://area_drone.gd",24:"res://area_depot.gd",28:"res://area_hive.gd",1:"res://area_zero.gd",2:"res://area_clinic.gd",3:"res://area_mall.gd",5:"res://area_prison.gd",6:"res://area_iron.gd",10:"res://area_toll.gd",14:"res://area_marsh.gd",15:"res://area_pit.gd",16:"res://area_snow.gd",30:"res://area_mesa.gd",31:"res://area_strand.gd",0:"res://area_suburb.gd",4:"res://area_campus.gd",7:"res://area_fill.gd",8:"res://area_dock.gd",9:"res://area_rail.gd",12:"res://area_pine.gd",13:"res://area_silos.gd",19:"res://area_fort_wide.gd",29:"res://area_dawn.gd",22:"res://area_reactor_wide.gd"}
+# Plans that grew after runs were saved on them. A run keeps the plan of the frame
+# it began with, so what was wrecked and where one stood still fit: [frame, plan].
+const GROWN={}
 enum {TAR,SOIL,PAVE}
 enum {GRASS,SLAB,COBBLE,CONCRETE,PLANK,BALLAST,STEEL,YARD}
 const STEP=.7
@@ -18,6 +21,8 @@ var pitch=STEP
 var detail=FINE
 var limit=180.       # no ground lies farther from the middle
 static var swap={}   # a draft in the place of a plan, for tests only
+var frame=3          # of the run, see GROWN
+static var laid_out={}
 static var made={}   # finished sheets per region, the ground never changes
 var id=-1
 var plan
@@ -40,6 +45,7 @@ var works=[]         # eight field sites, [point, yaw]
 var build
 var missed=[]        # pieces that found no room, for the tests
 var cells={}         # walls by square, for quick lookups
+var cover={}         # on maps with hills: middle of a low wall, ground one must stand on to fire over it
 var filed=[0,null]
 
 # From the drawing to the world, and back.
@@ -55,7 +61,13 @@ static func known(map,frame):return frame>=(1 if map==8 else (2 if map==12 else 
 func start(a):
 	arena=a
 	id=a.region
-	plan=load(swap[id] if swap.has(id) else PLANS[id]).new()
+	var path=swap[id] if swap.has(id) else (GROWN[id][1] if GROWN.has(id) and frame>=GROWN[id][0] else PLANS[id])
+	# Two sizes of one region never share their finished sheets.
+	if laid_out.get(id,path)!=path:
+		made.erase(id)
+		preload("res://terrain.gd").reliefs.erase(id)
+	laid_out[id]=path
+	plan=load(path).new()
 	rng.seed=a.layout_seed*613+id*31+5
 	lay()
 	drawing=bounds

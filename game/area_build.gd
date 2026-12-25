@@ -227,6 +227,8 @@ func low(p,yaw,half):arena.walls.append([p,yaw,half,-1])
 
 # ---- furniture --------------------------------------------------------------
 const SOLO=["car","fleet","truck","bags","fence","lamp","pumps","tyres","sign","billboard","helipad"]
+# How far above a thing's foot one has to stand to fire over it.
+const LOW={"barrier":.8,"crates":.9,"cart":.7,"hedge":.9,"picket":.7,"drystone":.7,"bench":.5,"logs":.7,"heap":.9,"boulder":.8,"spool":1.1,"pallets":.7,"bales":1.,"trough":.5,"planter":.5,"urns":.6,"scrap":1.,"coils":.9,"stocktank":.6,"hesco":1.1,"graves":.6,"casks":.9,"genset":1.,"pipes":.9,"trolley":.7,"handcart":.8,"embers":.4,"driftwood":.6,"marram":.8,"agave":.7,"skull":.6,"ties":.6,"pots":.7,"nets":.9,"boat":1.1,"snowmobile":.9,"drift":1.}
 const PLAIN={"wire":[3],"hedge":[4.4],"hesco":[4],"reeds":[[1.6,.8]],"crops":[[3.4,1.8]],"boulder":[.9],"heap":["8f8064",1.3],"billboard":["PORT"]}
 
 # Repeated props are built once and copied, which keeps the map quick to load.
@@ -235,9 +237,10 @@ func put(row,p,yaw):
 	own(p)
 	var kind=row[0]
 	if row.size()<2 and PLAIN.has(kind):row=[kind]+PLAIN[kind]
-	# These always stand at height nought.
-	if (kind in SOLO or Props.Far.has(kind)) and area.height(p)!=0.:return
-	if kind in SOLO or Props.Far.has(kind):
+	# These always stand at height nought. Desert things follow the ground.
+	var far=Props.Far.has(kind)
+	if (kind in SOLO or kind in ["neon","lighthouse"]) and area.height(p)!=0.:return
+	if kind in SOLO or far and area.height(p)==0.:
 		Props.place(arena,hard,kind,p,yaw,row.slice(1))
 		return
 	arena.fixtures.append([kind,p,yaw,row[1] if row.size()>1 else null])
@@ -245,7 +248,7 @@ func put(row,p,yaw):
 	var key=str(row,v)
 	if not stamps.has(key):
 		var g=Geo.new()
-		var walls=Props.draw(g,kind,row.slice(1),v*2.3+.7)
+		var walls=(Props.Far if far else Props).draw(g,kind,row.slice(1),v*2.3+.7)
 		if Geo.lazy:g.dispatch()
 		stamps[key]=[g,null,null,walls]
 	var s=stamps[key]
@@ -254,8 +257,11 @@ func put(row,p,yaw):
 	if kind in ["oak","pine","snag"]:
 		tall=row[1]*1.12 if row.size()>1 and row[1] is float else 4.2
 		if s[0] is Geo:code=arena.timber.pick(p,tall,s[0].plant)
-	copy(s,arena.stock if kind in Props.NATURAL else hard,p,yaw,area.height(p),code)
-	for w in (s[3] if s[3] else []):Props.wall(arena,p,yaw,w)
+	copy(s,arena.stock if kind in Props.NATURAL or far and kind in Props.Far.NATURAL else hard,p,yaw,area.height(p),code)
+	var over=LOW.get(kind) if plan.get("relief") else null
+	for w in (s[3] if s[3] else []):
+		Props.wall(arena,p,yaw,w)
+		if over!=null:area.cover[arena.walls.back()[0]]=area.height(p)+over
 	if code>=0:arena.timber.grow(p,tall,arena.walls.back() if s[3] else null,area.height(p),code)
 
 func copy(s,g,p,yaw,y=0.,code=-1):
@@ -295,7 +301,7 @@ func furnish():
 			put(["barrier"] if k%2 else ["container",["6a5a45","7a4636"][rng.randi_range(0,1)]],p+near.dir*(k%2),-near.dir.angle()+PI*.5+(k-1)*.14)
 	for v in plan.LAMPS:
 		var spot=area.roadside(Vector2(v[0],v[1]),.8)
-		if open(spot[0],[.3,.3],0.,.1):
+		if open(spot[0],[.3,.3],0.,.1) and area.height(spot[0])==0.:
 			own(spot[0])
 			arena.lamp(spot[0])
 	for v in plan.FENCES:fence(v)
@@ -309,7 +315,11 @@ func furnish():
 	for v in spare:shell(Vector2(v[0],v[1]),deg_to_rad(v[2]),v[3])
 	Geo.lap("listed props")
 	caches()
+	load("res://area_yards.gd").furnish(self,true)
+	if plan.has_method("late"):plan.late(self)
+	Geo.lap("yards")
 	fill()
+	load("res://area_yards.gd").furnish(self,false)
 	Geo.lap("caches and fill")
 	kerbs()
 	Geo.lap("kerbs")

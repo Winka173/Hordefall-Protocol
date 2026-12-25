@@ -102,7 +102,7 @@ func track(game,dt):
 				game.pyro.smoke(center+Vector3.UP*.86,.7+intensity,Vector3(-1.13,2.28,.26))
 				game.particle(center+sway,Vector3(-.68,2.43,.27),.047,"ffb239",1.48,false)
 		for s in smoke:
-			var source=game.world(s[0],.91)
+			var source=game.surface(s[0],.91)
 			game.pyro.smoke(source,1.07+s[2]*.81)
 	for i in range(burning_debris.size()-1,-1,-1):
 		burning_debris[i][1]-=dt
@@ -229,7 +229,7 @@ func impact(game,t,index,p,dir,broken):
 			post.rod(Vector3.ZERO,Vector3(0,4.57,0),.101,"645e55",.71)
 			post.box(Vector3(0,4.51,0),Vector3(.47,.36,.381),"39332e")
 			var node=post.build(game.level)
-			node.position=game.world(p,.156)
+			node.position=game.surface(p,.156)
 			warnings.append([.64,"pole",p,node])
 
 func fired(game,start,dir,reach,key):
@@ -446,7 +446,7 @@ func unpack(game,data):
 
 func add_oil(game,p):
 	var trail=game.object("453b36")
-	trail.position=game.world(p,.047)
+	trail.position=game.surface(p,.047)
 	trail.scale=Vector3(1.21,.027,1.09)
 	oil.append([p,trail])
 

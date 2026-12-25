@@ -672,8 +672,8 @@ static func revetment(b,p,yaw,half,net=true):
 			Garage.face(g,q,tint,Vector3.UP)
 
 # Search radar on a trailer frame with a lattice dish.
-static func radar(b,p,yaw):
-	var g=at(b,p,yaw)
+static func radar(b,p,yaw,up=0.):
+	var g=at(b,p,yaw,up)
 	g.box(Vector3(0,.9,0),Vector3(4.6,.4,2.3),"5f6646")
 	g.box(Vector3(-1.4,1.8,0),Vector3(1.6,1.5,2.),"6b6a4c")
 	for s in [-1,1]:
@@ -698,8 +698,8 @@ static func radar(b,p,yaw):
 	g.frame=old
 	wall(b,p,yaw,0,0,2.4,1.3)
 
-static func windsock(b,p):
-	var g=at(b,p)
+static func windsock(b,p,up=0.):
+	var g=at(b,p,0.,up)
 	g.solid(Vector3(0,.12,0),Vector3(1.1,.24,1.1),"8b867a",.9,Vector3.ZERO,8)
 	g.rod(Vector3(0,.2,0),Vector3(0,5.2,0),.07,"d8cfb6",.8,6)
 	for y in [1.4,2.9,4.4]:g.rod(Vector3(0,y,0),Vector3(0,y+.5,0),.085,BAND,1.,6)
@@ -717,10 +717,10 @@ static func landing(b,p,yaw):
 	stripe(b,p,yaw,.9,.24,PAINT,.05)
 
 # Sandbag post with a heavy gun shield, facing outwards.
-static func nest(b,p,yaw):
-	var g=earth(b,p,yaw)
+static func nest(b,p,yaw,y=0.):
+	var g=earth(b,p,yaw,y)
 	for v in [[Vector3(-1.7,0,-.4),Vector3(-1.1,0,1.1)],[Vector3(-1.1,0,1.1),Vector3(1.1,0,1.1)],[Vector3(1.1,0,1.1),Vector3(1.7,0,-.4)]]:P.sandbags(g,v[0],v[1],4,"857a5c")
-	g=at(b,p,yaw)
+	g=at(b,p,yaw,y)
 	g.rod(Vector3(0,.0,.2),Vector3(0,.95,.2),.07,"3d3b3a",1.,6)
 	g.box(Vector3(0,1.15,.2),Vector3(.22,.24,1.),"3d3b3a")
 	g.rod(Vector3(0,1.18,.6),Vector3(0,1.2,1.9),.05,"2a2829",1.,6)
@@ -736,7 +736,9 @@ static func machine(b,kind,p,yaw,state,coat="6b6a4c",trim="d8cfb6"):
 	if not b.open(p,[foot.x,foot.y],yaw,.15):
 		b.missed.append([kind,p])
 		return
-	Garage.put(b.arena,p,yaw,kind,state,Garage.look(coat,trim,state,b.rng))
+	var t=Garage.put(b.arena,p,yaw,kind,state,Garage.look(coat,trim,state,b.rng))
+	var y=b.area.height(p)
+	if y!=0.:t.parts[0].position.y=y
 
 # ---- edges --------------------------------------------------------------------------
 # Chain link with leaning wire on top. Towers stand at the corners, and beyond it

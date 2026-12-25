@@ -2,6 +2,7 @@ extends RefCounted
 # How an infected takes a hit, falls and gets up. Poses are layered over the
 # normal animation: speed, damage, stagger and hit boxes never read them.
 # Everything here lives in actor.feel and none of it is saved.
+const Paint=preload("res://art/materials.gd")
 enum {HEAD,SHOULDER,GUT,KNEE,REEL}
 enum {BACK,DROP,SPIN,KNEES,FACE,FIRE,SHOCK,ICE,ACID,BLAST,SLUMP,HOUND,WALL}
 const ENDS=["BACK","DROP","SPIN","KNEES","FACE","FIRE","SHOCK","ICE","ACID","BLAST","SLUMP","HOUND","WALL"]
@@ -337,6 +338,10 @@ func fall(g,z,dt):
 			before=key
 			row=key
 	apply(z,row,e)
+	var step=int(u>.55)+int(u>.8)+int(u>=1.)
+	if step>e.get("dull",0):
+		e["dull"]=step
+		dull(z.pivot,step)
 	if z.knock!=Vector2.ZERO:
 		e.p=g.resolve(e.p+z.knock*dt,.24) if g.arena.walls.size()<900 else e.p+z.knock*dt
 		z.knock=z.knock.move_toward(Vector2.ZERO,dt*(16. if e.style!=BLAST else 9.))
@@ -362,6 +367,27 @@ func fall(g,z,dt):
 		e.rest+=dt
 		if e.rest>(1.5 if e.style in [FIRE,SHOCK,ACID] else BOUNCE):e.still=lift-.075*flop*z.scale.y
 	return true
+
+# A body that has come down takes a darker copy of its own paint, in three
+# steps. The copies are shared by everybody, so nothing is added to draw.
+const REST=[1.,.86,.74,.62]
+static var paler={}
+static func resting(mat,step):
+	if not mat is ShaderMaterial or mat.shader!=Paint.SURFACE:return null
+	var key=[mat.get_meta("alive",mat).get_instance_id(),step]
+	if not paler.has(key):
+		var m=mat.duplicate()
+		m.set_meta("alive",mat.get_meta("alive",mat))
+		m.set_shader_parameter("paint_rest",REST[step])
+		paler[key]=m
+	return paler[key]
+static func dull(node,step):
+	if node is MeshInstance3D and node.mesh:
+		for i in node.mesh.get_surface_count():
+			var m=resting(node.mesh.surface_get_material(i),step)
+			if m:node.set_surface_override_material(i,m)
+	for c in node.get_children():
+		if c is Node3D:dull(c,step)
 
 const BOUNCE=.24
 func loll(z,e,flop):

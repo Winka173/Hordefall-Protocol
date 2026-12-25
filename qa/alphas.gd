@@ -62,8 +62,10 @@ func run():
 		var a=z.get_meta("alpha_state")
 		for phase in 3:
 			z.health=z.vitality*[1.,.58,.23][phase]
-			for cycle in ([2,3,8][phase]):
+			for cycle in ([3,4,10][phase]):
 				z.position=g.surface(Vector2(1.94,-.61) if phase<2 else Vector2(3.1,-1.2))
+				# Tides, pulls and shoves move the player. Every attack starts from the same place.
+				g.player.position=g.surface(Vector2.ZERO)
 				z.set_meta("ability",0.)
 				a.rest=0.
 				if id==18 and cycle==0:g.op.threat.spawn(g,Vector2(3,0),0,false,0)
@@ -82,6 +84,12 @@ func run():
 				a.mutes=0
 				alpha.moves.clear(g)
 				alpha.tick(g,z,.03)
+				# Without a way out it waits a moment before it strikes.
+				for i in 6:
+					if a.cast:break
+					z.set_meta("ability",0.)
+					a.rest=0.
+					alpha.tick(g,z,.03)
 				check(a.phase==phase and not a.cast.is_empty(),"schedule %d/%d/%d"%[id,phase,cycle])
 				if a.cast not in seen:seen.append(a.cast)
 				for i in 9:
@@ -92,9 +100,9 @@ func run():
 						g.camera.size=7.9
 						await snap("alpha"+str(id))
 				# A wide blow gives more time to walk out.
-				check(a.time<1.35,"windup too long "+str(id))
+				check(a.time<1.35 or a.has("sig"),"windup too long "+str(id))
 				alpha.tick(g,z,a.time+.01)
-				for i in 200:
+				for i in 420:
 					if a.cast=="":break
 					alpha.tick(g,z,.03)
 				check(a.cast=="" and a.rest>0 and not is_instance_valid(z.marker),"recover "+str(id))
@@ -105,8 +113,13 @@ func run():
 		kill()
 		await process_frame
 	alpha_kinds=alpha_kinds+g.op.threat.alpha.Titan.KINDS
+	var signs=alpha_kinds.duplicate()
+	signs.assign(seen.filter(func(m):return g.op.threat.alpha.moves.signs.own(m)))
+	check(signs.size()>=36,"missing signatures, only "+str(signs))
+	print("without its signature: ",g.op.threat.alpha.moves.signs.OWN.values().filter(func(m):return m not in signs))
+	seen=seen.filter(func(m):return m not in signs)
 	check(seen.size()==44+alpha_kinds.size() and alpha_kinds.all(func(m):return m in seen),"missing attacks "+str(alpha_kinds.filter(func(m):return m not in seen)))
-	print(species," Alphas x 3 phases, ",species*13," attacks, unique actions ",seen.size()," ",seen)
+	print(species," Alphas x 3 phases, ",species*17," attacks, signatures ",signs.size(),", unique actions ",seen.size()," ",seen)
 	g.op.finish(g,false)
 	g.desk.open(g,"records18")
 	g.choice("breakdown")

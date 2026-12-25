@@ -3,6 +3,8 @@ render_mode specular_disabled;
 #include "res://art/paint.gdshaderinc"
 // Plants, marked by less than full alpha in outdoor batches. See breeze.gd.
 uniform bool sways=false;
+// Under 1 for the dead: they sink towards the ground so the living stand out.
+uniform float paint_rest=1.;
 global uniform vec4 sky_wind;    // direction x z, force, clock
 global uniform vec4 sky_push0;   // where x z, seconds since, size
 global uniform vec4 sky_push1;
@@ -100,8 +102,10 @@ void vertex(){
 void fragment(){
 	ALBEDO=paint_surface(COLOR.rgb);
 	ROUGHNESS=1.;
-	if(paint_role>0 && paint_role<4){EMISSION=paint_glow(ALBEDO,NORMAL,VIEW,vec4(.27,.38,.69,.12+.55*sky_dark));}
+	if(paint_role>0 && paint_role!=4){EMISSION=paint_glow(ALBEDO,NORMAL,VIEW,vec4(.27,.38,.69,.12+.55*sky_dark));}
 	EMISSION+=vec3(1.,.27,.04)*ember*.8;
 	// Growths drawn with less than full alpha carry their own light.
-	if(paint_role==3){EMISSION+=COLOR.rgb*(1.-COLOR.a)*(.24+.46*clamp(NORMAL.y*.7+NORMAL.z*.5,0.,1.));}
+	if(paint_role==3 || paint_role==5){EMISSION+=COLOR.rgb*(1.-COLOR.a)*(.24+.46*clamp(NORMAL.y*.7+NORMAL.z*.5,0.,1.));}
+	ALBEDO*=paint_rest;
+	EMISSION*=paint_rest*paint_rest;
 }

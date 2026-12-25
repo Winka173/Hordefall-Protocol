@@ -42,8 +42,13 @@ static func pace(g,z,id,dist):
 		REAPER:return 1.4 if g.player.health<g.max_health()*.35 else 1.
 		SHIFTER:return 1.36 if z.get_meta("mood",0)%2==0 else .72
 		HIVE:
-			# Walks in, then takes root once the player is in reach.
-			if dist<6.5:z.set_meta("mood",1)
+			# Walks in and takes root while the player is in reach and in sight. It
+			# pulls itself free a few seconds later, or it would hold up the wave
+			# for good behind the first house the player walks around.
+			if dist<6.5 and g.shot_limit(g.flat(z),g.flat(z).direction_to(g.flat(g.player)),dist)>=dist-.3:
+				z.set_meta("mood",1)
+				z.set_meta("root",g.run_time+3.5)
+			elif z.get_meta("root",0.)<g.run_time:z.set_meta("mood",0)
 			return 0. if z.get_meta("mood",0) else 1.
 	return 1.
 
@@ -64,7 +69,8 @@ static func climb(g,z,id,p,dir,dist,dt):
 		z.set_meta("hop_wait",z.get_meta("hop_wait",0.)-dt)
 		if dist<2.2 or z.get_meta("hop_wait")>0.:return false
 		z.set_meta("hop_wait",.4)
-		if g.shot_limit(p,dir,1.1)>=1.05:return false
+		# A ledge shuts no line of fire, yet they climb it all the same.
+		if g.shot_limit(p,dir,1.1)>=1.05 and absf(g.footing(p+dir*1.4)-g.footing(p))<.9:return false
 		for i in 7:
 			var goal=p+dir*(1.3+i*.35)
 			if not g.flow.has(g.nav_cell(goal)) or g.resolve(goal,.34).distance_to(goal)>.05:continue
@@ -73,7 +79,8 @@ static func climb(g,z,id,p,dir,dist,dt):
 			break
 		if hop==null:return false
 	hop[2]=minf(1.,hop[2]+dt/hop[3])
-	z.position=g.surface(hop[0].lerp(hop[1],hop[2]),sin(PI*hop[2])*1.45)
+	z.position=g.surface(hop[0].lerp(hop[1],hop[2]))
+	z.position.y=lerpf(g.surface(hop[0]).y,g.surface(hop[1]).y,smoothstep(0.,.6,hop[2]))+sin(PI*hop[2])*1.45
 	z.rotation.y=atan2(dir.x,dir.y)
 	z.animate(dt,2.2,0.)
 	if hop[2]>=1.:

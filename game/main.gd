@@ -576,6 +576,7 @@ func load_level():
 			world_limit=arena.half_length+(7. if arena.layout_version>=4 else 1.)
 			if arena.layout_version>=6 and Area.known(op.s.map,op.s.frame):
 				arena.area=Area.new()
+				arena.area.frame=op.s.frame
 				world_limit=180.
 		op.weather.prepare(self)
 	arena.generate(room,map_id)
@@ -891,6 +892,16 @@ func world(p,height=0.0):
 func surface(p,h=0.):
 	return world(p,h+arena.terrain.height(p))
 
+# The ground as it was built, without craters.
+func footing(p):return arena.area.height(p) if arena.area else 0.
+
+# Lays a flat mark along a slope, or its upper half would be in the hill.
+func tilt(p):
+	if not arena.area:return Basis.IDENTITY
+	var fall=Vector2(footing(p-Vector2(.45,0))-footing(p+Vector2(.45,0)),footing(p-Vector2(0,.45))-footing(p+Vector2(0,.45)))/.9
+	if fall.length_squared()<.0004 or fall.length_squared()>.7:return Basis.IDENTITY
+	return Basis(Quaternion(Vector3.UP,Vector3(fall.x,1.,fall.y).normalized()))
+
 func screen(p,height=0.0):
 	return camera.unproject_position(world(p,height))
 
@@ -1111,7 +1122,7 @@ func handle_player(dt):
 		aim=touch.settle(self,touch.assisted(self,p,Vector2(cross.x,cross.y*1.48).normalized()),dt)
 	elif mouse_mode and not mobile:
 		# Unproject against this frame's follow position without last frame's shake.
-		var origin=camera.position-world(feel.lead)+Vector3(0.,player.position.y+1.23-23.,-27.)
+		var origin=camera.position-world(feel.lead)+Vector3(0.,player.position.y+1.23-23.-rise,-27.)
 		var delta=get_viewport().get_mouse_position()-camera.unproject_position(origin)
 		if delta.length()>6:aim=Vector2(delta.x,delta.y/maxf(.1,absf(camera.basis.y.z))).normalized()
 	var phase=1.-clampf(reload_time/reload_duration(),0,1)
@@ -1132,9 +1143,12 @@ func framing():
 	if mode=="expedition":return 18.8
 	return 13.9 if story_mode else 14.3
 
+# The view climbs with the hero, or a hill would push him to the edge of it.
+var rise=0.
 func track(_dt):
+	rise=lerpf(rise,footing(flat(player)),1.-exp(-_dt*4.6)) if _dt>0. else footing(flat(player))
 	camera.size=lerpf(camera.size,framing()+(2.8 if convoy.driving else 0.),1.-exp(-_dt*4.6))
-	camera.position=world(flat(player)+feel.look(self,_dt))+Vector3(0,23,27)
+	camera.position=world(flat(player)+feel.look(self,_dt))+Vector3(0,23.+rise,27)
 	if shake_setting>0:camera.position+=world(pyro.shock.camera_offset()*minf(1.65,shake_setting)+feel.camera_offset(self))
 	if shake>0 and shake_setting>0:camera.position+=world(Vector2(sin(run_time*61),cos(run_time*46))*shake*.18*shake_setting)
 	var night=arena.night or (story_mode and story.zone==2 and story.stage==2)
@@ -1158,7 +1172,8 @@ func track(_dt):
 	# Keep the floor beyond solid cover dark. A breached wall immediately opens the beam.
 	lamp.spot_range=minf(reach,stop+.76)
 	lamp.position=player.position+world(aim*.41,1.55)
-	lamp.look_at(player.position+world(aim*4.7,.1))
+	# On a slope the beam follows the ground, up a face or over an edge only a little.
+	lamp.look_at(player.position+world(aim*4.7,.1+clampf(footing(flat(player)+aim*4.7)-footing(flat(player)),-1.6,1.6)))
 	lamp_fill.position=player.position+Vector3(0,2.7,0)
 
 func chain(p,amount,jumps,exclude=null):
@@ -1177,9 +1192,9 @@ func chain(p,amount,jumps,exclude=null):
 				distance=d
 		if not closest:break
 		var dest=flat(closest)
-		var mid=world((dest+p)*.5,1.5)+world(Vector2.from_angle(randf()*TAU)*.34)
-		beam(world(p,1.15),mid,.085,"73daff",.133)
-		beam(mid,world(dest,1.17),.056,"bcf9ff",.133)
+		var mid=(surface(p,1.5)+surface(dest,1.5))*.5+world(Vector2.from_angle(randf()*TAU)*.34)
+		beam(surface(p,1.15),mid,.085,"73daff",.133)
+		beam(mid,surface(dest,1.17),.056,"bcf9ff",.133)
 		visited.append(closest)
 		damage(closest,amount,p.direction_to(dest),false,false,"ARC")
 		p=dest
@@ -1189,6 +1204,8 @@ func chain(p,amount,jumps,exclude=null):
 func shot_limit(pos,dir,reach):
 	if not arena.area:return stopped(arena.walls,pos,dir,reach)
 	arena.area.walls(pos)   # files the walls that came or went
+	# From high ground one fires over crates and sandbags that stand lower.
+	var above=footing(pos) if arena.area.cover else 0.
 	var cells=arena.area.cells
 	var square=Vector2i((pos/16.).floor())
 	var way=Vector2i(1 if dir.x>0. else -1,1 if dir.y>0. else -1)
@@ -1198,7 +1215,7 @@ func shot_limit(pos,dir,reach):
 	var next=Vector2(INF if flat_x else ((square.x+int(way.x>0))*16.-pos.x)/dir.x,INF if flat_y else ((square.y+int(way.y>0))*16.-pos.y)/dir.y)
 	var gone=0.
 	while gone<reach:
-		if cells.has(square):reach=stopped(cells[square],pos,dir,reach)
+		if cells.has(square):reach=stopped(cells[square],pos,dir,reach,above)
 		if next.x<next.y:
 			gone=next.x
 			next.x+=pace.x
@@ -1209,11 +1226,11 @@ func shot_limit(pos,dir,reach):
 			square.y+=way.y
 	return reach
 
-func stopped(list,pos,dir,reach):
+func stopped(list,pos,dir,reach,above=0.):
 	for wall in list:
 		if wall[2].length()>2.1 and wall[0].length()>world_limit+.1:continue
 		# Low works stop bodies. Shots pass above them.
-		if wall.size()==4:continue
+		if wall.size()==4 or above!=0. and wall.size()==3 and above>=arena.area.cover.get(wall[0],99.):continue
 		var offset=wall[0]-pos
 		if arena.region>=0:
 			var bound=wall[2].x+wall[2].y
@@ -1354,7 +1371,7 @@ func shoot():
 			if power(7)>0 or gun==21:
 				var bounce=nearest(end,5.1)
 				if bounce and not grouped.has(bounce):
-					beam(world(end,1.2),bounce.position+Vector3.UP,.042,color,.09)
+					beam(surface(end,1.2),bounce.position+Vector3.UP,.042,color,.09)
 					grouped[bounce]=1
 	for z in grouped:
 		if z.health<=0:continue
@@ -1512,7 +1529,8 @@ func damage(z,amount,dir,critical=false,shatter=false,source="FIELD"):
 	if paid and z.mutation==15 and not bag.on:drop(p,random_part())
 	if z.kind==7:
 		slow_time=.57
-		burst(p,1.23)
+		# In the new operations every Alpha ends in its own way, see alpha_deaths.gd.
+		if not (op.enabled and z.has_meta("alpha_state")):burst(p,1.23)
 		unlock("ALPHA DOWN")
 	if mode=="range":score=0
 
@@ -1910,7 +1928,7 @@ func links(cell):
 func doorstep(cell,p):
 	var best=[]
 	var near=INF
-	for reach in [1,2]:
+	for reach in [1,2,3]:
 		for x in range(-reach,reach+1):
 			for y in range(-reach,reach+1):
 				var q=cell+Vector2i(x,y)
@@ -1919,11 +1937,19 @@ func doorstep(cell,p):
 				var gap=at.distance_to(p)
 				# A cell across the wall counts only when nothing else is there.
 				if gap>.01 and shot_limit(p,p.direction_to(at),gap)<gap-.05:gap+=50.
+				elif gap>.7 and tight(p,at):gap+=20.
 				if gap<near:
 					near=gap
 					best=[q]
-		if near<50.:break
+		if near<20.:break
 	return best
+
+# A shot passes where a body does not: around the corner of a wardrobe.
+func tight(p,at):
+	for i in 4:
+		var q=p.lerp(at,(i+1)*.2)
+		if resolve(q,.3).distance_squared_to(q)>.0009:return true
+	return false
 
 # Changed walls are patched in, and the flow grows a slice per frame while the
 # horde keeps to the last one.
@@ -2333,7 +2359,8 @@ func prepare_materials():
 func disc(pos,radius,tint,alpha,look=""):
 	var node=preload("res://ground_marks.gd").make(radius,tint,alpha,look)
 	level.add_child(node)
-	node.position=world(pos,.028)
+	node.position=surface(pos,.028)
+	node.basis=tilt(pos)
 	return node
 
 func particle(pos,vel,r,tint,life,gravity):
@@ -2355,7 +2382,10 @@ func update_sparks(dt):
 			continue
 		fx[6]+=fx[1]*dt
 		var floor_y=.076
-		if fx[3] and fx[6].y<.37:floor_y+=arena.terrain.height(Vector2(fx[6].x,fx[6].z))
+		if fx[3]:
+			var spot=Vector2(fx[6].x,fx[6].z)
+			var ground=arena.terrain.rough(spot)
+			floor_y+=arena.terrain.height(spot) if fx[6].y<ground+.37 else ground
 		if fx[3] and fx[6].y>floor_y:
 			fx[1].y-=dt*12
 			fx[7]=fx[7].rotated(Vector3.RIGHT,dt*9)
@@ -2404,7 +2434,7 @@ func update_effects(dt):
 	for pool in pools.duplicate():
 		pool[4]-=dt
 		var t=clampf(1-pool[4]/1.34,0,1)
-		pool[3].position=world(pool[0].lerp(pool[1],t),1.44*(1-t)+sin(t*PI)*2.94)
+		pool[3].position=world(pool[0].lerp(pool[1],t),lerpf(footing(pool[0]),footing(pool[1]),t)+1.44*(1-t)+sin(t*PI)*2.94)
 		pool[3].scale=Vector3.ONE*.391
 		if t<1:particle(pool[3].position,Vector3.ZERO,.111,"bcf45d",.329,false)
 		else:
@@ -2710,7 +2740,7 @@ func nearest(p,r,skip=null):
 	return found
 
 func burst(p,size,secondary=false):
-	var center=world(p,.51)
+	var center=world(p,.51+footing(p))
 	pyro.burst(self,p,size,secondary)
 	var count=6 if secondary else (14 if reduced else 26)
 	if not secondary:
@@ -2830,7 +2860,7 @@ func lob(start,dest,dmg,life,source="BLAST"):
 	if op.enabled and op.build.perk("payload") and source!="DELAY":dmg=roundi(dmg*1.25)
 	var shell=ToolProps.node(ToolProps.shell(source),level)
 	shell.scale=Vector3.ONE*(.42 if source=="GRENADE" else .5)
-	shell.position=world(start,1.12)
+	shell.position=surface(start,1.12)
 	incidents.append([life,"shell",shell,start,dest,dmg,life,disc(dest,2.96,"ffb748",.123),source])
 
 func advance(dt):
@@ -2863,7 +2893,7 @@ func advance(dt):
 		if event[1]=="shell":
 			var t=1.-event[0]/event[6]
 			var was=event[2].position
-			event[2].position=world(event[3].lerp(event[4],t),1.12*(1-t)+sin(t*PI)*3)
+			event[2].position=world(event[3].lerp(event[4],t),lerpf(footing(event[3]),footing(event[4]),t)+1.12*(1-t)+sin(t*PI)*3)
 			var way=event[2].position-was
 			if event[8]=="GRENADE":event[2].rotation=Vector3(t*13.,t*4.,t*7.)
 			elif way.length_squared()>.0001 and absf(way.normalized().y)<.99:event[2].look_at(event[2].position-way)
@@ -2898,7 +2928,7 @@ func advance(dt):
 					op.team.strike(self,event[2],event[5],event[6],"slam",attack_id(event[4]))
 			"tunnel":
 				if is_instance_valid(event[2]) and event[2].health>0:
-					event[2].position=world(event[3])
+					event[2].position=surface(event[3])
 					event[2].visible=true
 				event[4].queue_free()
 			"nest":
@@ -2914,7 +2944,7 @@ func advance(dt):
 			field.wait=.21
 			blast(field.pos,field.radius,23)
 			for j in (4 if reduced else 7):
-				var pos=world(field.pos+Vector2.from_angle(pyro.rng.randf()*TAU)*pyro.rng.randf()*2,.33)
+				var pos=surface(field.pos+Vector2.from_angle(pyro.rng.randf()*TAU)*pyro.rng.randf()*2,.33)
 				pyro.flame(pos,1.07)
 				if j==0:pyro.smoke(pos,1.59)
 		if field.kind==2 and victim:
@@ -2924,7 +2954,7 @@ func advance(dt):
 			field.wait=.22
 			var dir=field.pos.direction_to(flat(victim))
 			field.model.rotation.y=atan2(dir.x,dir.y)
-			beam(world(field.pos,1),victim.position+Vector3.UP,.023,"f3c478",.071)
+			beam(surface(field.pos,1),victim.position+Vector3.UP,.023,"f3c478",.071)
 			damage(victim,26,dir,false,false,"TURRET")
 		if field.life<=0:
 			field.model.queue_free()

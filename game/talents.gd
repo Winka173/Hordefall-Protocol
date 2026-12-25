@@ -48,6 +48,8 @@ static func damage(b,g,z):
 	var s=b.s
 	var p=s.perk
 	var n=.004*s.rage
+	# What a recon drone points at takes more, see squad.spot().
+	if z.get_meta("spotted",0.)>g.run_time_total:n+=.15
 	if not p:return n
 	var hp=g.player.health/g.max_health()
 	if p.has("affinity"):n+=.03*g.bag.organs(g)

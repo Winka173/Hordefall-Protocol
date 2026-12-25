@@ -23,3 +23,32 @@ qa/events_mix.gd (QA_PART = p w e s t h l m), calls, encounters, encounter_save,
 - **Đã xác nhận:** game nạp và biên dịch được với các file này (một lần mở `qa/events_shots.gd`). Lần đó hết 100 giây khi còn đang dựng bản đồ, nên **chưa có ảnh nào và chưa thấy phần mới nào chạy**.
 - **Chưa làm:** xem ảnh kẻ săn đuổi, nhà có dấu hiệu, pháo sáng; so với `references/`; đo tốc độ khung hình; chỉnh số.
 - **Lỗi của file khác thấy trong lần mở đó:** `game/street_props.gd:497` nhân hai chuỗi (`draw`, gọi từ `area_build.gd:189`).
+
+## Đợt 25/12: sự kiện của lượt thường, quay lại ở khu sau
+
+- **Rút:** 59/80 sự kiện vào lượt thường (trước là 35). Tám cái mua bán bỏ hẳn, mười ba cái trùng ý chỉ còn trong Endless. Bảng đầy đủ ở [docs/Events.md](../Events.md). Rút theo loại khu, hệ của khu và số khu. Tám sự kiện gần nhất nằm trong hồ sơ (`account.calls`).
+- **Quay lại:** sáu mạch nối sang khu sau, một mạch một lúc, lưu trong `op.s.thread`. Ổ zombie bỏ lại thì to lên, người được cứu và drone thì quay lại giúp.
+- **Thưởng:** món gắn súng đúng thứ sự kiện nói tới, trong hạn mức `bag.gd`. Hết hạn mức thì trả phế liệu.
+- **Nâng 13 sự kiện:** 5, 9, 11, 22, 23, 37, 46, 50, 55, 58, 64, 68, 75.
+- **File sửa:** game/events.gd, encounters.gd, encounter_props.gd, sáu dòng dịch trong game/locale.gd, qa/events_mix.gd (cho phép mạch quay lại và số 75). File mới: qa/event_life.gd, qa/event_sheet.gd.
+
+- **Chỗ đặt:** từ khi bản đồ mở rộng, địa chỉ nằm cách điểm xuất phát 55–170 m nên sự kiện rơi vào đường dự phòng, tức ngay trước mặt (8 m), đè lên điểm truyện hoặc xa tới 76 m. Giờ lấy thêm điểm trên đường quanh nơi xuất phát, quanh điểm trống 2 m.
+
+### Chỗ nối với file khác
+
+- `events.gd` thêm tạm một kiểu vào `op.s.beats` (`lend`, `give_back`, bảng `LIKE`) để `rhythm.gd` không rút giữa vùng giống sự kiện vừa chơi. Ai đổi tên kiểu trong `rhythm.gd` thì sửa `LIKE`.
+- Sự kiện đóng trong `op.prepare` (`director.withdraw`) trước khi `beat.choose` chạy, nên hai thứ không chồng thời gian.
+- Endless và luật khu 25 (`underground.gd`: `calls`, `AIR`) không đổi.
+
+### Đã chạy (25/12, không hiện cửa sổ)
+
+- `qa/event_life.gd`: ĐẠT. 1600 lần rút ra 59 sự kiện khác nhau, nhiều nhất 88 lần (số 0), 85% đúng loại khu, trung bình 0,09 sự kiện trùng với lượt trước, 185 lần quay lại trong 400 lượt, không có mua bán. 24 sự kiện mới mở: chờ, bắt đầu, lưu và dựng lại, xong, bỏ đi. Sáu mạch quay lại, trong đó hai mạch qua lưu và tải thật.
+- `qa/event_life.gd` với `QA_PART=p`: ĐẠT ở cả 33 khu, bốn lần chạy, cách 27–39 m.
+- `qa/events_mix.gd` với `QA_PART=p` (danh sách rút): ĐẠT. Các phần khác chưa chạy lại.
+- Đã xem `qa/event-sheet.jpg` (16 cảnh ở khu y tế) và `qa/event-sheet-places.jpg` (4 khu).
+
+### Chưa làm
+
+- Chưa chạy lại contracts, consequences, calls, encounter_save, operation. Chưa chơi trọn một lượt, chưa chơi sự kiện nối với giữa vùng thật, chưa thử trên điện thoại, chưa đo khung hình.
+- Số chưa chỉnh: tốc độ vỡ bọc và tan băng, máu ổ lớn 520·(1+0,3·khu), trọng số rút.
+- Apex hoặc ổ lớn bỏ lại thì vẫn ở trên bãi khi gọi trực thăng.

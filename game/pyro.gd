@@ -156,7 +156,7 @@ func flash(p,size):
 	l[2]=size
 
 func burst(game,at,size,secondary=false):
-	var p=Vector3(at.x,.49,at.y)
+	var p=Vector3(at.x,.49+game.footing(at),at.y)
 	# Adjacent bays can fracture in a single hit. Use one large flash and
 	# several local jets instead of drawing a white flash per broken bay.
 	for old in recent:
@@ -172,7 +172,7 @@ func burst(game,at,size,secondary=false):
 		# One white frame first, then the fire.
 		emit(HALO,p+Vector3.UP*.5,Vector3.ZERO,13.*size,.1,1.,.75)
 		emit(HALO,p+Vector3.UP*.5,Vector3.ZERO,6.2*size,.2,1.,1.)
-		emit(WAVE,Vector3(p.x,.138,p.z),Vector3.ZERO,Shock.SIZE*size*2./.895,Shock.DURATION,0.,.92)
+		emit(WAVE,p-Vector3(0.,.352,0.),Vector3.ZERO,Shock.SIZE*size*2./.895,Shock.DURATION,0.,.92)
 		shock.start(game,at,size)
 		var segments=14 if low else 26
 		for i in segments:
@@ -278,13 +278,13 @@ func ground_fire(game,dt):
 	if not fires.is_empty() and ember_clock<=0.:
 		ember_clock=.14 if low else .067
 		ember_index=(ember_index+3)%fires.size()
-		var point=game.world(fires[ember_index][0],.78)
+		var point=game.surface(fires[ember_index][0],.78)
 		game.particle(point,Vector3(-.71,2.1,.17),.048,"ffce67",1.73,false)
 	var count=0
 	var last=glow.position
 	if not low and glow.visible:
 		for f in fires:
-			var point=game.world(f[0],1.51)
+			var point=game.surface(f[0],1.51)
 			if last.distance_squared_to(point)<5.76 or glow.position.distance_squared_to(point)<5.76:continue
 			var fill=fire_lights[count]
 			if not fill.visible:fill.light_energy=0.
@@ -396,7 +396,7 @@ func debris_hit(game,where,force,large):
 	if offset.length()>14.:return
 	scuffs=.119 if large else .069
 	var span=1.35 if large else .86
-	var pos=Vector3(where.x,.16,where.z)
+	var pos=game.surface(Vector2(where.x,where.z),.16)
 	for i in (5 if large else 2):
 		var dir=Vector2.from_angle(i*2.399+where.x)
 		emit(DUST,pos,game.world(dir*span*.65,.23),span,.67,.05,.62)

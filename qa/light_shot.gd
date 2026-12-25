@@ -4,7 +4,8 @@ extends "model_shot.gd"
 #   QA_HOURS  clock values                QA_KIND  weather, -1 keeps the planned one
 #   QA_FOES=0 empty street, QA_LOW=1, QA_FULL=1 single pictures, QA_NAME, QA_DIR
 # Prints value of hero and foes against the ground around them, and the spread
-# of the whole picture. QA_COST=1 prints the cost of every layer instead.
+# of the whole picture. QA_COST=1 prints the cost of every layer instead,
+# QA_COST=2 on the low and on the normal setting.
 const W=preload("res://weather.gd")
 const FOES=[1,2,3,4,5,1,3,2,6,4,1,5,2,3]
 
@@ -214,7 +215,10 @@ func run():
 					print("act ",a)
 				if OS.has_environment("QA_ACT"):continue
 				if OS.has_environment("QA_COST"):
-					await cost("map %d %s"%[id,clock])
+					for low in [true,false] if option("QA_COST","")=="2" else [g.reduced]:
+						g.reduced=low
+						g.apply_options()
+						await cost("map %d %s %s"%[id,clock,"low" if low else "normal"])
 					continue
 				var img=await still()
 				measure(img,"map %d %s %s"%[id,spot,clock])

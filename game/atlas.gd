@@ -4,6 +4,11 @@ static func diamond(h,p,r,tint):
 	h.poly([p+Vector2(0,-r-2),p+Vector2(r+2,0),p+Vector2(0,r+2),p+Vector2(-r-2,0)],h.INK)
 	h.poly([p+Vector2(0,-r),p+Vector2(r,0),p+Vector2(0,r),p+Vector2(-r,0)],tint)
 
+# Who is hostile is a spike pointing down, the round dots are things to take.
+static func spike(h,p,r):
+	h.poly([p+Vector2(-r-2.,-r),p+Vector2(r+2.,-r),p+Vector2(0,r+3.)],h.INK)
+	h.poly([p+Vector2(-r,-r+1.),p+Vector2(r,-r+1.),p+Vector2(0,r+1.)],Color("ff5a45"))
+
 static func render(h,c):
 	var g=h.game
 	var ex=g.expedition
@@ -73,7 +78,7 @@ static func render(h,c):
 	for desk in o.director.stations:diamond(h,pin.call(desk[0].pos),9.,h.LIME)
 	for foe in g.enemies:
 		if o.s.scan or foe.kind==7 or g.flat(foe).distance_to(g.flat(g.player))<10.:
-			h.disk(pin.call(g.flat(foe)),6 if foe.kind==7 else 3,Color("f45a40"))
+			spike(h,pin.call(g.flat(foe)),9. if foe.kind==7 else 4.5)
 	if branch.active and branch.s.phase<3:
 		var marker=pin.call(branch.nodes[0 if branch.s.phase<2 else 1])
 		diamond(h,marker,9.,"8adac0")
@@ -94,7 +99,7 @@ static func ground(h,c):
 	h.disk(p+Vector2(0,48),6,Color(h.LIME))
 	diamond(h,p+Vector2(0,96),9.,"88efff")
 	diamond(h,p+Vector2(0,144),11.,h.GOLD)
-	h.disk(p+Vector2(0,192),6,Color("f45a40"))
+	spike(h,p+Vector2(0,192),7.)
 	var words=["YOU","LOOT","RADIO","EXTRACTION","ENEMY"]
 	if g.arena.area.shut:
 		h.label("X",p+Vector2(0,240),24,"f45a40")
@@ -127,8 +132,9 @@ static func chart(h,box,focus,k):
 	for d in area.plan.DISTRICTS.slice(1):
 		var poly=PackedVector2Array(d.poly.map(func(q):return Vector2(q[0],q[1])))
 		for part in Geometry2D.intersect_polygons(poly,area.shapes[0]):patch(h,box,Array(part).map(pin),Color(d.tint).darkened(.52))
-	var pit=area.plan.PIT
-	patch(h,box,[pit.position,Vector2(pit.end.x,pit.position.y),pit.end,Vector2(pit.position.x,pit.end.y)].map(func(q):return pin.call(area.to(q))),"26241f")
+	# Only a few plans have a pit.
+	var pit=area.plan.PIT if "PIT" in area.plan else null
+	if pit!=null:patch(h,box,[pit.position,Vector2(pit.end.x,pit.position.y),pit.end,Vector2(pit.position.x,pit.end.y)].map(func(q):return pin.call(area.to(q))),"26241f")
 	for r in area.roads:
 		var tint=["8a7f80","7a5f45","7d776a"][r.ground]
 		for i in range(1,r.points.size()):
@@ -187,8 +193,24 @@ static func chart(h,box,focus,k):
 		if shown.call(at):
 			diamond(h,pin.call(at),7.,"8adac0")
 	for foe in g.enemies:
-		if shown.call(g.flat(foe)) and (o.s.scan or foe.kind==7 or g.flat(foe).distance_to(g.flat(g.player))<10.):h.disk(pin.call(g.flat(foe)),6 if foe.kind==7 else 3,Color("f45a40"))
-	for d in area.plan.DISTRICTS:h.label(d.name,pin.call(Vector2(d.at[0],d.at[1])),18,"efe4c2")
+		if shown.call(g.flat(foe)) and (o.s.scan or foe.kind==7 or g.flat(foe).distance_to(g.flat(g.player))<10.):spike(h,pin.call(g.flat(foe)),9. if foe.kind==7 else 4.5)
+	# Names step up or down until they clear the crosses, the exits and each other.
+	var taken=[]
+	for p in area.shut:taken.append(Rect2(pin.call(p)-Vector2(13,13),Vector2(26,26)))
+	for p in e.sites:taken.append(Rect2(pin.call(p)-Vector2(14,14),Vector2(28,28)))
+	for d in area.plan.DISTRICTS:
+		var p=pin.call(Vector2(d.at[0],d.at[1]))
+		var wide=h.text_width(d.name,18)+8.
+		p.x=clampf(p.x,box.position.x+wide*.5+4.,maxf(box.position.x+wide*.5+4.,box.end.x-wide*.5-4.))
+		var best=p
+		for step in [0,-1,1,-2,2,-3,3]:
+			var q=p+Vector2(0,13.*step)
+			var frame=Rect2(q-Vector2(wide*.5,12),Vector2(wide,24))
+			if q.y<box.position.y+12. or q.y>box.end.y-12. or taken.any(func(o):return o.intersects(frame)):continue
+			best=q
+			break
+		taken.append(Rect2(best-Vector2(wide*.5,12),Vector2(wide,24)))
+		h.label(d.name,best,18,"efe4c2")
 	var at=pin.call(g.flat(g.player))
 	var aim=g.aim
 	h.poly([at+aim*14,at-aim*10+aim.orthogonal()*9,at-aim*6,at-aim*10-aim.orthogonal()*9],h.PAPER)

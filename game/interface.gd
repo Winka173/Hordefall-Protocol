@@ -439,6 +439,7 @@ func combat(h):
 		b.full=maxf(b.full,b.s.cool)
 		if b.s.cool<=0.:b.full=0.
 		h.badge(at,42,"ultimate" if b.s.ultimate else "skill",hero.ultimate if b.s.ultimate else hero.active,"cast",b.s.cool<=0.,clampf(b.s.cool/maxf(.1,b.full),0.,1.),b.s.cool,-1,"C" if desk else "")
+		if b.s.ultimate and g.bag.on:preload("res://crest.gd").badge(h,at+Vector2(28,-33),13.,b.job,b.Identity.side(b))
 		if b.job in [9,10,13]:
 			var meter=b.s.energy/float(b.storage()) if b.job==13 else (float(b.s.raises)/b.raise_cost() if b.job==10 else b.s.rage*.01)
 			h.arc_band(at,44.,-PI*.5,-PI*.5+TAU*clampf(meter,.001,1.),40,Color("6bcfec" if b.job==13 else ("b887e1" if b.job==10 else "ff6146")),5.)

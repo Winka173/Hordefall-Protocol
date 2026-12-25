@@ -40,6 +40,27 @@ var clock=0.
 
 # ---- where it stands
 
+# The machines a wide plan parks along the way, see RIDES in area_dawn_grand.gd:
+# the same row as below for each, or null where the seed left no room.
+static func fleet(arena):
+	var list=arena.area.plan.get("RIDES") if arena.region>=0 and arena.area else null
+	if list==null:return []
+	var out=[]
+	for i in list.size():
+		var rng=RandomNumberGenerator.new()
+		rng.seed=hash([arena.layout_seed,arena.region,"fleet",i])
+		var v=list[i]
+		var foot=Garage.FOOT[v[3]]
+		var yaw=deg_to_rad(v[2])
+		for k in 60:
+			var p=Vector2(v[0],v[1])+Vector2.from_angle(k*2.4)*1.3*sqrt(k)
+			var nose=p+Vector2.DOWN.rotated(-yaw)*(foot.y+1.6)
+			if not arena.area.inside(p) or out.any(func(o):return o[1].distance_to(p)<6.):continue
+			if not Garage.vacant(arena,p,yaw,foot,.45) or not Garage.vacant(arena,nose,yaw,Vector2(foot.x,1.),.12):continue
+			out.append([v[3],p,yaw,rng])
+			break
+	return out
+
 static func plan(arena,must=false):
 	if arena.region<0 or arena.layout_version<6 or not arena.has_meta("district"):return null
 	var rng=RandomNumberGenerator.new()
@@ -163,7 +184,7 @@ func point(game,heading):
 		game.aim=Vector2(right.x,right.y*1.48).normalized()
 	elif held:game.aim=game.touch.assisted(game,at,Vector2(game.cross.x,game.cross.y*1.48).normalized())
 	elif game.mouse_mode and not game.mobile:
-		var origin=game.camera.position+Vector3(0.,game.player.position.y+1.23-23.,-27.)
+		var origin=game.camera.position+Vector3(0.,game.player.position.y+1.23-23.-game.rise,-27.)
 		var delta=game.get_viewport().get_mouse_position()-game.camera.unproject_position(origin)
 		if delta.length()>6:game.aim=Vector2(delta.x,delta.y/maxf(.1,absf(game.camera.basis.y.z))).normalized()
 	else:game.aim=heading

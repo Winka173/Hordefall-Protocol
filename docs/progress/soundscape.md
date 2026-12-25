@@ -13,4 +13,5 @@
 
 - **Ran (25 Dec):** import, parse of all scripts, `qa/soundscape.gd` PASS (33 regions by day and night, 183 landmark places, every loop goes round without a rest, 3 landmarks and 3 beds at most, volume, pause, menu, fight). In real maps (11 and 28, no picture, no fight) the landmarks play at their places, World peaks at -17 dB, a tick costs about 0.01 ms.
 - **Not done:** nobody has heard it. Judged by spectra and meters only. No phone. `qa/feel.gd` was adapted to the new beds and not run.
-- **Open:** a genset or flag that is shot to pieces still sounds. Outdoor beds share a wind layer, so suburb, road and canyon lie closest together. The score is about 10 dB louder than a bed.
+- **Broken things fall silent (25 Dec):** a genset, flag or the like is tied to the target that carries it and stops with it. Not heard by ear.
+- **Open:** Outdoor beds share a wind layer, so suburb, road and canyon lie closest together. The score is about 10 dB louder than a bed.

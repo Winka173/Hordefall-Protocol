@@ -101,7 +101,10 @@ const OVAL=Vector2(74,112)
 const LAUNCHERS=[[-153,-42,24,0],[-148,-64,-14,1],[-124,-46,8,2],[-157,22,30,0],[-131,24,-10,1]]
 const SOFT=[GRASS,BALLAST]
 # Every house that would stand on grass gets a slab and a path to its road.
+# The grand plan adds its land and districts here, see area_dawn_grand.gd.
+func grow():pass
 func _init():
+	grow()
 	# No floor runs on past the fence.
 	var land=PackedVector2Array(LAND.map(func(q):return Vector2(q[0],q[1])))
 	for d in DISTRICTS.slice(1)+GROUND:
@@ -179,6 +182,8 @@ const HANGARS=[[-23.6,-34,6,9.6,7.4,1,"plane"],[1.6,-31.6,0,9.6,7.4,2,"ward"],[2
 var HALLS=HANGARS+[[0,-104,0,26,7.5],[-41,-135,0,10,4.6]]
 # Stands with earth banks: [x, y, degrees, half width, half depth, aircraft].
 const STANDS=[[-95.4,-22.4,0,7.,6.2,1],[-78.4,-25,0,6.,6.2,0],[-86,15.6,180,7.,6.4,2]]
+# The last transport at the end of the runway: [x, y, degrees].
+var LAST=[107.6,-12.7,284.6]
 const TANKS=[[28,28,0],[41,24.6,1],[56,20.4,2],[45,39.6,3]]
 
 # ---- places of the game ----------------------------------------------------
@@ -223,7 +228,7 @@ var OPEN=[[0,-1,8.5],[88,-45,7.],[-62,9,6.5],[-20,66,6.],[40,32,3.],[-57,82,5.],
 # What fills the ground between, by district. Grass stays low and open here.
 # Most of it is nothing at all, so the scenes stand on calm ground.
 const CALM=["reeds","calm"]
-const FILL=[
+var FILL=[
 	[CALM,CALM,CALM,["reeds","low"],["reeds","low"],["cone"]],
 	[CALM,CALM,CALM,CALM,["crates"],["pallets"],["tyres"],["scrap"]],
 	[CALM,CALM,CALM,CALM,["crates"],["bench"],["trap"],["bin"]],
@@ -234,7 +239,7 @@ const FILL=[
 	[CALM,CALM,CALM,CALM,CALM,["bag"],["papers"],["cone"]]]
 # ---- plots -----------------------------------------------------------------
 # Every plot ends at something: [kind, line, gaps].
-const BOUNDS=[
+var BOUNDS=[
 	["palisade",[[-86,-90],[-62,-88.4],[-27,-88.4]],[[-46,-88.4],[-72,-89]]],
 	["palisade",[[27,-88.4],[56,-88.4],[66,-91]],[[42,-88.4]]],
 	["rail",[[31,-116.6],[31,-93]],[[31,-104]]],["rail",[[31,-117],[68,-116]],[[50,-116.5],[60,-116]]],
@@ -247,7 +252,7 @@ const BOUNDS=[
 	["tape",[[-47,104.6],[2,104.6],[3,119]],[[-30,104.6],[-8,104.6]]],
 	["tape",[[-92,86],[-74,90],[-58,82],[-54,68]],[[-66,86]]],
 	["jersey",[[-40,58],[-40,72]],[[-40,66]]]]
-const PARTY=[
+var PARTY=[
 	["search",48,-124.8,0],["queue",40,-111,90],["queue",-19,-115,4],["queue",9,-115.4,-6],["search",-50,-106,0],["rest",-34,-94,0],["kit",-70,-104,60],["rest",30,-132,0],
 	["wash",108,-104,0],["triage",107,-119,0],["triage",113,-114.6,180],["search",96,-96,20],["rest",129,-62,90],["stand",142,-34,20],["kit",133,-46,90],
 	["stand",-139,-34,-60],["kit",-157,-52,40],["repair",-126,-56,0],["repair",-141,31,20],["stand",-160,-24,90],["kit",-150,33,0],
@@ -263,7 +268,7 @@ var DRUMS=[[34.6,20.6],[35.6,21.4],[48.8,18],[49.6,18.8],[37,40.4],[38,41.2],[62
 var LAMPS=[[80,-120],[56,-116],[24,-126],[-6,-118],[-36,-126],[-62,-108],[-122,-24],[-132,-54],[-150,16],[-136,-14],[36,122],[70,130],[104,134],[126,96],[118,72],[98,-138],[128,-100],[134,-56],[-20,98],[-6,-66],[-30,-66],[26,-67],[48,-60],[62,-54],[54,-30],[72,-88],[90,-68],[106,-60],[100,-32],[80,-28],[84,16],[70,44],[44,58],[20,62],[92,50],[110,58],[-46,68],[-60,90],[-34,38],[-96,-9],[-72,-10],[-54,-9]]
 
 # What still burns at night: [x, y, height, size, colour].
-const GLOWS=[[-70,57,.3,2.6,"ff6a1e"],[-77,63,.3,2.,"ff7a2a"],[-60,49,.3,1.7,"ff5a1a"],[-88,70,.3,1.5,"ff5a1a"],[-66,64,.3,1.2,"ff8a3a"],[45,39.6,.4,2.2,"ff6a1e"],[47,45,.3,1.2,"ff7a2a"],[46,-35,8.4,1.6,"ffb04a"],[1.6,-29,.2,3.,"8a6a3c"],[26.8,-31,.2,2.4,"6a5636"],[-31,-34,.2,2.,"5f7286"],[108,-16,.2,2.2,"8a6a3c"]]
+var GLOWS=[[-70,57,.3,2.6,"ff6a1e"],[-77,63,.3,2.,"ff7a2a"],[-60,49,.3,1.7,"ff5a1a"],[-88,70,.3,1.5,"ff5a1a"],[-66,64,.3,1.2,"ff8a3a"],[45,39.6,.4,2.2,"ff6a1e"],[47,45,.3,1.2,"ff7a2a"],[46,-35,8.4,1.6,"ffb04a"],[1.6,-29,.2,3.,"8a6a3c"],[26.8,-31,.2,2.4,"6a5636"],[-31,-34,.2,2.,"5f7286"],[108,-16,.2,2.2,"8a6a3c"]]
 func furnish(b):
 	Camp.calm(b)
 	var floors=DISTRICTS+GROUND
@@ -275,7 +280,7 @@ func furnish(b):
 	for v in HANGARS:Parts.hangar(b,Vector2(v[0],v[1]),deg_to_rad(v[2]),Vector2(v[3],v[4]),v[5],v[6])
 	Parts.tower(b,Vector2(46,-37),deg_to_rad(-8.))
 	Parts.crash(b,Vector2(-73,60),deg_to_rad(122.))
-	Parts.transport(b,Vector2(107.6,-12.7),deg_to_rad(284.6))
+	Parts.transport(b,Vector2(LAST[0],LAST[1]),deg_to_rad(LAST[2]))
 	Camp.terminal(b,Vector2(0,-104),0.,Vector2(26,7.5))
 	for x in [-16.25,16.25]:Camp.tunnel(b,Vector2(x,-92.4),0.,7.6)
 	Camp.lanes(b,Vector2(-46,-103),0.,4)

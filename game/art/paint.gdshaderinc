@@ -14,7 +14,8 @@ global uniform vec4 sky_cover;
 global uniform float sky_wet;
 // Night share, written by weather.gd as well.
 global uniform float sky_dark;
-// 0 things, 1 upper body, 2 legs, 3 what grows or hangs on the infected, 4 scenery.
+// 0 things, 1 upper body, 2 legs, 3 what grows or hangs on the infected, 4 scenery,
+// 5 like 3, but grown or forged on an Alpha: never shirt or denim.
 uniform int paint_role=0;
 varying float paint_up;
 
@@ -40,7 +41,11 @@ void map_paint(vec3 p,vec3 face,vec3 c,out vec2 uv_out,out vec4 swatch_out){
 		if(c.r>.57 && c.g>.39 && c.b>.26){strength=.16;}
 	}else if(paint_family==2 || paint_family==7 || paint_family==8){
 		scale=.65;
-		if(paint_family==7){
+		if(paint_role==5){
+			// Raw red is muscle, everything else carries veins and stains.
+			strength=.74;
+			if(c.r>.07 && c.r>c.g*6. && c.r>c.b*5.){tile=3;}
+		}else if(paint_family==7){
 			strength=.72;
 			scale=.39;
 		}else if(paint_family==8 && warm>.07){
@@ -107,10 +112,10 @@ vec3 settle(vec3 c){
 	float hi=max(max(c.r,c.g),max(c.b,.001));
 	float s=1.-min(min(c.r,c.g),c.b)/hi;
 	float red=clamp((c.r-max(c.g,c.b))/hi*1.6,0.,1.);
-	if(paint_role>0 && paint_role<4){
+	if(paint_role>0 && paint_role!=4){
 		float l=max(dot(c,grey),.001);
-		float knee=paint_role==3?.74-.2*red:.34-.13*red;
-		float cap=min(s,knee)+max(0.,s-knee)*(paint_role==3?.6:.28);
+		float knee=paint_role>=3?.74-.2*red:.34-.13*red;
+		float cap=min(s,knee)+max(0.,s-knee)*(paint_role>=3?.6:.28);
 		vec3 d=mix(vec3(l),c,cap/max(s,.001));
 		float to=l;
 		if(paint_role==1){to=mix(l,.33+.32*l,smoothstep(.035,.13,l));}

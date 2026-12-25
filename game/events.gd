@@ -54,8 +54,15 @@ func away(game,id):
 	var r=game.op.stream(game,611+id)
 	var ranked=[]
 	var pool=game.story.spots.filter(func(item):return item.has("address"))
-	for item in pool if pool else game.story.spots:
-		var p=game.arena.area.near_road(item.pos,2.5).p if game.arena.area else item.pos
+	var points=(pool if pool else game.story.spots).map(func(item):return item.pos)
+	# On a wide map the addresses lie far outside the reach of an event. Any
+	# road around the start will do, and where there is none the open ground.
+	if game.arena.area:
+		var turn=r.randf()*TAU
+		for k in 24:points.append(me+Vector2.from_angle(turn+k*TAU/24.)*[25.,32.,39.][k%3])
+	for k in points.size()*2:
+		var point=points[k/2]
+		var p=game.arena.area.near_road(point,2.5).get("p",point) if game.arena.area and k%2==0 else point
 		p=game.resolve(p,.9)
 		var gap=p.distance_to(me)
 		if gap<19. or gap>43. or not game.flow.has(game.nav_cell(p)):continue
@@ -63,7 +70,7 @@ func away(game,id):
 		var busy=game.bag.s.ground.any(func(row):return row.pos.distance_to(p)<8.) if game.bag.on else false
 		# A second call goes to another place than the one on the air.
 		var taken=active().any(func(j):return j.pos.distance_to(p)<12.)
-		ranked.append([absf(gap-30.)+r.randf()*9.+20.*float(busy)+40.*float(taken),p])
+		ranked.append([absf(gap-30.)+r.randf()*9.+20.*float(busy)+40.*float(taken)+60.*float(k%2),p])
 	if not ranked:return null
 	ranked.sort_custom(func(a,b):return a[0]<b[0])
 	return ranked[0][1]
@@ -73,8 +80,10 @@ func place(game,id,kind,i):
 		game.recent_flow(game.flat(game.player))
 		var p=away(game,id)
 		if p!=null:
-			for j in 30:
-				var q=game.resolve(p+Vector2.from_angle(j*2.4)*(.13*j),.7)
+			# Open ground first: under the roof of a bus stop nobody sees a man lie.
+			for j in 90:
+				var q=game.resolve(p+Vector2.from_angle(j*2.4)*(.13*(j%60)),.7)
+				if j<60 and (not game.resolve(q,2.).is_equal_approx(q) or game.story.spots.any(func(v):return v.pos.distance_to(q)<2.2)):continue
 				if game.flow.has(game.nav_cell(q)) and not game.arena.barrels.any(func(b):return b[0].distance_to(q)<1.6):return q
 	var p=Road.street([8.,-9.,4.][i%3],[-1.,2.,-3.][i%3])
 	if kind==RESCUE:p=game.story.spots[5].pos
@@ -125,6 +134,11 @@ func make(game,ids,far=false):
 	gap=0.
 	for i in ids.size():
 		jobs.append(row(game,ids[i],i))
+		# Somebody or something of an earlier region.
+		var due=game.op.s.get("due",{})
+		if far and due and due.id==ids[i]:
+			jobs[i].merge(due)
+			game.op.s.erase("due")
 		if far:jobs[i]["far"]=true
 	start_call(game)
 
@@ -138,7 +152,43 @@ static func plain(game,ids):
 	if game.op.s.endless:return ids.filter(func(id):return Play.PLAN[id][1]!=Play.DEAL)
 	return [pick(game)]
 
+# The last events of a profile, newest last. A run reads them once, at its first
+# draw, and keeps what it read: from there on the seed decides alone. A seed typed
+# in by hand reads nothing.
+const MEMORY=8
+static func recall(game):
+	var s=game.op.s
+	if not s.has("stale"):s.stale=game.account.get("calls",[]).slice(-MEMORY) if game.chosen_seed!=game.run_seed else []
+	return s.stale
+
+static func note(game,id):
+	if game.drill.profile:return
+	var list=game.account.get("calls",[]).duplicate()
+	list.append(id)
+	game.account["calls"]=list.slice(-MEMORY)
+
+# What comes home from an earlier region, if this ground and the rules let it.
+static func homecoming(game):
+	var op=game.op
+	op.s.erase("due")
+	var t=op.s.get("thread",{})
+	if not t or game.room<=t.room or t.id in op.s.heard:return -1
+	if op.Rules.active(op.s,op.Rules.ISOLATED) and (t.id in Play.AIR or t.id in Play.TROOPS) or Under.at(game.arena) and t.id in Under.AIR:return -1
+	op.s.due=t.duplicate()
+	op.s.due.erase("room")
+	op.s.erase("thread")
+	op.s.told=true
+	return t.id
+
 static func pick(game):
+	var stale=recall(game)
+	give_back(game)
+	var id=homecoming(game)
+	if id<0:id=draw(game,stale)
+	note(game,id)
+	return id
+
+static func draw(game,stale):
 	var op=game.op
 	var r=op.stream(game,733)
 	var home=op.tactics.HABITAT[op.s.map]
@@ -151,12 +201,18 @@ static func pick(game):
 	for id in Play.POOL:
 		var row=Play.POOL[id]
 		if game.room<row[0] or game.room>row[1] or id in heard:continue
-		if op.Rules.active(op.s,op.Rules.ISOLATED) and id in Play.AIR or Under.at(game.arena) and id in Under.AIR:continue
+		if op.Rules.active(op.s,op.Rules.ISOLATED) and (id in Play.AIR or id in Play.TROOPS) or Under.at(game.arena) and id in Under.AIR:continue
 		var w=1.
 		if row[2]:w=2.6 if home in row[2] else .25
 		if native in row[3]:w*=1.7
 		if Play.PLAN[id][1]==last:w*=.12
 		elif Play.PLAN[id][1] in verbs:w*=.45
+		if id in Play.RARE or id in Play.HEAVY:w*=.5
+		# Two runs in a row look different, and the first half of a run starts
+		# something the second half can bring back. The man on watch has three
+		# such openers already and needs no help.
+		if id in stale:w*=.06
+		if game.room<2 and not op.s.has("thread") and not op.s.has("told") and (Play.RETURNS.get(id,0)>0 or Play.REGROWN.has(id)):w*=1.7
 		total+=w
 		rows.append([id,total])
 	var roll=r.randf()*total
@@ -231,8 +287,10 @@ func start_call(game):
 	if not j.has("goal"):Play.fit(game,j)
 	Play.begin(game,self,j)
 	show_call(game)
-	# The site speaks for itself when there is a bag to fill.
-	if game.bag.on:game.sound.warning("radio",j.pos-game.flat(game.player),-9.)
+	# The site speaks for itself when there is a bag to fill. Only an old
+	# acquaintance says who he is.
+	if game.bag.on and Play.back(j):game.story.say(game,Play.HOME[j.id])
+	elif game.bag.on:game.sound.warning("radio",j.pos-game.flat(game.player),-9.)
 	else:game.story.say(game,Catalog.EVENTS[j.id][0].to_upper()+"    /    "+Play.PLAN[j.id][0])
 
 func resolve_call(game,status):
@@ -281,21 +339,56 @@ func resolve_call(game,status):
 			if game.bag.on:game.sound.play("pressure")
 			else:game.story.say(game,"SIGNAL LOST")
 	Play.farewell(game,self,j,status)
+	lend(game,j.id)
 	clear_call()
 	index+=1
 	gap=9.
 	follow(game,j,status)
 	game.expedition.dirty=true
 
+# In a run with a bag nothing follows at once. One thread is kept and comes back
+# with the event of a later region, see homecoming().
+func weave(game,j,status):
+	var s=game.op.s
+	if game.drill.profile or game.room>=3 or Play.back(j) or s.has("thread"):return
+	var id=Play.RETURNS.get(j.id,-1) if status=="success" else Play.REGROWN.get(j.id,-1)
+	if id<0:return
+	s.thread={"id":id,"back":j.id,"room":game.room}
+	for f in j.get("folk",[]):
+		if f[1]>0. and f[3] is int:
+			s.thread["who"]=f[3]
+			break
+	if j.id==68:s.thread["look"]="c5"
+
+# The middle part of a region (rhythm.gd) never repeats one that a run has seen.
+# An event that already was the same thing counts as seen in its own region.
+const LIKE={30:"nest",78:"nest",54:"dark",55:"dark",65:"dark",8:"truck",39:"siege",75:"hunt"}
+func lend(game,id):
+	var s=game.op.s
+	if not game.bag.on or s.endless or s.has("lent") or not LIKE.has(id):return
+	var used=s.get("beats",[])
+	if LIKE[id] in used:return
+	s.beats=used+[LIKE[id]]
+	s.lent=LIKE[id]
+
+static func give_back(game):
+	var s=game.op.s
+	if not s.has("lent"):return
+	s.beats.erase(s.lent)
+	s.erase("lent")
+
 # What a call sets in motion. Endless queues it, a normal zone answers at once.
 func follow(game,j,status):
 	var op=game.op
+	if game.bag.on and not op.s.endless:
+		weave(game,j,status)
+		return
 	var id=-1
 	if status=="success":id=Play.opt(j,"ok",op.tactics.NEXT.get(j.id,-1))
 	elif status=="failed":id=Play.opt(j,"bad",-1)
 	if id<0:return
 	# One side event in a region, and never a trader
-	if game.bag.on and (not op.s.endless or Play.PLAN[id][1]==Play.DEAL):return
+	if game.bag.on and Play.PLAN[id][1]==Play.DEAL:return
 	if op.s.endless:
 		if id not in op.s.chain:op.s.chain.append(id)
 		return

@@ -28,6 +28,5 @@ Làm theo docs/Color-guide.md. Ảnh: qa/color-before.png, qa/color-after.png. �
 
 ## Còn thiếu
 
-- Cỏ V 35–40, hơi thấp hơn mức 38–50 của bảng khi có bóng mây. Nhân vật ban ngày V 73, S 49, mục tiêu là 75–90 và 60–80.
-- Tuyết ban ngày: zombie thường sáng hơn nền khoảng 20%, chưa tới 25%.
-- Xác zombie vẫn sáng như lúc còn đi. Chưa đo trên điện thoại thật.
+- Đã sửa 25/12: xác zombie tối dần theo ba bậc sau khi ngã (qa/touch-dead.png); nhân vật ban ngày sáng hơn 10% và đậm màu hơn 14% (qa/touch-eye.png); bóng mây trên cỏ nhạt hơn; tuyết hạ độ sáng.
+- Chưa đo lại các số V, S bằng qa/color.gd sau khi sửa. Chưa chụp lại vùng tuyết. Chưa đo trên điện thoại thật.

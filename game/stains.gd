@@ -100,7 +100,8 @@ func put(kind,ring,p,x,y,tint,alpha,life,pull=.04,grow=0.,strength=1.,blood=fals
 # Flat on the ground, the top of the mark points along way.
 func lay(g,kind,ring,p,wide,long,way,tint,alpha,life,pull=.04,grow=0.,strength=1.,blood=false,h=0.):
 	var side=-way.orthogonal()
-	return put(kind,ring,g.surface(p,h+.03+.0004*(rings[ring][1]%40)),g.world(side)*wide,g.world(way)*long,tint,alpha,life,pull,grow,strength,blood)
+	var slope=g.tilt(p)
+	return put(kind,ring,g.surface(p,h+.03+.0004*(rings[ring][1]%40)),slope*g.world(side)*wide,slope*g.world(way)*long,tint,alpha,life,pull,grow,strength,blood)
 
 # ---- where a body or a round meets something
 
@@ -317,7 +318,7 @@ func step(g,n,who,wet,live,rain):
 		if who<0:
 			# air.gd prints the hero's own soles.
 			if g.air.gore<4 and g.blood==2 and not n.wear.is_empty():n.wear.blood=minf(.42,n.wear.blood+.03)
-			g.air.gore=9
+			g.air.gore=14
 			g.air.gore_tint=w.tint
 		else:w.left=STEPS
 		break
@@ -348,8 +349,15 @@ func trailing(g,w,p,wide,alpha,rain):
 	if gap<.62 or w.open<=1:return
 	w.open-=1
 	var way=(p-w.drag)/gap
-	lay(g,DRAG,TREAD,(p+w.drag)*.5,wide,gap*1.1,way,w.tint,alpha*(.3+.7*w.open/11.),16. if rain else 60.,.04,0.,0.,true)
+	piece(g,w,(p+w.drag)*.5,wide,gap,way,w.tint,alpha*(.3+.7*w.open/11.),16. if rain else 60.,.04)
 	w.drag=p
+
+# One piece of a trail, joined to the piece before it.
+func piece(g,w,p,wide,gap,way,tint,alpha,life,pull):
+	if not w.has("seed"):w.merge({"seed":rng.randf(),"run":0.})
+	var slot=lay(g,DRAG,TREAD,p,wide,gap*1.13,way,tint,alpha,life,pull,0.,0.,true)
+	if slot>=0:mm.set_instance_custom_data(slot,Color(w.seed,DRAG,w.run+gap*.5,0.))
+	w.run+=gap
 
 func slide(g,z,live):
 	var key=z.get_instance_id()
@@ -363,7 +371,8 @@ func slide(g,z,live):
 	if gap<.5 or w.slid>4:return
 	if z.feel.end.style!=9 and gap<2.5:
 		w.slid+=1
-		lay(g,DRAG,TREAD,(p+w.p)*.5,.5*z.scale.x,gap*1.15,(p-w.p)/gap,red(Color(Gore.tint(z))),.85,0.,.045,0.,1.,true)
+		# Heavy where it began, thinner with every piece.
+		piece(g,w,(p+w.p)*.5,.5*z.scale.x,gap,(p-w.p)/gap,red(Color(Gore.tint(z))),1.02-.17*w.slid,0.,.045)
 	w.p=p
 
 # ---- blood on the gun

@@ -5,6 +5,8 @@
 uniform vec2 turn=vec2(1.,0.); // planned maps lie turned, see area.gd
 uniform sampler2D scars : filter_nearest, repeat_disable, hint_default_black;
 uniform float cell=.1875;
+uniform sampler2D relief : filter_linear, repeat_disable, hint_default_black; // hills and pits, see terrain.gd
+uniform float raised=0.;
 uniform int shape;       // LEAVE, LANE, STAY, BOOST, SPAWN, TRACE, FAN, SWEEP
 uniform vec2 origin;
 uniform vec2 axis=vec2(1.,0.);
@@ -32,6 +34,7 @@ void vertex(){
 	vec2 f=fract(at);
 	if(textureSize(scars,0).x>200 && all(greaterThan(at,vec2(1.))) && all(lessThan(at,vec2(textureSize(scars,0)-2))))
 		w.y+=mix(mix(raw(c),raw(c+ivec2(1,0)),f.x),mix(raw(c+ivec2(0,1)),raw(c+ivec2(1,1)),f.x),f.y);
+	if(raised>0.)w.y+=textureLod(relief,(at+.5)/vec2(textureSize(relief,0)),0.).r;
 	ground=w.xz-origin;
 	VERTEX=(VIEW_MATRIX*vec4(w,1.)).xyz;
 	// The camera is orthographic. Lifting along the view keeps the drawing in
@@ -65,7 +68,7 @@ float sign_at(vec2 p){
 			float x=float(i)*.24-.24;
 			d=min(d,seg(p,vec2(x+.1,-.3),vec2(x-.1,.3)));
 		}
-	}else if(glyph==4){ // fire: open tongue
+	}else if(glyph==4||glyph==5){ // fire: open tongue
 		d=min(seg(p,vec2(-.2,.27),vec2(0.,-.4)),min(seg(p,vec2(.2,.27),vec2(0.,-.4)),seg(p,vec2(-.2,.27),vec2(.2,.27))));
 	}
 	return d;
@@ -143,7 +146,8 @@ void fragment(){
 		}
 		float inside=1.-smoothstep(-px,px,d);
 		float fill=max(.15+.20*spread,hot);
-		float mark=shape==2?sign_at(p):9.;
+		// A strip that goes on burning after the rush repeats the sign of fire (glyph 5).
+		float mark=shape==2?sign_at(p):(shape==1&&glyph==5?sign_at(p-axis*(floor(q.x/1.7)+.5)*1.7):9.);
 		fill=max(fill,.95*(1.-smoothstep(.05-px,.05+px,mark)));
 		split=max(split,1.-smoothstep(.10,.10+2.*px,mark));
 		float w=max(.062,1.9*px);

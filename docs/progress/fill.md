@@ -22,3 +22,15 @@ fill_reach, regions, layout, lots, rooms, landmarks (3 seeds), sectors with `QA_
 ## Weak
 - Dino Gulch and the meadow west of the weigh station are thin between the big pieces.
 - Shop fronts use the shared plank and sheet surfaces, not brick.
+
+## Height (25 Dec, map round two)
+- Both carriageways climb onto a bank (1.8 m) north of Fillmore: a wall with two flights of steps towards the town, a grass slope on the other side, a roadblock on top. The median between the crossovers is a ditch (.9 m).
+- Painted lines and guard rails follow the ground. Cars, sandbags, lamps and billboards are only placed at height nought, so the bank carries hulks only.
+- Shapes and ways up are listed in the plan (`relief`, see `game/area_relief.gd`); houses, doors, field sites, exits and the start stand on level ground.
+
+## Yard scenes on bare ground (25 Dec, all wide regions but 7, 9, 16, 29, 30, 31)
+- `qa/bare.gd` measures it without the game: m2 that lie in an empty round of 14 m, worst ten places, and what cannot be walked to. `qa/yards.gd` draws every scene on contact sheets.
+- `game/area_yards.gd` holds the places (`SPOTS`), the rounds kept open for fights (`ROUNDS`, floor marks only) and the theme of every district. `area_yards_sets.gd` holds 59 scenes and 10 floor marks. The seed picks scene and version.
+- Regions 1, 2, 3, 4, 5, 6, 8, 10 get them before `fill()`, the rest after it. When a plan moves streets or houses, run `qa/bare.gd` again and renew SPOTS of that region; a place that no longer fits is skipped.
+- Gas bottles and red drums explode, water tanks wet the ground, freezers and dewars freeze (`area_yards_react.gd`).
+- m2 bare before -> after, seed 53808: 1: 20795 -> 9090, 2: 21696 -> 11768, 3: 17220 -> 8544, 4: 18745 -> 8945, 5: 13842 -> 7585, 6: 22387 -> 9956, 8: 6269 -> 3287, 10: 11537 -> 6133. What is left is mostly the fighting rounds. The other 19 regions were at 0 to 3800 already and changed little.

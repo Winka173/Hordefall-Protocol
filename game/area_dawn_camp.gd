@@ -42,7 +42,7 @@ static func curbs(b,list,all_):
 			var w=a.distance_to(c)/n
 			for k in n:
 				var p=a+way*(k+.5)*w
-				if b.area.road_gap(p)<.3 or not b.area.inside(p) or b.rng.randf()<.05:continue
+				if b.area.road_gap(p)<.3 or not b.area.inside(p) or b.area.height(p)!=0. or b.rng.randf()<.05:continue
 				var o=way.orthogonal()*.7
 				if Geometry2D.is_point_in_polygon(p+o,poly):o=-o
 				if not floors.soft(p+o):continue

@@ -21,3 +21,9 @@ Stopped early on request to save tokens. Vesper Hill (32) was not started: it ha
 - First load and pictures of 30 and 31, by day and by night, with the list of pieces that found no room.
 - Reach test for 30 and 31, modelled on `qa/clinic_reach.gd` (not written): start, doors, caches, relay, exits.
 - `qa/regions.gd`, `qa/sectors.gd`, `qa/lots.gd`, `qa/landmarks.gd`, draw calls and build time for both maps.
+
+## Height (25 Dec, map round two)
+- Red Mesa (30): a table of rock in two steps (3.2 m) between Mission Road and Rim Track, sheer to the south with one ramp, a slope to the north. West of the rope bridge the canyon is a dry river bed one walks in (3 m deep): open at its western end, a ramp from either rim, a slide of boulders below the ropes. East of the bridge it is still only looked at.
+- Salt Strand (31): three dunes (west neck two, north-east one) and a beach .85 m below the promenade of Hut Row, behind a wall with four flights of steps.
+- Shapes and ways up are listed in the plan (`relief`, see `game/area_relief.gd`); houses, doors, field sites, exits and the start stand on level ground.
+- Whoever stands about a metre above crates, sandbags and the like fires over them (`LOW` in `area_build.gd`, `stopped()` in `main.gd`). Climbers climb ledges.

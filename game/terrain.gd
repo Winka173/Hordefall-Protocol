@@ -33,6 +33,7 @@ func bind(ground,mat,expanded=false,detour=false):
 const TILE=96
 static var tile
 static var reliefs={}
+static var folded={}   # the same pictures to read from the script
 func spread(ground,mat,plan):
 	area=plan
 	ground.rotation.y=-plan.plan.TURN
@@ -56,7 +57,9 @@ func spread(ground,mat,plan):
 		part.custom_aabb=AABB(Vector3(-32,-4,-32),Vector3(64,12,64))   # pits below, dams and hills above
 		ground.add_child(part)
 	fill(mat)
-	if not reliefs.has(area.id):reliefs[area.id]=ImageTexture.create_from_image(area.folds(wide,deep,step))
+	if not reliefs.has(area.id):
+		folded[area.id]=area.folds(wide,deep,step)
+		reliefs[area.id]=ImageTexture.create_from_image(folded[area.id])
 	mat.set_shader_parameter("relief",reliefs[area.id])
 	mat.set_shader_parameter("pace",step)
 
@@ -100,6 +103,13 @@ func height(p):
 	if x<1. or z<1. or x>=wide-2 or z>=deep-2:return base
 	var idx=(int(z)*wide+int(x))*2
 	return base+lerpf(lerpf(sample_at(idx),sample_at(idx+2),x-int(x)),lerpf(sample_at(idx+2*wide),sample_at(idx+2*wide+2),x-int(x)),z-int(z))
+
+# The ground as it is drawn, from the nearest corner of the grid. Quick enough to
+# ask for every spark.
+func rough(p):
+	if not area:return 0.
+	p=area.back(p)
+	return folded[area.id].get_pixel(clampi(int(p.x/step+wide*.5),0,wide-1),clampi(int(p.y/step+deep*.5),0,deep-1)).r
 
 func impact(p,scale):
 	if area:p=area.back(p)

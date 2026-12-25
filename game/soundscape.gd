@@ -24,6 +24,8 @@ const KIND={"falls":[78.,-4.,0],"bell":[85.,-5.,0],"maw":[44.,-7.,0],"tunnel":[3
 	"water":[22.,-8.,0],"genset":[20.,-10.,0],"transformer":[18.,-10.,1],"flag":[18.,-10.,0],"drip":[18.,-10.,0],"static":[18.,-12.,0],"fire":[16.,-9.,0],"steam":[15.,-12.,0],"neon":[14.,-14.,1],"flies":[5.,-17.,0]}
 # What the maps register by themselves, see air.gd collect().
 const FIXTURE={"genset":"genset","flag":"flag","flagpole":"flag","embers":"fire","hulk":"fire","vents":"steam","pipes":"steam","cooler":"fan","windpump":"creak","bodies":"flies","cocoon":"flies"}
+# Machines and things on a wall. Shot to pieces they fall silent.
+const FRAIL=["genset","transformer","flag","fan","creak","neon","tune","clock","static","bell"]
 # The landmarks, in metres of each plan's own drawing (area.to() turns them).
 const POINTS=[
 	[["creak",-30,34],["drip",5,-14],["flag",62,-30],["fire",106,-14],["neon",57,66]],
@@ -85,7 +87,8 @@ var region=0
 var row=LAND[0]
 var streams={}
 var asked=[]
-var spots=[]         # [kind, point] that never move
+var spots=[]         # [kind, point, what carries it] that never move
+var homes={}         # house of a repaired generator
 var voices=[]        # {out, kind, at, want}
 var call=AudioStreamPlayer2D.new()
 var said=[]
@@ -134,10 +137,12 @@ func enter(g):
 func survey(g):
 	arena=g.arena
 	spots.clear()
+	homes.clear()
 	for f in arena.fixtures:
 		if FIXTURE.has(f[0]):spots.append([FIXTURE[f[0]],f[1]])
 	if g.op.enabled and arena.area:
 		for v in POINTS[region]:spots.append([v[0],arena.area.to(Vector2(v[1],v[2]))])
+	for s in spots:s.append(g.air.bearer(g,s[1],1.8) if g.air and s[0] in FRAIL else null)
 	var keys=[row[0],row[1],row[2]].filter(func(k):return k!="").map(func(k):return "bed_"+k)
 	for s in spots:
 		if not "pt_"+s[0] in keys:keys.append("pt_"+s[0])
@@ -184,17 +189,23 @@ func tick(g,dt,indoors):
 	for v in voices:follow(sound,v,here,indoors,dt)
 	distant(g,dt,indoors,here)
 
+# The thing itself or the section of it that stood here is gone.
+static func mute(row):return row!=null and (not row[0].intact or row[0].hp[row[1]]<=0.)
+
 # The nearest of each kind, and of those the three that would be loudest.
 func listen(g,here):
 	var best={}
 	var weigh=func(kind,p):
 		var far=here.distance_to(p)
 		if far<KIND[kind][0]*.97 and (not best.has(kind) or far<best[kind][0]):best[kind]=[far,p]
-	for s in spots:weigh.call(s[0],s[1])
+	for s in spots:
+		if not mute(s[2]):weigh.call(s[0],s[1])
 	for f in g.fx_field.fires:weigh.call("fire",f[0])
 	if g.op.enabled and g.op.front:
 		for lot in g.op.front.lots.list:
-			if lot.state==6:weigh.call("genset",lot.p)
+			if lot.state!=6:continue
+			if not homes.has(lot.p):homes[lot.p]=g.air.bearer(g,lot.p,5.) if g.air else null
+			if homes[lot.p]==null or homes[lot.p][0].intact:weigh.call("genset",lot.p)
 		for r in g.op.front.grid.groups.values():
 			if r.mode>=0:weigh.call("genset",r.p)
 	var order=[]

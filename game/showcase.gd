@@ -952,13 +952,17 @@ func facts(h,p,f,id,w):
 func loot(h,p,y,w,list):
 	list=list.slice(0,3)
 	if not list:return
-	y=maxf(y,STAGE.size.y-88.)
+	# One line each, so a long name in large text has the whole width. A page
+	# already full of advice shows the pictures alone.
+	var high=24.+32.*list.size()
+	var named=y<STAGE.size.y-high+34.
+	y=maxf(y,STAGE.size.y-(high if named else 72.))
 	h.fit(Post.w(h,"MAY DROP","CÓ THỂ RƠI RA"),p+Vector2(0,y+8),w,17,Post.DIM,0,0)
 	for i in list.size():
-		var at=p+Vector2(i*96,y+22)
-		h.rect(at,90,66,"141311")
-		h.part(at+Vector2(45,24),list[i],40.)
-		h.fit(g.PARTS[list[i]],at+Vector2(45,55),84,16,Post.PEN,.5,0)
+		var at=p+(Vector2(0,y+22+32*i) if named else Vector2(i*56,y+22))
+		h.rect(at,w if named else 50.,29 if named else 48,"141311")
+		h.part(at+(Vector2(20,14.5) if named else Vector2(25,24)),list[i],25. if named else 38.)
+		if named:h.fit(g.PARTS[list[i]],at+Vector2(44,14),w-52,18,Post.PEN,0,0)
 
 func organs(f,id):
 	if f==2:return Tactics.ORGANS[id] if id<Tactics.ORGANS.size() else []

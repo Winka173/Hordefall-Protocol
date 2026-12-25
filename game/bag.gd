@@ -638,6 +638,7 @@ func pick(g,i):
 	if key=="frame":g.heal(30.)
 	if key=="health":g.armor+=1
 	b.s.ultimate=s.cards.size()>=4
+	if b.s.ultimate:g.op.discover(g,"branch",b.job*2+b.Identity.side(b))
 	g.sound.play("pickup")
 	return true
 
@@ -728,7 +729,9 @@ func alpha(g,p):
 
 # Every place that used to hand out passives or experience.
 func find(g,n=1):
-	if s.house and not g.drill.profile and g.room<4:
+	# What went to the far prize (prizes.gd) is not found here a second time.
+	if s.house and s.house[0][0]=="sold":s.house.pop_front()
+	elif s.house and not g.drill.profile and g.room<4:
 		var r=s.house.pop_front()
 		var p=g.flat(g.player)+g.aim*1.4
 		if r[0]=="gear":
@@ -744,6 +747,11 @@ func find(g,n=1):
 	g.notify_player("+%d SCRAP"%(3*n))
 
 func collect(g,row):
+	var n=nodes.get(row.n)
+	if is_instance_valid(n):
+		var worthy=row.kind in ["item","gun","gear"]
+		nodes.erase(row.n)
+		g.feel.grab(g,n,Color(RARE[clampi(rare(row),0,3)]) if worthy else Color({"med":"ff6d5c","plate":"9ad0ff"}.get(row.kind,"e8c98a")),clampi(rare(row),0,3) if worthy else 0)
 	remove(row)
 	match row.kind:
 		"item":gain(g,row.id,row.rank)

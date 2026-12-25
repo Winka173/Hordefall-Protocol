@@ -50,6 +50,9 @@ func run():
 		g.op.team.units.clear()
 		b.activate(g)
 		var drones=g.op.team.units.filter(func(u):return u.family==1 and u.owner=="class")
+		# One carrier leads the swarm, and comes with the card for an advanced drone.
+		check(drones.filter(func(u):return u.id==13).size()<=1,"one carrier")
+		drones=drones.filter(func(u):return u.id!=13)
 		check(drones.size()>=2 and drones.all(func(u):return u.id==(1 if which==0 else 2)),"armada %d: %s"%[which,drones.map(func(u):return u.id)])
 		check(which==0 or drones.all(func(u):return u.hp>=98),"heavy hull")
 		check(I.ally(b,drones[0])>1.3,"armada power")

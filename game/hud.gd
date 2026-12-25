@@ -513,16 +513,20 @@ func draw_drops(p):
 		options.append([distance,pin,d[1]])
 	options.sort_custom(func(a,b):return a[0]<b[0])
 	var taken=[]
+	var me=game.screen(p,1.)
 	for item in options:
 		var pin=item[1]
-		var nameplate=game.PARTS[item[2]]
+		# In a crowd the picture is enough, a name would cover somebody.
+		var nameplate=game.PARTS[item[2]] if not crowded else ""
 		if game.language:nameplate=Locale.vi(nameplate)
-		var width=BOLD.get_string_size(nameplate,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(18*game.text_scale)).x+48.
+		var width=BOLD.get_string_size(nameplate,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(18*game.text_scale)).x+(48. if nameplate else 33.)
+		# The plate steps aside for the body it belongs to.
+		if absf(pin.x-me.x)<width*.5+44. and absf(pin.y-me.y)<78.:pin.x=me.x+(width*.5+50.)*(1. if pin.x>=me.x else -1.)
 		var bounds=Rect2(pin-Vector2(width*.5,16.),Vector2(width,32.))
 		if bounds.position.x<left or bounds.end.x>right or taken.any(func(box):return box.intersects(bounds)):continue
 		bevel(bounds.position+Vector2(0,2),width,28.,5,"1a1614c0")
 		part(bounds.position+Vector2(17,16),item[2],24.)
-		label(nameplate,pin+Vector2(13,0),18,GOLD if item[2]>=12 else PAPER)
+		if nameplate:label(nameplate,pin+Vector2(13,0),18,GOLD if item[2]>=12 else PAPER)
 		taken.append(bounds)
 		break
 
@@ -718,7 +722,7 @@ func layout_editor():
 	rect(Vector2.ZERO,view.x,view.y,"100f11bd")
 	var c=Vector2(view.x*.5,top+56)
 	label("DRAG THE STICKS",c,36,GOLD)
-	label("ARROWS   /   MOVE        CROSSHAIR   /   FIRE",c+Vector2(0,41),18)
+	fit("ARROWS   /   MOVE        CROSSHAIR   /   FIRE",c+Vector2(0,43),view.x-80.,24)
 	for side in (1 if game.one_hand else 2):
 		var center=stick_pos(side)
 		arc_band(center,99.*game.stick_scale,0,TAU,48,Color("edbf474a"),1.)

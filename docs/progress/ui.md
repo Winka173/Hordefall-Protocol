@@ -12,7 +12,7 @@ Fight HUD, compiled and tested, pictures in qa/ui-14-f1-*:
 - Health bar starts clear of the cross and brightens under 30%. Second Alpha has its own bar. Damage numbers shrink in a crowd. Event line no longer repeats its own name.
 
 Not done:
-- Pickup labels still sit near the player in a crowd. "ON GUN" caption is small. Touch editor text is small.
+- Done 25 Dec: in a crowd a pickup shows only its icon beside the player, touch editor text is larger (qa/touch-labels.png). "ON GUN" no longer exists. Codex "may drop" has one line per part, checked at 4:3, Vietnamese, 116% (qa/touch-codex.png). On the map foes are triangles, loot stays round, place names step away from a closed road (qa/touch-map.png).
 - No review of building events, vehicles or left-hand layout in a fight.
 
 Tools: qa/screens.gd (66 screens), qa/fights.gd (16 fight views), qa/trace_hud.gd (lists clipped or overlapping text). Both need an isolated profile-exp19 APPDATA.

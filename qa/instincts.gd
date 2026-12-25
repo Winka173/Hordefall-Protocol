@@ -45,6 +45,8 @@ func run():
 	check(I.pace(g,z,I.BERSERK,5.)>1.4,"wounded berserker")
 	z=one(I.HIVE,Vector2(0,5))
 	check(I.pace(g,z,I.HIVE,9.)==1. and I.pace(g,z,I.HIVE,5.)==0. and I.pace(g,z,I.HIVE,9.)==0.,"hive takes root")
+	g.run_time+=4.
+	check(I.pace(g,z,I.HIVE,9.)==1.,"hive pulls its roots out again")
 	clean()
 	# Offspring are limited and never pay.
 	for row in [[I.HOST,2],[I.BROOD,3],[I.SHEPHERD,2],[I.HIVE,3]]:

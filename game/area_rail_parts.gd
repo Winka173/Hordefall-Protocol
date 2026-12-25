@@ -802,6 +802,7 @@ static func edge(b,plan):
 
 static func furnish(b,plan):
 	Dawn.weeds(b)
+	plan.relief.dress(b)
 	for r in plan.RAILS:track(b,r)
 	# Set pieces first, then the trains find their gaps.
 	station(b,Vector2(-5,31.6),0.,Vector2(14,4.6))

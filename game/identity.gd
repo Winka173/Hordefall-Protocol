@@ -12,7 +12,15 @@ const TEXT={
 		"Leaves a second decoy and lasts 2 s longer|Để lại thêm mồi nhử, kéo dài thêm 2 giây","+45% damage while the skill lasts|+45% sát thương khi chiêu còn hiệu lực"],
 	15:["More risk: free items come sooner, +1% critical chance per point|Rủi ro càng cao: vật phẩm đến càng nhanh, +1% chí mạng mỗi điểm",
 		"Always pays, plus one item|Luôn thắng, thêm một vật phẩm","+10% damage per risk point while active|+10% sát thương mỗi điểm rủi ro khi đang dùng"],
-	2:["","Two extra light drones, all drones +35% damage|Thêm hai drone nhẹ, mọi drone +35% sát thương","Heavy drones with double HP and 45% more damage|Drone hạng nặng, gấp đôi máu, thêm 45% sát thương"],
+	0:["","Every kill fills the magazine|Hạ một con là đầy lại băng đạn","+25% critical chance while it lasts|+25% tỉ lệ chí mạng khi chiêu còn hiệu lực"],
+	1:["","A Bastion joins: it draws the horde and gives you armor|Thêm ụ khiên: hút zombie và cho bạn giáp","A rocket turret joins|Thêm ụ tên lửa"],
+	3:["","The squad hits 30% harder for 10 s|Cả đội mạnh hơn 30% trong 10 giây","Six shells fall ahead of you|Sáu quả pháo rơi trước mặt bạn"],
+	7:["","A second salvo lands further out|Loạt thứ hai rơi xa hơn","Every bomb goes off twice|Mỗi quả nổ hai lần"],
+	9:["","Every hit heals|Mỗi phát trúng đều hồi máu","Run 25% faster and throw foes aside|Chạy nhanh hơn 25%, hất văng địch"],
+	10:["","Two more minions|Thêm hai tay sai","A Bound Alpha with double health|Một Alpha bị trói, gấp đôi máu"],
+	11:["","The cloud reaches 2 m further|Đám mây rộng thêm 2 m","Lightning runs through the cloud|Sét chạy trong đám mây"],
+	14:["","Ten more scrap, once per region|Thêm 10 phế liệu, một lần mỗi khu","A turret is built from it|Dựng thêm một ụ súng"],
+	2:["","A carrier and two light drones, all drones +35% damage|Drone mẹ và hai drone nhẹ, mọi drone +35% sát thương","Heavy drones with double HP and 45% more damage|Drone hạng nặng, gấp đôi máu, thêm 45% sát thương"],
 	5:["","The infection spreads through the field each second|Mỗi giây lây nhiễm ra cả vùng","+5% damage per organ and heal on hits|+5% sát thương mỗi bộ phận, hồi máu khi bắn trúng"],
 	8:["","Allies in the field take 40% less damage|Đồng đội trong vùng giảm 40% sát thương","+25% damage in the field, infected inside are hurt|+25% sát thương trong vùng, địch bên trong mất máu"],
 	13:["","Lightning strikes twice as often, two more targets|Sét đánh nhanh gấp đôi, thêm hai địch","Restores armor and every fourth shot arcs|Hồi giáp, mỗi phát thứ tư phóng điện"]}
@@ -22,11 +30,24 @@ static func text(job,part,vi):
 	return TEXT[job][part].get_slice("|",int(vi))
 
 # The side with more of its skills. Runs with cards learn skills without nodes.
-static func side(b):
+static func tally(b):
 	var own=b.s.nodes
 	if own.is_empty():own=range(12).filter(func(i):return b.perk(b.Talents.key(b.job,i))>0)
 	var left=own.filter(func(i):return i<6).size()
-	return int(own.size()-left>left)
+	return [left,own.size()-left]
+
+static func side(b):
+	var n=tally(b)
+	return int(n[1]>n[0])
+
+# The side a card speaks for, -1 when it counts for none or for both.
+static func lean(b,key):
+	var out=-1
+	for i in 12:
+		if b.Talents.key(b.job,i)!=key:continue
+		if out>=0 and out!=i/6:return -1
+		out=i/6
+	return out
 
 # The branch effects belong to the ultimate, never to the basic skill.
 static func branch(b,job,which):
@@ -51,13 +72,14 @@ static func damage(b,g,z):
 
 static func critical(b,g):
 	if b.job==12 and b.s.evade>0.:return .1
+	if branch(b,0,1):return .25
 	return .01*risk(b,g) if b.job==15 else 0.
 
 static func hit(b,g,z,crit):
 	if b.job==6:
 		b.s.precision=mini(PRECISION,b.s.precision+(2 if crit else 1))
 		b.s.precision_time=3.5
-	if branch(b,5,1) and b.s.sip<=0.:
+	if (branch(b,5,1) or branch(b,9,0)) and b.s.sip<=0.:
 		b.s.sip=.5
 		g.heal(1.)
 	if branch(b,13,1):
@@ -65,6 +87,7 @@ static func hit(b,g,z,crit):
 		if b.s.surge%4==0:g.chain(g.flat(z),34,3,z)
 
 static func killed(b,g,_z):
+	if branch(b,0,0):g.ammo[g.gun]=g.capacity(g.gun)
 	if branch(b,6,1):
 		b.s.active=minf(9.,b.s.active+.35)
 		g.dash_wait=maxf(0.,g.dash_wait-.25)
@@ -88,6 +111,8 @@ static func pulse(b,g):
 			if z.poison<=0. or p.distance_to(g.flat(z))>9.:continue
 			for foe in g.enemies:
 				if foe!=z and g.flat(foe).distance_to(g.flat(z))<2.6:foe.poison=maxf(foe.poison,3.)
+	if branch(b,9,1):b.Talents.push(g,p,2.6,10.)
+	if branch(b,11,1):g.chain(p,30,5)
 	if branch(b,8,1):
 		for z in g.enemies.duplicate():
 			if p.distance_to(g.flat(z))<b.field_radius():g.damage(z,24,p.direction_to(g.flat(z)),false,false,"SKILL")

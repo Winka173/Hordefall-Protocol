@@ -25,7 +25,8 @@ static func rotor():
 
 func enlist(g,u):
 	var row={"u":u,"node":u.node,"hp":u.hp,"rounds":u.get("rounds",0),"kick":0.,"jolt":0.,"smoke":rng.randf(),"off":Vector3.ZERO,"blades":[]}
-	if u.family==1:
+	# The four bodies of a swarm bring their own.
+	if u.family==1 and u.role!="swarm":
 		for x in [-1,1]:
 			for z in [-1,1]:
 				var n=MeshInstance3D.new()
@@ -60,7 +61,7 @@ func update(g,r,dt):
 	if u.get("rounds",0)!=r.rounds:
 		r.rounds=u.get("rounds",0)
 		r.kick=1.
-		if u.role not in ["medic","repair"]:fire(g,u,n,forward)
+		if u.role not in ["medic","repair","push","carrier"]:fire(g,u,n,forward)
 	if u.hp<r.hp:
 		r.jolt=1.
 		struck(g,u,n)
@@ -93,7 +94,8 @@ func fire(g,u,n,forward):
 	if u.family==3:return
 	var wide=.2 if u.family<2 else 0.
 	var p=n.position+Vector3.UP*(.94 if u.family==0 else (.9 if u.family==1 else 1.35))+forward*(.95 if u.family!=1 else .6)
-	var tint={"shock":"8fdcff","frost":"bfeeff","toxin":"c4e85a","fire":"ff7a2c"}.get(u.role,"ffcf6a")
+	# What the shot takes from the player's gun wins over the model, see calling.gd.
+	var tint=u["tint"] if u.has("tint") else {"shock":"8fdcff","frost":"bfeeff","toxin":"c4e85a","fire":"ff7a2c"}.get(u.role,"ffcf6a")
 	var side=forward.cross(Vector3.UP)*wide*(1. if u.get("rounds",0)%2 else -1.)
 	g.gun_fx.ribbon(g.gun_fx.FLASH,p+side-forward*.2,p+side+forward*(.95 if u.role in ["heavy","rail","rocket"] else .66),.7,tint,.075)
 	if not g.reduced and u.role not in ["shock","frost","fire","toxin"]:g.feel.stains.brass(g,p,forward,u.role)

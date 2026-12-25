@@ -218,7 +218,7 @@ func support(game,id):
 		4:
 			for i in 2:team.soldier(game,(game.run_seed+game.room*4+i+s.support_count*2)%18,p+Vector2.from_angle(i*PI),48.)
 		5:game.heal(65)
-		6:team.add(game,0,Variety.kind(game,0),p+game.aim*2.,25.,"military")
+		6:team.add(game,0,Variety.pick(game,0),p+game.aim*2.,25.,"military")
 		7:s.scan=27.
 		8:game.armor+=3
 		9:s.smoke=9.

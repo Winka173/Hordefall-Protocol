@@ -218,7 +218,7 @@ func hit(game,t,index,point,amount,dir,silent=false):
 	if not silent:
 		for i in clampi(int(amount/12),1,5):
 			var tint=t.paint if i==0 else MATERIALS[rng.randi_range(1,6)]
-			fragment(game,game.world(point,1.15),-dir.rotated(rng.randf_range(-1.37,1.37))*rng.randf_range(1.6,5.),rng.randf_range(1.5,3.9),0,tint,rng.randf_range(.14,.37),3.)
+			fragment(game,game.surface(point,1.15),-dir.rotated(rng.randf_range(-1.37,1.37))*rng.randf_range(1.6,5.),rng.randf_range(1.5,3.9),0,tint,rng.randf_range(.14,.37),3.)
 	if not silent:game.fx_field.impact(game,t,index,point,dir,t.hp[index]<=0)
 	if t.hp[index]>0:return
 	var section=bay(t,index)
@@ -253,9 +253,9 @@ func hit(game,t,index,point,amount,dir,silent=false):
 		collapse(game,t,false)
 		return
 	var fuel=t.kind in ["car","pump"] and index==0 and not t.ignited
-	var source=game.world(point,1.16 if building else .6)
+	var source=game.surface(point,1.16 if building else .6)
 	scatter(game,source,dir,t.kind,t.paint,29 if building else 18)
-	var linked=game.pyro.recent.any(func(entry):return entry[0].distance_to(game.world(point,.49))<6.)
+	var linked=game.pyro.recent.any(func(entry):return entry[0].distance_to(game.world(point,.49+game.footing(point)))<6.)
 	game.burst(point,.79 if building else .55,linked or t.kind not in ["house","car","pump"])
 	if (building or t.kind in ["car","pump"]) and t.get("state",0)!=Garage.BURNT and not t.has("tiny"):
 		game.fx_field.kindle(game,point,1.38 if building else .93,16. if building else 10.)
@@ -267,7 +267,7 @@ func hit(game,t,index,point,amount,dir,silent=false):
 		game.sound.play("planks",-6.,.9)
 		for i in (3 if game.reduced else 7):
 			var off=Vector2.from_angle(i*2.4)
-			fragment(game,game.world(point+off*.43,2.87),off*3+dir*1.9,rng.randf_range(2.16,5.26),1,t.paint,rng.randf_range(.46,1.01),7.)
+			fragment(game,game.surface(point+off*.43,2.87),off*3+dir*1.9,rng.randf_range(2.16,5.26),1,t.paint,rng.randf_range(.46,1.01),7.)
 
 
 # Corners can carry two or three wall strips. Count structural bays once.
@@ -469,7 +469,7 @@ func store_mesh(game,spec,pose):
 		buffer.instance_count=256
 		buffer.visible_instance_count=0
 		batch.multimesh=buffer
-		if spec[0]=="body" and spec.size()>2:batch.material_override=Sever.coat(spec[2])
+		if spec[0]=="body":batch.material_override=Sever.coat(spec[2]) if spec.size()>2 else preload("res://reactions_body.gd").resting(mesh.surface_get_material(0),3)
 		piles[key]=buffer
 	var mm=piles[key]
 	if spec[0]=="fragment":

@@ -35,5 +35,5 @@ Chụp lại: `qa.sh -w look` (qa/look.gd). QA_LOOK = combos, react, arms, hits,
 ## Còn thiếu
 
 - qa/feel.gd báo "places [car]": bản đồ dùng trong bài kiểm tra không còn cửa nhà và hàng rào để zombie chui ra. Cần xem lại sau khi xong phần area_*.
-- Chưa đo trên điện thoại, chưa nghe bằng tai. Nhặt đồ chưa gọi `sound.found()` trong bag.gd.
-- Mắt trên mũ (Mắt Thợ Săn) cháy trắng ban ngày.
+- Chưa đo trên điện thoại, chưa nghe bằng tai.
+- Đã sửa 25/12: nhặt đồ có gọi `sound.found()`, món đồ bay vào tay (qa/touch-pickup.png); mắt trên mũ không còn cháy trắng (qa/touch-eye.png).

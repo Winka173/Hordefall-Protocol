@@ -12,6 +12,7 @@ const FONT={"A":["010","101","111","101","101"],"E":["111","100","110","100","11
 
 static func furnish(b,plan):
 	Dawn.weeds(b)
+	plan.relief.dress(b)
 	for h in b.arena.get_meta("district").buildings:
 		var name=b.area.district(h[0]).name
 		if name!="MESA SQUARE" and name!="SIESTA COURT":Yards.house(b,h,"works" if name in ["BLACK FIELD","LETTER YARD","THE BONEYARD"] else "farm")
@@ -449,9 +450,11 @@ static func floor_(b,plan):
 			var p=a.lerp(c,k/5.)
 			var y=plan.depth(p)
 			earth(b,p,-(c-a).angle(),y).solid(Vector3(0,.05,0),Vector3(3.9,.08,2.1+.5*sin(k*2.+i)),"c09a72",.8,Vector3.ZERO,9)
-			if k%2:P.rock(earth(b,p+Vector2(1.,2.2),k,y),Vector3.ZERO,Vector3(1.7,1.1,1.4),RED[(k+i)%4],k+i)
-			elif k==2:P.rock(earth(b,p-Vector2(.6,2.4),k,y),Vector3.ZERO,Vector3(1.3,.9,1.6),RED[(k+i)%4],k+i)
-	for v in [[100,42,.7,"7a4438"],[129,32.4,-.4,"5b7378"]]:
+			var side=Vector2(1.,2.2) if k%2 else Vector2(-.6,-2.4)
+			if k==0 or k==4 or plan.relief.on_way(p+side,1.6):continue
+			P.rock(earth(b,p+side,k,plan.depth(p+side)),Vector3.ZERO,Vector3(1.7,1.1,1.4) if k%2 else Vector3(1.3,.9,1.6),RED[(k+i)%4],k+i)
+			if p.x<112.:b.low(p+side,-float(k),Vector2(.8,.65))
+	for v in [[129,32.4,-.4,"5b7378"]]:
 		var p=vec(v)
 		var g=at(b,p,v[2],plan.depth(p))
 		var f=P.turn(g,Vector3(0,.8,0),Vector3(.1,0,2.7))
@@ -469,6 +472,12 @@ static func hanging(b,p,yaw):
 	Plots.bus(g,1,"5f7f86")
 	g.frame=f
 	b.wall(off(p,yaw,0,-2.4),yaw,Vector2(1.3,2.4))
+	# What its nose brought down lies under it, so nobody walks through the cab.
+	if b.area.height(off(p,yaw,0,3.))<0.:
+		for k in 6:
+			var q=off(p,yaw,sin(k*2.2)*.9,.9+k*.85)
+			P.rock(earth(b,q,k,b.area.height(q)),Vector3.ZERO,Vector3(1.9-.12*k,1.3-.1*k,1.7),RED[k%4],k)
+		b.wall(off(p,yaw,0,2.9),yaw,Vector2(1.35,2.9))
 	for k in 5:
 		var q=off(p,yaw,sin(k*2.4)*2.,-6.-k*.7)
 		P.suitcase(at(b,q,k),Vector3.ZERO,["7a4438","4f6b72","a08a5c"][k%3],Vector3(0,k,0))
@@ -606,6 +615,10 @@ static func edge(b,plan):
 				var g=earth(b,q,yaw)
 				g.solid(Vector3(.3*sin(k*3.+j),-.55-j*1.25,0),Vector3(w+.7,1.35,1.9),Far.BANDS[(k+j*3+i)%8],.82,Vector3(.05*sin(k),.12*sin(k*2.+j),0),6)
 			if k%5==2:P.rock(earth(b,p-out*.3),Vector3.ZERO,Vector3(.8,.5,.6),RED[k%4],k)
+			return
+		if b.area.height(p-out*.3)<-1.:
+			# A slide of boulders shuts the bed below the ropes.
+			for j in 3:P.rock(earth(b,p+out*(j*.8-.5)+out.orthogonal()*.7*sin(j*2.+k),k+j*2.,b.area.height(p-out*.3)-.1),Vector3.ZERO,Vector3(2.5,1.5+.7*j+.3*sin(k*2.),2.1),RED[(k+j)%4],k+j)
 			return
 		if gated(b,p):return
 		var low_=out.y>.3

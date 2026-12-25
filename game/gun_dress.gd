@@ -175,7 +175,7 @@ static func graft(g,lit,index,mods,tier):
 			5:
 				# Hunter eye on a stalk, always open.
 				g.rod(Vector3(0,r.y-.01,z-.03),Vector3(0,r.y+.05,z),.026,FLESH,.8,7)
-				g.solid(Vector3(0,r.y+.085,z),Vector3(.105,.1,.1),"efe6cf",.8,Vector3.ZERO,9)
+				g.solid(Vector3(0,r.y+.085,z),Vector3(.105,.1,.1),"c4ab8a",.8,Vector3.ZERO,9)
 				g.solid(Vector3(0,r.y+.13,z-.01),Vector3(.11,.03,.11),FLESH,.6,Vector3.ZERO,9)
 				lit.rod(Vector3(0,r.y+.085,z+.042),Vector3(0,r.y+.085,z+.06),.034,"ffae2b",.8,9)
 				g.box(Vector3(0,r.y+.085,z+.062),Vector3(.01,.05,.006),"16120f")

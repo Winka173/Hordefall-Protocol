@@ -29,10 +29,11 @@ func clear():
 	list=[]
 	clouds=[]
 
-# The ragged end of the wedge the scream fills. Walls throw a safe shadow.
+# The ragged end of the wedge the scream fills. Walls throw a safe shadow, low
+# ones do not: a scream passes over them like a round, see main.gd stopped().
 static func wedge(g,p,dir,r):
 	var reach=Mark.outline(p,r)
-	var walls=g.arena.walls.filter(func(w):return w[0].distance_to(p)<r+w[2].length() and not (w[2].length()>2.1 and w[0].length()>g.world_limit+.1))
+	var walls=g.arena.walls.filter(func(w):return w.size()!=4 and w[0].distance_to(p)<r+w[2].length() and not (w[2].length()>2.1 and w[0].length()>g.world_limit+.1))
 	for i in Mark.RAYS:
 		var way=Vector2.from_angle(TAU*i/Mark.RAYS)
 		if absf(angle_difference(way.angle(),dir.angle()))>HALF:reach[i]=.24

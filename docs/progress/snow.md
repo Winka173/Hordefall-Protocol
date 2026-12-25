@@ -23,3 +23,7 @@ Rural mountain valley, about 342 x 280 m, eight districts. Files: `game/area_sno
 
 ## To run later (NOT RUN)
 `qa/snow_reach.gd` (3 seeds), regions, layout, lots, rooms, landmarks, sectors, all pictures (`qa/clinic_shot.gd` with QA_MAPS=16 QA_NAME=snow), draw calls, build time.
+
+## Height (25 Dec, map round two)
+- A stone terrace (2 m) under snow and icicles north of the shore road, one ramp, and the sledging hill (2.2 m) between the church and the drilling station with two worn lanes.
+- Shapes and ways up are listed in the plan (`relief`, see `game/area_relief.gd`); houses, doors, field sites, exits and the start stand on level ground.

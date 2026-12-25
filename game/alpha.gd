@@ -38,6 +38,7 @@ enum { BESIDE, ALONG, BEYOND }
 const SPREAD={"hail":ALONG,"freeze":BEYOND,"chain":ALONG,"inferno":BEYOND}
 const WALK=5.1
 const REACT=.35
+const HOWL=.95       # the pause of a new phase
 var shared=0.
 var moves=Moves.new()
 
@@ -58,6 +59,7 @@ func cleanup(z):
 	if is_instance_valid(z.marker):z.marker.queue_free()
 	z.marker=null
 	Moves.drop_props(z)
+	moves.signs.wipe(z)
 	z.pivot.position.y=0.
 	z.pivot.scale=Vector3.ONE
 
@@ -79,6 +81,7 @@ func resist(g,z,damage,dir,crit,heavy):
 	if id==6 and heavy:damage*=.74
 	if a.rest>0:damage*=1.25
 	if id==1 and flank:damage*=1.3
+	if id==34:damage*=moves.signs.shelter(g,z)
 	if not dir.is_zero_approx() and (crit or heavy or flank or a.rest>0):
 		var i=int(dir.cross(front)>0.)
 		if crit and a.organs[i]<=0:i=1-i
@@ -108,6 +111,7 @@ func resist(g,z,damage,dir,crit,heavy):
 func speed(z):
 	var id=z.get_meta("boss")
 	var a=z.get_meta("alpha_state")
+	if a.has("sig"):return moves.signs.speed(z,a)
 	if a.cast or a.rest>0:return 0.
 	if id==1 and z.shield>0:return .72
 	if id>=40:return Titan.PACE[id-40]+.09*a.phase
@@ -117,6 +121,18 @@ func pose(z):
 	var a=z.get_meta("alpha_state")
 	Points.idle(z)
 	a.yaw=z.rotation.y
+	# Every loss bends it further down.
+	z.torso.rotation.x+=.07*a.phase
+	if a.has("sig"):
+		moves.signs.pose(z,a)
+		return
+	if a.get("howl",0.)>0.:
+		var up=sin(PI*clampf(a.howl/HOWL,0.,1.))
+		z.torso.rotation.x-=.5*up
+		z.head.rotation.x-=.4*up
+		z.arms[0].rotation.z-=.8*up
+		z.arms[1].rotation.z+=.8*up
+		return
 	if z.get_meta("boss")>=40:
 		var own=a.cast in Titan.KINDS
 		Titan.Rig.pose(z,clampf(1.-a.time/a.duration,0.,1.) if own else 0.,a.cast if own else "")
@@ -228,6 +244,7 @@ static func alert_zone(t,p,effect,r):
 
 func cast_zone(g,z,a):
 	var move=a.cast
+	if a.has("sig"):return moves.signs.zones(g,a)
 	if move in AURA or move in SUMMON:return []
 	if move in Moves.OWN:return moves.zones(a,a.time-a.get("ran",0.)*float(a.get("act",0.)>0.))
 	var list=[[a.time,a.time+.06,a.to,RANGE.get(move,1.94),null]] if not Titan.ARC.has(move) else Titan.rows(a,RANGE[move])
@@ -238,7 +255,7 @@ func cast_zone(g,z,a):
 	return list
 
 func zones(g):
-	var list=moves.flying_zones()
+	var list=moves.flying_zones()+moves.signs.rows(g)
 	for row in g.op.threat.pending:
 		if row[2]!="phase":list.append_array(alert_zone(row[0],row[1],row[2],row[3]))
 	list.append_array(g.op.threat.barrage.zones())
@@ -250,6 +267,11 @@ func zones(g):
 	return list+Breeds.zones(g)
 
 static func struck(h,p):
+	if h.size()>5:
+		# A wedge or all but a wedge: its outline, with a little to spare on both sides.
+		if p.distance_to(h[2])>h[3]+.1:return false
+		var side=h[2].direction_to(p).orthogonal()*.14
+		return Mark.inside(h[2],h[5],p+side) or Mark.inside(h[2],h[5],p-side)
 	var q=h[2] if h[4]==null else Geometry2D.get_closest_point_to_segment(p,h[4],h[2])
 	return p.distance_to(q)<h[3]+.1
 
@@ -298,9 +320,16 @@ func start(g,z,a,p,target):
 	var id=z.get_meta("boss")
 	var deck=Titan.deck(id,a.phase) if id>=40 else (FINAL[id-36][a.phase] if id>=36 else DECK[id].slice(0,2+mini(1,a.phase)))
 	if a.phase>1 and id<36:deck=Moves.rage(id,deck)
+	deck=moves.signs.deck(id,a.phase,deck)
 	var next=not a.get("queue",[]).is_empty()
 	var move=a.queue.pop_front() if next else deck[a.cycle%deck.size()]
 	a.cycle+=int(not next)
+	if moves.signs.own(move):
+		if moves.signs.fits(g,z,a,move,p,target):
+			signature(g,z,a,move,p,target)
+			return
+		move=deck[a.cycle%deck.size()]
+		a.cycle+=1
 	if Moves.CHAINS.has(move):
 		a.queue=Moves.CHAINS[move].duplicate()
 		a.chained=true
@@ -356,6 +385,45 @@ func start(g,z,a,p,target):
 	shared=a.duration+.38+(Moves.ARC/Moves.TURN if move=="beam" else 0.)
 	marker(g,z,a)
 	g.sound.warning("howl" if move in AURA else "alarm",p-target,-12.)
+
+# The attack only this Alpha has. Without a way out it waits, then does without.
+func signature(g,z,a,move,p,target):
+	moves.signs.start(g,z,a,move,p,target)
+	if not escape(g,zones(g)):
+		a.held=a.get("held",0)+1
+		cleanup(z)
+		moves.finish(z,a)
+		a.cast=""
+		z.set_meta("ability",.26)
+		if a.held<5:a.cycle-=1
+		else:a.held=0
+		return
+	a.held=0
+	shared=a.duration+.38
+	var row=moves.signs.Acts.ROW[move]
+	g.sound.warning(row[1],p-target,-7.,row[2])
+
+func close(z,a):
+	var rest=maxf(a.rest,moves.signs.rest(a))
+	cleanup(z)
+	moves.finish(z,a)
+	a.cast=""
+	a.rest=rest
+	z.set_meta("ability",1.84-.34*a.phase)
+
+# A new phase is seen on the body: pieces come off, it rears up, the dust flies.
+func worsen(g,z,a):
+	var p=g.flat(z)
+	a.howl=HOWL
+	if a.cast=="":a.rest=maxf(a.rest,HOWL)
+	g.feel.sever.plates(g,z,Vector2.ZERO,3+2*a.phase)
+	for j in (6 if g.reduced else 12):
+		var way=Vector2.from_angle(j*TAU/(6. if g.reduced else 12.))
+		g.pyro.emit(g.Pyro.DUST,g.surface(p+way*.5,.2),g.world(way*3.4,.6),1.4,.9,.04,.7)
+		g.particle(z.position+Vector3(0,1.4,0),g.world(way*2.6,2.4),.12,"6b1813" if g.blood else "8d7a62",.8,true)
+	g.arena.terrain.impact(p,.45)
+	g.shake=maxf(g.shake,.26)
+	g.sound.warning("bear_roar",p-g.flat(g.player),-6.,.62+.08*a.phase)
 
 func summon(g,id):
 	if g.op.s.boss_adds>0 and g.op.threat.send(g,1,id,"boss"):
@@ -494,6 +562,7 @@ func strike(g,z,a):
 
 func rested(z,a):
 	cleanup(z)
+	a.ran_down=false
 	a.rest=1.08-.16*a.phase
 	z.set_meta("ability",1.84-.34*a.phase)
 	moves.finish(z,a)
@@ -507,11 +576,18 @@ func tick(g,z,dt):
 		a.cycle=0
 		g.add_float(g.flat(z),"PHASE "+str(phase+1),"ffc757",28)
 		if a.why:g.add_float(g.flat(z)+Vector2(0,-.7),a.why,"ff8a5c",24)
+		worsen(g,z,a)
+	a.howl=maxf(0.,a.get("howl",0.)-dt)
+	a.numb=maxf(0.,a.get("numb",0.)-dt)
 	a.cloak=maxf(0.,a.cloak-dt)
 	Points.tick(g,z,a,dt)
 	if z.get_meta("boss")==27:
 		for part in [z.torso,z.head]+z.arms+z.thighs+z.calves+z.sockets:
 			part.transparency=.76 if a.cloak>0 else 0.
+	if a.has("sig"):
+		if moves.signs.tick(g,z,a,dt):shared=maxf(shared,a.time+.3)
+		elif a.has("sig"):close(z,a)
+		return
 	if a.cast:
 		var held=a.get("act",0.)>0.
 		if not is_instance_valid(z.marker) and not (held and a.cast=="grab"):marker(g,z,a)

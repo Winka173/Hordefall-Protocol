@@ -176,12 +176,17 @@ func warm(dt):
 	if hot:
 		hot.visible=red>0.
 		ember_mat.set_shader_parameter("heat",red)
-	if game==null or heat<.4 or last<.1:return
+	if game==null or heat<.34 or a.kind:return
 	puff-=dt
-	if puff<=0. and not a.kind:
-		puff=.17 if game.reduced else .085
-		var tip=a.weapon.to_global(Vector3(0,.02,a.muzzle_length-.02))
-		game.pyro.emit(game.Pyro.SMOKE,tip,Vector3(-.13,.62,.03),.13+.12*red,.8+.35*red,.06,.34+.2*red)
+	if puff>0.:return
+	# Thin while it fires, a real plume once the trigger is let go. The fire
+	# batch hides its smoke around the hero, so this one belongs to air.gd.
+	var idle=last>.16
+	puff=(.16 if game.reduced else .07)*(1. if idle else 1.7)
+	var tip=a.weapon.to_global(Vector3(0,.03,a.muzzle_length-.02))
+	var full=clampf((heat-.3)/.6,0.,1.)
+	var rng=game.air.rng
+	game.air.puff(tip,Vector3(rng.randf_range(-.1,.1),rng.randf_range(.75,1.05),rng.randf_range(-.1,.1)),game.air.STEAM,.09+.05*full,rng.randf_range(.4,.58)+.3*full,.9+.7*full,Color("cfcbc4"),(.38+.3*full)*(1. if idle else .55),.9,.12,.45,1.)
 
 # Barrel sleeve that fades from cold steel at the back to orange at the tip.
 func glow():
@@ -226,11 +231,25 @@ func begin():
 func finish():
 	if a.toss<=0.:Pose.release(a,1,.12)
 	Pose.release(a,0,.1)
+	if game and before>.5 and game.reload_time<=0.:ready()
 	for key in nodes:
 		nodes[key].visible=not (index==20 and key=="bolt")
 		put(key)
 	if prop:prop.visible=false
 	last=9.
+
+# Loaded: the action slams home, metal glints at the port and the hands take
+# the knock, so the eye learns it without looking at the bar.
+func ready():
+	kick=1.
+	a.stagger=maxf(a.stagger,.05)
+	var port=a.weapon.to_global(pivots.get("bolt",pivots.get("spin",pivots.get("break",Vector3(0,.02,.3)))))+Vector3.UP*.09
+	var fx=game.gun_fx
+	fx.flare(fx.IMPACT,port,.3,"fff1cf",.09)
+	for i in (2 if game.reduced else 5):
+		var v=game.world(game.aim.orthogonal().rotated(fx.noise.randf_range(-.7,.7))*fx.noise.randf_range(1.2,3.2),fx.noise.randf_range(1.2,2.9))
+		fx.ribbon(fx.TRACE,port,port+v*.05,.045,"ffd98a",fx.noise.randf_range(.12,.22),.9,0.,v)
+	game.feel.buzz(game,"loot")
 
 func click(n,pitch=1.4,db=-17.):
 	if clicks>=n:return

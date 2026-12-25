@@ -8,6 +8,7 @@ uniform sampler2D field : repeat_enable, filter_linear_mipmap;
 uniform float clock;
 uniform vec3 wind;
 uniform vec3 drift;
+global uniform float sky_dark;
 uniform vec3 focus;
 uniform vec3 look;     // centre of the wrapped box
 uniform vec3 tone=vec3(1.);
@@ -62,7 +63,7 @@ void vertex(){
 		alpha*=(1.-smoothstep(.86,1.,max(rim.x,rim.y)))*smoothstep(.0,.5,p.y)*(1.-smoothstep(BOX.y*.8,BOX.y,p.y));
 		alpha*=murk;
 		spin=seed*6.28+clock*m[2].x;
-		if(kind>13.5 && kind<14.5){alpha*=smoothstep(.2,.8,sin(clock*(.9+seed)+seed*50.));p.y=.4+p.y*.35;}
+		if(kind>13.5 && kind<14.5){alpha*=smoothstep(.25,.55,sky_dark)*smoothstep(.2,.8,sin(clock*(.9+seed)+seed*50.));p.y=.4+p.y*.35;}
 		if(kind>10.5 && kind<12.5)squash.y=.22+.78*abs(sin(clock*(2.+seed*3.)+seed*30.));
 		// Flies circle their own spot: the base column is then a place.
 		if(kind>14.5){
@@ -108,7 +109,9 @@ void fragment(){
 		color*=light;
 		if(kind>.5 && kind<1.5)color+=vec3(.9,.30,.05)*kindof.z*(1.-smoothstep(.0,.28,t))*smoothstep(.4,.9,body+.2);
 		// Smoke stays off the hero. Dust keeps clear of the body but not of the feet.
+		// Steam with heat is the breath of a gun: thin, and born an arm's length away.
 		if(kind<.5)a*=.10+.90*smoothstep(.34,1.05,length(vec2(screen.x,screen.y>0.?screen.y*.75:screen.y*1.5)));
+		else if(kind>1.5 && kindof.z>.5)a*=.12+.88*smoothstep(.32,.8,length(screen));
 		else a*=.06+.94*smoothstep(.75,2.,length(screen*vec2(1.,.8)));
 	}else if(kind<3.5){
 		a=pow(max(0.,1.-r),1.6)*(1.-t*t);
@@ -151,7 +154,11 @@ void fragment(){
 		a=pow(max(0.,1.-r),2.2)+smoothstep(.22,.1,r);
 		add=1.;
 	}else{
-		a=1.-smoothstep(.3,.8,r);
+		// A fly: dark body, two pale wings that blur.
+		float trunk=1.-smoothstep(.30,.42,length(at*vec2(1.7,1.)));
+		float wing=(1.-smoothstep(.36,.5,length((vec2(abs(at.x),at.y)-vec2(.46,.12))*vec2(1.,1.5))))*(.45+.3*sin(clock*37.+seed*60.));
+		color=mix(vec3(.62,.66,.7)*tone,tint,step(wing,trunk));
+		a=max(trunk,wing);
 	}
 	a=clamp(a*kindof.w,0.,1.);
 	if(a<.004)discard;

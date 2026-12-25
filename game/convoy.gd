@@ -25,11 +25,20 @@ var last_safe=Vector2.ZERO
 var ride=Ride.new()
 var foot=Vector2(1.16,2.575)
 var heat=0.
+var number=0         # which of several this one is
+var spare=[]         # the others, each a row of KEEP
+const KEEP=["vehicle","model","ride","foot","wear","heat","beams","number"]
 
 func setup(game,region):
 	zone=region
 	if game.arena.region>=0:
 		ride.beacons(game)
+		var rows=Ride.fleet(game.arena)
+		for i in rows.size():
+			if i:stash()
+			install(game,rows[i])
+			number=i
+		if rows:return
 		var row=Ride.plan(game.arena)
 		if row:install(game,row)
 		return
@@ -58,6 +67,45 @@ func install(game,row):
 	foot=Garage.FOOT[ride.kind]
 	equip(game)
 
+# Several machines share this one driver: the nearest is taken over whole, the
+# others wait as they were left.
+func stash():
+	spare.append(KEEP.map(func(key):return get(key)))
+	var lights=ride.flashers
+	ride=Ride.new()
+	ride.flashers=lights
+	beams=[]
+	wear=0
+	heat=0.
+	brakes=0.
+
+func change(i):
+	var next=spare[i]
+	for spot in beams:spot.visible=false
+	var lights=ride.flashers
+	var time=ride.clock
+	spare[i]=KEEP.map(func(key):return get(key))
+	for k in KEEP.size():set(KEEP[k],next[k])
+	ride.flashers=lights
+	ride.clock=time
+	brakes=0.
+
+func closest(game):
+	var me=game.flat(game.player)
+	var far=me.distance_to(vehicle.pos) if ready() else INF
+	var best=-1
+	for i in spare.size():
+		var t=spare[i][0]
+		var d=me.distance_to(t.pos)
+		if d<far-1. and d<9. and not t.hp.has(0.):
+			far=d
+			best=i
+	if best>=0:change(best)
+
+func turn_to(n):
+	for i in spare.size():
+		if number!=n and spare[i][7]==n:change(i)
+
 func equip(game):
 	var arena=game.arena
 	if arena.night:
@@ -72,6 +120,7 @@ func equip(game):
 			spot.spot_angle=26.
 			spot.visible=false
 			beams.append(spot)
+	if motor:return
 	motor=AudioStreamPlayer.new()
 	motor.bus="World"
 	game.level.add_child(motor)
@@ -116,6 +165,12 @@ func pose(game,p,yaw):
 		vehicle.hits[i]=w[0]
 	if vehicle.surface:game.arena.wreckage.refresh(vehicle)
 
+# How steeply the ground rises ahead. Only plans with hills have any.
+func slope(game):
+	if not game.arena.area:return 0.
+	var v=world_dir()*foot.y*.7
+	return atan2(game.surface(vehicle.pos+v).y-game.surface(vehicle.pos-v).y,foot.y*1.4)
+
 func toggle(game):
 	if driving:
 		exit_car(game)
@@ -134,7 +189,7 @@ func toggle(game):
 		if ride.kind!="":ride.board(game,self)
 
 func exit_car(game):
-	model.rotation=Vector3(0,vehicle.yaw,0)
+	model.rotation=Vector3(-slope(game),vehicle.yaw,0)
 	park(game)
 	if ride.kind!="":ride.leave(game,self)
 	var chosen=last_safe
@@ -202,7 +257,7 @@ func drive(game,dt):
 		next=vehicle.pos
 	pose(game,next,yaw)
 	game.player.position=model.position
-	model.rotation.x=clampf((speed-power)*.009,-.057,.057)
+	model.rotation.x=clampf((speed-power)*.009,-.057,.057)-slope(game)
 	if ride.kind=="":
 		model.rotation.z=.014*speed*heading.cross(stick)
 		game.aim=heading
@@ -333,6 +388,7 @@ func update(game,dt):
 	brakes=maxf(0.,brakes-dt)
 	if run!=null:update_strike(game,dt)
 	if driving and not ready():exit_car(game)
+	if spare and not driving:closest(game)
 	for spot in beams:spot.visible=driving
 	ride.clock+=dt*float(not driving)
 	ride.flash(game,dt)
@@ -350,10 +406,28 @@ func save_into(data):
 	if not vehicle:return
 	data.transport=[vehicle.pos,vehicle.yaw,driving,wear,last_safe,charges]
 	if ride.kind!="":data.transport.append([ride.kind,ride.fuel,ride.rounds])
+	if spare:
+		var now=number
+		data.fleet=[now]
+		for i in spare.size()+1:
+			turn_to(i)
+			data.fleet.append([ride.kind,vehicle.pos,vehicle.yaw,wear,ride.fuel,ride.rounds])
+		turn_to(now)
 	
 func restore(game,data):
 	if data.has("air_run"):launch(game,data.air_run[0],data.air_run[1],data.air_run[2])
 	if not data.has("transport") or not vehicle:return
+	if spare and data.has("fleet"):
+		for i in mini(data.fleet.size()-1,spare.size()+1):
+			var row=data.fleet[i+1]
+			turn_to(i)
+			if row[0]!=ride.kind:continue
+			pose(game,row[1],row[2])
+			model.rotation.x=-slope(game)
+			wear=row[3]
+			ride.fuel=row[4]
+			ride.rounds=row[5]
+		turn_to(data.fleet[0])
 	var v=data.transport
 	if ride.kind!="":
 		if v.size()<7 or v[6][0]!=ride.kind:return

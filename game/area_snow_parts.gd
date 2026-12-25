@@ -23,6 +23,7 @@ static func lay(b,key,draw,p,yaw,natural=false):
 
 static func furnish(b,plan):
 	plant(b)
+	plan.relief.dress(b)
 	keepers(b,plan)
 	cableway(b,plan)
 	ferry(b,Vector2(40,-21),.2)

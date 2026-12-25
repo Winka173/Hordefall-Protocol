@@ -36,6 +36,7 @@ varying vec2 damage;
 varying vec2 world;
 uniform bool lean; // low setting: no hairlines, stains or roots
 varying float cloud;
+varying vec3 lie; // rise of a hill towards x and z, and its height
 varying vec3 truth; // what lamps bring back: true colour over night colour
 void vertex(){
 	vec2 uv=VERTEX.xz/48.0;
@@ -45,7 +46,14 @@ void vertex(){
 	float v=round(data.r*255.);
 	VERTEX.y=(v<192.?-v:256.-v)*.004;
 	damage=vec2(VERTEX.y,data.g);
-	if(pace>0.)VERTEX.y+=textureLod(relief,at,0.).r;
+	lie=vec3(0.);
+	if(pace>0.){
+		float up=textureLod(relief,at,0.).r;
+		VERTEX.y+=up;
+		vec2 px=1./vec2(textureSize(relief,0));
+		vec2 fall=vec2(textureLod(relief,at+vec2(px.x,0.),0.).r-textureLod(relief,at-vec2(px.x,0.),0.).r,textureLod(relief,at+vec2(0.,px.y),0.).r-textureLod(relief,at-vec2(0.,px.y),0.).r)*.5/pace;
+		lie=vec3(fall.x*turn.x-fall.y*turn.y,fall.x*turn.y+fall.y*turn.x,up);
+	}
 	else{
 		if(abs(VERTEX.x)>23.99)VERTEX.x*=4.48;
 		if(abs(VERTEX.z)>23.99)VERTEX.z*=4.48;
@@ -435,11 +443,21 @@ void fragment(){
 		gleam=sky*(pool*(.13+.16*strip)+.02*damp);
 		// Lamps, fires and windows stand upside down in the water.
 		gleam+=mirrored(p+vec2(.22*(wave-.5),0.))*(pool*.8+.08*wet);
+		// The torch breaks up on the ripples, so its beam flickers across the water.
+		gleam+=vec3(1.,.92,.76)*torch(p)*pool*(.05+.42*strip);
 		sheen=vec3(wave-.5,n(p*2.9-vec2(TIME))-.5,wet*(1.-lay)*(.2+.4*damp+.7*pool));
 	}
 	// Snow, ash and salt stay a floor: nobody can be paler than a bright white one.
 	float bright=dot(ALBEDO,tone);
-	ALBEDO*=(min(bright,.46)+max(0.,bright-.46)*.25)/max(bright,.001);
+	ALBEDO*=(min(bright,.41)+max(0.,bright-.41)*.22)/max(bright,.001);
+	// Slopes towards the sun are lighter, those behind a crest darker, and high
+	// ground is a little paler than low. Shores and faces of rock keep their tone.
+	if(abs(lie.x)+abs(lie.y)+abs(lie.z)>.01){
+		float steep=length(lie.xy);
+		float sun=dot(normalize(vec3(-lie.x,1.,-lie.y)),vec3(-.519,.618,.590))/.618;
+		ALBEDO*=mix(1.,clamp(1.+(sun-1.)*mix(.85,.6,night),.66,1.3),(1.-smoothstep(.95,1.15,steep))*(1.-pool_of));
+		ALBEDO*=1.+.03*clamp(lie.z,-4.,4.)*(1.-pool_of);
+	}
 	vec3 wp=vec3(world.x,damage.x,world.y);
 	vec3 slope=normalize(cross(dFdx(wp),dFdy(wp)));
 	if(slope.y<0.)slope=-slope;
@@ -456,7 +474,7 @@ void fragment(){
 }
 void light(){
 	if(LIGHT_IS_DIRECTIONAL){
-		vec3 lit=mix(shade,shine,mix(1.,mix(.52,1.,cloud),1.-night));
+		vec3 lit=mix(shade,shine,mix(1.,mix(.60,1.,cloud),1.-night));
 		lit*=1.-mix(.13,.36,night)*smoothstep(.17,.64,length((SCREEN_UV-.5)*vec2(1.17,1.)));
 		// Shadows take the colour of the sky, not a darker sun.
 		DIFFUSE_LIGHT += mix(mix(shade*.66,lit*vec3(.12,.22,.41),night),lit,ATTENUATION);

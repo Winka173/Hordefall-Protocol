@@ -561,14 +561,17 @@ static func highway(b,plan):
 			for s in [-1,1]:
 				var q=lane.at(x,s*(r.half-.42))
 				if (k*5+int(s))%13==0 or b.area.roads.any(func(o):return not is_same(o,r) and b.gap_to(o,q)<.6):continue
-				earth(b,q,lane.yaw(x)).box(Vector3(0,.014,0),Vector3(lane.hi/n-.05,.016,.13),"c9a95a" if s==inner else "bdb6a2")
+				var d=lane.dir(x)*1.3
+				var lean=atan2(b.area.height(q+d)-b.area.height(q-d),2.6)
+				earth(b,q,lane.yaw(x),b.area.height(q)).box(Vector3(0,.014,0),Vector3(lane.hi/n-.05,.016,.13),"c9a95a" if s==inner else "bdb6a2",Vector3(0,0,lean))
 			if inner<0.:continue
 			# The rail stands in the middle of the median.
 			var q=lane.at(x,inner*(r.half+2.8))
 			var yaw=lane.yaw(x)
 			if (k%9)>5 or b.area.road_gap(q)<1.6 or not b.open(q,[1.3,.2],yaw,.1):continue
+			if b.area.height(q)<-.2:continue
 			var bent=.1*sin(k*2.3) if k%5==2 else 0.
-			var g=at(b,q,yaw)
+			var g=at(b,q,yaw,b.area.height(q))
 			g.box(Vector3(-1.2,.35,0),Vector3(.12,.8,.16),"5d5b56")
 			for y in [.5,.66]:g.box(Vector3(0,y,.08),Vector3(2.62,.13,.07),"9a978c" if (k+int(y*10.))%4 else "7d6350",Vector3(bent,bent,0))
 			b.low(q,yaw,Vector2(1.3,.14))
@@ -724,6 +727,7 @@ static func furnish(b,plan):
 	flare(b,Vector2(113,-97))
 	for v in plan.DYKES:dyke(b,v[1],v[0])
 	for v in plan.PIPES:Dawn.pipe(b,Vector2(v[0],v[1]),Vector2(v[2],v[3]))
+	plan.relief.dress(b)
 	screen(b,Vector2(-80,-102),11.6,8.4)
 	booth(b,Vector2(-80,-58.5),PI)
 	motel(b,Vector2(-2,78),PI,8,0)

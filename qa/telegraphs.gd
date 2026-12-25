@@ -85,7 +85,7 @@ func painted(n,p):
 
 func every_move():
 	var found={}
-	for id in 44:
+	for id in 40+alpha.Titan.PACE.size():
 		for list in (alpha.Titan.DECK[id-40] if id>=40 else (alpha.FINAL[id-36] if id>=36 else [alpha.DECK[id]])):
 			for move in list:
 				if not found.has(move):found[move]=id
@@ -271,6 +271,8 @@ func warnings(now):
 				if far>.1:list.append([left,left+.04,p+Vector2.from_angle(TAU*(i+.5)/64.)*far,far*.1,p])
 		else:list.append([left,left+.04,p,v.call("radius"),null])
 		if n.shape==Mark.LANE:list.append([maxf(0.,left-.35*n.source.duration),left,p,.91,p-v.call("axis")*v.call("span")])
+		# A strip with the sign of fire goes on burning.
+		if n.shape==Mark.LANE and v.call("glyph")==5:list.append([left,left+3.2,p,.87,p-v.call("axis")*v.call("span")])
 		if n.shape==Mark.STAY:list.append([left,left+4.,p,.87,null] if v.call("glyph")==4 else [left,left+1.9,p,1.96,null])
 	for f in g.fx_field.fires:list.append([0.,f[1],f[0],.87,null])
 	for key in seen.keys():
@@ -373,14 +375,14 @@ func ground():
 
 func solo():
 	casts=0
-	for id in 44:
+	for id in 40+alpha.Titan.PACE.size():
 		for phase in 3:
 			clear()
 			ground()
 			g.player.position=g.surface(home)
 			play([boss(id,home+Vector2.from_angle(id*1.7+phase)*3.6,phase)],5,phase==1,"solo %d/%d"%[id,phase])
 			await process_frame
-	print("Alone: 132 fights, ",casts," casts, held ",held,", no route ",trapped," steps, at most ",crowd," marks")
+	print("Alone: ",3*(40+alpha.Titan.PACE.size())," fights, ",casts," casts, held ",held,", no route ",trapped," steps, at most ",crowd," marks")
 
 func pairs():
 	casts=0

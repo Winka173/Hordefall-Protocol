@@ -252,11 +252,11 @@ func _ready():
 	hud.game=self
 	for light in [lamp,lamp_fill,flash_light]:add_child(light)
 	lamp.spot_range=14
-	lamp.spot_angle=23
+	lamp.spot_angle=26
 	lamp.spot_attenuation=.65
 	lamp.light_color=Color("ffe7ba")
 	lamp.light_energy=2.15
-	lamp_fill.omni_range=3.85
+	lamp_fill.omni_range=5.2
 	lamp_fill.light_energy=.54
 	lamp_fill.light_color=Color("ffeab6")
 	flash_light.light_color=Color("ffb041")
@@ -1154,8 +1154,8 @@ func track(_dt):
 	# Keep the floor beyond solid cover dark. A breached wall immediately opens the beam.
 	lamp.spot_range=minf(reach,stop+.76)
 	lamp.position=player.position+world(aim*.41,1.55)
-	lamp.look_at(player.position+world(aim*6,.13))
-	lamp_fill.position=player.position+Vector3(0,1.7,0)
+	lamp.look_at(player.position+world(aim*4.7,.1))
+	lamp_fill.position=player.position+Vector3(0,2.7,0)
 
 func chain(p,amount,jumps,exclude=null):
 	if op.enabled:

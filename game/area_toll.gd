@@ -98,7 +98,7 @@ var SHUT=[[-170,12],[-170,33],[168,-51],[168,-31],[60,-126],[57,82],[-108,-99],[
 var CORE=[[-58,-28.6,0,"PASS",28,0,0],[14,-27.6,0,"SECURITY",9,0,0],[12,27.4,180,"TICKETS",8,0,0]]
 var LOT=[-70,31,0]
 var SLOTS=[]
-var MARK=[-18,12.8,0]
+var MARK=[-18,15,0]
 # Halls one runs through: [x, y, degrees, half length, half depth, rooms, what].
 var HALLS=[[-72,58,0,14.,6.,3,"food"],[-111,-48,0,10.4,4.8,2,"search"],[92,13.6,0,9.6,4.6,2,"garage"]]
 

@@ -93,20 +93,42 @@ void floored(vec2 pl,vec2 drift_at,out vec4 zone,out float seam_of){
 	vec2 at=(pl/zone_size+.5)*grid-.5;
 	ivec2 c=ivec2(floor(at));
 	vec2 f=at-floor(at);
-	float hard=0.;
-	vec4 best=vec4(0.);
-	float top=0.;
-	for(int i=0;i<4;i++){
-		ivec2 o=ivec2(i&1,i>>1);
-		vec4 t=texelFetch(zones,clamp(c+o,ivec2(0),ivec2(grid)-1),0);
-		float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y);
-		int k=int(t.a*8.);
-		if(k==0||k==5||k==7)continue;
-		hard+=w;
-		if(w>top){top=w;best=t;}
-	}
+	ivec2 last=ivec2(grid)-1;
+	vec4 best=texelFetch(zones,clamp(c,ivec2(0),last),0);
+	bool same=best==texelFetch(zones,clamp(c+ivec2(1,0),ivec2(0),last),0)&&best==texelFetch(zones,clamp(c+ivec2(0,1),ivec2(0),last),0)&&best==texelFetch(zones,clamp(c+ivec2(1),ivec2(0),last),0);
+	int kind=int(best.a*8.);
+	float hard=kind==0||kind==5||kind==7?0.:1.;
 	seam_of=9.;
-	if(hard>.02&&hard<.98)seam_of=(hard-.5)*zone_size.x/grid.x*1.25;
+	if(!same){
+		// A border runs here. A soft look at sixteen squares takes the steps out
+		// of it; four equal squares always win such a vote, so nothing jumps.
+		vec4 wx=vec4((1.-f.x)*(1.-f.x)*(1.-f.x),4.+3.*f.x*f.x*(f.x-2.),0.,f.x*f.x*f.x)/6.;
+		vec4 wy=vec4((1.-f.y)*(1.-f.y)*(1.-f.y),4.+3.*f.y*f.y*(f.y-2.),0.,f.y*f.y*f.y)/6.;
+		wx.z=1.-wx.x-wx.y-wx.w;
+		wy.z=1.-wy.x-wy.y-wy.w;
+		vec4 laid[4];
+		vec4 votes=vec4(0.);
+		int count=0;
+		hard=0.;
+		for(int i=0;i<16;i++){
+			ivec2 o=ivec2(i&3,i>>2);
+			vec4 t=texelFetch(zones,clamp(c+o-1,ivec2(0),last),0);
+			int k=int(t.a*8.);
+			if(k==0||k==5||k==7)continue;
+			float w=wx[o.x]*wy[o.y];
+			hard+=w;
+			int j=0;
+			while(j<count&&laid[j]!=t)j++;
+			if(j==count){
+				if(count==4)continue;
+				laid[count++]=t;
+			}
+			votes[j]+=w;
+		}
+		float top=0.;
+		for(int i=0;i<count;i++)if(votes[i]>top){top=votes[i];best=laid[i];}
+		if(hard>.02&&hard<.98)seam_of=(hard-.5)*zone_size.x/grid.x*1.35;
+	}
 	if(hard>=.5){zone=best;return;}
 	zone=texture(zones,(pl+drift_at)/zone_size+.5);
 	int k=int(zone.a*8.);
@@ -438,7 +460,7 @@ void light(){
 		DIFFUSE_LIGHT += mix(mix(shade*.66,lit*vec3(.12,.22,.41),night),lit,ATTENUATION);
 	}else{
 		// By day the hand lamp lights people, not the floor under them.
-		DIFFUSE_LIGHT += LIGHT_COLOR * truth * ATTENUATION * mix(.10,.24,night);
+		DIFFUSE_LIGHT += LIGHT_COLOR * truth * ATTENUATION * mix(.10,.31,night);
 		if(sheen.z>0.){
 			vec3 face=normalize(NORMAL+vec3(sheen.xy*.42,0.));
 			DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*sheen.z*1.5*pow(max(dot(face,normalize(LIGHT+VIEW)),0.),22.);

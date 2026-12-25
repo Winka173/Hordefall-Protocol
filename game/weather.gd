@@ -57,7 +57,7 @@ const SKIES={1:[26,26,14,22,12,0,0,0,0],6:[20,26,6,14,8,0,26,0,0],8:[18,18,24,26
 const NEXT=[[OVERCAST,FOG,DUST],[RAIN,CLEAR,SNOW,ASH],[CLEAR,OVERCAST],[STORM,OVERCAST,FOG],[RAIN,OVERCAST],[OVERCAST,CLEAR],[OVERCAST,CLEAR],[CLEAR,OVERCAST],[FOG,OVERCAST]]
 # hour: sun colour and strength, sky colour and strength, ground in shadow and in the open, night
 const DAY=[
-	[4.,"6f8ed8",.25,"3d5288",.38,Vector3(.052,.090,.200),Vector3(.052,.090,.200),1.],
+	[4.,"94a4cc",.23,"56638a",.33,Vector3(.052,.090,.200),Vector3(.052,.090,.200),1.],
 	[5.,"9c93cc",.32,"5f6ea6",.43,Vector3(.115,.16,.31),Vector3(.21,.205,.35),.72],
 	[6.1,"ffae7c",.38,"7f86ad",.41,Vector3(.20,.235,.36),Vector3(.60,.44,.365),.14],
 	[8.,"ffd3a0",1.0,"93a4b6",.62,Vector3(.54,.60,.70),Vector3(1.78,1.54,1.22),0.],
@@ -66,9 +66,9 @@ const DAY=[
 	[17.,"ffc382",1.05,"8894bc",.56,Vector3(.42,.49,.74),Vector3(1.90,1.42,.92),0.],
 	[18.4,"ff9a62",.74,"7a80b8",.52,Vector3(.27,.30,.62),Vector3(1.42,.80,.54),.18],
 	[19.3,"d88a94",.44,"6670b0",.48,Vector3(.17,.19,.46),Vector3(.62,.38,.50),.5],
-	[20.1,"8fa0d6",.42,"566ca8",.49,Vector3(.125,.190,.375),Vector3(.165,.235,.425),.92],
-	[21.4,"7b98d2",.31,"486094",.43,Vector3(.078,.128,.252),Vector3(.078,.128,.252),1.],
-	[22.8,"6f8ed8",.25,"3d5288",.38,Vector3(.052,.090,.200),Vector3(.052,.090,.200),1.]]
+	[20.1,"a0abd4",.38,"6271a0",.45,Vector3(.125,.190,.375),Vector3(.165,.235,.425),.92],
+	[21.4,"98a8d0",.28,"5a698f",.38,Vector3(.078,.128,.252),Vector3(.078,.128,.252),1.],
+	[22.8,"94a4cc",.23,"56638a",.33,Vector3(.052,.090,.200),Vector3(.052,.090,.200),1.]]
 # The cast of a region over its hours: what the light turns towards by day and
 # after dark. Only the balance of the colours counts, never the strength.
 const GRADE={"homes":["fff0d2","b6ccff"],"city":["f1eaf4","c9c0ff"],"clinic":["e0f3ee","a9e2ec"],"guard":["f0ecd2","bfd2e4"],
@@ -461,7 +461,7 @@ func beam(g):
 	if not active:return
 	var d=clampf(dark+.22*now.gloom,0.,1.)
 	g.lamp_fill.light_energy=lerpf(.29,.52,d)
-	if g.dark_time<=0. and g.gear!=5:g.lamp.light_energy=lerpf(1.12,2.43,d)*(1.-.12*now.fog)
+	if g.dark_time<=0. and g.gear!=5:g.lamp.light_energy=lerpf(1.12,2.9,d)*(1.-.12*now.fog)
 
 func roof(g):
 	var found

@@ -132,3 +132,12 @@ Nhạc cũ (ba vòng lặp mono 24 giây) được thay bằng 12 file trong `ga
 - **Cuộc gọi hỗ trợ và sự kiện** thứ hai chọn chỗ khác với cuộc đang diễn ra.
 - **Chạy thử:** `qa/tool/hide.cs` mở game trên một màn hình nền riêng, không hiện cửa sổ và không có tiếng.
 - **Tên game:** chốt là Hordefall Protocol. Thư mục lưu cũ tên RotGun vẫn được đọc.
+
+### 25/12/2026: cảnh đêm
+
+- Đã xem 14 vùng ban đêm ngoài đường và trong nhà, cùng một đám 25 zombie, đối chiếu với ảnh tham chiếu 06.
+- **Đèn pin** bắt đầu ngay ở nòng súng và sáng hơn, trước đó luồng sáng nằm rời cách nhân vật hơn hai mét.
+- **Ánh trăng** bớt xanh: xe, biển và quần áo giữ màu riêng trong bóng tối.
+- **Mép nền lát** (gạch, bê tông, ván) được làm trơn bằng 16 ô quanh mép trong `ground.gdshader`, không còn bậc thang. Chỉ các điểm ảnh ở mép mới tốn thêm.
+- **Bầy zombie của vùng** tụ quanh một cái xác khi không có cửa nhà hoặc xe đủ chỗ (`haunt.gd`).
+- Qua: weather, dusk, color.

@@ -235,7 +235,8 @@ func put(row,p,yaw):
 	own(p)
 	var kind=row[0]
 	if row.size()<2 and PLAIN.has(kind):row=[kind]+PLAIN[kind]
-	if (kind in SOLO or Props.Far.has(kind)) and area.height(p)<0.:return
+	# These always stand at height nought.
+	if (kind in SOLO or Props.Far.has(kind)) and area.height(p)!=0.:return
 	if kind in SOLO or Props.Far.has(kind):
 		Props.place(arena,hard,kind,p,yaw,row.slice(1))
 		return
@@ -469,14 +470,14 @@ func kerbs():
 			own(mid)
 			var g=arena.stock
 			if r.ground==0 and r.half>3.3 and clean and k%4<2 and rng.randf()<.9:
-				g.at(Vector3(mid.x,0,mid.y),-d.angle())
+				g.at(Vector3(mid.x,area.height(mid),mid.y),-d.angle())
 				g.box(Vector3(0,.012,0),Vector3(1.35,.024,.14),Color("b9ab84").darkened(rng.randf()*.3))
 			if plan.get("SHOULDER"):continue
 			for s in [-1,1]:
 				var p=mid+d.orthogonal()*s*(r.half+.12)
 				if not area.inside(p) or area.roads.any(func(o):return not is_same(o,r) and gap_to(o,p)<.25) or area.height(p)<0.:continue
 				if rng.randf()<.06:continue
-				g.at(Vector3(p.x,0,p.y),-d.angle()+rng.randf_range(-.02,.02))
+				g.at(Vector3(p.x,area.height(p),p.y),-d.angle()+rng.randf_range(-.02,.02))
 				g.box(Vector3(0,.05,0),Vector3(lane.hi/n-.05,.14,.22),Color("a59f90" if r.ground==0 else "8d8779").darkened(rng.randf()*.2))
 	arena.stock.at()
 
@@ -632,7 +633,7 @@ func tufts():
 		if area.laid(p) or wet(p) or area.height(p)<0. or area.inside(p) and not open(p,[.2,.2],0.,0.):continue
 		var key=Vector2i((p/48.).floor())
 		if not squares.has(key):squares[key]=[]
-		squares[key].append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.5,1.2)),Vector3(p.x,0,p.y)))
+		squares[key].append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.5,1.2)),Vector3(p.x,area.height(p),p.y)))
 	for key in squares:
 		var many=MultiMesh.new()
 		many.transform_format=MultiMesh.TRANSFORM_3D

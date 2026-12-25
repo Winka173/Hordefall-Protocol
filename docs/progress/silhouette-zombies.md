@@ -54,5 +54,4 @@ Passed: crowd_shapes, specimens, gore, feel, motion, families, beasts, horrors, 
 
 ## Left
 
-- The painted photos in the codex (`art/hosts*.jpg`) still show the old bodies of the redrawn species.
 - Not tried on a phone.

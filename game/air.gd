@@ -229,6 +229,10 @@ func collect(g):
 		var at=Vector3(p.x,0,p.y)
 		match f[0]:
 			"flood":lamp(at+turn*Vector3(0,4.4,.3),Color("dbe8ff"),5.4,null,SHAFT,turn*Vector3(0,0,3.6))
+			"glow":
+				# What shines by itself: [colour, height, reach]. No lamp post, no power cut.
+				lamp(at+Vector3.UP*f[3][1],Color(f[3][0]),f[3][2],null,HALO)
+				lamps.back()["own"]=true
 			"mast":lamp(at+Vector3.UP*((f[3] if f[3] else 9.4)+1.75),Color("ff4a2a"),0.,null,HALO)
 			"genset":vent(at+turn*Vector3(-.95,2.1,0),"exhaust",.75)
 			"vents":
@@ -317,6 +321,7 @@ func settle(g):
 					if is_same(f.t,l.target):l.fixture=f
 			if l.fixture!=null and not l.fixture.on or l.fixture==null and l.share>.58:power=0.
 		if l.broken:power=0.
+		if l.has("own"):power=1.
 		if power>0. and l.power==0.:l.start=clock
 		l.power=power
 
@@ -819,6 +824,9 @@ func illuminate(g,p):
 					if row[0]<230.:
 						shaft(l.p,out-Vector3.UP*1.6,1.05,2.5,.24*e,SHAFT,l.tint,l.seed,.9)
 						pool(l.p+l.face*1.5,3.7,l.tint,1.05*e,.5)
+				HALO when l.has("own"):
+					pool(l.p,l.reach*1.5,l.tint,.85*e,.6)
+					shaft(l.p,Vector3.ZERO,l.reach*.7,0.,.42*e,HALO,l.tint,l.seed)
 				HALO:shaft(l.p,Vector3.ZERO,2.3 if l.target else 2.,0.,(.34 if l.target else (.9*float(sin(clock*2.6+l.seed*9.)>.1)))*e,HALO,l.tint,l.seed)
 			if bulb<cap and l.kind!=HALO and (l.kind==PANE or not held or l.target==null) and row[0]<190. and dark>.2 and (l.kind==SHAFT or bulb<2):
 				var b=bulbs[bulb]

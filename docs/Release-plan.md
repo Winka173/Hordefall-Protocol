@@ -7,7 +7,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 ## 1. An toàn
 
 - [x] Lưu toàn bộ thay đổi vào git trên nhánh riêng `gun-combos` (25/12, commit 1949f9b và các commit sau)
-- [x] Ổ C còn đủ chỗ để xuất bản (25/12: dọn 7 GB tệp tạm, còn khoảng 6 GB; `build/` chiếm 3,5 GB, chưa xóa)
+- [x] Ổ C còn đủ chỗ để xuất bản (25/12: dọn tệp tạm, bản dựng, ảnh và phim cũ; còn 16 GB)
 
 ## 2. Chạy đúng
 
@@ -22,7 +22,7 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 
 - [ ] Phát súng, vụ nổ và quái đầu tiên không khựng. 25/12, CPU bị ghìm ở 22%: phát súng săn đầu tiên từ 12.510 ms (lần chạy sau 1.248 ms) còn 27 ms, 7 trên 34 thao tác còn quá 50 ms, tệ nhất 239 ms (`qa/stall.gd`). Chưa đo lại trên máy có bộ nhớ đệm đồ họa trống
 - [ ] Giữ 60 FPS với 25 zombie trên Windows; đo cả mức đồ họa thấp
-- [ ] Giảm thời gian vào khu đầu tiên (khoảng 13 giây)
+- [x] Giảm thời gian vào khu đầu tiên (25/12: từ khoảng 13 giây còn 1,8 giây trên máy phát triển)
 - [ ] Đo trên điện thoại Android thật: FPS, nhiệt, bộ nhớ, cỡ chữ, nút bấm
 
 ## 4. Chơi hay

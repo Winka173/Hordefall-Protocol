@@ -28,6 +28,7 @@ uniform sampler2D plan : repeat_disable, filter_linear; // distance to tar, soil
 uniform sampler2D shore : repeat_disable, filter_linear;
 uniform sampler2D zones : repeat_disable, filter_nearest;
 uniform vec2 plan_size;
+uniform vec3 track_tint=vec3(1.); // a tint for the dirt roads of a plan
 uniform vec2 turn=vec2(1.,0.); // cosine and sine from the drawing to the world
 vec2 drawn(vec2 v){return vec2(v.x*turn.x+v.y*turn.y,v.y*turn.x-v.x*turn.y);}
 uniform vec2 zone_size;
@@ -333,6 +334,7 @@ void fragment(){
 		if(d.g<2.4){
 			vec3 dirt=mix(vec3(.475,.335,.205),vec3(.405,.28,.17),snip(patch*.6+grit*.4,.54));
 			if(painted)dirt=ground_art(dirt,road,vec2(0.,1.),vec2(4.8),.426,1.1);
+			dirt*=track_tint;
 			// Two furrows a wheel wide, sharp on the inner side.
 			float rut=abs(d.g+.78)+.10*(grit-.5);
 			dirt*=1.-.27*(1.-smoothstep(.17,.20,rut));

@@ -5,7 +5,7 @@ extends RefCounted
 # Everything is in world metres. A yaw of 0 faces +y, towards the camera.
 const Road=preload("res://district.gd")
 # Loaded when first needed, so one plan being edited cannot stop the others.
-const PLANS={1:"res://area_zero.gd",2:"res://area_clinic.gd",3:"res://area_mall.gd",5:"res://area_prison.gd",6:"res://area_iron.gd",10:"res://area_toll.gd",14:"res://area_marsh.gd",15:"res://area_pit.gd",16:"res://area_snow.gd",30:"res://area_mesa.gd",31:"res://area_strand.gd",0:"res://area_suburb.gd",4:"res://area_campus.gd",7:"res://area_fill.gd",8:"res://area_dock.gd",9:"res://area_rail.gd",12:"res://area_pine.gd",13:"res://area_silos.gd",19:"res://area_fort_wide.gd",29:"res://area_dawn.gd",22:"res://area_reactor_wide.gd"}
+const PLANS={25:"res://area_bunker.gd",26:"res://area_quarantine.gd",27:"res://area_missile.gd",32:"res://area_vesper.gd",11:"res://area_spillway.gd",17:"res://area_ashland.gd",18:"res://area_relay.gd",20:"res://area_blacksite.gd",21:"res://area_lab.gd",23:"res://area_drone.gd",24:"res://area_depot.gd",28:"res://area_hive.gd",1:"res://area_zero.gd",2:"res://area_clinic.gd",3:"res://area_mall.gd",5:"res://area_prison.gd",6:"res://area_iron.gd",10:"res://area_toll.gd",14:"res://area_marsh.gd",15:"res://area_pit.gd",16:"res://area_snow.gd",30:"res://area_mesa.gd",31:"res://area_strand.gd",0:"res://area_suburb.gd",4:"res://area_campus.gd",7:"res://area_fill.gd",8:"res://area_dock.gd",9:"res://area_rail.gd",12:"res://area_pine.gd",13:"res://area_silos.gd",19:"res://area_fort_wide.gd",29:"res://area_dawn.gd",22:"res://area_reactor_wide.gd"}
 enum {TAR,SOIL,PAVE}
 enum {GRASS,SLAB,COBBLE,CONCRETE,PLANK,BALLAST,STEEL,YARD}
 const STEP=.7
@@ -50,12 +50,12 @@ func start_point():return Vector2(plan.START[0],plan.START[1])
 
 # The frame a save was begun with: 1 knew the Dry Dock only, 2 Black Pine as
 # well, 3 every region with a plan.
-static func known(map,frame):return frame>=(1 if map==8 else (2 if map==12 else 3)) and PLANS.has(map)
+static func known(map,frame):return frame>=(1 if map==8 else (2 if map==12 else 3)) and (PLANS.has(map) or swap.has(map))
 
 func start(a):
 	arena=a
 	id=a.region
-	plan=load(swap.get(id,PLANS[id])).new()
+	plan=load(swap[id] if swap.has(id) else PLANS[id]).new()
 	rng.seed=a.layout_seed*613+id*31+5
 	lay()
 	drawing=bounds
@@ -465,7 +465,7 @@ func pave(k,out):
 func wash(shore):
 	for w in plan.WATER:flood(shore,w)
 	# Decks are dry ground. The ship's side covers the step down.
-	for s in Geometry2D.offset_polygon(shapes[1],-.8):fill(shore,Array(s).map(func(q):return [q.x,q.y]),pitch,Color.BLACK)
+	for s in (Geometry2D.offset_polygon(shapes[1],-.8) if shapes.size()>1 else []):fill(shore,Array(s).map(func(q):return [q.x,q.y]),pitch,Color.BLACK)
 	# A plan that is mostly water lists its dry ground instead: ISLES have a shore,
 	# SPURS and STILTS end sharply.
 	if plan.get("ISLES"):
@@ -617,6 +617,7 @@ func paint():
 	mat.set_shader_parameter("bypass",Vector3.ZERO)
 	mat.set_shader_parameter("yard",Vector4.ZERO)
 	mat.set_shader_parameter("station",false)
+	if "TRACK" in plan:mat.set_shader_parameter("track_tint",plan.TRACK)
 
 # ---- building --------------------------------------------------------------
 func raise(d):

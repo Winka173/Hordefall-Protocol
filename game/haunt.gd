@@ -270,7 +270,7 @@ func seat(g,shape,at) -> Variant:
 func herd(g,me,n):
 	if n.herd>1:return
 	var id=Tactics.HABITAT[g.op.s.map]
-	var shape=SHAPES[id]
+	var shape=n.get("shape",SHAPES[id])
 	if n.herd==1:
 		var mine=g.enemies.filter(func(z):return z.health>0 and z.get_meta("den",-1)==HERD_DEN)
 		if mine.is_empty() or not mine.all(asleep):n.herd=2
@@ -288,7 +288,9 @@ func herd(g,me,n):
 			if d<19. or d>64. or best and absf(d-32.)>=absf(best[0].distance_to(start)-32.):continue
 			if seats(g,shape,row[0],row[1],4).filter(func(s):return seat(g,shape,s[1])!=null).size()>=3:best=row
 		if best==null:
-			if clock>8.:n.herd=2
+			# No door or car with room around it: they gather over a carcass instead.
+			if shape in ["queue","car"]:n.shape="meal"
+			elif clock>8.:n.herd=2
 			return
 		n.at=best[0]
 		n.yaw=best[1]

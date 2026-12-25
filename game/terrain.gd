@@ -53,7 +53,7 @@ func spread(ground,mat,plan):
 		part.material_override=mat
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.position=Vector3(i%nx-nx/2,0,i/nx-nz/2)*64.
-		part.custom_aabb=AABB(Vector3(-32,-3,-32),Vector3(64,4,64))
+		part.custom_aabb=AABB(Vector3(-32,-4,-32),Vector3(64,12,64))   # pits below, dams and hills above
 		ground.add_child(part)
 	fill(mat)
 	if not reliefs.has(area.id):reliefs[area.id]=ImageTexture.create_from_image(area.folds(wide,deep,step))

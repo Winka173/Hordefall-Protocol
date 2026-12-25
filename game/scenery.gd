@@ -178,7 +178,7 @@ func lay_out(index,zone):
 	if zone==11:preload("res://airbase.gd").park(self)
 	if zone in [4,11]:
 		for side in [-1,1]:
-			if side==detour.side or sector and not sector.plan.get("perimeter",false):continue
+			if side==detour.side or area or sector and not sector.plan.get("perimeter",false):continue
 			for i in 13:
 				var edge=Vector2(i*3.9-23.4,side*24.4).rotated(Vector2(.76,.65).angle())
 				stock.at(Vector3(edge.x,0,edge.y),-Vector2(.76,.65).angle())

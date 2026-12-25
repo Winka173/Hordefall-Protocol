@@ -45,7 +45,6 @@ Pictures: `qa/silhouette-classes-before-*.png` and `qa/silhouette-classes-*.png`
 
 ## Left
 
-- The painted portraits (`game/art/operators0.jpg`) still show the old heads: records, end page and the small class icon.
 - Fully upgraded armour (tier 4 shoulders, frame coils) covers part of the build. The signature parts stay visible.
 - Lying dead on the back, a big pack sinks into the ground.
 - Allies, story pilots and civilians keep the plain body.

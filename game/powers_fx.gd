@@ -3,7 +3,7 @@ extends RefCounted
 # small flat-shaded meshes drawn as one batch per kind, only while in use.
 # No rings: areas are told by what flies, falls or grows inside them.
 const Geo=preload("res://geometry.gd")
-enum {SHARD,CROSS,SLAB,CARD,CHEVRON,SPIKE,HAND,COIN,GEAR,ROCKET,BRACKET,PUFF,BOLT,CLAW}
+enum {SHARD,CROSS,SLAB,CARD,CHEVRON,SPIKE,HAND,COIN,GEAR,ROCKET,BRACKET,BOLT,CLAW,PUFF}
 const CAP=72
 const HUE=["ff8a2a","ffd04a","53d8ee","9ccf5a","b9c4c8","b6d84c","ff4b3a","ff7a26","8ff0a4","e02a24","b684e8","a8de3c","86b8ff","6fd2ff","f0b84a","ff5fa8"]
 const SOUND=["pw_power","pw_tech","pw_tech","radio","pw_slam","pw_dark","pw_ghost","pw_slam","pw_heal","pw_power","pw_dark","sizzle","pw_ghost","shock","pw_coin","pw_coin"]
@@ -17,6 +17,8 @@ var rng=RandomNumberGenerator.new()
 var wait=0.
 var step=0
 var charge=0.
+var air
+var base=Vector3.ZERO
 
 func setup(g):
 	rng.seed=g.run_seed*7+g.room*19+11
@@ -64,7 +66,6 @@ static func shape(kind):
 		BRACKET:
 			g.box(Vector3(.25,.5,0),Vector3(.5,.11,.08),w)
 			g.box(Vector3(0,.28,0),Vector3(.11,.55,.08),w)
-		PUFF:g.loft([[-.42,.5,.55,0],[-.15,.95,.88,.04],[.16,.86,.96,-.05],[.42,.4,.44,.02]],w,7)
 		BOLT:g.solid(Vector3.ZERO,Vector3(.09,1.,.09),w,.5,Vector3.ZERO,4)
 		CLAW:
 			var last=Vector3(-.5,.28,0)
@@ -108,6 +109,11 @@ func group(g,kind):
 
 # Row: shape, place, velocity, turn, spin, size, age, life, colour, follow, gravity
 func add(kind,p,v,turn,spin,size,life,tint,follow=false,gravity=0.,delay=0.):
+	if kind==PUFF:
+		# Soft smoke from the shared batch. It cannot follow, so it starts at the hero.
+		var thick=clampf(Color(tint).a*1.5,.3,.8)
+		air.puff(p+(base if follow else Vector3.ZERO),v,2.,size*.9,size*2.6,life*1.25,Color(tint).srgb_to_linear(),thick,1.5,.1,.35,0.,delay)
+		return
 	if rows.size()>150:return
 	rows.append([kind,p,v,turn,spin,size if size is Vector3 else Vector3.ONE*size,-delay,life,Color(tint),follow,gravity])
 
@@ -115,6 +121,8 @@ func scatter(g):return .5 if g.reduced else 1.
 func dir(a,r,y=0.):return Vector3(cos(a)*r,y,sin(a)*r)
 
 func cast(g,job,ult):
+	air=g.air
+	base=g.player.position
 	var p=g.surface(g.flat(g.player))
 	var c=HUE[job]
 	var big=1.35 if ult else 1.
@@ -193,6 +201,8 @@ func cast(g,job,ult):
 
 # Sustained looks while the skill is active. A few pieces per beat.
 func sustain(g,job,ult,dt):
+	air=g.air
+	base=g.player.position
 	wait-=dt
 	if wait>0.:return
 	step+=1
@@ -290,7 +300,7 @@ func tick(g,dt):
 	if rows.is_empty() and charge==0.:return
 	var used={}
 	for kind in groups:used[kind]=0
-	var base=g.player.position
+	base=g.player.position
 	for i in range(rows.size()-1,-1,-1):
 		var r=rows[i]
 		r[6]+=dt
@@ -308,7 +318,7 @@ func tick(g,dt):
 		var grow=smoothstep(0.,.16,u)
 		var fade=1.-smoothstep(.62,1.,u)
 		var at=r[1]+(base if r[9] else Vector3.ZERO)
-		mm.set_instance_transform(n,Transform3D(Basis.from_euler(r[3])*Basis.from_scale(r[5]*lerpf(.35,1.,grow)*(1. if r[0]!=PUFF else 1.+.6*u)),at))
+		mm.set_instance_transform(n,Transform3D(Basis.from_euler(r[3])*Basis.from_scale(r[5]*lerpf(.35,1.,grow)),at))
 		mm.set_instance_color(n,Color(r[8],r[8].a*fade))
 		used[r[0]]=n+1
 	for kind in groups:groups[kind].visible_instance_count=used.get(kind,0)

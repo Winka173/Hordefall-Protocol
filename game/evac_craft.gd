@@ -34,6 +34,15 @@ static func train(parent,low):
 	part(parent,"engine",engine,low)
 	part(parent,"coach",coach,low)
 	part(parent,"flat",flat,low)
+	var spots=[]
+	for car in [-1,0,1]:
+		for z in [-4.35,-3.05,3.05,4.35]:
+			for s in [-1,1]:spots.append(Vector3(s*.86,RAIL+.235,car*11.65+z))
+	var set=Gear.wheels(parent,wheel(),null,spots,RAIL)
+	set.custom_aabb=AABB(Vector3(-2,-.2,-18),Vector3(4,1.8,36))
+	return part(parent,"door",leaf,low)
+
+static func wheel():
 	if not made.has("wheel"):
 		var g=Geo.new()
 		g.rod(Vector3(-.09,0,0),Vector3(.05,0,0),RAIL,"4a4644",1.,16)
@@ -44,13 +53,108 @@ static func train(parent,low):
 			var a=i*TAU/5.
 			g.rod(Vector3(.07,.2*sin(a),.2*cos(a)),Vector3(.085,.2*sin(a),.2*cos(a)),.06,"2b2826",1.,6)
 		made["wheel"]=g.mesh(Geo.Paint.VEHICLE)
-	var spots=[]
-	for car in [-1,0,1]:
-		for z in [-4.35,-3.05,3.05,4.35]:
-			for s in [-1,1]:spots.append(Vector3(s*.86,RAIL+.235,car*11.65+z))
-	var set=Gear.wheels(parent,made["wheel"],null,spots,RAIL)
-	set.custom_aabb=AABB(Vector3(-2,-.2,-18),Vector3(4,1.8,36))
-	return part(parent,"door",leaf,low)
+	return made["wheel"]
+
+# Rust that starts at a seam, spreads and runs down the plate.
+static func weep(g,p,right,n,span,drop,salt=0.):
+	var out=right.cross(Vector3.UP).normalized()
+	var yaw=atan2(out.x,out.z)
+	for i in n:
+		# Runs start together under a bolt or a seam and thin out on the way down.
+		var at=p+right*span*(fposmod(i*.618+salt*.37,1.)-.5)+Vector3.UP*.1*sin(i*2.7+salt)
+		for j in 2+i%2:
+			var h=drop*(.3+.7*absf(cos(i*2.3+j*1.7+salt)))
+			var w=.035+.04*absf(sin(i*1.9+j*2.1+salt))
+			g.solid(at+right*(j-1)*(.07+.03*sin(i+salt))-Vector3.UP*h*.5,Vector3(w,h,.018),["7d4a2c","5e3522","6e4029"][(i+j)%3],2.2,Vector3(0,yaw,0),4)
+
+# --- freight -----------------------------------------------------------------
+# Short four-wheel stock for the Story crossing: shunter, ore hopper, box van.
+static func freight(parent,kind,low=false):
+	var root=Node3D.new()
+	parent.add_child(root)
+	var body=part(root,["shunter","hopper","van"][kind],[shunter,hopper,van][kind],low)
+	# The caller drives along local X, everything here is drawn along Z.
+	body.rotation.y=PI*.5
+	var set=Gear.wheels(body,wheel(),null,[Vector3(-.93,.58,-1.75),Vector3(.93,.58,-1.75),Vector3(-.93,.58,1.75),Vector3(.93,.58,1.75)],RAIL)
+	set.custom_aabb=AABB(Vector3(-2,-.2,-4),Vector3(4,2,8))
+	return root
+
+static func running(g,low):
+	g.box(Vector3(0,.98,0),Vector3(2.2,.24,6.1),DARK)
+	for s in [-1,1]:
+		g.box(Vector3(s*1.12,.99,0),Vector3(.06,.3,6.1),"57564e")
+		for z in [-1.75,1.75]:
+			g.box(Vector3(s*1.14,.62,z),Vector3(.18,.32,.4),"504c47")
+			g.rod(Vector3(s*1.23,.6,z),Vector3(s*1.27,.6,z),.1,"8a877b",.8,8)
+			for d in [-1,1]:g.box(Vector3(s*1.14,.72,z+d*.34),Vector3(.09,.3,.07),"4a4644")
+			if not low:for j in 4:g.box(Vector3(s*1.13,.83+j*.032,z),Vector3(.1,.028,1.15-.2*j),"6a4a37" if j%2 else "3c3a38")
+		for z in [-3.05,3.05]:
+			g.rod(Vector3(s*.78,1.,z),Vector3(s*.78,1.,z*1.07),.07,"6d6a64",1.,8)
+			g.rod(Vector3(s*.78,1.,z*1.07),Vector3(s*.78,1.,z*1.085),.17,"8a877b",1.,10)
+	coupling(g,-3.05,-1)
+	coupling(g,3.05,1)
+
+static func shunter(g,low):
+	running(g,low)
+	g.box(Vector3(0,1.13,0),Vector3(2.44,.06,6.1),"57564e")
+	g.solid(Vector3(0,1.86,1.15),Vector3(1.5,1.42,3.5),"b0772c",.96,Vector3.ZERO,4)
+	g.box(Vector3(0,2.6,1.15),Vector3(1.3,.09,3.4),"7d5423")
+	for s in [-1,1]:
+		for i in 6:
+			g.box(Vector3(s*.755,1.85,-.35+i*.58),Vector3(.03,1.05,.04),"6d4a22")
+			if i in [1,2,4]:for j in 4:g.box(Vector3(s*.765,1.7+j*.13,-.06+i*.58),Vector3(.03,.04,.44),"2a2626")
+		weep(g,Vector3(s*.775,2.05,1.2),Vector3(0,0,-s),6,3.2,.5,s*2.)
+		for i in 5:g.rod(Vector3(s*1.16,1.16,-.2+i*.78),Vector3(s*1.16,2.,-.2+i*.78),.022,PALE,1.,5)
+		g.rod(Vector3(s*1.16,2.,-.2),Vector3(s*1.16,2.,2.95),.022,PALE,1.,5)
+		g.box(Vector3(s*1.13,2.3,-1.65),Vector3(.05,.66,.92),GLASS)
+		for j in 3:g.box(Vector3(s*1.16,.86-.21*j,-2.75),Vector3(.24,.04,.4),"8a8878")
+		g.rod(Vector3(s*.42,2.2,2.9),Vector3(s*.42,2.2,3.),.15,DARK,1.,10)
+		g.rod(Vector3(s*.42,2.2,3.),Vector3(s*.42,2.2,3.012),.12,LAMP,1.,10)
+	g.solid(Vector3(0,2.02,-1.65),Vector3(2.24,1.74,1.7),"b0772c",.97,Vector3.ZERO,4)
+	g.solid(Vector3(0,2.98,-1.65),Vector3(2.42,.16,2.),"5b5247",.9,Vector3.ZERO,4)
+	for x in [-.62,.62]:g.box(Vector3(x,2.66,-.795),Vector3(.8,.3,.05),GLASS)
+	P.hazard(g,Vector3(0,1.36,3.0),2.1,.3,8,"d0a03c","2a2826")
+	for z in [.5,1.9]:
+		g.rod(Vector3(0,2.64,z),Vector3(0,2.7,z),.4,"2f3031",1.,12)
+		for i in 3:g.box(Vector3(0,2.72,z),Vector3(.7,.025,.05),"6d6a64",Vector3(0,i*PI/3.,0))
+	g.rod(Vector3(.3,2.62,1.2),Vector3(.3,3.1,1.2),.1,"2a2828",.9,8)
+	g.rod(Vector3(-.5,3.08,-1.4),Vector3(-.5,3.12,-.8),.05,"a49c86",1.8,8)
+
+static func hopper(g,low):
+	running(g,low)
+	# Tub with leaning ends, posts outside and a heap of ore.
+	for s in [-1,1]:
+		g.box(Vector3(s*1.04,1.94,0),Vector3(.09,1.5,5.7),"6b4436",Vector3(0,0,-s*.07))
+		g.box(Vector3(0,1.92,s*2.72),Vector3(2.06,1.5,.09),"6b4436",Vector3(s*.16,0,0))
+		g.box(Vector3(s*1.11,2.68,0),Vector3(.17,.1,5.9),"8a5a44")
+		g.box(Vector3(0,2.68,s*2.86),Vector3(2.3,.1,.17),"8a5a44")
+		for i in 7:g.solid(Vector3(s*1.12,1.88,-2.6+i*.866),Vector3(.13,1.5,.11),"57372d",.8,Vector3(0,0,-s*.07),4)
+		weep(g,Vector3(s*1.12,2.35,0),Vector3(0,0,-s),5 if low else 10,5.2,.8,s*3.)
+		if not low:Garage.letters(g,"ORE 41",Vector3(s*1.135,1.72,.9),Vector3(0,0,-s),Vector3.UP,.32,PALE)
+		g.box(Vector3(s*.6,.72,0),Vector3(.7,.5,1.3),"4d4a42",Vector3(0,0,s*.4))
+	for i in 13:
+		var z=-2.35+.39*i
+		g.solid(Vector3(.4*sin(i*2.4),2.52+.12*sin(i*1.7),z),Vector3(1.3,.5+.18*absf(sin(i)),.95),["4b403b","5d4c42","3f3835"][i%3],.5,Vector3(.1*sin(i),i*.7,.1*cos(i)),6)
+
+static func van(g,low):
+	running(g,low)
+	g.box(Vector3(0,2.02,0),Vector3(2.2,1.84,5.9),"4f6468")
+	g.solid(Vector3(0,3.02,0),Vector3(2.36,.2,6.06),"66675c",.82,Vector3.ZERO,4)
+	for i in 8:g.box(Vector3(0,3.13,-2.7+i*.77),Vector3(1.94,.03,.07),"4a4b43")
+	for s in [-1,1]:
+		for i in 9:g.box(Vector3(s*1.12,2.02,-2.85+i*.712),Vector3(.05,1.82,.07),"3e5054")
+		# Sliding door left a hand open, its rail and the bar across it.
+		g.box(Vector3(s*1.125,1.98,-.02),Vector3(.02,1.66,1.5),"15191b")
+		g.box(Vector3(s*1.17,1.98,.2),Vector3(.07,1.7,1.45),"7b4a38")
+		g.box(Vector3(s*1.19,2.87,.3),Vector3(.08,.08,3.1),"8a8878")
+		g.box(Vector3(s*1.22,1.86,.2),Vector3(.05,.09,1.5),"a9a08a")
+		for d in [-1,1]:g.box(Vector3(s*1.215,1.98,.2),Vector3(.03,1.75,.06),"5f3a2d",Vector3(d*.7,0,0))
+		weep(g,Vector3(s*1.15,2.6,0),Vector3(0,0,-s),5 if low else 11,5.4,.9,s*1.)
+		if not low:Garage.letters(g,"NORTH",Vector3(s*1.15,1.62,1.95),Vector3(0,0,-s),Vector3.UP,.3,PALE)
+	for z in [-2.97,2.97]:
+		P.ladder(g,Vector3(.72,1.15,z*1.012),Vector3(.72,3.05,z*1.012),.36,7,"8a8878")
+		if not low:for j in 5:g.box(Vector3(-.3,1.4+.32*j,z),Vector3(1.2,.05,.05),"3e5054")
+
 
 # Side frames, springs and brake rods over two axles.
 static func bogie(g,z,low):
@@ -136,6 +240,10 @@ static func engine(g,low):
 		for j in 4:g.box(Vector3(s*1.25,.92-j*.2,cab+1.9),Vector3(.26,.04,.44),"8a8878")
 	g.rod(Vector3(.9,3.7,cab-.8),Vector3(.96,5.,cab-1.),.017,DARK,.4,4)
 	if low:return
+	for s in [-1,1]:
+		weep(g,Vector3(s*.885,2.66,hood),Vector3(0,0,-s),11,7.,.75,s*4.)
+		weep(g,Vector3(s*1.33,2.4,cab),Vector3(0,0,-s),3,1.6,.5,s*7.)
+		weep(g,Vector3(s*1.36,1.1,c-.5),Vector3(0,0,-s),9,9.5,.16,s*2.)
 	P.flakes(g,Vector3(0,2.965,hood),Vector2(1.4,7.),11,"8a5236",Vector3.ZERO,.24)
 	# Sandbags at the cab foot and a jerry can rack: people live on this thing.
 	P.sandbags(g,Vector3(-1.05,1.2,cab-1.6),Vector3(-1.05,1.2,cab-3.1),2)
@@ -215,6 +323,11 @@ static func coach(g,low):
 	for z in [-.56,.56]:g.rod(Vector3(-1.45,1.05,z),Vector3(-2.2,.3,z),.035,DARK,1.,4)
 	for z in [.98,-.98]:g.rod(Vector3(-1.52,1.3,z),Vector3(-1.52,2.3,z),.026,"d0a03c",1.,5)
 	if not low:Garage.letters(g,"EVAC",Vector3(-1.425,1.44,3.1),Vector3(0,0,1),Vector3.UP,.34,PALE)
+	if not low:
+		for s in [-1,1]:
+			for z in ([-3.3,3.2] if s<0 else [0.]):weep(g,Vector3(s*1.425,2.98,z),Vector3(0,0,-s),5 if s<0 else 13,4.2 if s<0 else 10.4,.42,z+s)
+			for z in ([-3.3,3.2] if s<0 else [0.]):weep(g,Vector3(s*1.43,1.34,z),Vector3(0,0,-s),4 if s<0 else 10,4. if s<0 else 10.,.26,z+s*3.)
+		P.flakes(g,Vector3(0,3.475,0),Vector2(2.2,10.6),16,"7d4527",Vector3.ZERO,.3)
 	coupling(g,-5.62,-1)
 	coupling(g,5.62,1)
 
@@ -285,6 +398,7 @@ static func patrol(g,low):
 			else:Garage.face(g,[Vector3(0,0,p.z)+lift,Vector3(p.x*.97,0,p.z)+lift,Vector3(q.x*.97,0,q.z)+lift,Vector3(0,0,q.z)+lift],"6d6d58",Vector3.UP)
 	g.box(Vector3(0,.35,-4.13),Vector3(2.62,1.05,.1),"5b6753")
 	if not low:
+		for s in [-1,1]:weep(g,Vector3(s*1.475,.74,-1.),Vector3(0,0,-s),11,5.6,.42,s*3.)
 		for i in 9:g.box(Vector3(0,DECK+.0,-3.7+i*.56),Vector3(2.5,.02,.04),"4f5145")
 		for s in [-1,1]:Rig.scars(g,Vector3(s*1.46,.52,-.4),Vector3(0,0,-s),Vector3.UP,Vector2(5.,.4),12,s*2.)
 	for s in [-1,1]:Garage.letters(g,"P-31",Vector3(s*1.17,.72,2.45),Vector3(.0,0,-s).rotated(Vector3.UP,.32),Vector3.UP,.32,PALE)
@@ -345,13 +459,14 @@ static func patrol(g,low):
 		var b=(i+1)*TAU/8.
 		g.rod(Vector3(-1.45,1.12+.23*sin(a),-2.6+.23*cos(a)),Vector3(-1.45,1.12+.23*sin(b),-2.6+.23*cos(b)),.055,RED if i%2 else PALE,1.,6)
 
-static func wake(g,_low):
-	# Two curling bow waves and the churned water astern.
-	for s in [-1,1]:
-		for j in 14:
-			var k=j/13.
-			var p=Vector3(s*(.75+1.5*k),0,2.9-6.2*k)
-			g.solid(p,Vector3(.34+.3*sin(j*1.9),.05+.12*(1.-k),.7),"c4e6de" if j%3 else "8fc2bd",.55,Vector3(0,-s*.24,0),6)
-	for j in 22:
-		var z=-4.5-j*.36
-		g.solid(Vector3(.95*sin(j*2.4)*(.6+j*.05),0,z),Vector3(.7+.4*sin(j),.035,.8),"d9efe8" if j%4==0 else "9acbc4",.7,Vector3(0,j,0),6)
+# Bow waves, churned water astern and the ripples between them, in one sheet.
+static func wake(parent):
+	var node=MeshInstance3D.new()
+	node.mesh=PlaneMesh.new()
+	node.mesh.size=Vector2(9.,20.)
+	node.mesh.material=ShaderMaterial.new()
+	node.mesh.material.shader=preload("res://wake.gdshader")
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position.z=-5.
+	parent.add_child(node)
+	return node

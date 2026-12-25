@@ -109,11 +109,7 @@ func render(arena,zone):
 			g.box(Vector3(i-21,.023,3.6),Vector3(.21,.075,3.2),"594639")
 		for off in [-1,1]:g.box(Vector3(0,.099,3.6+off),Vector3(45,.119,.14),"898587")
 		for i in 3:
-			var train=Geo.new()
-			train.box(Vector3(0,1.64,0),Vector3(6.51,2.69,2.41),"bea97a")
-			train.box(Vector3(0,1.01,0),Vector3(6.54,.42,2.45),"b7482b")
-			for j in 6:train.box(Vector3(j-2.5,2.14,1.23),Vector3(.8,.72,.081),"243c49")
-			trains.append(train.build(arena))
+			trains.append(preload("res://evac_craft.gd").freight(arena,i))
 			trains[-1].visible=false
 			trains[-1].rotation.y=-FORWARD.angle()
 	elif zone==9:

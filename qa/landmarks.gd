@@ -81,9 +81,12 @@ func reach(id,when):
 		lanes+=int(open)
 		check(open or side>3,"%d %s: horde lane %d closed"%[id,when,side])
 	check(lanes>=6,"%d %s: only %d horde lanes"%[id,when,lanes])
+	var shut=[]
 	for x in [-26,0,26]:
 		g.player.position=g.surface(Road.street(x,0) if not g.arena.area else g.arena.area.near_road(Vector2(x*2.,20)).p)
-		check(g.op.military.route(g).size()>=2,"%d %s: no reinforcement lane at %d"%[id,when,x])
+		if g.op.military.route(g).size()<2:shut.append(x)
+	# A yard full of trains may keep vehicles out of one corner. The call is then given back.
+	check(shut.size()<=int(g.arena.area!=null),"%d %s: no reinforcement lane at %s"%[id,when,shut])
 	g.player.position=Vector3.ZERO
 	return lanes
 
@@ -112,6 +115,11 @@ func survey(id):
 			loop=minf(loop,arena.detour.road_distance(f.rotated(-Road.FORWARD.angle())))
 	check(tris<12500,"%d heavy landmark %d"%[id,tris])
 	check(low<.06,"%d floating %.2f"%[id,low])
+	if arena.area:
+		# On a planned map the roads run anywhere: measure to the nearest one.
+		road=99.
+		for w in t.bounds:
+			for c in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2.ZERO]:road=minf(road,arena.area.road_gap(w[0]+(c*w[2]).rotated(-w[1]))+5.)
 	check(road>4.95,"%d landmark on road %.2f"%[id,road])
 	check(side<0 or cover>3.6,"%d landmark hides lane %.2f"%[id,cover])
 	check(arena.area or loop>2.6,"%d landmark on detour"%id)

@@ -172,7 +172,7 @@ var SLOTS=[
 	{"take":1,"ids":[11],"at":[[-29,62.4,-66,0],[-34,83.2,180,0]]},
 	{"take":2,"ids":[27,18],"at":[[-103,8.6,180,0],[-71.6,7.4,180,0],[-101.6,26,196,0]]}]
 # The small transport that scenery.gd parks at (-17,2) belongs to these stairs.
-var MARK=[-27.6,-3.2,44]
+var MARK=[-26.6,-3.5,44]
 # Hangars: [x, y, degrees, half width, half depth, number, what stands inside].
 const HANGARS=[[-23.6,-34,6,9.6,7.4,1,"plane"],[1.6,-31.6,0,9.6,7.4,2,"ward"],[26.8,-34,-6,9.6,7.4,3,"stores"]]
 # The map page draws every large hall it finds under this name.

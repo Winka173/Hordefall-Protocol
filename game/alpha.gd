@@ -1,5 +1,6 @@
 extends RefCounted
 const Rig=preload("res://alpha_rig.gd")
+const Points=preload("res://alpha_points.gd")
 const Mark=preload("res://telegraph.gd")
 const Moves=preload("res://alpha_moves.gd")
 const Titan=preload("res://titan_moves.gd")
@@ -46,7 +47,7 @@ func bind(z):
 		z.set_meta("alpha_state",{"phase":0,"cycle":0,"cast":"","time":0.,"duration":0.,"rest":0.,"from":Vector2.ZERO,"to":Vector2.ZERO,"organs":[hp,hp],"cloak":0.,"yaw":z.rotation.y,"meals":2})
 	var s=z.get_meta("alpha_state")
 	z.rotation.y=s.yaw
-	for i in 2:z.sockets[i].visible=s.organs[i]>0
+	Points.show(z,0.,0.,s.organs.map(func(hp):return hp>0))
 	if z.guard:z.guard.visible=z.shield>0
 	# Acid is restored before its owner. Give it back the second Alpha's edge.
 	if s.get("slot",0) and z.get_parent():
@@ -87,6 +88,7 @@ func resist(g,z,damage,dir,crit,heavy):
 				g.op.s.breaks+=1
 				var part=z.sockets[i]
 				part.visible=false
+				Points.burst(g,z,i)
 				g.arena.wreckage.scatter(g,part.global_position,dir,"drum",Rig.PAINT[id],4)
 				g.add_float(g.flat(z),"BREAK","ffb73a",26)
 				damage+=z.vitality*.048
@@ -113,6 +115,7 @@ func speed(z):
 
 func pose(z):
 	var a=z.get_meta("alpha_state")
+	Points.idle(z)
 	a.yaw=z.rotation.y
 	if z.get_meta("boss")>=40:
 		var own=a.cast in Titan.KINDS
@@ -500,6 +503,7 @@ func tick(g,z,dt):
 		g.add_float(g.flat(z),"PHASE "+str(phase+1),"ffc757",28)
 		if a.why:g.add_float(g.flat(z)+Vector2(0,-.7),a.why,"ff8a5c",24)
 	a.cloak=maxf(0.,a.cloak-dt)
+	Points.tick(g,z,a,dt)
 	if z.get_meta("boss")==27:
 		for part in [z.torso,z.head]+z.arms+z.thighs+z.calves+z.sockets:
 			part.transparency=.76 if a.cloak>0 else 0.

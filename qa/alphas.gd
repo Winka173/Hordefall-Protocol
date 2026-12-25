@@ -31,6 +31,9 @@ func run():
 	# A weak point holds an eighth of the body, and the body grows with the region.
 	g.damage(w,ceili(w.vitality*.125)+1,Vector2.LEFT,true,false,"RIFLE")
 	check(g.op.s.breaks==2 and w.health>0,"first break")
+	# The hole has to be on the side the shot came from.
+	var burst=w.sockets.filter(func(n):return not n.visible)
+	check(burst.size()==1 and burst[0].global_position.x>w.global_position.x and burst[0].get_meta("wound").visible,"wrong side burst")
 	w.set_meta("ability",0.)
 	g.op.threat.tick(g,.02)
 	g.op.threat.tick(g,.41)

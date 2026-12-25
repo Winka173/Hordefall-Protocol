@@ -138,8 +138,8 @@ func ground(g):
 			if kind==4:mesh.box(Vector3(i,.063,0),Vector3(.22,.111,2.34),"634836")
 			else:mesh.box(Vector3(i*3.1,.008,0),Vector3(1.41,.012,.113),"e0cfad")
 		for side in [-1,1]:
-			mesh.box(Vector3(0,.009,4.18*side),Vector3(74,.013,.116),"d5b362")
-			if kind==4:mesh.box(Vector3(0,.17,.8*side),Vector3(76,.128,.103),METAL)
+			if kind!=4:mesh.box(Vector3(0,.009,4.18*side),Vector3(74,.013,.116),"d5b362")
+			if kind==4:rail(mesh,.86*side)
 			if kind==9:
 				mesh.box(Vector3(0,1.,4.44*side),Vector3(56,.17,.17),"8f412e")
 				for i in range(-12,13,2):
@@ -181,6 +181,21 @@ func ground(g):
 		for i in (8 if low else 26):Parts.grass(mesh,Vector3(rng.randf_range(-16.,16.),-.1,rng.randf_range(4.9,8.5) if i%2 else rng.randf_range(-11.,-5.2)),rng.randf_range(.8,1.5),i%3>0)
 	mesh.build(scene)
 
+# Foot, web and a head polished by the wheels, on plates with spikes. Stones
+# lie between and beside the sleepers.
+func rail(mesh,z):
+	mesh.box(Vector3(0,.128,z),Vector3(76,.03,.2),"5b3a2a")
+	mesh.box(Vector3(0,.17,z),Vector3(76,.08,.05),"6d4430")
+	mesh.box(Vector3(0,.215,z),Vector3(76,.045,.1),"6a625c")
+	mesh.box(Vector3(0,.2385,z),Vector3(76,.004,.055),"c9c8bf")
+	for i in range(-16,17):
+		mesh.box(Vector3(i,.124,z),Vector3(.24,.02,.32),"4a3a32")
+		if not low:for d in [-.11,.11]:mesh.box(Vector3(i,.15,z+d),Vector3(.05,.05,.05),"8a6a4c")
+	var n=70 if low else 130
+	for i in n:
+		var p=Vector3(-19.+38.*fposmod(i*.618,1.),.03,z+signf(z)*(-.55+1.5*fposmod(i*.377+z,1.)))
+		mesh.solid(p,Vector3(.16+.1*sin(i*2.),.1,.15),["8d857a","6f6860","a39a8b","5c5650"][i%4],.6,Vector3(.4*sin(i),i,.3*cos(i)),5)
+
 func transport(root,armor):
 	parts=Rig.build(root,armor,low)
 	door=parts.door
@@ -190,7 +205,7 @@ func train():
 
 func boat():
 	Craft.boat(rig,low)
-	foam=Craft.part(rig,"wake",Craft.wake,low)
+	foam=Craft.wake(rig)
 
 func gate():
 	var m=Geo.new()
@@ -245,8 +260,8 @@ func step(g,dt):
 		if kind==4:door.position=Vector3(-1.5,2.06,-board*1.6)
 		if parts:Rig.swing(parts,board)
 		if kind==5:
-			foam.position.y=-.074-rig.position.y
-			foam.scale.x=.47+.53*clampf(approach+leave,0.,1.)
+			foam.position.y=-.1-rig.position.y
+			foam.mesh.material.set_shader_parameter("run",clampf((approach+leave)*2.2,.0,1.))
 			foam.visible=approach+leave>.018
 			rig.position.y=sin(t*3.9)*.073
 			rig.rotation.z=.043*sin(t*2.54)

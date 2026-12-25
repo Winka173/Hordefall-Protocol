@@ -223,6 +223,8 @@ func around(g,here,n,least,most,apart):
 		if q==null or absf(q.distance_to(here)-(least+most)*.5)>(most-least)*.5+3.:continue
 		if out.any(func(v):return v.distance_to(q)<apart):continue
 		if q.distance_to(g.expedition.evac.s.pos)<4.:continue
+		# A mast or a nest stands under the sky, not between the shelves of a shop.
+		if Play.houses(g).any(func(b):return roofed(b,q)):continue
 		out.append(q)
 	return out
 
@@ -308,8 +310,8 @@ static func lost(t):
 	return n
 
 func house(g):return g.story.district.buildings[s.house]
-func indoors(g,p):
-	var b=house(g)
+func indoors(g,p):return roofed(house(g),p)
+static func roofed(b,p):
 	var q=(p-b[0]).rotated(b[3]).abs()
 	return q.x<3.75*b[4].footprint.x and q.y<2.9*b[4].footprint.y
 
@@ -434,11 +436,15 @@ func convoy(g,p,dt):
 		node.position=g.surface(row[0],.03*sin(s.t*19.)*float(moving))
 		node.rotation.y=lerp_angle(node.rotation.y,row[1],minf(1.,dt*3.))
 		if is_instance_valid(nodes.get("beam")):nodes.beam.position=g.surface(row[0]+Vector2(sin(row[1]),cos(row[1]))*2.9,1.3)
-		# Whoever stands before the bumper is thrown aside.
+		# Whoever stands before the bumper is thrown aside, and not gently.
 		if moving and was.distance_to(row[0])>.001:
 			for z in g.enemies.duplicate():
 				var off=g.flat(z)-row[0]
-				if z.kind!=7 and off.length()<1.7:z.knock=off.normalized()*5.
+				if z.kind==7 or off.length()>=1.7:continue
+				if z.knock.length()<1.5 and not z.has_meta("nest") and z.health>0:
+					g.damage(z,70,off.normalized(),false,false,"TRUCK")
+					g.sound.warning("rattle",g.flat(z)-p,-9.,.55)
+				if is_instance_valid(z):z.knock=off.normalized()*5.
 		if s.work[0]<.5 and int(s.t*5.)!=int((s.t-dt)*5.):g.air.puff(g.surface(row[0],1.6),Vector3(-.4,1.5,.1),g.air.SMOKE,.5,1.6,2.4,Color("2f2b29"),.6)
 	# Nobody stands inside it.
 	var side=(p-row[0]).rotated(row[1])

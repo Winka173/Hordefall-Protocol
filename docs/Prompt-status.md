@@ -14,13 +14,22 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 ## Chỗ trống lớn, xếp theo mức quan trọng
 
 1. **Chưa có người chơi thật và điện thoại thật.** Độ dài lượt đo bằng bot là 15–18 phút, mục tiêu là 20–30. Đề xuất: chủ dự án chơi 3 lượt ở mức Chuẩn trên máy tính và 1 lượt trên điện thoại, ghi thời gian từng khu. Từ đó chỉnh giờ mở trạm và cỡ đợt lớn trong [horde.gd](../game/horde.gd), không thêm hệ thống mới.
-2. **Mười hai khu còn là đường thẳng:** 11, 17, 18, 20, 21, 23–28 và 32. Hai mươi mốt khu kia đã là vùng rộng, dựng được và đi tới được mọi cửa, đồ và lối thoát ở một seed (25/12/2026, [qa/clinic_reach.gd](../qa/clinic_reach.gd) với `QA_ID`). Fort Bastion và Reactor Zero đang dùng bản nhỏ, bản rộng còn là nháp. Chưa xem gần ở góc máy chơi.
-3. **20 luật chiến dịch không ai gặp.** Trăng máu, mất điện, thế giới cháy và các luật khác chạy được ([protocols.gd](../game/protocols.gd)) nhưng không còn nút mở. Đề xuất: từ khu 2, một trong hai thẻ chọn khu mang sẵn một luật, có hình và một món tốt hơn. Người chơi chọn luật bằng cách chọn đường, không cần trang riêng.
-4. **Sự kiện:** lượt thường cố ý chỉ rút từ 35 trong 80 sự kiện, mỗi khu một. Các sự kiện còn lại (trừ mua bán) gặp ở Vô tận. Không phải lỗi.
+2. **Cả 33 khu đã là vùng rộng** (25/12/2026). Đang bổ sung: cảnh lớn, phần thưởng ở góc xa, lấp sân trống, độ cao cho năm khu, bản thử Dawn Field 500 × 400 m.
+3. **Luật chiến dịch đã gặp được:** từ khu 2, một trong hai thẻ chọn khu có thể mang một trong 15 luật ([qa/twists.gd](../qa/twists.gd) qua).
+4. **Sự kiện:** lượt thường chỉ rút từ 35 trong 80 sự kiện, chuỗi sự kiện chỉ có ở Vô tận. Đang mở rộng (chiều 25/12).
 5. **Vô tận:** cửa hàng có thêm món Tăng lực khi súng đã hết bậc: +8% sát thương mỗi lần, giá 90 rồi tăng 45. Đã chạy [qa/late.gd](../qa/late.gd). Chưa đo cân bằng.
 6. **Mẫu vật** tự đổi thành tiền, mỗi mẫu 2, cuối lượt và khi mở hồ sơ cũ. Trang [research.gd](../game/research.gd) vẫn còn trong code nhưng không có nút vào; các món đã mua vẫn giữ.
 7. **Ác mộng khó dần:** thắng một lần thì lên bậc 9 (dị thể Apex tới sớm, tiền +90%), thắng tiếp thì lên bậc 10 (mất điện, tiền +100%). Không thêm nút. Bậc 1, 2, 4–7 vẫn không chọn được, đúng ý chỉ có ba mức khó.
-8. **Kỷ lục và dấu hoàn thành theo lớp không có trang.** Số vẫn được ghi trong [prestige.gd](../game/prestige.gd). Đề xuất: hiện ba con số tốt nhất ở đầu trang lịch sử và một hàng dấu nhỏ dưới ảnh lớp, không mở trang mới.
+8. **Kỷ lục** đã hiện ở trang lịch sử và trang thắng (25/12). Dấu hoàn thành theo lớp vẫn chưa có trang.
+
+## Đang làm từ chiều 25/12
+
+- Bốn tháp súng và năm drone chưa ai gặp được đưa vào lượt chơi thường. Thẻ cho thấy nó nghiêng về chiêu cuối nào.
+- Sự kiện: mở thêm loại, nối thành chuỗi qua các khu, thưởng gắn với hệ và dạng.
+- Mỗi Alpha có một đòn riêng.
+- Các mục còn mở trong [Visual-backlog.md](Visual-backlog.md).
+
+Sau đó: cân bằng 16 lớp, 20 quái, ba mức khó; chạy hết bộ kiểm tra; đo khựng và Vô tận 2 giờ; xuất bản thử.
 
 ## Đã nối lại trong lần rà này
 
@@ -44,7 +53,7 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 | Mục | Trạng thái | Ghi chú và tệp |
 | --- | --- | --- |
 | 4–5 Vòng chơi, bốn khu | **Có** | Lục đồ, giữ trạm, hạ Alpha, chọn khu. [expedition.gd](../game/expedition.gd) |
-| 5 Nhịp 20–30 phút | **Thiếu** | Bot đi 15–18 phút. Xem chỗ trống 1. |
+| 5 Nhịp 20–30 phút | **Có** một phần | Phần giữa mỗi khu có tám kiểu khác nhau, bot đi 16–18 phút. Chưa đo với người. [rhythm.gd](../game/rhythm.gd) |
 | 6 Bản đồ, chọn 1 trong 2 tuyến | **Có** | 33 khu, thẻ có biểu tượng hệ. [routes.gd](../game/routes.gd) |
 | 6.3 Đổi thẻ tuyến | **Đã bỏ** | Không còn nút, màn hình giữa hai khu chỉ giữ thứ cần. |
 | 7 Điểm khám phá | **Có** | Nhà, hòm, trạm, phòng kín, hộp đen. [front.gd](../game/front.gd), [annex.gd](../game/annex.gd) |
@@ -122,7 +131,7 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 | 10 Chọn đồ khi vào trận | **Đã bỏ** | |
 | 11–13 Nghiên cứu, bản vẽ, hướng loot | **Bị khuất** | Xem chỗ trống 6. [research.gd](../game/research.gd), [focus.gd](../game/focus.gd) |
 | 14 Độ nguy hiểm 0–10 | **Có** ba mức | Xem chỗ trống 7. |
-| 15 Hai mươi luật | **Bị khuất** | Xem chỗ trống 3. [rulebook.gd](../game/rulebook.gd) |
+| 15 Hai mươi luật | **Có** 15 luật | Nằm trên thẻ chọn khu. [protocols.gd](../game/protocols.gd) |
 | 16–20 Thắng, ở lại, cấp Vô tận | **Có** | [operation.gd](../game/operation.gd) |
 | 21 Alpha kéo tới liên tục | **Có** | |
 | 22–23 Quân bạn và can thiệp | **Có** | Vô tận có 15 loại xe và máy bay theo vòng. Trong bốn khu, chúng đến khi giữ trạm. [reinforcement.gd](../game/reinforcement.gd) |
@@ -131,7 +140,7 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 | 28 Kinh tế Vô tận | **Có** | Vừa nối cửa hàng, chưa chạy. |
 | 29 Rút khỏi Vô tận | **Có** | Gọi một lần, chờ 14 giây. |
 | 31 Thành tích | **Có** | 30 huy hiệu trong sổ. Thử thách ngày: **đã bỏ**. |
-| 32, 35 Dấu hoàn thành, kỷ lục | **Bị khuất** | Xem chỗ trống 8. |
+| 32, 35 Dấu hoàn thành, kỷ lục | **Có** một phần | Có kỷ lục, chưa có trang dấu hoàn thành. |
 | 33 Sổ sưu tập | **Có** tám trang | Kiểu kết hợp, đồ gắn, súng, zombie, Alpha, nơi chốn, hộp đen, huy hiệu. Các nhóm khác vẫn được ghi nhưng không hiện. |
 | 34 Lịch sử | **Có** | 30 lượt. |
 | 36 Trường bắn | **Có** | [drill.gd](../game/drill.gd) |
@@ -143,7 +152,7 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 
 | Mục | Trạng thái | Ghi chú và tệp |
 | --- | --- | --- |
-| 5–7 Bản đồ rộng | **Có** một phần | 33 khu. Xem chỗ trống 2. [area.gd](../game/area.gd) |
+| 5–7 Bản đồ rộng | **Có** | Đủ 33 khu. [area.gd](../game/area.gd) |
 | 6 Sinh theo mã trận | **Có** | |
 | 9 Tuyến đi | **Có** | |
 | 10–13 Nhà, 40 loại, trạng thái | **Có** | Nhà bị chiếm, bịt ván, ngập, nhiễm độc, có lính, còn điện. [lots.gd](../game/lots.gd), [rooms.gd](../game/rooms.gd) |
@@ -184,7 +193,7 @@ Khi prompt 01–05 khác [prompt 06](master_prompt_06.md) thì theo prompt 06. B
 | Mở dần kỹ năng và yểm trợ | **Có** | Bỏ qua sau khi thắng một lần. |
 | Ba mức khó | **Có** | |
 | Chơi một tay | **Có** | Trong cài đặt điều khiển. [touch.gd](../game/touch.gd) |
-| Chênh lệch giữa các kiểu dưới 40% | **Thiếu** | Đo ngày 24/12: từ 46% tới 122% tùy súng. |
+| Chênh lệch giữa các kiểu dưới 40% | **Có** | 23% khi lấy trung bình bốn nhóm súng ([qa/combo_power.gd](../qa/combo_power.gd), 25/12). Riêng từng khẩu còn 31–86%. |
 | Giữ 60 khung hình lúc 25 zombie | **Thiếu** | Chưa xác nhận được. Xem [look.md](progress/look.md). |
 
 ## Kết quả chạy thử từ trước

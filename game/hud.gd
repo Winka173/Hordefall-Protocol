@@ -1111,6 +1111,14 @@ func expedition_panel():
 		tint=GOLD
 		timer=ex.lull
 		goal_text="ALPHA SẮP TỚI" if game.language else "ALPHA INCOMING"
+	var beat=ex.beat.line(game) if ex.phase in [ph.EXTRACTION_PREPARATION,ph.HORDE_ASSAULT,ph.BOSS_ENCOUNTER] else null
+	if beat:
+		goal_text=beat.text
+		timer=beat.time
+		tint=PAPER if beat.get("hurt",1.)>.4 else "ff9268"
+	elif ex.beat.s.get("done",false) and ex.phase==ph.HORDE_ASSAULT and ex.lull<=0.:
+		goal_text="CLEAR THE HORDE"
+		timer=0.
 	if game.op.enabled:
 		game.desk.combat(self)
 		if game.op.s.endless:
@@ -1127,7 +1135,10 @@ func expedition_panel():
 	if not game.op.s.endless or not game.op.enabled:label("%d/%d"%[game.room+1,4 if game.op.enabled else 2],at+Vector2(16,23),20,GOLD,0,0)
 	if timer>0.:label(clock(timer),at+Vector2(364,23),25,tint,1,0)
 	fit(goal_text,Vector2(x-(2. if timer>0. else -20.),top+39),236 if timer>0. else 300,24,tint,.5,0)
-	if ex.phase==ph.HORDE_ASSAULT:rect(at+Vector2(3,40),374*minf(1.,float(wave.cleared)/wave.quota),4,tint)
+	if beat:
+		rect(at+Vector2(3,40),374*clampf(beat.share,0.,1.),4,GOLD)
+		for m in beat.marks:waypoint(m,"",GOLD,true)
+	elif ex.phase==ph.HORDE_ASSAULT:rect(at+Vector2(3,40),374*minf(1.,float(wave.cleared)/wave.quota),4,tint)
 	if ex.available() or ex.rewarded:
 		var goal=ex.evac.destination(game)
 		if game.flat(game.player).distance_to(goal)>ex.RANGE:
@@ -1137,7 +1148,7 @@ func expedition_panel():
 		waypoint(e.s.pos,"%s   %d%%"%[Locale.vi(e.NAMES[e.kind]) if game.language else e.NAMES[e.kind],int(e.s.work*100)],"fdc254",true)
 	if wave.lane>=0 and ((approaching and (wave.issued<wave.total or wave.cleared>=wave.quota)) or game.op.s.endless):
 		waypoint(wave.entry(wave.lane),"","ff7750")
-	elif ex.phase==ph.BOSS_ENCOUNTER:
+	elif ex.phase==ph.BOSS_ENCOUNTER and is_instance_valid(game.current_boss) and not(beat and beat.marks):
 		waypoint(game.flat(game.current_boss),"ALPHA","ff7750",true)
 	elif ex.phase==ph.HORDE_ASSAULT and wave.issued>=wave.total and wave.cleared<wave.quota:
 		for z in game.enemies:

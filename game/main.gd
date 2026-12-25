@@ -740,7 +740,10 @@ func choice(action):
 				next_sector(0)
 		"continue":start(true)
 		"pause":pause()
-		"menu":menu()
+		"menu":
+			# The bag opens from the pause page after its save, so what changed there is kept now.
+			keep()
+			menu()
 		"quit":get_tree().quit()
 		"music","effects":
 			# The pages show a bar that goes down in steps, then back to full.
@@ -824,7 +827,8 @@ func _input(e):
 		mouse_mode=true
 		controller=false
 	elif e is InputEventMouseButton:
-		if e.pressed and hud.hit(e.position):return
+		# Turning the wheel over a button must not press it.
+		if e.pressed and e.button_index==MOUSE_BUTTON_LEFT and hud.hit(e.position):return
 		if state!="play":return
 		if e.button_index==MOUSE_BUTTON_LEFT:
 			firing=e.pressed
@@ -1645,6 +1649,12 @@ func recover(z,p,cell,dt):
 	z.position=surface(best)
 	return true
 
+# Two steps from the player the straight line is best, unless a wall lies
+# between. Then the path takes more cells than the distance.
+func parted(cell):
+	for i in maxi(absi(cell.x-centre.x),absi(cell.y-centre.y)):cell=flow[cell]
+	return cell!=centre and flow.has(centre)
+
 func update_enemies(dt):
 	var dest=flat(player)
 	follow_flow(dest)
@@ -1677,12 +1687,15 @@ func update_enemies(dt):
 		var walk=dir
 		var look=dir
 		var cell=nav_cell(p)
-		if dist>2 and flow.has(cell):
+		if flow.has(cell) and (dist>2 or parted(cell)):
 			var next=flow[cell]
 			if next!=cell:walk=p.direction_to(nav_point(next))
 			if z.has_meta("astray"):z.remove_meta("astray")
-		# Beyond the flow window a foe walks straight in and is not lost.
-		elif dist>2 and op.enabled and (not arena.area or maxi(absi(cell.x-origin.x),absi(cell.y-origin.y))<nav_reach-2 or not walkable.has(cell) or z.kind==7) and recover(z,p,cell,frame):continue
+		elif dist>2 and op.enabled:
+			# Beyond the flow window a foe walks straight in. One that was left far
+			# behind hangs on the next house, so it is lost only after longer.
+			var near=not arena.area or maxi(absi(cell.x-origin.x),absi(cell.y-origin.y))<nav_reach-2 or not walkable.has(cell) or z.kind==7
+			if (near or not z.has_meta("objective") and not z.has_meta("den")) and recover(z,p,cell,frame if near else dt*.25):continue
 		var speed=[0,2.29,1.74,3.41,2.09,1.93,1.68,2.16,4.13][z.kind]*z.stride*(1+room*.033)
 		var distracted=false
 		if op.enabled:
@@ -1736,6 +1749,11 @@ func update_enemies(dt):
 		if z.get_meta("haste",0.)>0:speed*=1.43
 		if alpha:
 			speed*=op.threat.alpha.speed(z)
+			var flight=expedition.beat.flee(self,z,p,dt)
+			if flight!=null:
+				walk=flight
+				look=flight if flight!=Vector2.ZERO else dir
+				speed=6.1 if flight!=Vector2.ZERO else 0.
 		elif z.mutation or z.kind==7:
 			var prey=op.team.sense.prey(z) if op.enabled and z.mutation>=21 else null
 			if prey:
@@ -1887,6 +1905,26 @@ func links(cell):
 	if walkable[cell]==null:walkable[cell]=adjacent_cells(cell)
 	return walkable[cell]
 
+# Whoever leans on a wall stands in one of its cells. The path ends on his own
+# side of it, not wherever that cell touches open ground.
+func doorstep(cell,p):
+	var best=[]
+	var near=INF
+	for reach in [1,2]:
+		for x in range(-reach,reach+1):
+			for y in range(-reach,reach+1):
+				var q=cell+Vector2i(x,y)
+				if maxi(absi(x),absi(y))<reach or not walkable.has(q):continue
+				var at=nav_point(q)
+				var gap=at.distance_to(p)
+				# A cell across the wall counts only when nothing else is there.
+				if gap>.01 and shot_limit(p,p.direction_to(at),gap)<gap-.05:gap+=50.
+				if gap<near:
+					near=gap
+					best=[q]
+		if near<50.:break
+	return best
+
 # Changed walls are patched in, and the flow grows a slice per frame while the
 # horde keeps to the last one.
 const SLICE=1800 # microseconds
@@ -1911,7 +1949,7 @@ func follow_flow(dest):
 		i+=1
 		if i%8==0 and Time.get_ticks_usec()>stop:break
 		if maxi(absi(pos.x-from.x),absi(pos.y-from.y))>reach:continue
-		for adj in links(pos):
+		for adj in (links(pos) if pos!=from or walkable.has(pos) else doorstep(pos,dest)):
 			if not next.has(adj):
 				next[adj]=pos
 				queue.append(adj)
@@ -2015,7 +2053,7 @@ func lead(from,to):
 		var pos=queue[i]
 		i+=1
 		if maxi(absi(pos.x-start.x),absi(pos.y-start.y))>reach:continue
-		for adj in links(pos):
+		for adj in (links(pos) if pos!=start or walkable.has(pos) else doorstep(pos,to)):
 			if not out.has(adj):
 				out[adj]=pos
 				queue.append(adj)
@@ -2042,7 +2080,7 @@ func refresh_flow(dest):
 		var pos=queue[i]
 		i+=1
 		if arena.area and maxi(absi(pos.x-cell.x),absi(pos.y-cell.y))>nav_reach:continue
-		for adj in links(pos):
+		for adj in (links(pos) if pos!=cell or walkable.has(pos) else doorstep(pos,dest)):
 			if not flow.has(adj):
 				flow[adj]=pos
 				queue.append(adj)

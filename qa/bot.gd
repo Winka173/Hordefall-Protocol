@@ -3,6 +3,8 @@ extends "balance.gd"
 # foe that carries a part, search nearby houses, answer the call, then fight,
 # step away and throw. Between regions it takes cards, fits, scraps, buys.
 #   QA_JOB 0..15, QA_BATTLE_SEED, QA_DANGER, QA_ROOMS how many regions to play
+#   QA_MAP=<id> opens in that region, for a player who has been here before
+#   QA_RHYTHM=0 plain regions, QA_BEAT=front,nest,... the middle part by region
 # Prints one BOT line of JSON.
 const TASTE=["frame","fo","el","regen","nade2","nadefast"]
 var cost=[0,0,0]
@@ -40,6 +42,19 @@ func shop():
 
 func p0(x):return x.flat(x.player).round()
 
+# Open the run in a given region instead of the drawn one.
+func visit(id):
+	g.op.s.map=id
+	g.op.s.zones=[id]
+	g.op.s.beats=[]
+	g.story.zone=g.op.FORMS[id]
+	g.expedition=g.Expedition.new()
+	g.op.team=g.op.Squad.new()
+	g.op.director=g.op.Events.new()
+	g.op.threat=g.op.Threat.new()
+	g.begin(g.player.health)
+	if g.state=="flight":g.choice("skip")
+
 func goal(p):
 	var b=g.bag
 	var best=null
@@ -57,6 +72,14 @@ func goal(p):
 			far=p.distance_to(g.flat(z))-6.
 	return best
 
+# In the middle part of a region somebody who plays along walks to the work.
+func follow(p,away,dest):
+	var call=g.expedition.beat.aim(g)
+	if call==null or p.distance_to(call)<1.6:return dest
+	var way=path(call)
+	if way==null:way=call
+	return p+away.limit_length(1.5)+p.direction_to(way)*minf(2.2,p.distance_to(call))
+
 func run():
 	g.sound.settings(false,false)
 	g.setting_fx=false
@@ -72,10 +95,16 @@ func run():
 	g.danger=int(option("QA_DANGER",3))
 	seed(g.chosen_seed)
 	var danger=g.danger
+	var Rhythm=preload("res://rhythm.gd")
+	Rhythm.always=option("QA_RHYTHM","1")!="0"
+	var beats=option("QA_BEAT","").split(",",false)
+	var told=true
+	if option("QA_MAP","")!="":g.account.wins=1
 	g.choice("hq")
 	g.danger=danger
 	g.choice("deploy")
 	g.choice("skip")
+	if option("QA_MAP","")!="":visit(int(option("QA_MAP",0)))
 	var o=g.op
 	var b=g.bag
 	var last=int(option("QA_ROOMS",4))
@@ -93,7 +122,7 @@ func run():
 		if frame%60==0 and OS.has_environment("QA_TALK"):printerr(frame," ",g.state," t ",roundi(g.run_time_total)," wall ",(Time.get_ticks_msec()-walls)/1000," ",p0(g)," hp ",roundi(g.player.health)," near ",g.story.near.kind if g.story.near else "-"," foes ",g.enemies.size()," cost ",cost.map(func(v):return v/1000)," cells ",g.flow.size()," errand ",[errand.get("kind"),errand.get("status"),errand.pos.round()] if errand else "-"," to ",headed)
 		var ex=g.expedition
 		if g.state in ["paths","decision"]:
-			bot.rooms.append([roundi(g.run_time_total-mark),o.s.damage_taken-hurt,roundi(g.player.health),g.scrap,b.s.found.size()])
+			bot.rooms.append([roundi(g.run_time_total-mark),o.s.damage_taken-hurt,roundi(g.player.health),g.scrap,b.s.found.size(),ex.beat.s.kind,ex.beat.s.get("won",true)])
 			mark=g.run_time_total
 			hurt=o.s.damage_taken
 			if g.state=="decision" or g.room+1>=last:break
@@ -106,10 +135,16 @@ func run():
 			await process_frame
 			continue
 		if g.state!="play":break
+		Rhythm.want=beats[g.room%beats.size()] if beats else ""
 		if ex.phase!=prev:
 			prev=ex.phase
 			center=g.flat(g.player)
-			print("room ",g.room," phase ",prev," t ",roundi(g.run_time_total)," hp ",roundi(g.player.health)," kills ",g.kills," wall ",(Time.get_ticks_msec()-walls)/1000," at ",p0(g)," ",g.mix.title(g))
+			print("room ",g.room," map ",o.s.map," phase ",prev," t ",roundi(g.run_time_total)," hp ",roundi(g.player.health)," kills ",g.kills," wall ",(Time.get_ticks_msec()-walls)/1000," at ",p0(g)," ",g.mix.title(g))
+			if prev<=3:told=false
+			if prev==3 and ex.beat.live():print("beat ",ex.beat.s.kind," path ",roundi(ex.beat.Play.span(ex.beat.s.path))," spots ",ex.beat.s.spots.map(func(v):return v.round()))
+		if not told and ex.beat.s.get("done",false):
+			told=true
+			print("beat over ",ex.beat.s.kind," won ",ex.beat.s.won," after ",roundi(ex.beat.s.t)," s, issued ",ex.horde.issued,"/",ex.horde.total)
 		if bot.gun2<0 and b.s.guns:bot.gun2=roundi(g.run_time_total)
 		var p=g.flat(g.player)
 		var u0=Time.get_ticks_usec()
@@ -149,6 +184,7 @@ func run():
 				if gap.length()<5.5:away+=gap.normalized()*(5.5-gap.length())
 			dest=p+away.limit_length(2.)+(center-p)*.12+Vector2.from_angle(g.run_time_total*.7)*.7
 			if ex.lull>0. and goal(p)!=null:dest=path(goal(p))
+			dest=follow(p,away,dest)
 		var step=dodge(p)
 		if step!=null:dest=step
 		if g.state!="play":continue
@@ -162,9 +198,12 @@ func run():
 			still_at=p
 			still=0.
 		still+=1./30.
+		if still>2.5:careful=true
+		elif p.distance_to(still_at)>1.2:careful=false
 		if still>8. and ex.phase<=2 or still>8. and ex.phase==6:
 			still=0.
 			bot.stuck=bot.get("stuck",0)+1
+			if bot.stuck%25==0:print("stuck at ",p.round()," to ",headed," exit ",ex.evac.destination(g)," path ",path(ex.evac.destination(g))," carry ",g.enemies.filter(func(z):return z.has_meta("carry")).map(func(z):return g.flat(z).round())," ground ",b.s.ground.map(func(r):return [r.kind,r.pos.round(),r.n in shun]))
 			if errand and not (errand.has("status") and p.distance_to(errand.pos)<4.):skipped.append(errand)
 			for r in b.s.ground:
 				if headed!=null and r.pos.distance_to(headed)<1.5:shun.append(r.n)

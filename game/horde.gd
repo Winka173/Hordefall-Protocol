@@ -232,15 +232,21 @@ func wave(game,dt,late,boss_due):
 		var flank=point(game,game.op.threat.second)
 		if flank!=null:p=flank
 	if planned and not dug:p=game.feel.entrances.offer(game,p,issued)
+	# A nest sends its own out, and a pack is made of one kind.
+	var beat=game.expedition.beat
+	var den=beat.source(game) if not dug else null
+	if den!=null:p=den
+	var leader=beat.leader(game)
+	if leader<0 and planned:leader=tactics.lead(game,issued)
 	var present=game.enemies.size()
-	if not dug:deploy(game,p,2 if late else 1,true,tactics.lead(game,issued) if planned else -1)
+	if not dug:deploy(game,p,2 if late else 1,true,leader)
 	game.feel.entrances.admit(game,present)
 	# Send a compact group, then leave time to reload before the next one.
 	var tier=int(late)
 	var within=issued-first if late else issued
-	var beat=[PACKS[tier],INTERVALS[tier]*PACKS[tier]-STAGGER*(PACKS[tier]-1),STAGGER]
-	if planned:beat=tactics.rhythm(game,beat[1],beat[0],INTERVALS[tier],STAGGER)
-	cooldown=beat[1] if within%beat[0]==0 else beat[2]
+	var gap=[PACKS[tier],INTERVALS[tier]*PACKS[tier]-STAGGER*(PACKS[tier]-1),STAGGER]
+	if planned:gap=tactics.rhythm(game,gap[1],gap[0],INTERVALS[tier],STAGGER)
+	cooldown=gap[1] if within%gap[0]==0 else gap[2]
 	if game.op.enabled:
 		var s=game.op.s
 		cooldown*=clampf(.86+.14*int(s.thinned)-.05*s.risk-.025*s.danger-.09*int(game.op.Rules.active(s,game.op.Rules.BLOOD)),.65,1.18)

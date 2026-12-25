@@ -50,11 +50,22 @@ static func rock(b):
 			var v=d[j*nx+i]
 			if v>=0.:continue
 			var n=sort.call(i,j)
-			tops[j*nx+i]=lerpf(rise(n.y/maxf(.01,n.length())),3.5+.35*sin(i*1.7+j*.9),smoothstep(0.,4.2,-v))
+			tops[j*nx+i]=lerpf(rise(n.y/maxf(.01,n.length())),3.5+.35*sin(i*1.7+j*.9)*(1.-smoothstep(5.,6.7,-v)),smoothstep(0.,4.2,-v))
 	var up=Vector3.UP
 	var run=0
+	# Rock far from any hall is level: long strips instead of a sheet per square.
+	var strip=Rect2()
 	for j in ny-1:
 		for i in nx-1:
+			var k0=j*nx+i
+			if d[k0]<-6.75 and d[k0+1]<-6.75 and d[k0+nx]<-6.75 and d[k0+nx+1]<-6.75:
+				var o=f.origin+Vector2(i,j)*s
+				var key=floorf((o.x+s*.5)/b.CHUNK)
+				if strip.size.x>0. and strip.size.x<s*5. and strip.end.x>o.x-.1 and strip.position.y==o.y and floorf((strip.position.x+s*.5)/b.CHUNK)==key:strip.size.x+=s
+				else:
+					slab(b,strip)
+					strip=Rect2(o,Vector2(s,s))
+				continue
 			var ids=[j*nx+i,j*nx+i+1,(j+1)*nx+i+1,(j+1)*nx+i]
 			var full=0
 			for k in ids:full+=int(d[k]<0.)
@@ -82,17 +93,21 @@ static func rock(b):
 			for k in range(1,ring.size()-1):
 				if (ring[k+1]-ring[0]).cross(ring[k]-ring[0]).dot(up)<0.:earth.tri(ring[0],ring[k+1],ring[k],c)
 				else:earth.tri(ring[0],ring[k],ring[k+1],c)
-			var home=b.area.inside(mid)
 			if full==4:continue
+			var home=b.area.inside(mid)
 			for k in range(0,cut.size()-1,2):
 				run+=1
 				lining(b,cut[k],cut[k+1],mid,raw,home,run)
+	slab(b,strip)
 	# Behind the walls: squares half as wide, joined to as few boxes as possible.
 	var w2=nx*2
 	var h2=ny*2
 	solid.resize(w2*h2)
 	for j in h2:
 		for i in w2:
+			# Open floor and squares that touch it need no look at the outline.
+			var k0=(j>>1)*nx+(i>>1)
+			if i>>1<nx-1 and j>>1<ny-1 and minf(minf(d[k0],d[k0+1]),minf(d[k0+nx],d[k0+nx+1]))>=-1.:continue
 			var p=f.origin+Vector2(i+.5,j+.5)*s*.5
 			solid[j*w2+i]=int(f.gap(p)<-1. and b.area.inside(p))
 	for j in h2:
@@ -112,6 +127,15 @@ static func rock(b):
 			for y in h:
 				for x in w:solid[(j+y)*w2+i+x]=0
 			b.wall(f.origin+Vector2(i+w*.5,j+h*.5)*s*.5,0.,Vector2(w,h)*s*.25)
+
+static func slab(b,r):
+	if r.size.x<=0.:return
+	b.own(r.position+Vector2(b.plan.CELL*.5,b.plan.CELL*.5))
+	var g=b.arena.stock
+	g.at()
+	var a=Vector3(r.position.x,3.5,r.position.y)
+	var c=Color("3b3835").darkened(.09+.05*sin(a.x*.1+a.z*.06)+.05*Own.hash_(a.x,a.z))
+	face(g,a,a+Vector3(r.size.x,0,0),a+Vector3(r.size.x,0,r.size.y),a+Vector3(0,0,r.size.y),c,Vector3.UP)
 
 # One stretch of wall from a to c, both given at their upper edge.
 static func lining(b,a,c,mid,raw,home,run):

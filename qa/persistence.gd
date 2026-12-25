@@ -81,7 +81,7 @@ func run():
 	await disk()
 	ex=g.expedition
 	check(ex.evac.marker!=null and ex.phase==3,"field evac not restored")
-	for i in 1500:
+	for i in 3200:
 		ex.update(g,.1)
 		if ex.phase==5:break
 		if i%8==0:kill()

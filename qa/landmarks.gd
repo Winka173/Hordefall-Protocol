@@ -103,6 +103,9 @@ func survey(id):
 	var road=99.
 	var cover=99.
 	var loop=99.
+	# On a hill the monument stands higher, and it hides the ground behind it.
+	var land=0. if not arena.area else arena.area.height(mark.pos)
+	var veil={}
 	for part in t.parts:
 		var v=part.mesh.get_faces()
 		tris+=v.size()/3
@@ -111,17 +114,21 @@ func survey(id):
 			low=minf(low,q.y)
 			var f=Vector2(q.x,q.z)
 			road=minf(road,side*f.dot(Road.street(0,1)))
-			cover=minf(cover,side*(f-Vector2(0,q.y*27./22.15)).dot(Road.street(0,1)))
+			if arena.area:
+				var back=f-Vector2(0,(q.y-land)*27./22.15)
+				veil[(f-Vector2(0,(q.y-arena.area.height(back))*27./22.15)).snapped(Vector2.ONE*.5)]=true
+			else:cover=minf(cover,side*(f-Vector2(0,q.y*27./22.15)).dot(Road.street(0,1)))
 			loop=minf(loop,arena.detour.road_distance(f.rotated(-Road.FORWARD.angle())))
 	check(tris<12500,"%d heavy landmark %d"%[id,tris])
-	check(low<.06,"%d floating %.2f"%[id,low])
+	check(low-land<.06,"%d floating %.2f"%[id,low-land])
 	if arena.area:
 		# On a planned map the roads run anywhere: measure to the nearest one.
 		road=99.
 		for w in t.bounds:
 			for c in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2.ZERO]:road=minf(road,arena.area.road_gap(w[0]+(c*w[2]).rotated(-w[1]))+5.)
 	check(road>4.95,"%d landmark on road %.2f"%[id,road])
-	check(side<0 or cover>3.6,"%d landmark hides lane %.2f"%[id,cover])
+	for p in veil:cover=minf(cover,arena.area.road_gap(p)+4.7)
+	check((side<0 and not arena.area) or cover>3.6,"%d landmark hides lane %.2f"%[id,cover])
 	check(arena.area or loop>2.6,"%d landmark on detour"%id)
 	for house in arena.get_meta("district").buildings:
 		var front=Vector2.DOWN.rotated(-house[3])

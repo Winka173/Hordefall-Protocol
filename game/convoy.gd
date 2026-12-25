@@ -3,6 +3,8 @@ const Base=preload("res://airbase.gd")
 const Geo=preload("res://geometry.gd")
 const Ride=preload("res://driving.gd")
 const Garage=preload("res://garage.gd")
+const Hoist=preload("res://hoist.gd")
+const Under=preload("res://underground.gd")
 const ROAD=Vector2(.76,.65)
 var vehicle
 var model
@@ -262,10 +264,16 @@ func request(game):
 	game.sound.play("radio")
 
 func launch(game,target,axis,time):
-	var plane=Garage.detail_plane(Base.aircraft(true)).build(game.level,Geo.Paint.AIRCRAFT)
-	Base.propellers(plane)
-	plane.rotation.y=atan2(axis.x,axis.y)
-	plane.scale=Vector3.ONE*1.16
+	var plane
+	if Under.at(game.arena):
+		# No plane under rock: a rack of rockets rises and fires the same three.
+		plane=Hoist.raise(game,"rockets",Under.spot(game,game.flat(game.player)))
+		if bombing:bombing.stream=preload("res://sounds/jet.wav")
+	else:
+		plane=Garage.detail_plane(Base.aircraft(true)).build(game.level,Geo.Paint.AIRCRAFT)
+		Base.propellers(plane)
+		plane.rotation.y=atan2(axis.x,axis.y)
+		plane.scale=Vector3.ONE*1.16
 	run={"node":plane,"time":time,"target":target,"axis":axis,"payload":[]}
 	for i in 3:
 		var pos=target+axis*(i-1)*3.62
@@ -286,17 +294,28 @@ func update_strike(game,dt):
 	var t=run.time
 	var axis=run.axis
 	var center=run.target
-	var p=center+axis*((t-1.27)*16.16)
-	run.node.position=game.world(p,6.84+maxf(0,t-1.65)*2.47)
-	run.node.rotation.z=.109*sin(2.*t)
-	for prop in run.node.get_children():prop.rotation.z=t*38.
+	var rack=run.node is Hoist
+	if rack:
+		run.node.pose(smoothstep(0.,1.,t)-smoothstep(2.5,3.1,t))
+		run.node.look(game.flat(run.node),center)
+	else:
+		var p=center+axis*((t-1.27)*16.16)
+		run.node.position=game.world(p,6.84+maxf(0,t-1.65)*2.47)
+		run.node.rotation.z=.109*sin(2.*t)
+		for prop in run.node.get_children():prop.rotation.z=t*38.
 	for item in run.payload.duplicate():
 		var remain=item[1]-t
 		var fall=clampf(1.-remain/.814,0.,1.)
 		item[2].get_child(0).scale=Vector3.ONE*(.26+.74*clampf(remain/1.7,0.,1.))
 		if remain<.814:
 			item[3].visible=true
-			item[3].position=game.world(item[0]-axis*remain*16.16,7.53*(1.-fall*fall))
+			if rack:
+				var from=run.node.muzzle()
+				var to=game.world(item[0],0.)
+				item[3].position=from.lerp(to,fall)+Vector3.UP*sin(fall*PI)*2.6
+				var way=(to-from+Vector3.UP*cos(fall*PI)*PI*2.6).normalized()
+				item[3].basis=Basis(Quaternion(Vector3.DOWN,way)) if way.y<.999 else Basis.IDENTITY
+			else:item[3].position=game.world(item[0]-axis*remain*16.16,7.53*(1.-fall*fall))
 		if remain<=0.:
 			item[2].queue_free()
 			item[3].queue_free()

@@ -5,6 +5,7 @@ extends RefCounted
 # that falls, one more mist sheet in thick air and three small lamps.
 const Routes=preload("res://routes.gd")
 const Geo=preload("res://geometry.gd")
+const Under=preload("res://underground.gd")
 enum {CLEAR,OVERCAST,FOG,RAIN,STORM,SNOW,ASH,DUST,SPORES}
 const NAMES=["CLEAR","OVERCAST","FOG","RAINFALL","THUNDERSTORM","SNOWFALL","ASH FALL","DUST WIND","SPORE DRIFT"]
 const NAMES_VI=["Quang đãng","Nhiều mây","Sương mù","Mưa","Mưa giông","Tuyết rơi","Tro bay","Gió bụi","Bào tử bay"]
@@ -51,7 +52,7 @@ const SKIES={1:[26,26,14,22,12,0,0,0,0],6:[20,26,6,14,8,0,26,0,0],8:[18,18,24,26
 	11:[16,16,18,30,20,0,0,0,0],12:[36,16,24,16,8,0,0,0,0],13:[32,16,10,14,10,0,0,18,0],14:[12,14,34,18,8,0,0,0,14],
 	15:[26,16,4,6,4,0,0,44,0],16:[8,18,0,0,0,74,0,0,0],17:[8,18,0,0,4,0,70,0,0],18:[18,18,20,10,14,20,0,0,0],
 	20:[22,28,20,14,16,0,0,0,0],21:[24,20,16,14,6,0,0,0,20],22:[24,26,14,20,16,0,0,0,0],23:[22,28,8,16,8,0,18,0,0],
-	25:[60,26,14,0,0,0,0,0,0],26:[20,24,18,16,8,0,0,0,14],27:[30,20,10,12,14,0,0,14,0],28:[4,12,20,6,6,0,0,0,52],29:[50,16,26,8,0,0,0,0,0],
+	25:[100,0,0,0,0,0,0,0,0],26:[20,24,18,16,8,0,0,0,14],27:[30,20,10,12,14,0,0,14,0],28:[4,12,20,6,6,0,0,0,52],29:[50,16,26,8,0,0,0,0,0],
 	30:[38,10,0,6,6,0,0,40,0],31:[12,16,30,22,20,0,0,0,0],32:[34,20,20,18,8,0,0,0,0]}
 # What a sky can turn into. The region must know that weather as well.
 const NEXT=[[OVERCAST,FOG,DUST],[RAIN,CLEAR,SNOW,ASH],[CLEAR,OVERCAST],[STORM,OVERCAST,FOG],[RAIN,OVERCAST],[OVERCAST,CLEAR],[OVERCAST,CLEAR],[CLEAR,OVERCAST],[FOG,OVERCAST]]
@@ -73,9 +74,9 @@ const DAY=[
 # after dark. Only the balance of the colours counts, never the strength.
 const GRADE={"homes":["fff0d2","b6ccff"],"city":["f1eaf4","c9c0ff"],"clinic":["e0f3ee","a9e2ec"],"guard":["f0ecd2","bfd2e4"],
 	"works":["f8e4cc","d3c4e2"],"farm":["ffe7b4","c2ccf4"],"woods":["e2f0d2","a6d6e4"],"marsh":["e2f0bc","a4e2c4"],"rock":["ffddac","d2c2ec"],
-	"snow":["deecff","acd0ff"],"ash":["f6d8c6","e4b8c4"],"coast":["dcf0f8","a0d6f2"],"plant":["e8f4d2","b0ecc4"],"hive":["f6d4d0","e8a8d0"]}
+	"snow":["deecff","acd0ff"],"ash":["f6d8c6","e4b8c4"],"coast":["dcf0f8","a0d6f2"],"plant":["e8f4d2","b0ecc4"],"hive":["f6d4d0","e8a8d0"],"under":["f4ead8","f2e8d6"]}
 const CAST=["homes","city","clinic","city","homes","guard","works","farm","coast","city","city","coast","woods","farm","marsh","rock","snow","ash",
-	"guard","guard","clinic","clinic","plant","works","guard","guard","clinic","guard","hive","farm","rock","coast","farm"]
+	"guard","guard","clinic","clinic","plant","works","guard","under","clinic","guard","hive","farm","rock","coast","farm"]
 
 static func cast(region,night):
 	var row=GRADE[CAST[clampi(region,0,CAST.size()-1)]]
@@ -175,6 +176,8 @@ func prepare(g):
 		var row=plan(g.run_seed,g.room,g.op.s.map)
 		s={"room":g.room,"map":g.op.s.map,"kind":row.kind,"past":row.kind,"then":row.then,"at":row.at,"clock":row.clock,"t":0.,"mix":1.,"wet":LOOK.wet[row.kind]*.7,"lay":LOOK.lay[row.kind]*.6,"cover":row.kind if LOOK.lay[row.kind]>0. else -1,"turns":0}
 		if g.op.Rules.active(g.op.s,g.op.Rules.DARK):s.clock=24.
+	# An older save may still carry a fog into the rock.
+	if Under.at(g.arena):s.merge({"kind":CLEAR,"past":CLEAR,"then":-1,"wet":0.,"lay":0.,"cover":-1},true)
 	rng.seed=g.run_seed*61+g.room*17+int(s.t)
 	arena=g.arena
 	arena.weather=self
@@ -213,11 +216,12 @@ static func sample(clock):
 # Every light value of the map comes from here. Scenery calls it as well when
 # somebody flips `night` by hand, for pictures and for the lab.
 func light(a,outage=false):
-	if a.ground_material and a.night!=(dark>.45):
+	var under=Under.at(a)
+	if a.ground_material and not under and a.night!=(dark>.45):
 		s.clock=24. if a.night else 12.
-	var row=sample(s.clock)
+	var row=Under.light(outage) if under else sample(s.clock)
 	dark=row[6]
-	if outage:
+	if outage and not under:
 		row=sample(24.)
 		row[1]=.18
 	if not a.sun or not a.ground_material:return
@@ -302,6 +306,12 @@ static func plain(a,outage=false):
 
 # The sun stands low at both ends of the day and keeps still inside a zone.
 func aim_sun(sun):
+	if Under.at(arena):
+		# Light from the ceiling. Shadows come from the torch alone, which also
+		# saves drawing every hall a second time.
+		sun.look_at_from_position(Vector3.ZERO,Vector3(.22,-1.,-.4))
+		sun.shadow_enabled=false
+		return
 	var h=fposmod(s.clock,24.)
 	var low=maxf(1.-absf(h-6.)/2.6,1.-absf(h-18.)/2.2)
 	if low<=0.:return
@@ -594,6 +604,9 @@ static func icon(h,p,kind,tint):
 func board(h,c):
 	if not active:return
 	var vi=h.game.language==1
+	if Under.at(arena):
+		h.label("DƯỚI LÒNG ĐẤT" if vi else "UNDERGROUND",c+Vector2(-503,-240),19,"d6e4ee",0)
+		return
 	icon(h,c+Vector2(-494,-240),int(s.kind),"d6e4ee")
 	h.label(title(int(s.kind),vi)+"   /   "+(HOURS_VI[hour(s.clock)].to_upper() if vi else HOURS[hour(s.clock)]),c+Vector2(-472,-240),19,"d6e4ee",0)
 	h.label(EFFECTS_VI[int(s.kind)] if vi else EFFECTS[int(s.kind)],c+Vector2(0,238),18,"d6e4ee")

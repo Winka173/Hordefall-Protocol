@@ -1,5 +1,6 @@
 extends RefCounted
 const Area=preload("res://area.gd")
+const Under=preload("res://underground.gd")
 const Routes=preload("res://routes.gd")
 const C=preload("res://catalog.gd")
 const Events=preload("res://events.gd")
@@ -116,6 +117,7 @@ func enter(game):
 		var jobs=[]
 		for group in [combat,aid,supply]:
 			var fit=tactics.calls(self,group) if Tactics.paired(game) else group
+			if Under.at(game.arena):fit=Under.calls(fit)
 			jobs.append(fit[radio.randi_range(0,fit.size()-1)])
 		if Tactics.paired(game):director.thin(game,jobs)
 		if game.bag.on:
@@ -224,7 +226,7 @@ func support(game,id):
 			s.thinned=true
 			game.blast(p,6.,87)
 	game.sound.play("radio")
-	game.notify_player(C.SUPPORT[id][0].to_upper())
+	game.notify_player(Under.support(game,id).to_upper())
 
 func request_support(game):
 	if Rules.active(s,Rules.ISOLATED) or s.calls<=0 or s.cool>0 or game.state!="play" or military.busy(game):return
@@ -290,7 +292,7 @@ func leave(game):
 		# One call, a short wait anywhere on the field, then the door is open.
 		if s.evac_in<0.:
 			s.evac_in=14.
-			game.story.say(game,"HELICOPTER CALLED    /    14 SECONDS")
+			game.story.say(game,(Under.LIFT if Under.at(game.arena) else "HELICOPTER")+" CALLED    /    14 SECONDS")
 			threat.noise(game.expedition.evac.s.pos,"signal",18.,4.,3.)
 		elif s.evac_in==0.:departure.start(game,-1)
 		return
@@ -386,7 +388,7 @@ func endless(game,delta):
 	s.overtime+=delta
 	if s.evac_in>0. and threat.alpha.moves.jam<=0.:
 		s.evac_in=maxf(0.,s.evac_in-delta)
-		if s.evac_in==0.:game.story.say(game,"LANDING ZONE READY    /    RETURN TO RELAY")
+		if s.evac_in==0.:game.story.say(game,(Under.LIFT+" READY" if Under.at(game.arena) else "LANDING ZONE READY")+"    /    RETURN TO RELAY")
 	if s.overtime>=s.next_patrol and not Rules.active(s,Rules.ISOLATED) and not military.busy(game):
 		var id=military.ROTATION[s.interventions%military.ROTATION.size()]
 		if not military.deploy(game,id):military.deploy(game,6)

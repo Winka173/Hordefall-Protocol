@@ -3,6 +3,7 @@ extends RefCounted
 # flare drop, an engineer team and a siren truck. One at a time. The record `s`
 # holds only plain values, so a save made halfway resumes at the same second.
 const Models=preload("res://aux_models.gd")
+const Under=preload("res://underground.gd")
 const Road=preload("res://district.gd")
 const Atlas=preload("res://atlas.gd")
 enum {DOZER,DROP,CREW,SIREN}
@@ -283,7 +284,7 @@ func build(g):
 		g.sound.loop(audio.stream)
 	audio.volume_db=-11. if s.id==DROP else -21.
 	audio.pitch_scale=.62 if s.id==DOZER else 1.
-	if g.setting_fx and (s.id!=DROP or s.t<2.):audio.play()
+	if g.setting_fx and (s.id!=DROP or s.t<2. and not Under.at(g.arena)):audio.play()
 	extra=[]
 	visuals=[]
 	if s.id==DROP:
@@ -415,7 +416,9 @@ func pose_drop(g,_dt):
 	var t=s.t
 	var run=(t-1.75)*15.5
 	var body=rig.root
-	body.visible=t<4.6
+	# Under rock the air shafts let the canisters go, no plane passes.
+	var under=Under.at(g.arena)
+	body.visible=t<4.6 and not under
 	if body.visible:
 		body.position=g.world(s.center+s.dir*run,8.2+.02*run*run*float(run>0.)*.6)
 		body.rotation=Vector3(-.04 if run<0. else -.12,atan2(s.dir.x,s.dir.y),.05*sin(t*2.))
@@ -428,7 +431,7 @@ func pose_drop(g,_dt):
 			if d[3]:continue
 			var fall=(t-d[1])/.8
 			n.visible=fall<1.
-			n.position=g.world(d[0]-s.dir*(1.-fall)*3.,7.6*(1.-fall*fall)+.2)
+			n.position=g.world(d[0]-s.dir*(1.-fall)*3.,(3.6 if under else 7.6)*(1.-fall*fall)+.2)
 			n.rotation=Vector3(fall*7.,i,fall*3.)
 			if fall>=1.:
 				d[3]=true
@@ -439,7 +442,7 @@ func pose_drop(g,_dt):
 		var age=t-d[1]
 		d[3]=t<s.life-1.5
 		n.visible=d[3]
-		n.position=g.surface(d[0]+Vector2(sin(age*1.1+i),cos(age*.9))*.35,maxf(1.1,7.-age*.62))
+		n.position=g.surface(d[0]+Vector2(sin(age*1.1+i),cos(age*.9))*.35,maxf(1.1,(3.4 if under else 7.)-age*.62))
 		n.rotation=Vector3(.12*sin(age*1.7),age*.3,.12*cos(age*1.4))
 		if n.visible and int(age*14.)!=int((age-_dt)*14.):
 			var at=n.position-Vector3.UP*.35

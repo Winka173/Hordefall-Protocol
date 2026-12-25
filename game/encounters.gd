@@ -4,6 +4,7 @@ extends RefCounted
 # machines on site, the hazard and the reward. Everything that matters is kept in
 # the job row, so a checkpoint can rebuild the scene in the middle of a call.
 const Road=preload("res://district.gd")
+const Under=preload("res://underground.gd")
 const Props=preload("res://encounter_props.gd")
 const Deals=preload("res://deals.gd")
 const Marks=preload("res://ground_marks.gd")
@@ -397,7 +398,7 @@ static func show(g,e,j):
 		e.prop.position=g.surface(seat(j))
 		e.prop.rotation.y=.22*sin(j.id*1.7)
 		if j.id==39 and j.house>=0:e.prop.rotation.y=g.story.district.buildings[j.house][3]
-	if opt(j,"plane") and j.age<3.2:
+	if opt(j,"plane") and j.age<3.2 and not Under.at(g.arena):
 		scene.plane=Props.plane(g)
 		scene.chute=Props.node(e.prop,"chute")
 		scene.chute.position.y=.5
@@ -429,8 +430,9 @@ static func show(g,e,j):
 			if f[2]==1:n.visible=false
 	match j.id:
 		19,22:
-			scene.bird=Props.bird(g)
-			scene.bird.visible=j.fly>0.
+			if not Under.at(g.arena):
+				scene.bird=Props.bird(g)
+				scene.bird.visible=j.fly>0.
 		37:
 			scene.gas=g.disc(j.pos,2.7,"a9cf3c",.26,"pool")
 		57:

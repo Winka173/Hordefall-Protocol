@@ -242,7 +242,8 @@ func aim(g,z,p,dist,dt):
 func objective(g):
 	var ev=g.expedition.evac
 	if ev.kind in [1,2,9] and not ev.s.settled and g.expedition.phase>=3:return ev.s.pos
-	return g.op.director.bait()
+	var beat=g.expedition.beat.bait()
+	return beat if beat!=null else g.op.director.bait()
 
 # Advanced infected step round a fire once. Common ones still run through it.
 func wary(g,z,p,walk):

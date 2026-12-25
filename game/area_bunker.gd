@@ -90,10 +90,10 @@ func _init():prepare()
 # ---- the rock --------------------------------------------------------------
 const CELL=3.
 const WIDE=3.2           # walk on both sides of a road in a tunnel
-var origin=Vector2(-225,-180)
-var wide=152
-var deep=128
-var field
+var origin:=Vector2(-225,-180)
+var wide:=152
+var deep:=128
+var field:PackedFloat32Array
 var rough
 static var dug={}
 
@@ -111,36 +111,48 @@ func carve():
 	f.fill(-7.)
 	var r=PackedByteArray()
 	r.resize(wide*deep)
+	# Plain typed loops: this runs over some hundred thousand pairs.
 	for row in ROOMS:
-		var poly=PackedVector2Array(row[4].map(v2))
-		each(poly,7.,func(k,p):
-			var d=INF
-			for i in poly.size():d=minf(d,Geometry2D.get_closest_point_to_segment(p,poly[i],poly[(i+1)%poly.size()]).distance_to(p))
-			if not Geometry2D.is_point_in_polygon(p,poly):d=-d
-			if row[3]:d+=1.1*sin(p.x*.37+p.y*.21)+.9*sin(p.y*.45-p.x*.19)
-			if d>f[k]:
-				f[k]=d
-				r[k]=int(row[3]))
+		var poly:=PackedVector2Array(row[4].map(v2))
+		var bare:bool=row[3]
+		var n:=poly.size()
+		var box:=within(poly,7.)
+		for j in range(box.position.y,box.end.y):
+			for i in range(box.position.x,box.end.x):
+				var p:=origin+Vector2(i,j)*CELL
+				var d:=INF
+				for e in n:d=minf(d,Geometry2D.get_closest_point_to_segment(p,poly[e],poly[(e+1)%n]).distance_squared_to(p))
+				d=sqrt(d)
+				if not Geometry2D.is_point_in_polygon(p,poly):d=-d
+				if bare:d+=1.1*sin(p.x*.37+p.y*.21)+.9*sin(p.y*.45-p.x*.19)
+				var k:=j*wide+i
+				if d>f[k]:
+					f[k]=d
+					r[k]=int(bare)
 	var runs=lines.map(func(l):return [l[1]+WIDE,l[2]])+SPURS.map(func(v):return [v[0],Area.smooth(v[1].map(v2))])
 	for v in runs:
 		for i in v[1].size()-1:
 			var a=v[1][i]
 			var c=v[1][i+1]
-			each([a,c],v[0]+7.,func(k,p):
-				var d=v[0]-Geometry2D.get_closest_point_to_segment(p,a,c).distance_to(p)
-				if d>f[k]:
-					f[k]=d
-					r[k]=0)
+			var box:=within([a,c],v[0]+7.)
+			for y in range(box.position.y,box.end.y):
+				for x in range(box.position.x,box.end.x):
+					var p:=origin+Vector2(x,y)*CELL
+					var d:float=v[0]-Geometry2D.get_closest_point_to_segment(p,a,c).distance_to(p)
+					var k:=y*wide+x
+					if d>f[k]:
+						f[k]=d
+						r[k]=0
 	dug={"field":f,"rough":r}
 
-func each(points,far,what):
+# Corners of the grid no further than this from the points.
+func within(points,far)->Rect2i:
 	var box=Rect2(points[0],Vector2.ZERO)
 	for p in points:box=box.expand(p)
 	box=box.grow(far)
 	var from=((box.position-origin)/CELL).floor().max(Vector2.ZERO)
 	var to=((box.end-origin)/CELL).ceil().min(Vector2(wide-1,deep-1))
-	for j in range(int(from.y),int(to.y)+1):
-		for i in range(int(from.x),int(to.x)+1):what.call(j*wide+i,origin+Vector2(i,j)*CELL)
+	return Rect2i(Vector2i(from),Vector2i(to-from)+Vector2i.ONE)
 
 func gap(p):
 	var q=(p-origin)/CELL
@@ -154,9 +166,11 @@ func raw(p):
 	var q=((p-origin)/CELL).round().clamp(Vector2.ZERO,Vector2(wide-1,deep-1))
 	return rough[int(q.y)*wide+int(q.x)]==1
 
+static var outlines=[]
 func hall(p)->Array:
-	for row in ROOMS:
-		if Geometry2D.is_point_in_polygon(p,PackedVector2Array(row[4].map(v2))):return row
+	if outlines.is_empty():outlines=ROOMS.map(func(row):return PackedVector2Array(row[4].map(v2)))
+	for i in ROOMS.size():
+		if Geometry2D.is_point_in_polygon(p,outlines[i]):return ROOMS[i]
 	return []
 func stripe(p):
 	var row=hall(p)

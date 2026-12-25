@@ -17,6 +17,7 @@ func shares():
 	return out
 
 # The flow field is rooted at the player. Follow it backwards from a goal.
+var careful=false        # step by step along the grid, for whoever got stuck
 func path(goal):
 	var c=g.nav_cell(goal)
 	if not g.flow.has(c):
@@ -26,7 +27,25 @@ func path(goal):
 					c+=d*r
 					break
 			if g.flow.has(c):break
-	if not g.flow.has(c):return null
+	if not g.flow.has(c):
+		# Beyond the flow window one follows the road, as the arrow suggests.
+		if not g.arena.area:return null
+		var road=g.arena.area.way(g.flat(g.player),goal)
+		var on=null
+		for q in road:
+			var cell=g.nav_cell(g.resolve(q,.5))
+			if g.flow.has(cell) and g.flat(g.player).distance_to(q)>4.:on=cell
+			elif on!=null:break
+		if on==null:
+			# No road here: the farthest ground on the straight line.
+			var here=g.flat(g.player)
+			for i in range(1,80):
+				var cell=g.nav_cell(g.resolve(goal.move_toward(here,i*2.),.5))
+				if g.flow.has(cell):
+					on=cell
+					break
+		if on==null:return null
+		c=on
 	var chain=[c]
 	while g.flow[c]!=c:
 		c=g.flow[c]
@@ -36,7 +55,7 @@ func path(goal):
 	# leave the script walking back and forth against it.
 	var here=g.flat(g.player)
 	for n in [7,5,4,3]:
-		if chain.size()<n:continue
+		if chain.size()<n or careful:continue
 		var q=g.nav_point(chain[-n])
 		if g.shot_limit(here,here.direction_to(q),here.distance_to(q)+.4)>=here.distance_to(q)+.35:return q
 	return g.nav_point(chain[-2])
@@ -176,6 +195,11 @@ func run():
 					if target and p.distance_to(g.flat(target))<4.6:goal=p-p.direction_to(g.flat(target))*3.
 				"stand":goal=p
 		elif ex.phase==6:goal=ex.evac.destination(g)
+		# With QA_RHYTHM the middle part has work somewhere on the map.
+		var call=ex.beat.aim(g)
+		if call!=null and style!="stand" and p.distance_to(call)>3.:
+			var there=path(call)
+			goal=there if there!=null else call
 		if walk!=null:goal=walk
 		elif ex.phase==6 and p.distance_to(goal)>3.:
 			var next=path(goal)

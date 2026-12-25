@@ -340,6 +340,7 @@ func start(g,z,a,p,target):
 	for row in g.op.threat.pending:
 		if absf(row[0]-a.duration)<.2 and row[1].distance_to(dest)<row[3]+RANGE.get(move,1.94):a.duration=row[0]+.24
 	a.time=a.duration
+	a.ran_down=false
 	if move not in AURA and not escape(g,zones(g)):
 		# Hold the blow until there is a way out. In a closed corner give more time instead.
 		a.held=a.get("held",0)+1
@@ -414,6 +415,10 @@ func aura(g,z,a):
 			z.health=minf(z.vitality,z.health+z.vitality*.056)
 			g.beam(z.position+Vector3.UP*2,ally.position+Vector3.UP,.089,"bd4131",.33)
 			g.enemies.erase(ally)
+			# Its warning and its mines go with it.
+			Breeds.drop(ally)
+			for n in ally.get_meta("mine_nodes",[]):
+				if is_instance_valid(n):n.queue_free()
 			ally.health=0
 			ally.queue_free()
 			break
@@ -480,7 +485,7 @@ func strike(g,z,a):
 		if move=="drain" and hit:z.health=minf(z.vitality,z.health+34.)
 	for e in echoes(g,z,a):th.add_alert(g,e[0],e[1],e[2],e[3],e[4],attacker)
 	if move in Moves.KINDS:moves.land(g,z,a)
-	if hit:
+	if hit and not a.get("ran_down",false):
 		var before=g.player.health
 		g.injure(power,"ALPHA",p,attacker,move)
 		if before>g.player.health and move in ["bleed","sweep"]:
@@ -529,7 +534,10 @@ func tick(g,z,dt):
 			if a.cast in RUN:
 				# Test the marked strip, not the nudge a wall gives the body.
 				var run=a.from.distance_to(a.to)
-				if Mark.in_strip(a.from,a.to,g.flat(g.player),run*(last-1.),run*(ratio-1.)):g.injure(DAMAGE.get(a.cast,16),"ALPHA",a.from.lerp(a.to,last),g.attack_id(z),a.cast)
+				if not a.get("ran_down",false) and Mark.in_strip(a.from,a.to,g.flat(g.player),run*(last-1.),run*(ratio-1.)):
+					# One charge hits once, also when the warning was a long one.
+					a.ran_down=g.hurt<=0 and g.dash_time<=0
+					g.injure(DAMAGE.get(a.cast,16),"ALPHA",a.from.lerp(a.to,last),g.attack_id(z),a.cast)
 				g.op.team.lane(g,a.from,a.to,run*(last-1.),run*(ratio-1.),DAMAGE.get(a.cast,16),a.cast,g.attack_id(z))
 		if a.cast in Moves.KINDS:moves.windup(g,z,a,t,last,dt)
 		if a.cast in Titan.KINDS:Titan.windup(g,z,a,t,last,dt)

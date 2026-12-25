@@ -4,6 +4,8 @@ const Flight=preload("res://flight.gd")
 const Base=preload("res://airbase.gd")
 const Geo=preload("res://geometry.gd")
 const Garage=preload("res://garage.gd")
+const Hoist=preload("res://hoist.gd")
+const Under=preload("res://underground.gd")
 # One temporary deployment at a time. The legacy bomber and gunship retain
 # their own pilots. IDs 7 and 13 route to them rather than duplicating them.
 const NAMES=["TRANSPORT TRUCK","APC","TANK","MEDICAL VEHICLE","ARTILLERY VEHICLE","COMBAT UGV",
@@ -69,6 +71,7 @@ func deploy(g,id,roles=[]):
 	if id<0 or id>=NAMES.size() or busy(g) or g.op.Rules.active(g.op.s,g.op.Rules.ISOLATED):return false
 	var point=g.flat(g.player)
 	var path=route(g) if id<6 else []
+	var rise=id>=6 and Under.at(g.arena)   # nothing flies under rock
 	if id<6 and path.is_empty():return false
 	if id==7:g.op.gunship.launch(g)
 	elif id==13:
@@ -79,7 +82,10 @@ func deploy(g,id,roles=[]):
 	else:
 		var start=path[0] if id<6 else point-Road.FORWARD*29.
 		var stop=path[1] if id<6 else point+Vector2(2.,-2.)
-		var approach=maxf(2.6,start.distance_to(stop)/10.) if id<6 else 2.6
+		if rise:
+			stop=Under.spot(g,point)
+			start=stop
+		var approach=1.8 if rise else maxf(2.6,start.distance_to(stop)/10.) if id<6 else 2.6
 		if path.size()>2:approach=clampf(path[4]/14.,2.6,9.)
 		s={"id":id,"time":0.,"from":start,"to":stop,"approach":approach,"next":approach+.44,"shots":0}
 		if path.size()>2:s["run"]=[path[2].points,path[3],path[4]]
@@ -87,12 +93,15 @@ func deploy(g,id,roles=[]):
 		if roles:s["roles"]=roles.duplicate()
 		build(g)
 	g.sound.play("radio")
-	g.story.say(g,NAMES[id]+"    /    INBOUND")
+	g.story.say(g,(Under.HOIST if rise else NAMES[id])+"    /    INBOUND")
 	return true
 
 func build(g):
 	var id=s.id
-	if id<6:
+	if id>=6 and Under.at(g.arena):
+		body=Hoist.raise(g,Under.LOAD[id],s.to)
+		audio=body.engine
+	elif id<6:
 		body=Node3D.new()
 		g.level.add_child(body)
 		Garage.arrival(body,["army","apc","tank","medic","howitzer","crawler"][id],["5f6646","6b6a4c","5f6646","cfc7ae","6b6a4c","74704f"][id],"b0402c")
@@ -124,6 +133,13 @@ func update_pose(g):
 	var t=s.time
 	var arrive=1.-smoothstep(0.,s.approach,t)
 	var leave=smoothstep(LIFE[id]-s.approach,LIFE[id],t)
+	if body is Hoist:
+		body.pose(1.-arrive-leave)
+		if id==9:body.head.rotation.y=t*1.4
+		ring.visible=false
+		audio.volume_db=-46.+24.*(arrive+leave)
+		audio.stream_paused=g.state!="play" or not g.setting_fx
+		return
 	var axis=s.from.direction_to(s.to)
 	var p=s.to.lerp(s.from,arrive+leave)
 	var h=0.
@@ -177,9 +193,10 @@ func act(g):
 			if not foe:return
 			var dest=g.flat(foe)
 			var src=g.flat(body)
+			if body is Hoist:body.look(src,dest)
 			if id in [2,4,11]:g.lob(src,dest,DAMAGE[id],.89,NAMES[id])
 			else:
-				var from=body.position+Vector3.UP*(.33 if id>=6 else 1.31)
+				var from=body.muzzle(.2-.4*float(s.shots%2)) if body is Hoist else body.position+Vector3.UP*(.33 if id>=6 else 1.31)
 				g.beam(from,foe.position+Vector3.UP,.046,"ffce62",.12)
 				g.damage(foe,DAMAGE[id],src.direction_to(dest),false,false,NAMES[id])
 	s.shots+=1

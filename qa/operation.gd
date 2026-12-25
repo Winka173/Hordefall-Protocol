@@ -4,6 +4,8 @@ var errors=[]
 func _initialize():
 	g=preload("res://main.tscn").instantiate()
 	g.preview=true
+	# Scripted runs keep the plain region. QA_RHYTHM=1 draws the middle part as in play.
+	preload("res://rhythm.gd").always=OS.has_environment("QA_RHYTHM")
 	root.add_child(g)
 	run.call_deferred()
 
@@ -89,12 +91,13 @@ func run():
 		ex.update(g,ex.opens+1.)
 		g.interact()
 		check(ex.phase==3,"manual "+str(room))
-		for i in 1500:
+		# Long enough for a middle part nobody works on (QA_RHYTHM).
+		for i in 3200:
 			ex.update(g,.1)
 			if ex.phase==5:break
 			if i%7==0:kill()
 			if i%120==0:await process_frame
-		print("room ",room," map ",g.op.s.map," phase ",ex.phase," issue ",ex.horde.issued," cleared ",ex.horde.cleared," hp ",g.player.health)
+		print("room ",room," map ",g.op.s.map," beat ",ex.beat.s.kind," s ",roundi(ex.battle)," phase ",ex.phase," issue ",ex.horde.issued," cleared ",ex.horde.cleared," hp ",g.player.health)
 		if ex.phase!=5:
 			errors.append("boss missing")
 			break

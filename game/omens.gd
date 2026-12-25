@@ -4,6 +4,7 @@ extends RefCounted
 # only happens while it is low, never twice of a kind in a region. After a
 # hard moment the field stays quiet for a while: no surprise, no newcomer.
 const Props=preload("res://encounter_props.gd")
+const Under=preload("res://underground.gd")
 const Play=preload("res://encounters.gd")
 const Rags=preload("res://rags.gd")
 const Horde=preload("res://horde.gd")
@@ -91,7 +92,7 @@ func tick(g,dt,me):
 
 # Room for a surprise: a quiet hero, still searching, nothing else going on.
 func ripe(g,me):
-	if g.expedition.phase>2 or tension>LOW or rest>0. or g.convoy.driving or g.feel.haunt.creep or g.feel.haunt.dim>.3:return false
+	if g.expedition.phase>2 or g.expedition.first.hold(g) or tension>LOW or rest>0. or g.convoy.driving or g.feel.haunt.creep or g.feel.haunt.dim>.3:return false
 	if g.feel.haunt.pursuer.near(g):return false
 	var j=g.op.director.current()
 	if j and j.has("goal") and (j.status=="engaged" or j.pos.distance_to(me)<14.):return false
@@ -142,6 +143,7 @@ func target(g,kind,near,far):
 func find(g,kind):
 	match kind:
 		"crows":
+			if Under.at(g.arena):return null
 			var p=ground(g,13.,19.,true,heading(g))
 			return null if p==null else {"p":p}
 		"alarm":
@@ -216,6 +218,7 @@ func bird(g,p):
 	return n
 
 func settle_birds(g,p,many=7):
+	if Under.at(g.arena):return
 	var list=[]
 	for i in many:
 		var q=p+Vector2.from_angle(i*2.4)*(.35+.33*i)

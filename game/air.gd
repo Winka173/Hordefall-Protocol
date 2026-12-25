@@ -12,6 +12,7 @@ extends RefCounted
 #   dusk   0 day to 1 night, -1 follows the weather or arena.night
 const Road=preload("res://district.gd")
 const Floor=preload("res://ambience.gd")
+const Under=preload("res://underground.gd")
 const FIELD=preload("res://fire_noise.png")
 enum { DUST, SMOKE, STEAM, EMBER, LEAF, CHIP, CROW, MOTE=10, FLAKE, PAPER, ASH, GLOW, FLY }
 enum { BOX, BLOB, SPLAT, BOOT, SOOT, COAL, DRAIN, SKID }
@@ -43,6 +44,7 @@ const LOOK={
 	"works":{"day":"9c9a96","night":"3a4560","mist":.75,"litter":[.52,.06,.18,.24,.0],"ash":"6d6a68"},
 	"coast":{"day":"a0acb2","night":"34506e","mist":1.05,"litter":[.62,.06,.24,.08,.0]},
 	"plant":{"day":"a4ac92","night":"2c464c","mist":.7,"litter":[.6,.08,.08,.16,.08],"glow":"9dffb0"},
+	"under":{"day":"8f8878","night":"4f4a40","mist":.42,"litter":[.74,.0,.18,.08,.0]},
 	"hive":{"day":"a07a74","night":"543448","mist":1.2,"litter":[.3,.0,.0,.3,.4],"ash":"b58a86","glow":"ff6a5a"}}
 const HORIZON={"homes":"homes","town":"","pines":"woods","silos":"farm","snags":"swamp","rocks":"sand","snow":"snow","dead":"burnt","stacks":"works","works":"works","cooling":"plant","hive":"hive"}
 # Older maps have no plan, so their look follows the story district.
@@ -66,6 +68,7 @@ var breeze=1.
 var storm=0.
 var danger=0
 var beating=true
+var under=false
 var sheet_low=false
 var grade=Color(1,1,1,0)
 var rng=RandomNumberGenerator.new()
@@ -184,6 +187,8 @@ func setup(g):
 	var key=HORIZON.get(plan.horizon,"") if plan else ZONES[clampi(g.story.zone if g.story_mode else 1,0,11)]
 	if g.arena.region==8:key="coast"
 	if plan.has("dust") and plan.get("coat","") in ["snow","ash","hive"]:key={"snow":"snow","ash":"burnt","hive":"hive"}[plan.coat]
+	under=Under.at(g.arena)
+	if under:key="under"
 	look.merge(LOOK.get(key,{}),true)
 	vapor.set_shader_parameter("day_tint",vec(Color(look.day)))
 	vapor.set_shader_parameter("night_tint",vec(Color(look.night)))
@@ -332,6 +337,8 @@ func level_of(l):
 	if l.power<=0.:return 0.
 	# A tube stutters before it holds, a weak grid drops out now and then.
 	if l.has("start") and clock-l.start<.9:return 1. if jitter(clock*1.7,l.seed)>.1 else .08
+	# Every fourth tube of a bunker is on its way out.
+	if under and beating and l.has("own") and l.seed<.25 and sin(clock*(.5+l.seed*2.)+l.seed*90.)>.35:return .9 if jitter(clock,l.seed)>.2 else .12
 	if l.power>=1.:return 1.-.05*absf(sin(clock*41.+l.seed*9.))
 	var fault=sin(clock*(.31+.3*l.seed)+l.seed*40.)
 	if l.seed>.3 and fault>.62:return .72 if jitter(clock,l.seed)>.35 else .06
@@ -383,7 +390,7 @@ func place_drains(g):
 		vent(Vector3(p.x,.1,p.y),"drain",.62)
 
 func flock(g):
-	if g.arena.region<0:return
+	if g.arena.region<0 or under:return
 	var slot=PUFFS+AMBIENT+FLIES
 	for k in 3:
 		var c=Road.street([-9.5,14.5,27.][k]+rng.randf_range(-2.,2.),rng.randf_range(-3.6,3.6))
@@ -960,7 +967,7 @@ func tint_danger(dt):
 	grade=grade.lerp(goal,mix)
 
 func send(g,p):
-	var tone=Vector3(1.,.985,.95).lerp(Vector3(.27,.34,.50),dark)
+	var tone=Vector3(1.,.985,.95).lerp(Vector3(.40,.37,.32) if under else Vector3(.27,.34,.50),dark)
 	var focus=g.player.position+Vector3.UP*1.05 if g.player.visible else Vector3(0,-150,0)
 	var middle=Vector3(g.camera.position.x,2.7,g.camera.position.z-27.)
 	g.pyro.tone=tone.lerp(Vector3.ONE,.12)

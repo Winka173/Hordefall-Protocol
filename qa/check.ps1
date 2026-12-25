@@ -44,7 +44,7 @@ try {
     }
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { throw "Godot import failed ($LASTEXITCODE)" }
-    foreach ($name in "contracts","consequences","roster","regions","regions_b","endless","survive","waiting","two_alphas","advance","calls","encounter_save","encounter_save_b","biomes","training","kits","legacy","soak","talents","identity","instincts","allies","tactics","families","landmarks","sectors","weather","words","bag","calling","recipes","beasts","horrors") {
+    foreach ($name in "contracts","consequences","roster","regions","regions_b","endless","survive","waiting","rhythm","soundscape","first_run","hunt_state","hunt_foes","two_alphas","advance","calls","encounter_save","encounter_save_b","biomes","training","kits","legacy","soak","talents","identity","instincts","allies","tactics","families","landmarks","sectors","weather","words","bag","calling","recipes","beasts","horrors") {
         Invoke-HordefallTest $name
     }
     foreach ($name in "layout","feel","gore","spectacle","sections","destruction","expedition","expedition_save","operation","persistence","protocols","alphas","boss_moves","alpha_art","lab","departure","military","front","service","outfits","wardrobe","companions","dusk","paint","routes","rays","twists","timber","reinforcements","drill","combos_a","combos_b","combos_c","combos_live","builds","bypass","rooms","reactions","preferences","incoming","last_hits","specimens","encounters","specialists","mobile","phone","startup","progress","marks","items","lots","vehicles","ascend","prestige","supports","guns","air","bag_screen","bag_look","late") {

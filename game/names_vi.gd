@@ -147,6 +147,7 @@ const NAMES={
 	"friendly coordination":"Phối hợp đồng đội","basic melee":"Cận chiến cơ bản","fast melee":"Cận chiến nhanh","defensive minion":"Tay sai phòng thủ","poison attacks":"Đòn gây độc",
 	"impact and durability":"Đòn mạnh, sức bền cao","controlled biological attacks":"Đòn sinh học nhắm từng con","powerful limited elite minion":"Tay sai mạnh, thời gian có hạn",
 	# Support calls
+	"rocket lift":"Thang rốc két","gun lift":"Thang súng máy",
 	"airstrike":"Không kích","artillery barrage":"Pháo kích","gunship support":"Trực thăng yểm trợ","supply drop":"Thùng tiếp tế","infantry reinforcement":"Viện binh bộ binh",
 	"emergency medic":"Quân y khẩn cấp","turret drop":"Thả ụ súng","recon scan":"Quét trinh sát","shield support":"Khiên yểm trợ","smoke screen":"Màn khói",
 	"emergency evacuation support":"Yểm trợ rút quân",

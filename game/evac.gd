@@ -29,6 +29,8 @@ func setup(game):
 		contracts.append(other(contracts[1]+contracts[2]+game.room))
 		# A region may have more fields than that. Each needs its own contract.
 		for i in range(contracts.size(),area.plan.EVACS.size()+1):contracts.append(other(contracts[i-1]+contracts[1]+game.room))
+	# No landing ground under rock, the garrison holds the field instead.
+	if preload("res://underground.gd").at(game.arena):contracts=contracts.map(func(v):return 1 if v==4 else v)
 	for side in (range(area.plan.EVACS.size()) if area else [-1,1]):
 		var p=Vector2(area.plan.EVACS[side][0],area.plan.EVACS[side][1]) if area else Road.street(side*(game.arena.half_length-10.),0)
 		sites.append(p)
@@ -89,6 +91,8 @@ func visual(game):
 	update_position(game)
 
 func update_position(game):
+	# The middle part of a region can move the exit of a plain relay call, which has no model.
+	if not is_instance_valid(marker):return
 	marker.position=game.surface(s.pos,.04)
 	var from=game.flat(model)
 	model.position=game.surface(s.pos)

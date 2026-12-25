@@ -31,6 +31,8 @@ var surge=false
 var arrival=0.
 var horde=Horde.new()
 var evac=preload("res://evac.gd").new()
+var beat=preload("res://rhythm.gd").new()
+var first=preload("res://first_run.gd").new()
 var restoring=false
 var deadline=FORCED
 var dirty=false
@@ -59,7 +61,8 @@ func enter(game):
 		var from=game.arena.area.start_point() if game.arena.area else Vector2.ZERO
 		game.drop(from+Vector2(3.5,-1.6),0)
 		game.drop(from+Vector2(5.34,-2.91),5)
-	for i in 4:horde.ambient(game,4.,0)
+	if not first.begin(game):
+		for i in 4:horde.ambient(game,4.,0)
 	if not game.preview and game.room==0:game.checkpoint()
 
 func available():
@@ -85,11 +88,12 @@ func prepare(game,forced):
 	if game.op.enabled:game.op.prepare(game)
 	automatic=forced
 	if game.op.enabled and game.arena.region>=0:horde.muster(game.room,heat+2*int(game.op.s.danger>=8),game.bag.on)
+	beat.choose(game,forced)
 	phase=Phase.EXTRACTION_PREPARATION
 	game.story.near=null
 	if game.arena.region>=0 or horde.lane<0 or horde.point(game,horde.lane)==null:horde.choose(game)
 	horde.cooldown=0.
-	game.story.say(game,"Time's up! Fight from anywhere." if forced else "Signal sent. Choose your ground.")
+	if not beat.live():game.story.say(game,"Time's up! Fight from anywhere." if forced else "Signal sent. Choose your ground.")
 	if horde.lane>=0:game.sound.warning("howl",horde.entry(horde.lane)-game.flat(game.player))
 	dirty=true
 
@@ -116,7 +120,8 @@ func explore(game,dt):
 		horde.choose(game)
 		game.story.say(game,"More infected on the road. Watch the red arrow.")
 		dirty=true
-	if not game.op.enabled or game.op.director.stage!=3:horde.ambient(game,dt,phase)
+	first.tick(game,dt)
+	if (not game.op.enabled or game.op.director.stage!=3) and not first.hold(game):horde.ambient(game,dt,phase)
 
 func fight(game,dt):
 	battle+=dt
@@ -125,23 +130,25 @@ func fight(game,dt):
 		return
 	if phase==Phase.EXTRACTION_PREPARATION:
 		phase=Phase.HORDE_ASSAULT
-		game.story.say(game,"Contact! Hold them off.")
+		if not beat.live():game.story.say(game,"Contact! Hold them off.")
 		if horde.lane>=0:game.sound.warning("howl",horde.entry(horde.lane)-game.flat(game.player))
 		dirty=true
 	if not surge and battle>=SURGE:
 		surge=true
-		game.story.say(game,"Second wave! Heavy infected inbound.")
+		if not beat.live():game.story.say(game,"Second wave! Heavy infected inbound.")
 		dirty=true
 	settle(game,dt)
-	var due=battle>=ALPHA and horde.issued>=horde.total and horde.cleared>=horde.quota
-	if due and game.bag.on:
+	var early=beat.early(game)
+	var due=battle>=ALPHA and horde.issued>=horde.total and horde.cleared>=horde.quota and not beat.gate()
+	if due and not early and game.bag.on:
 		if lull<0.:
 			lull=LULL
 			game.story.say(game,"The road is quiet. The Alpha is on its way.")
 			dirty=true
 		lull=maxf(0.,lull-dt)
 		if lull>0.:return
-	if horde.wave(game,dt,surge,due):
+	if not due and not early and beat.quiet(game):return
+	if horde.wave(game,dt,surge,due or early):
 		phase=Phase.BOSS_ENCOUNTER
 		if game.op.enabled and not game.bag.on:game.op.build.train(game)
 		game.story.say(game,"Alpha inbound. Take it down!")
@@ -170,6 +177,7 @@ func defeated(game,z):
 func clear(game):
 	if rewarded:return
 	rewarded=true
+	beat.slain(game)
 	phase=Phase.EXTRACTION_READY
 	var pay=10 if game.bag.on else BONUS+heat*6
 	game.scrap+=pay
@@ -192,6 +200,7 @@ func update(game,dt):
 			stranded+=dt
 			if stranded>3.:clear(game)
 	elif phase==Phase.ZONE_TRANSITION:arrival+=dt
+	beat.tick(game,dt)
 	evac.advance(game,dt)
 	if not game.convoy.driving and game.flat(game.player).distance_to(evac.destination(game))<=RANGE:
 		var action=""
@@ -200,7 +209,8 @@ func update(game,dt):
 			action="FIELD EVAC   /   "+evac.NAMES[kind] if kind else "CALL EXTRACTION"
 		elif phase==Phase.EXTRACTION_READY:
 			action="TRAVEL TO LAST FILL"
-			if game.op.enabled:action=("EXTRACT" if game.op.s.evac_in==0. else ("HELICOPTER    %d s"%ceili(game.op.s.evac_in) if game.op.s.evac_in>0. else "CALL HELICOPTER")) if game.op.s.endless else ("DECIDE" if game.room==3 else "CHOOSE ROUTE")
+			var below=preload("res://underground.gd").at(game.arena)
+			if game.op.enabled:action=("EXTRACT" if game.op.s.evac_in==0. else (("FREIGHT LIFT" if below else "HELICOPTER")+"    %d s"%ceili(game.op.s.evac_in) if game.op.s.evac_in>0. else ("CALL THE LIFT" if below else "CALL HELICOPTER"))) if game.op.s.endless else ("DECIDE" if game.room==3 else "CHOOSE ROUTE")
 		elif phase==Phase.ZONE_TRANSITION and arrival>=2.:action="FINISH PREVIEW"
 		if phase==Phase.EXTRACTION_READY and jammed(game):action="SIGNAL JAMMED    /    %d s"%ceili(game.op.threat.alpha.moves.jam)
 		if action:game.story.near={"kind":"signal","label":action}
@@ -256,7 +266,9 @@ func save_into(game,data):
 			"echo":
 				var index=game.enemies.find(event[2])
 				if index>=0:record.delayed.append([event[0],"echo",index,event[3]])
-	if game.arena.region>=0:record.evac=evac.s.duplicate(true)
+	if game.arena.region>=0:
+		record.evac=evac.s.duplicate(true)
+		record.beat=beat.pack()
 	data.expedition=record
 
 func restore(game,data):
@@ -313,6 +325,8 @@ func restore(game,data):
 	if game.pending_part>=0:
 		game.previous_state="play"
 		game.state="parts"
+	beat.restore(game,record.get("beat",{}))
+	first.restore(game)
 	restoring=false
 
 func objective():

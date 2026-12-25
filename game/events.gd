@@ -1,5 +1,6 @@
 extends RefCounted
 const Catalog=preload("res://catalog.gd")
+const Under=preload("res://underground.gd")
 const Road=preload("res://district.gd")
 const Play=preload("res://encounters.gd")
 const Deals=preload("res://deals.gd")
@@ -131,6 +132,7 @@ func make(game,ids,far=false):
 # the region is, what the run has already seen and the verb of the last event
 # weigh in. No traders on the field: buying happens between regions only.
 static func plain(game,ids):
+	if Under.at(game.arena):ids=Under.calls(ids)
 	if not game.bag.on:return ids
 	# Endless keeps its chains and its own list. Only the traders stay away.
 	if game.op.s.endless:return ids.filter(func(id):return Play.PLAN[id][1]!=Play.DEAL)
@@ -149,7 +151,7 @@ static func pick(game):
 	for id in Play.POOL:
 		var row=Play.POOL[id]
 		if game.room<row[0] or game.room>row[1] or id in heard:continue
-		if op.Rules.active(op.s,op.Rules.ISOLATED) and id in Play.AIR:continue
+		if op.Rules.active(op.s,op.Rules.ISOLATED) and id in Play.AIR or Under.at(game.arena) and id in Under.AIR:continue
 		var w=1.
 		if row[2]:w=2.6 if home in row[2] else .25
 		if native in row[3]:w*=1.7
@@ -300,6 +302,7 @@ func follow(game,j,status):
 	var ex=game.expedition
 	if game.drill.profile or not op.tactics.paired(game) or j.get("depth",0)>0 or id in op.s.heard.slice(-4) or ex.phase>2 or ex.explored+85.>ex.deadline:return
 	if op.Rules.active(op.s,op.Rules.ISOLATED) and (id in Play.AIR or id in GROUPS[REINFORCE]):return
+	if Under.at(game.arena) and id in Under.AIR:return
 	var r=root()
 	var next=row(game,id,r.jobs.size())
 	# The trail leads on from here, so the walk to the next one is short.

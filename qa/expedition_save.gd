@@ -6,6 +6,7 @@ const Phase=Ex.Phase
 func _initialize():
 	game=preload("res://main.tscn").instantiate()
 	game.preview=true
+	preload("res://rhythm.gd").always=OS.has_environment("QA_RHYTHM")
 	root.add_child(game)
 	game.sound.settings(false,false)
 	game.language=1
@@ -103,7 +104,7 @@ func run():
 	check(game.enemies.size()<=16,"cap")
 	await reload_run(4)
 	check(game.enemies.filter(func(z):return z.has_meta("assault")).size()==game.expedition.horde.issued,"wave tags")
-	for i in 110:
+	for i in 180:
 		clear_pack()
 		game.expedition.update(game,1.5)
 		if game.expedition.phase==5:break

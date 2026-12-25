@@ -355,7 +355,7 @@ func draw(h,c):
 		"atlas":
 			preload("res://atlas.gd").render(h,c)
 			h.label(("KHU" if g.language==1 else "SECTOR")+" %d / 4"%(g.room+1),c+Vector2(526,-285),28,Post.FADED,1,0)
-			if o.s.calls and not o.Rules.active(o.s,o.Rules.ISOLATED):key(h,c+Vector2(238,252),288,C.SUPPORT[o.s.support][0]+"   >", "supporttype")
+			if o.s.calls and not o.Rules.active(o.s,o.Rules.ISOLATED):key(h,c+Vector2(238,252),288,preload("res://underground.gd").support(g,o.s.support)+"   >", "supporttype")
 		"preferences":
 			o.Focus.render(h,c,self)
 		"ascend":b.Ascend.render(h,c,self)
@@ -457,7 +457,7 @@ func combat(h):
 			h.rect(loc-Vector2(18,2),36*maxf(u.hp,0.)/u.maxhp,4,"6ffad2")
 			if u.shield>0.:h.rect(loc-Vector2(18,7),36*minf(1.,u.shield/maxf(16.,u.maxshield)),3,"9fd8ee")
 	if o.s.calls and not g.bag.on and not o.Rules.active(o.s,o.Rules.ISOLATED):
-		h.badge(Vector2(h.right-51,h.top+130),32,"air",C.SUPPORT[o.s.support][0],"call",o.s.cool<=0,0.,maxf(0.,o.s.cool),o.s.calls,"V" if desk else "")
+		h.badge(Vector2(h.right-51,h.top+130),32,"air",preload("res://underground.gd").support(g,o.s.support),"call",o.s.cool<=0,0.,maxf(0.,o.s.cool),o.s.calls,"V" if desk else "")
 	for r in o.front.grid.groups.values():
 		if r.fuses!=3:continue
 		if r.mode<0:

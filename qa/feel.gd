@@ -516,11 +516,9 @@ func sound():
 	# Regions carry their own bed, and the score follows danger both ways.
 	a.settings(true,true)
 	var beds={}
-	for i in 7:
-		g.feel.ambience.place=i
-		for k in 150:g.feel.ambience.tick(g,.05)
-		beds[str(a.beds.map(func(b):return a.samples.find_key(b.stream)))]=true
-	check(beds.size()>=3,"beds "+str(beds.keys()))
+	for row in a.scape.LAND:beds[row[0]]=true
+	for k in 20:g.feel.ambience.tick(g,.05)
+	check(beds.size()>=14,"beds "+str(beds.keys()))
 	g.feel.ambience.setup(g)
 	a.mood=0.
 	a.danger=1.

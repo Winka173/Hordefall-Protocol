@@ -699,7 +699,7 @@ function check(names){
 	const stack=(name,rows)=>{if(rows.some(r=>!got[r[0]]))return;const n=got[rows[0][0]][0].length,x=[0,1].map(c=>{const y=new Float32Array(n);for(const[k,g]of rows){const z=got[k][c],v=db(g);for(let i=0;i<n;i++)y[i]+=z[i]*v}return y});report(name,...x,true)}
 	for(const k of['day','night']){stack(k+'+tense',[[k,-2],['tense',0]]);stack(k+'+all',[[k,-5],['tense',0],['assault',0]]);stack(k+'+all flat',[[k,0],['tense',0],['assault',0]])}
 }
-module.exports={hz,amp,piano,pluck,players,cello,horn,choir,spic,fft,SR}
+module.exports={hz,amp,piano,pluck,players,cello,horn,choir,spic,fft,SR,FF,Song,biquad,run,samples,modes,click,bowed,lufs,limit,report,octaves,decode,rnd,noise}
 if(require.main===module)main()
 function main(){
 const args=process.argv.slice(2)

@@ -6,6 +6,8 @@ var cursor=0
 # The pieces and when they play are in score.gd. This is its field player.
 var score=preload("res://score.gd").new()
 var music=score.field
+# Beds, landmarks and distant calls of a region are in soundscape.gd.
+var scape=preload("res://soundscape.gd").new()
 var thumps=[]
 var next_thump=0
 var rng=RandomNumberGenerator.new()
@@ -58,10 +60,10 @@ var peak_voices=0
 func _ready():
 	rng.seed=873
 	for key in ["flame","click","reload","hurt","pickup","start","death","wreck","alarm","radio","heartbeat","rasp0","rasp1","voice_hound","die_hound","feed","sizzle","rattle","scrape","pw_power","pw_tech","pw_heal","pw_dark","pw_slam","pw_ghost","pw_coin","loot",
-		"far_horn","far_siren","far_boom","far_metal","crow","owl","amb_wind","amb_night","amb_hum","amb_water","gurgle","servo","jet",
+		"far_horn","far_siren","far_boom","far_metal","crow","owl","gurgle","servo","jet",
 		"hum_fire","hum_shock","hum_ice","hum_acid","dash","last","kill","alpha_hit",
 		"re_overload","re_steam","re_chem","re_shatter","re_live","re_brittle","find0","find1","find2","find3",
-			"spider_web","maw_inhale","fall_metal","fall_wood","fall_water","amb_generator","amb_wires","amb_tin","far_pack","far_moan","far_box","far_press","far_monitor","far_tannoy",
+			"spider_web","maw_inhale","fall_metal","fall_wood","fall_water","amb_tin","far_pack","far_moan","far_box","far_press","far_monitor","far_tannoy",
 			"far_hull","far_branch","far_door","far_stones","far_buoy","far_knocks"]:
 		samples[key]=load("res://sounds/"+key+".wav")
 	for key in STEPS:
@@ -88,9 +90,10 @@ func _ready():
 		thump.bus="Loud"
 		add_child(thump)
 		thumps.append(thump)
-	for i in 2:
+	add_child(scape)
+	for i in 3:
 		var bed=AudioStreamPlayer.new()
-		bed.bus="World"
+		bed.bus="Scape"
 		bed.volume_db=-60.
 		add_child(bed)
 		beds.append(bed)
@@ -161,7 +164,7 @@ func levels(fx,tune):
 func settings(fx,tune):
 	effects=fx
 	if not fx:
-		for voice in pool+spatial+thumps+beds+hums:voice.stop()
+		for voice in pool+spatial+thumps+beds+hums+scape.players():voice.stop()
 	song(tune)
 
 # Refuse copies in the same instant and more than a few at once.
@@ -184,7 +187,7 @@ func voice(list,at):
 
 func busy():
 	var total=score.voices()
-	for v in pool+spatial+thumps+beds+hums:total+=int(v.playing)
+	for v in pool+spatial+thumps+beds+hums+scape.players():total+=int(v.playing)
 	peak_voices=maxi(peak_voices,total)
 	return total
 
@@ -319,10 +322,9 @@ func warning(key,offset,db=null,pitch=1.):
 	src.pitch_scale=pitch*(rng.randf_range(.94,1.07) if TAKES.has(key) else 1.)
 	src.play()
 
-# Two crossfading loops. A bed fades out before it takes another sample.
-func ambient(slot,key,db,dt):
+# Crossfading loops. A bed fades out before it takes another sample.
+func ambient(slot,stream,db,dt):
 	var bed=beds[slot]
-	var stream=samples.get(key)
 	if bed.stream!=stream:
 		bed.volume_db=move_toward(bed.volume_db,-60.,dt*30.)
 		if bed.volume_db>-55. and bed.playing:return
@@ -331,8 +333,9 @@ func ambient(slot,key,db,dt):
 		bed.volume_db=-54.
 	if not stream or not effects:return
 	if not bed.playing:
-		if stream.loop_mode==AudioStreamWAV.LOOP_DISABLED:loop(stream)
-		bed.play()
+		if stream is AudioStreamWAV and stream.loop_mode==AudioStreamWAV.LOOP_DISABLED:loop(stream)
+		# Two visits to one place do not open with the same gust.
+		bed.play(rng.randf()*stream.get_length()*.98)
 	bed.volume_db=move_toward(bed.volume_db,db-(4. if duck>0. else 0.),dt*18.)
 
 func mix_threat(dt,_count,boss,health=120.,night=false):

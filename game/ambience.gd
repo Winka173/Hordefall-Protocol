@@ -1,26 +1,16 @@
 extends RefCounted
-# Which loops and distant calls belong to a place, and how dangerous it sounds.
-# Two beds play at most. Distant calls use the shared positional voices.
-const BEDS=[
-	["amb_wind","amb_hum"],["amb_hum","amb_wind"],["amb_wind","amb_hum"],["amb_wind","amb_night"],
-	["amb_water","amb_wind"],["amb_wind","amb_night"],["amb_hum","amb_wind"],["amb_wind","amb_wires"],["amb_water","amb_wind"],["amb_wind","amb_wires"]]
-# One or two sounds in each list belong to that place alone and explain nothing.
-const FAR=[["far_siren","far_horn","far_metal","crow","far_box","shutter","sign_creak"],["far_metal","far_boom","far_horn","far_press","sign_creak"],["far_siren","far_metal","crow","far_monitor","shutter"],["far_boom","far_boom","crow","far_tannoy"],
-	["far_horn","far_metal","crow","far_hull","shutter"],["crow","crow","far_boom","far_branch","far_pack"],["far_metal","far_boom","far_siren","far_door"],["crow","far_boom","far_metal","far_stones","sign_creak"],["far_horn","far_horn","crow","far_buoy","far_hull"],["crow","far_metal","far_siren","far_knocks","far_branch"]]
-const FAR_NIGHT=["owl","far_boom","far_pack","owl","far_moan","far_metal"]
+# What is underfoot, whether there is a roof, and how dangerous a place sounds.
+# What the place itself sounds like is in soundscape.gd.
 # Ground kinds, in the order of audio.gd STEPS.
 enum {ROAD,DIRT,GRASS,WOOD,METAL,WATER}
-var clock=2.5
 var scan=0.
-var turn=0
 var indoors=false
-var power=false
 var ground=ROAD
 var place=0
 
 func setup(g):
 	place=g.op.tactics.HABITAT[clampi(g.op.s.map,0,32)] if g.op.enabled else [0,2,1,0,3,0,1,4,1,4,5,3][clampi(g.story.zone,0,11)]
-	turn=g.run_seed%7
+	g.sound.scape.enter(g)
 
 static func house(g,p) -> Variant:
 	if not g.arena.has_meta("district"):return null
@@ -88,25 +78,5 @@ func tick(g,dt):
 		indoors=house(g,p)!=null
 		ground=surface(g,p)
 		sound.room(indoors)
-		power=g.op.enabled and g.op.weather.active and g.op.weather.powered(g,p)
 		sound.danger=danger(g)
-	var dark=g.arena.night
-	var list=BEDS[place]
-	var first=list[0]
-	var second="amb_night" if dark and place in [0,2,3,4,5,9] else list[1]
-	# Keep the hum for places that still have power.
-	if second=="amb_hum" and (dark or g.fx_field.power_cut>0.):second="amb_wind" if first!="amb_wind" else "amb_night"
-	var base=-29. if indoors else -23.
-	sound.ambient(0,first,base,dt)
-	# Rain drums on the roof overhead. A running generator is heard in its yard.
-	var tin=indoors and g.op.enabled and g.op.weather.active and g.op.weather.now.get("splash",0.)>.3
-	if tin:second="amb_tin"
-	elif power:second="amb_generator"
-	sound.ambient(1,second,base+(4. if tin else (-1. if power else -5.)),dt)
-	clock-=dt
-	if clock>0. or g.mode=="range":return
-	turn+=1
-	clock=9.+(turn*37%11)
-	if sound.mood>.5:return
-	var pool=FAR_NIGHT if dark and turn%2 else FAR[place]
-	sound.warning(pool[(turn>>1 if dark else turn)%pool.size()],Vector2.from_angle(turn*2.4)*13.,-31. if indoors else -26.,.94+.03*(turn%5))
+	sound.scape.tick(g,dt,indoors)

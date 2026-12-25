@@ -423,7 +423,7 @@ func growl(g,dt):
 	var unseen=near.filter(func(z):return haunt.Horde.seen(g,g.flat(z))==false)
 	if unseen:near=unseen
 	var z=near[looks.randi()%near.size()]
-	g.sound.warning(voice(z),g.flat(z)-here,-17.-.45*g.flat(z).distance_to(here),looks.randf_range(.88,1.12))
+	g.sound.warning(voice(z),g.flat(z)-here,-13.-.45*g.flat(z).distance_to(here),looks.randf_range(.88,1.12))
 
 static func voice(z):
 	if z.breed>9:return Sound.CRY[mini(z.breed-10,Sound.CRY.size()-1)]

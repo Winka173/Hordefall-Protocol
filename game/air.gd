@@ -42,7 +42,7 @@ const LOOK={
 	"burnt":{"day":"8a7a70","night":"45384a","mist":1.05,"litter":[.18,.04,.0,.58,.2],"leaf":"4a3a2c","ash":"5f5856","glow":"ff7a2c"},
 	"works":{"day":"9c9a96","night":"3a4560","mist":.75,"litter":[.52,.06,.18,.24,.0],"ash":"6d6a68"},
 	"coast":{"day":"a0acb2","night":"34506e","mist":1.05,"litter":[.62,.06,.24,.08,.0]},
-	"plant":{"day":"a4ac92","night":"3c5658","mist":.95,"litter":[.6,.08,.08,.16,.08],"glow":"9dffb0"},
+	"plant":{"day":"a4ac92","night":"2c464c","mist":.7,"litter":[.6,.08,.08,.16,.08],"glow":"9dffb0"},
 	"hive":{"day":"a07a74","night":"543448","mist":1.2,"litter":[.3,.0,.0,.3,.4],"ash":"b58a86","glow":"ff6a5a"}}
 const HORIZON={"homes":"homes","town":"","pines":"woods","silos":"farm","snags":"swamp","rocks":"sand","snow":"snow","dead":"burnt","stacks":"works","works":"works","cooling":"plant","hive":"hive"}
 # Older maps have no plan, so their look follows the story district.
@@ -775,7 +775,7 @@ func fires(g,p):
 	var shown=0
 	var hot=0
 	var fire=Color("ff7a2a")
-	for list in [g.fx_field.fires,g.fx_field.burning_debris]:
+	for list in [g.arena.timber.torches,g.fx_field.fires,g.fx_field.burning_debris]:
 		for f in list:
 			if shown>=(2 if low else 5):break
 			if f[0].distance_squared_to(p)>300.:continue

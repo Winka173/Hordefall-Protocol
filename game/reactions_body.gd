@@ -100,13 +100,15 @@ func pose(g,z,dt):
 	z.rotation.x=lerpf(z.rotation.x,lean,1.-exp(-dt*(20. if lean else 9.)))
 	if z.kind==8 or z.breed>9:
 		if s.has("hit"):
+			# The last frame of a flinch clears it: keep hold of it first.
+			var struck=s.hit
 			var e=envelope(s,dt)
-			var way=s.hit[5]
+			var way=struck[5]
 			z.torso.rotation.z+=e*.42*way
 			z.torso.rotation.y+=e*.3*way
 			z.torso.position.y-=.09*maxf(0.,e)
 			z.head.rotation.y-=e*.7*way
-			z.head.rotation.x-=e*.4*s.hit[4]
+			z.head.rotation.x-=e*.4*struck[4]
 		return
 	if z.has_meta("hop"):
 		vault(z,z.get_meta("hop")[2])

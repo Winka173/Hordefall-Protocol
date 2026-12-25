@@ -16,6 +16,11 @@ func _initialize():
 func check(value,desc):
 	if not value:errors.append(str(map_id, "/", game.story.zone," ",desc))
 
+# The place in the world, and the one on the drawing to change it there.
+func at(p):
+	var area=game.arena.area
+	return str(p.snapped(Vector2(.1,.1)))+(" plan "+str(area.back(p).snapped(Vector2(.1,.1))) if area else "")
+
 # Cells are .8 or 1 m apart, so four of them reach past every distance asked for.
 func near(p,far):
 	var c=game.nav_cell(p)
@@ -31,7 +36,7 @@ func ground(area):
 	check(area.places.size()>=5,"caches %d"%area.places.size())
 	check(area.works.size()==8,"field sites %d"%area.works.size())
 	for p in area.posts:check(near(p,2.1),"radio access")
-	for p in area.entries:check(near(p,3.),"entrance walled in "+str(p))
+	for p in area.entries:check(near(p,3.),"entrance walled in "+at(p))
 	for d in area.plan.DISTRICTS:check(near(Vector2(d.at[0],d.at[1]),3.),"district cut off "+d.name)
 	for v in area.plan.HALLS:check(near(Vector2(v[0],v[1]),2.),"hall shut "+str(v))
 	# Two ways out: with any one road shut the gates stay joined.
@@ -63,10 +68,10 @@ func lot(area,house):
 			seen[key]=true
 			gap=minf(gap,area.near_road(Vector2(pos.x,pos.z)).gap)
 			cover=minf(cover,area.near_road(Vector2(pos.x,pos.z-pos.y*27./22.15),2.5).gap)
-	check(gap>.5,"house on a road %.1f at %s"%[gap,house[0]])
-	check(cover>-2.6,"roof hides a road %.1f at %s"%[cover,house[0]])
-	check(near(house[0]+Vector2.DOWN.rotated(-house[3])*house[4].footprint.y*4.4,1.5),"no way to the door at "+str(house[0]))
-	check(area.room(house[0])>3.,"house over the outline "+str(house[0]))
+	check(gap>.5,"house on a road %.1f at %s"%[gap,at(house[0])])
+	check(cover>-2.6,"roof hides a road %.1f at %s"%[cover,at(house[0])])
+	check(near(house[0]+Vector2.DOWN.rotated(-house[3])*house[4].footprint.y*4.4,1.5),"no way to the door at "+at(house[0]))
+	check(area.room(house[0])>3.,"house over the outline "+at(house[0]))
 
 # The dead start outside the picture, near enough, and from most sides.
 func pressure():
@@ -84,7 +89,7 @@ func pressure():
 			var d=p-me
 			check(d.length()<=34.01,"entrance too far %.0f"%d.length())
 			check((absf(d.x)>17. or absf(d.y)>15.) and d.length()>=20. or horde.hidden(game,p),"entrance on screen "+str(d.round()))
-		check(ways>=5,"only %d open sides at %s"%[ways,me.round()])
+		check(ways>=5,"only %d open sides at %s"%[ways,at(me)])
 	game.player.position=home
 	game.refresh_flow(Vector2.ZERO)
 
@@ -181,17 +186,17 @@ func run():
 					check(absf(corner.dot(normal))>District.HALF_ROAD+1,"building in road")
 			for i in 12:
 				var door=p+front*i*.5
-				check(door.distance_to(game.resolve(door,.41))<.001,"blocked entrance "+str(door))
+				check(door.distance_to(game.resolve(door,.41))<.001,"blocked entrance "+at(door))
 				for drum in game.arena.barrels:
-					check(door.distance_to(drum[0])>1.12,"drum at entrance "+str(drum[0]))
+					check(door.distance_to(drum[0])>1.12,"drum at entrance "+at(drum[0]))
 		if not regions and zone>=12:
 			await process_frame
 			continue
 		for spot in game.story.spots:
 			interactions+=1
 			var p=spot.pos
-			check(game.resolve(p,.36).distance_to(p)<.01,"blocked loot "+str(p))
-			check(near(p,1.33),"no route to "+str(p))
+			check(game.resolve(p,.36).distance_to(p)<.01,"blocked loot "+at(p))
+			check(near(p,1.33),"no route to "+at(p))
 		await process_frame
 	print("Checked regions %s, "%[zones] if regions else "Checked 12 story sectors, 4 arcade stations, range, ",total," facades, ",interactions," points. Issues ",errors)
 	game.sound.settings(false,false)

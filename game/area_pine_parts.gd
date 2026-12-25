@@ -83,8 +83,9 @@ static func tree(b,p,h,coarse=false):
 	var key="black %d %d %s"%[step,v,coarse]
 	if not b.stamps.has(key):b.stamps[key]=stamp(func(g):pine(g,step*.6,v*1.9+step,3 if coarse else 5),[])
 	b.own(p)
-	b.copy(b.stamps[key],b.arena.stock,p,b.rng.randf()*TAU,b.area.height(p))
-	b.arena.timber.grow(p,step*.6,null,b.area.height(p),b.stamps[key][0].plant)
+	var code=b.arena.timber.pick(p,step*.6,b.stamps[key][0].plant)
+	b.copy(b.stamps[key],b.arena.stock,p,b.rng.randf()*TAU,b.area.height(p),code)
+	b.arena.timber.grow(p,step*.6,null,b.area.height(p),code)
 
 static func shrub(b,p):
 	b.own(p)

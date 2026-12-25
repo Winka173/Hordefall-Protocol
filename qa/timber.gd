@@ -1,6 +1,7 @@
 extends "operation.gd"
 # Trees torn out by blasts: which fall, which way, what they open, whom they
-# hit, and that they still lie there after saving and loading.
+# hit, and that they still lie there after saving and loading. Then fire: it
+# climbs, ends, leaves nothing burning, and stays out in the rain.
 func run():
 	g.sound.settings(false,false)
 	g.setting_music=false
@@ -53,6 +54,39 @@ func run():
 	check(now.fallen(pick) and not g.arena.walls.has(now.standing[pick][3]),"trunk is back after loading")
 	# Never more than the shader has room for
 	for a in now.standing:now.pressure(g,a[0]+Vector2(.3,0),2.,200)
-	check(now.down.size()==(now.FEW if g.reduced else now.MOST),"count %d"%now.down.size())
+	check(now.down.size()+now.lit.size()==(now.FEW if g.reduced else now.MOST),"count %d"%now.down.size())
+	await fire()
 	print("trees ",now.standing.size()," down ",now.down.size())
 	await done()
+
+func fire():
+	resume()
+	var t=g.arena.timber
+	t.down.clear()
+	t.lit.clear()
+	var i=t.close(g.flat(g.player),60.).filter(func(k):return t.standing[k][1]>2.5)[0]
+	var tree=t.standing[i]
+	g.air.soaked=1.
+	check(not t.catch(g,i),"burns in the rain")
+	g.air.soaked=0.
+	g.fx_field.fire(g,tree[0]+Vector2(.5,.3),6.,"QA")
+	for k in 90:
+		t.spread(g)
+		if t.lit.size()>0:break
+	check(t.lit.size()>0,"a fire at the foot does nothing")
+	var most=0
+	for k in 60*40:
+		t.tick(g,1./60.)
+		most=maxi(most,t.lit.size())
+		if k==200:
+			check(t.torches.size()==t.lit.size(),"torches %d of %d"%[t.torches.size(),t.lit.size()])
+			check(t.export_state().size()==t.down.size()+t.lit.size(),"a burning tree is not saved")
+		if k==1500:g.air.soaked=1.
+	check(most<=t.TORCHES[0],"too many burn at once %d"%most)
+	check(t.lit.is_empty() and t.torches.is_empty(),"burns for ever")
+	check(t.down.size()>0 and t.down.all(func(d):return d[3]>.9),"nothing burnt down")
+	print("burnt ",t.down.size()," still upright ",t.down.filter(func(d):return d.size()>5).size())
+	# Charcoal can still be torn out by a blast.
+	t.down=[[i,0.,9.,.98,true,true]]
+	t.pressure(g,tree[0]+Vector2(-.6,0),3.,160)
+	check(t.down.any(func(d):return d[0]==i and d.size()==5),"charcoal is not torn out")

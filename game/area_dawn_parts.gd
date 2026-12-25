@@ -794,10 +794,11 @@ static func tree(b,p,h):
 	if not b.stamps.has(key):
 		var g=Geo.new()
 		Props.tree(g,"snag" if dead else "pine",float(step),v*2.1,false)
-		b.stamps[key]=[g.vertices,g.normals,g.colors,[]]
+		b.stamps[key]=[g,null,null,[]]
 	b.own(p)
-	b.copy(b.stamps[key],b.arena.stock,p,b.rng.randf()*TAU)
-	b.arena.timber.grow(p,float(step),null,0.,Geo.tone(float(step),v*2.1))
+	var code=b.arena.timber.pick(p,float(step),b.stamps[key][0].plant)
+	b.copy(b.stamps[key],b.arena.stock,p,b.rng.randf()*TAU,0.,code)
+	b.arena.timber.grow(p,float(step),null,0.,code)
 
 static func shrub(b,p):
 	var v=int(absf(p.x+p.y*2.))%3

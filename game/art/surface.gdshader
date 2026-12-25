@@ -13,32 +13,6 @@ uniform int felled_count=0;
 uniform vec4 felled_box=vec4(0.);
 uniform vec4 felled[40];         // root x z, way, turned by
 uniform vec4 felled_more[40];    // reach, height, kind of tree + burnt, ground
-// Turns a vertex over with its tree. Gives back how burnt it is, -1 when it stands.
-float topple(inout vec3 w,float tone){
-	if(felled_count==0 || any(lessThan(w.xz,felled_box.xy)) || any(greaterThan(w.xz,felled_box.zw))){return -1.;}
-	int mine=-1;
-	float best=1.;
-	for(int i=0;i<felled_count;i++){
-		float d=distance(w.xz,felled[i].xy)/felled_more[i].x;
-		// Each kind of tree has its own alpha, so a neighbour is left standing.
-		if(d<best && abs(tone-(.1+.012*floor(felled_more[i].z)))<.005){best=d;mine=i;}
-	}
-	if(mine<0){return -1.;}
-	vec4 a=felled[mine];
-	vec4 b=felled_more[mine];
-	if(w.y-b.w>b.y*1.25){return -1.;}
-	vec2 way=vec2(cos(a.z),sin(a.z));
-	vec2 off=w.xz-a.xy;
-	float along=dot(off,way);
-	float h=w.y-b.w;
-	float c=cos(a.w);
-	float s=sin(a.w);
-	w.xz=a.xy+off+way*(along*c+h*s-along);
-	// Branches under the trunk are pressed flat, the rest rests on them.
-	float up=h*c-along*s;
-	w.y=b.w+(up<0.?.03+.02*fract(h*7.3):up*(1.-.3*s)+.12*s);
-	return fract(b.z);
-}
 // The shock runs outwards, throws the plant over, and it swings back.
 vec2 shove(vec4 b,vec2 w){
 	if(b.w<=0.){return vec2(0.);}
@@ -63,7 +37,46 @@ vec3 bend(vec3 w){
 	d*=.5*min(h,.6)+.06*h+.018*h*h;
 	return vec3(d.x,-min(dot(d,d)/(2.*max(h,.1)),h*.55),d.y);
 }
+// Turns a vertex over with its tree. Gives back how burnt it is, -1 when it stands.
+// "hot" is how much of it still glows, and one that burns upright keeps swaying.
+float topple(inout vec3 w,float tone,out float hot){
+	hot=0.;
+	if(felled_count==0 || any(lessThan(w.xz,felled_box.xy)) || any(greaterThan(w.xz,felled_box.zw))){return -1.;}
+	int mine=-1;
+	float best=1.;
+	for(int i=0;i<felled_count;i++){
+		float d=distance(w.xz,felled[i].xy)/felled_more[i].x;
+		// Each kind of tree has its own alpha, so a neighbour is left standing.
+		if(d<best && abs(tone-(.1+.012*floor(felled_more[i].z)))<.005){best=d;mine=i;}
+	}
+	if(mine<0){return -1.;}
+	vec4 a=felled[mine];
+	vec4 b=felled_more[mine];
+	if(w.y-b.w>b.y*1.25){return -1.;}
+	hot=floor(a.w*.25)*.1;
+	a.w=mod(a.w,4.);
+	float burnt=fract(b.z);
+	// The crown burns away first.
+	w.xz=a.xy+(w.xz-a.xy)*(1.-.42*smoothstep(.55,.98,burnt));
+	if(a.w<.001){
+		w+=bend(w);
+		return burnt;
+	}
+	vec2 way=vec2(cos(a.z),sin(a.z));
+	vec2 off=w.xz-a.xy;
+	float along=dot(off,way);
+	float h=w.y-b.w;
+	float c=cos(a.w);
+	float s=sin(a.w);
+	w.xz=a.xy+off+way*(along*c+h*s-along);
+	// Branches under the trunk are pressed flat, the rest rests on them.
+	float up=h*c-along*s;
+	w.y=b.w+(up<0.?.03+.02*fract(h*7.3):up*(1.-.3*s)+.12*s);
+	return burnt;
+}
+varying float ember;
 void vertex(){
+	ember=0.;
 	vec2 uv_out;
 	vec4 swatch_out;
 	map_paint(VERTEX,NORMAL,COLOR.rgb,uv_out,swatch_out);
@@ -76,7 +89,9 @@ void vertex(){
 		mat3 m=mat3(MODEL_MATRIX);
 		vec3 at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 		vec3 to=at;
-		float burnt=topple(to,COLOR.a);
+		float hot;
+		float burnt=topple(to,COLOR.a,hot);
+		ember=hot*(.35+.65*fract(sin(dot(floor(at*2.3),vec3(12.7,31.1,7.3)))*437.))*(.75+.25*sin(sky_wind.w*7.+at.x*4.+at.y*5.));
 		if(burnt<0.){to+=bend(at);}
 		else{COLOR.rgb=mix(COLOR.rgb,vec3(.035,.028,.024),burnt*.8);}
 		VERTEX+=(to-at)*m/dot(m[0],m[0]);
@@ -86,6 +101,7 @@ void fragment(){
 	ALBEDO=paint_surface(COLOR.rgb);
 	ROUGHNESS=1.;
 	if(paint_role>0 && paint_role<4){EMISSION=paint_glow(ALBEDO,NORMAL,VIEW,vec4(.27,.38,.69,.12+.55*sky_dark));}
+	EMISSION+=vec3(1.,.27,.04)*ember*.8;
 	// Growths drawn with less than full alpha carry their own light.
 	if(paint_role==3){EMISSION+=COLOR.rgb*(1.-COLOR.a)*(.24+.46*clamp(NORMAL.y*.7+NORMAL.z*.5,0.,1.));}
 }

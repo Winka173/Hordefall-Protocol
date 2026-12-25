@@ -1,6 +1,6 @@
 extends "film.gd"
 # Things that break, at the camera of a real run. Start with --fixed-fps 60.
-#   QA_FX=house|car|drums|glass|trees   QA_TIMES=0,3,6...   QA_OUT=folder
+#   QA_FX=house|car|drums|glass|trees|blaze   QA_TIMES=0,3,6...   QA_OUT=folder
 func first(kind,far=400.):
 	var here=open_ground()
 	var best=null
@@ -21,7 +21,7 @@ func run():
 	var kind=env("QA_FX","house")
 	var t=first("house" if kind in ["house","glass"] else "car")
 	focus=t.pos if t and kind!="drums" else open_ground()
-	if kind=="trees":
+	if kind in ["trees","blaze"]:
 		# The thickest stand of trees one can walk up to.
 		var most=-1
 		var list=g.arena.timber.standing
@@ -56,6 +56,10 @@ func run():
 				"car":if f==0:g.detonate(focus+Vector2(1.2,.8),4.2,190,true)
 				"drums":if f==0:g.explode(g.arena.barrels[-1])
 				"trees":if f==0:g.detonate(focus,5.5,150,true)
+				"blaze":
+					if f==0:
+						var near=g.arena.timber.close(focus,6.)
+						for i in mini(3,near.size()):print("lit ",g.arena.timber.catch(g,near[i*near.size()/3]))
 			await process_frame
 			f+=1
 		await still("%s_%03d"%[kind,time],true)

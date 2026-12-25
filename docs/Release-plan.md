@@ -37,11 +37,11 @@ Một mục chỉ được đánh dấu khi đã chạy và ghi kết quả.
 ## 5. Đủ nội dung
 
 - [x] 12 khu còn là đường thẳng: 11, 17, 18, 20, 21, 23–28, 32. Chưa xong nên không còn trên thẻ chọn khu (25/12)
-- [ ] Bản rộng của Fort Bastion và Reactor Zero
+- [x] Bản rộng của Fort Bastion và Reactor Zero (25/12, đi tới được mọi nơi ở ba seed, xem ban ngày)
 - [x] Luật chơi biến thể gắn vào thẻ chọn khu: 15 luật (25/12, `qa/twists.gd` qua)
 - [x] Kỷ lục trên trang lịch sử và trang thắng (25/12)
 - [x] Chân dung cho 20 quái và 2 Alpha mới (25/12, chụp bằng `qa/bestiary_shot.gd`)
-- [ ] Hoạt ảnh tấn công riêng cho các loại zombie thường (nay dùng chung một cú vồ)
+- [x] Hoạt ảnh tấn công riêng cho các loại zombie thường : tám kiểu trong `game/footwork.gd` (25/12)
 - [ ] Rà chữ tiếng Việt và tiếng Anh trên mọi màn hình
 
 ## 6. Đóng gói

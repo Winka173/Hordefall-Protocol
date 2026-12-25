@@ -190,14 +190,18 @@ func put(row,p,yaw):
 		if Geo.lazy:g.dispatch()
 		stamps[key]=[g,null,null,walls]
 	var s=stamps[key]
-	copy(s,arena.stock if kind in Props.NATURAL else hard,p,yaw,area.height(p))
-	for w in (s[3] if s[3] else []):Props.wall(arena,p,yaw,w)
+	var tall=0.
+	var code=-1
 	if kind in ["oak","pine","snag"]:
-		arena.timber.grow(p,(row[1]*1.12 if row.size()>1 and row[1] is float else 4.2),arena.walls.back() if s[3] else null,area.height(p),s[0].plant if s[0] is Geo else -1)
+		tall=row[1]*1.12 if row.size()>1 and row[1] is float else 4.2
+		if s[0] is Geo:code=arena.timber.pick(p,tall,s[0].plant)
+	copy(s,arena.stock if kind in Props.NATURAL else hard,p,yaw,area.height(p),code)
+	for w in (s[3] if s[3] else []):Props.wall(arena,p,yaw,w)
+	if code>=0:arena.timber.grow(p,tall,arena.walls.back() if s[3] else null,area.height(p),code)
 
-func copy(s,g,p,yaw,y=0.):
+func copy(s,g,p,yaw,y=0.,code=-1):
 	var t=Transform3D(Basis(Vector3.UP,yaw),Vector3(p.x,y,p.y))
-	g.copy(t,s[0] if s[0] is Geo else s)
+	g.copy(t,s[0] if s[0] is Geo else s,code)
 
 func add(row,p,yaw,margin=.4):
 	var size=Outer.space(row[0])

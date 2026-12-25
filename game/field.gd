@@ -243,6 +243,7 @@ func fired(game,start,dir,reach,key):
 	if region in [2,4,7,8] and warnings.size()<8:warnings.append([.12,"echo",start,key])
 	var hot=game.mix.live(game) and game.mix.elements(game.gun).any(func(r):return r[0]==0)
 	if hot or game.gun in [3,13,15,16]:
+		game.arena.timber.scorch(game,start+dir*game.shot_limit(start,dir,reach))
 		for spill in oil.duplicate():
 			var delta=spill[0]-start
 			if delta.dot(dir)>0 and delta.dot(dir)<reach and absf(delta.cross(dir))<.91:ignite(game,spill[0],1.15)

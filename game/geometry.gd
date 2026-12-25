@@ -68,20 +68,32 @@ func work():
 			SOLID:_solid(o[1],o[2],o[3],o[4],o[5],o[6],o[7],o[8])
 			TRI:_tri(o[1],o[2],o[3],o[4])
 			LOFT:_loft(o[1],o[2],o[3],o[4])
-			COPY:_copy(o[1],o[2])
+			COPY:_copy(o[1],o[2],o[3])
 			BEND:_bend(o[1],o[2])
 			LEAF:_leaf(o[1],o[2])
 
 # Takes a stamp: another geometry, or the row [vertices, normals, colors].
-func copy(t:Transform3D,stamp):
-	if lazy:ops.push_back([COPY,t,stamp])
-	else:_copy(t,stamp)
+func copy(t:Transform3D,stamp,kind=-1):
+	if lazy:ops.push_back([COPY,t,stamp,kind])
+	else:_copy(t,stamp,kind)
 
-func _copy(t:Transform3D,s):
+func _copy(t:Transform3D,s,kind=-1):
 	var own=s is Array
 	_v.append_array(t*(s[0] if own else s.vertices))
 	_n.append_array(Transform3D(t.basis,Vector3.ZERO)*(s[1] if own else s.normals))
-	_c.append_array(s[2] if own else s.colors)
+	_c.append_array(s[2] if own else (s.colors if kind<0 or kind==s.plant else s.toned(kind)))
+
+# The colours of a tree under another number, worked out once for each.
+var tones={}
+func toned(kind):
+	if tones.has(kind):return tones[kind]
+	var out:PackedColorArray=colors.duplicate()
+	var from:float=.1+.012*plant
+	var to:float=.1+.012*kind
+	for i in out.size():
+		if absf(out[i].a-from)<.004:out[i].a=to
+	if not threads:tones[kind]=out
+	return out
 
 # Everything drawn between leaf(true) and leaf(false) sways and is bent by blasts.
 var _green=0

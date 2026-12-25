@@ -360,6 +360,7 @@ func checkpoint():
 		story.save_into(snapshot)
 		convoy.save_into(snapshot)
 		snapshot.merge(arena.wreckage.export_state())
+		snapshot.trees=arena.timber.export_state()
 		snapshot["hazards"]=fx_field.pack()
 		snapshot["terrain"]=arena.terrain.pack()
 	if mode=="expedition":
@@ -444,6 +445,7 @@ func start(resume=false,kind="classic"):
 			convoy.restore(self,data)
 			if op.enabled:op.front.make(self,data.protocol.get("field_sites",{}))
 			arena.wreckage.restore(self,data)
+			arena.timber.restore(self,data.get("trees",[]))
 			player.position=surface(resolve(data.get("position",Vector2.ZERO),.34))
 			story.restore(self,data)
 			fx_field.unpack(self,data.get("hazards",{}))
@@ -1757,7 +1759,12 @@ func update_enemies(dt):
 					selected=0
 					player.equip(gun,parts)
 		if not close and not alpha and z.mutation<21 and z.kind in [5,7] and pools.size()<2 and z.cooldown<=0 and dist<10:
+			# It rears back first, the glob leaves the mouth on the way forward.
 			z.cooldown=randf_range(3.4,5.37)
+			z.feel.spit=.22
+		if z.feel.has("spit"):z.feel.spit-=dt
+		if z.feel.get("spit",1.)<=0.:
+			z.feel.erase("spit")
 			var goal=(dest+walking*1.41 if not op.enabled or op.team.sense.prey(z)==null else op.team.sense.focus(self,z))+Vector2.from_angle(randf()*TAU)*.64
 			pools.append([p,goal,disc(goal,1.96,"bcf945",.31,"pool"),object("abef38"),1.34,attack_id(z)])
 			sound.play("spit")

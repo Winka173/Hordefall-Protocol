@@ -1,4 +1,4 @@
-# DRAFT, never run: the wide layout (about 345 x 275 m). Not in PLANS. See docs/progress/reactor.md.
+# About 345 x 275 m. See docs/progress/reactor.md.
 extends RefCounted
 # Reactor Zero. The containment stands open in the middle, two cooling towers
 # watch from the north and a third has come down. A cooling basin cuts in from the

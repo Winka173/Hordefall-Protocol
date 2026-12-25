@@ -23,7 +23,7 @@ func wipe():
 func content():
 	var C=g.op.C
 	check(T.PLANS.size()==C.HORDES.size() and T.PARTNERS.size()==C.BOSSES.size() and T.HABITAT.size()==C.MAPS.size(),"table sizes")
-	check(T.SPOIL.size()==44 and T.ORGANS.size()==44 and T.CORES.size()==g.op.threat.Specimens.HOSTS.size(),"reward tables")
+	check(T.SPOIL.size()==C.BOSSES.size() and T.ORGANS.size()==C.BOSSES.size() and T.CORES.size()==g.op.threat.Specimens.HOSTS.size(),"reward tables")
 	for table in [C.ENEMIES,C.BOSSES,C.ELITES,C.HORDES,C.EVENTS,C.EXTRACTIONS,C.MAPS]:
 		var names={}
 		for row in table:names[row[0]]=true
@@ -59,6 +59,9 @@ func assault(map,wave):
 	ex.prepare(g,true)
 	ex.battle=ex.PREP
 	var lanes={}
+	# A wide region has no fixed entries: roads there are the bearings the dead
+	# come from. One road fans out over at most 1.54 radians (horde.gd spots).
+	var ways=[]
 	var kinds={}
 	var steps=0
 	var tunnels=0
@@ -81,13 +84,15 @@ func assault(map,wave):
 				if d<near:
 					near=d
 					best=i
-			if near<4.5:lanes[best]=lanes.get(best,0)+1
+			var way=(p-g.flat(g.player)).angle()
+			if h.wide and z.has_meta("assault") and ways.all(func(a):return absf(angle_difference(a,way))>1.56):ways.append(way)
+			if near<4.5 and not h.wide:lanes[best]=lanes.get(best,0)+1
 			var id=z.get_meta("type_id")
 			kinds[id]=kinds.get(id,0)+1
 			check(p.distance_to(g.flat(g.player))>1.2,"on top of the player")
 		wipe()
 	check(h.issued>=h.total,"stalled horde "+str(wave))
-	return [lanes,kinds,tunnels,steps]
+	return [ways if h.wide else lanes,kinds,tunnels,steps]
 
 func run():
 	g.sound.settings(false,false)

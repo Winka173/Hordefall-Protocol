@@ -1,6 +1,6 @@
 extends "film.gd"
 # Things that break, at the camera of a real run. Start with --fixed-fps 60.
-#   QA_FX=house|car|drums|glass   QA_TIMES=0,3,6...   QA_OUT=folder
+#   QA_FX=house|car|drums|glass|trees   QA_TIMES=0,3,6...   QA_OUT=folder
 func first(kind,far=400.):
 	var here=open_ground()
 	var best=null
@@ -21,6 +21,17 @@ func run():
 	var kind=env("QA_FX","house")
 	var t=first("house" if kind in ["house","glass"] else "car")
 	focus=t.pos if t and kind!="drums" else open_ground()
+	if kind=="trees":
+		# The thickest stand of trees one can walk up to.
+		var most=-1
+		var list=g.arena.timber.standing
+		print("trees on the map ",list.size())
+		for a in list:
+			if a[0].distance_to(open_ground())>90. or not g.arena.area.inside(a[0]):continue
+			var n=list.filter(func(b):return b[0].distance_to(a[0])<5.).size()
+			if n>most and g.resolve(a[0]+Vector2(0,4.5),.5).distance_to(a[0]+Vector2(0,4.5))<.6:
+				most=n
+				focus=a[0]+Vector2(.6,1.2)
 	var stand=focus+Vector2(0,7.5 if kind=="house" else 4.5)
 	g.player.position=g.surface(g.resolve(stand,.5))
 	g.player.health=9999.
@@ -44,6 +55,7 @@ func run():
 				"glass":if f%4==0 and f<40:g.arena.wreckage.shot(g,focus+Vector2(-1.5+.1*f,2.9),Vector2.UP,60)
 				"car":if f==0:g.detonate(focus+Vector2(1.2,.8),4.2,190,true)
 				"drums":if f==0:g.explode(g.arena.barrels[-1])
+				"trees":if f==0:g.detonate(focus,5.5,150,true)
 			await process_frame
 			f+=1
 		await still("%s_%03d"%[kind,time],true)

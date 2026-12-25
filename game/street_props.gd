@@ -791,7 +791,7 @@ static func pallet(g,p,yaw):
 
 const LEAF={"pine":["36462d","566337","737c40"],"oak":["4d5a2e","6b7236","8a8444"],"snow":["47553f","aeb9b6","d4dcdd"]}
 static func tree(g,kind,h,n,fine=true):
-	g.leaf(true)
+	g.leaf(true,g.tone(h,n))
 	match kind:
 		"pine","snow":
 			g.rod(Vector3.ZERO,Vector3(0,h*.61,0),.17,"58402d")

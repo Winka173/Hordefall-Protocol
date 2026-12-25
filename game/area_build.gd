@@ -192,6 +192,8 @@ func put(row,p,yaw):
 	var s=stamps[key]
 	copy(s,arena.stock if kind in Props.NATURAL else hard,p,yaw,area.height(p))
 	for w in (s[3] if s[3] else []):Props.wall(arena,p,yaw,w)
+	if kind in ["oak","pine","snag"]:
+		arena.timber.grow(p,(row[1]*1.12 if row.size()>1 and row[1] is float else 4.2),arena.walls.back() if s[3] else null,area.height(p),s[0].plant if s[0] is Geo else -1)
 
 func copy(s,g,p,yaw,y=0.):
 	var t=Transform3D(Basis(Vector3.UP,yaw),Vector3(p.x,y,p.y))

@@ -50,7 +50,7 @@ static func keepers(b,plan):
 # ---- trees under snow ------------------------------------------------------
 # Skirts of dark needles, each with a white upper side.
 static func fir(g,h,n,tiers=5):
-	g.leaf(true)
+	g.leaf(true,g.tone(h,n))
 	var lean=Vector3(sin(n*3.)*.04,0,cos(n*2.)*.04)*h
 	g.rod(Vector3.ZERO,lean*.8+Vector3(0,h*.8,0),.05*h*.62,LOG[1],.4,6)
 	var dark=[Color("26383a"),Color("2e4240"),Color("35473f")][int(n*7.)%3]
@@ -88,7 +88,7 @@ static func bush(g,n):
 
 # A bare birch with snow in its forks.
 static func birch(g,n):
-	g.leaf(true)
+	g.leaf(true,g.tone(4.,n))
 	var h=4.4+.5*sin(n)
 	g.rod(Vector3.ZERO,Vector3(.12,h*.55,0),.13,"b9b6aa",.7,7)
 	for k in 5:g.box(Vector3(.05,.4+k*.42,.1),Vector3(.14,.05,.08),"3d3835")

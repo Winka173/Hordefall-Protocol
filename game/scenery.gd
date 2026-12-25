@@ -6,6 +6,7 @@ var terrain=preload("res://terrain.gd").new()
 var walls=[]
 var stock=Geo.new()
 var wreckage=preload("res://wreckage.gd").new()
+var timber=preload("res://timber.gd").new()
 var rng=RandomNumberGenerator.new()
 var barrels=[]
 var night=false

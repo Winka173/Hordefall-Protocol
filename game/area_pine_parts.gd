@@ -27,7 +27,7 @@ static func off(p,yaw,x,z):return p+Vector2(x,z).rotated(-yaw)
 const NEEDLES=[["2c3c2e","3a4b33","4d5b38"],["31412f","42513a","59633c"],["333d2a","4a5033","6a6538"]]
 # A black pine: a bare foot, then ragged skirts that get smaller.
 static func pine(g,h,n,tiers=5):
-	g.leaf(true)
+	g.leaf(true,Geo.tone(h,n))
 	var lean=Vector3(sin(n*3.)*.05,0,cos(n*2.)*.05)*h
 	g.rod(Vector3.ZERO,lean*.8+Vector3(0,h*.8,0),.05*h*.62,BARK,.4,6)
 	var tint=NEEDLES[int(n*7.)%3]
@@ -84,6 +84,7 @@ static func tree(b,p,h,coarse=false):
 	if not b.stamps.has(key):b.stamps[key]=stamp(func(g):pine(g,step*.6,v*1.9+step,3 if coarse else 5),[])
 	b.own(p)
 	b.copy(b.stamps[key],b.arena.stock,p,b.rng.randf()*TAU,b.area.height(p))
+	b.arena.timber.grow(p,step*.6,null,b.area.height(p),b.stamps[key][0].plant)
 
 static func shrub(b,p):
 	b.own(p)

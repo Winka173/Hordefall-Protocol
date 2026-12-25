@@ -70,7 +70,7 @@ func work():
 			LOFT:_loft(o[1],o[2],o[3],o[4])
 			COPY:_copy(o[1],o[2])
 			BEND:_bend(o[1],o[2])
-			LEAF:_leaf(o[1])
+			LEAF:_leaf(o[1],o[2])
 
 # Takes a stamp: another geometry, or the row [vertices, normals, colors].
 func copy(t:Transform3D,stamp):
@@ -85,17 +85,24 @@ func _copy(t:Transform3D,s):
 
 # Everything drawn between leaf(true) and leaf(false) sways and is bent by blasts.
 var _green=0
-func leaf(on:bool):
-	if lazy:ops.push_back([LEAF,on])
-	else:_leaf(on)
+# A tree also gives its kind, 0 to 59, so that a blast can fell it alone.
+var plant=-1
+func leaf(on:bool,kind=-1):
+	if on and kind>=0:plant=kind
+	if lazy:ops.push_back([LEAF,on,kind])
+	else:_leaf(on,kind)
 
-func _leaf(on:bool):
+static func tone(height,seed_):return int(absf(height*37.+seed_*101.))%60
+
+var _shade=GREEN
+func _leaf(on:bool,kind=-1):
 	if on:
 		_green=_c.size()
+		_shade=GREEN if kind<0 else .1+.012*kind
 		return
 	for i in range(_green,_c.size()):
 		var c:=_c[i]
-		c.a=GREEN
+		c.a=_shade
 		_c[i]=c
 
 # Stretch everything drawn so far around a point.

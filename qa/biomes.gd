@@ -59,7 +59,11 @@ func run():
 	for room in 2:
 		var fresh=routes(room,true)
 		check(fresh[1]==routes(room,true)[1],"routes follow the seed")
-		for id in W.MORE:
+		# Runs with a bag only fly to regions laid out as open ground (routes.gd).
+		var laid=preload("res://area.gd").PLANS
+		check(fresh[0].keys().all(func(id):return id in laid),"strip region offered after zone %d"%(room+1))
+		check(fresh[1].all(func(pair):return pair.size()==2),"one card after zone %d"%(room+1))
+		for id in W.MORE.filter(func(id):return id in laid):
 			check(fresh[0].get(id,0)>4,"map %d rare after zone %d: %s"%[id,room+1,fresh[0].get(id,0)])
 		var old=routes(room,false)
 		check(old[0].keys().all(func(id):return id<30),"old run dealt a far region")

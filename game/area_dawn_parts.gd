@@ -797,6 +797,7 @@ static func tree(b,p,h):
 		b.stamps[key]=[g.vertices,g.normals,g.colors,[]]
 	b.own(p)
 	b.copy(b.stamps[key],b.arena.stock,p,b.rng.randf()*TAU)
+	b.arena.timber.grow(p,float(step),null,0.,Geo.tone(float(step),v*2.1))
 
 static func shrub(b,p):
 	var v=int(absf(p.x+p.y*2.))%3

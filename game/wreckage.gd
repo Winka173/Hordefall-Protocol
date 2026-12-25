@@ -117,6 +117,7 @@ func shot(game,point,dir,amount):
 
 func pressure(game,point,r,amount):
 	if game.op.enabled:game.op.threat.alpha.moves.pressure(game,point,r,amount)
+	game.arena.timber.pressure(game,point,r,amount)
 	for t in targets:
 		if not t.intact or t.pos.distance_to(point)>r+8:continue
 		var dist=r
@@ -482,6 +483,7 @@ func store_mesh(game,spec,pose):
 
 func update(game,dt):
 	bounce(dt)
+	game.arena.timber.tick(game,dt)
 	if dirty:
 		game.reroute()
 		game.origin=Vector2i(99,99)

@@ -8,6 +8,37 @@ global uniform vec4 sky_push0;   // where x z, seconds since, size
 global uniform vec4 sky_push1;
 global uniform vec4 sky_push2;
 global uniform vec4 sky_walk;    // the hero x z, reach, force
+// Trees torn out by blasts, see timber.gd.
+uniform int felled_count=0;
+uniform vec4 felled_box=vec4(0.);
+uniform vec4 felled[40];         // root x z, way, turned by
+uniform vec4 felled_more[40];    // reach, height, kind of tree + burnt, ground
+// Turns a vertex over with its tree. Gives back how burnt it is, -1 when it stands.
+float topple(inout vec3 w,float tone){
+	if(felled_count==0 || any(lessThan(w.xz,felled_box.xy)) || any(greaterThan(w.xz,felled_box.zw))){return -1.;}
+	int mine=-1;
+	float best=1.;
+	for(int i=0;i<felled_count;i++){
+		float d=distance(w.xz,felled[i].xy)/felled_more[i].x;
+		// Each kind of tree has its own alpha, so a neighbour is left standing.
+		if(d<best && abs(tone-(.1+.012*floor(felled_more[i].z)))<.005){best=d;mine=i;}
+	}
+	if(mine<0){return -1.;}
+	vec4 a=felled[mine];
+	vec4 b=felled_more[mine];
+	if(w.y-b.w>b.y*1.25){return -1.;}
+	vec2 way=vec2(cos(a.z),sin(a.z));
+	vec2 off=w.xz-a.xy;
+	float along=dot(off,way);
+	float h=w.y-b.w;
+	float c=cos(a.w);
+	float s=sin(a.w);
+	w.xz=a.xy+off+way*(along*c+h*s-along);
+	// Branches under the trunk are pressed flat, the rest rests on them.
+	float up=h*c-along*s;
+	w.y=b.w+(up<0.?.03+.02*fract(h*7.3):up*(1.-.3*s)+.12*s);
+	return fract(b.z);
+}
 // The shock runs outwards, throws the plant over, and it swings back.
 vec2 shove(vec4 b,vec2 w){
 	if(b.w<=0.){return vec2(0.);}
@@ -43,7 +74,12 @@ void vertex(){
 	if(sways && COLOR.a<.9){
 		// Back into the space of the batch. Turned and evenly scaled is all there is.
 		mat3 m=mat3(MODEL_MATRIX);
-		VERTEX+=bend((MODEL_MATRIX*vec4(VERTEX,1.)).xyz)*m/dot(m[0],m[0]);
+		vec3 at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+		vec3 to=at;
+		float burnt=topple(to,COLOR.a);
+		if(burnt<0.){to+=bend(at);}
+		else{COLOR.rgb=mix(COLOR.rgb,vec3(.035,.028,.024),burnt*.8);}
+		VERTEX+=(to-at)*m/dot(m[0],m[0]);
 	}
 }
 void fragment(){

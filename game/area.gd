@@ -5,7 +5,7 @@ extends RefCounted
 # Everything is in world metres. A yaw of 0 faces +y, towards the camera.
 const Road=preload("res://district.gd")
 # Loaded when first needed, so one plan being edited cannot stop the others.
-const PLANS={1:"res://area_zero.gd",2:"res://area_clinic.gd",3:"res://area_mall.gd",5:"res://area_prison.gd",6:"res://area_iron.gd",10:"res://area_toll.gd",14:"res://area_marsh.gd",15:"res://area_pit.gd",16:"res://area_snow.gd",30:"res://area_mesa.gd",31:"res://area_strand.gd",0:"res://area_suburb.gd",4:"res://area_campus.gd",7:"res://area_fill.gd",8:"res://area_dock.gd",9:"res://area_rail.gd",12:"res://area_pine.gd",13:"res://area_silos.gd",19:"res://area_fort.gd",29:"res://area_dawn.gd",22:"res://area_reactor.gd"}
+const PLANS={1:"res://area_zero.gd",2:"res://area_clinic.gd",3:"res://area_mall.gd",5:"res://area_prison.gd",6:"res://area_iron.gd",10:"res://area_toll.gd",14:"res://area_marsh.gd",15:"res://area_pit.gd",16:"res://area_snow.gd",30:"res://area_mesa.gd",31:"res://area_strand.gd",0:"res://area_suburb.gd",4:"res://area_campus.gd",7:"res://area_fill.gd",8:"res://area_dock.gd",9:"res://area_rail.gd",12:"res://area_pine.gd",13:"res://area_silos.gd",19:"res://area_fort_wide.gd",29:"res://area_dawn.gd",22:"res://area_reactor_wide.gd"}
 enum {TAR,SOIL,PAVE}
 enum {GRASS,SLAB,COBBLE,CONCRETE,PLANK,BALLAST,STEEL,YARD}
 const STEP=.7

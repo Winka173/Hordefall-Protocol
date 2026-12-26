@@ -11,6 +11,8 @@ const SHEETS=[
 	preload("res://art/shelter.jpg"),
 	preload("res://art/frontier.jpg")
 ]
+# Added to a category for bodies built part by part: the same with a faint pattern.
+const BODY=1000
 const LOOKUP=[0,1,2,3,4,5,3,2,2,3,0,1,5,5,2,3,0,4]
 const MEANS=[
 	Vector4(.233,.306,.435,.227),Vector4(.386,.427,.235,.315),
@@ -23,6 +25,8 @@ static var cache={}
 
 static func bind(mat,category):
 	if not enabled:return
+	var soft=category>=BODY
+	category%=BODY
 	mat.set_shader_parameter("paint_role",4 if category==GROWTH else category/100)
 	var role=category/100
 	category%=100
@@ -33,7 +37,7 @@ static func bind(mat,category):
 	# Skin and clothes of the old make sit beside grown bodies, which are plain
 	# facets: the pattern of the sheet steps back there.
 	var power={TIMBER:.6,GROWTH:.62}.get(category,1.)
-	if role and preload("res://flesh.gd").on:power*=.3
+	if (role or soft) and preload("res://flesh.gd").on:power*=.3
 	mat.set_shader_parameter("paint_power",power)
 	mat.set_shader_parameter("paint_floor",.14 if category>=TIMBER and category!=CONCRETE else 1.)
 	mat.set_shader_parameter("sways",category==OUTDOOR)

@@ -2,11 +2,11 @@ extends RefCounted
 # Bodies of the drowned (80-84) and the fused (85-89). They keep the shared
 # skeleton, so falling, tearing apart and salvage work as for everyone else.
 const Geo=preload("res://geometry.gd")
-const FLESH=Geo.Paint.HOST
-const MEAT=Geo.Paint.MUTATION
+const FLESH=Geo.Paint.BODY+Geo.Paint.HOST
+const MEAT=Geo.Paint.BODY+Geo.Paint.MUTATION
 const CLOTH=Geo.Paint.BURLAP
 const STEEL=Geo.Paint.MACHINE
-const SLICK=Geo.Paint.GROWTH
+const SLICK=Geo.Paint.BODY+Geo.Paint.GROWTH
 const SIZE=[1.16,1.2,1.22,1.24,1.18,1.36,1.12,1.2,1.14,1.22]
 # Six of the ten are men in heavy gear, so their frames differ on purpose.
 const FRAME=[Vector3(1.12,1.04,1.1),Vector3.ONE,Vector3(1.16,.94,1.16),Vector3.ONE,Vector3(.9,1.14,.9),Vector3(1.12,1.02,1.1),Vector3(.92,.94,.92),Vector3(.86,1.2,.86),Vector3(1.04,.88,1.04),Vector3(1.24,.86,1.24)]

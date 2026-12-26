@@ -3,10 +3,10 @@ extends RefCounted
 # own body on the shared skeleton. The two sockets are the weak points.
 const Breed=preload("res://breed_rig.gd")
 const Geo=preload("res://geometry.gd")
-const FLESH=Geo.Paint.MUTATION
+const FLESH=Geo.Paint.BODY+Geo.Paint.MUTATION
 const CLOTH=Geo.Paint.BURLAP
 const STEEL=Geo.Paint.MACHINE
-const SLICK=Geo.Paint.GROWTH
+const SLICK=Geo.Paint.BODY+Geo.Paint.GROWTH
 const SIZE=[2.02,2.,2.02,1.94]
 const IRON="474d50"
 const DARK="202427"

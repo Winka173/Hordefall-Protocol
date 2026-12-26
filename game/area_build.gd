@@ -335,7 +335,9 @@ func furnish():
 	Geo.lap("litter")
 	tufts()
 	Geo.lap("tufts")
-	if Look.on:Life.sow(self)
+	if Look.on:
+		Life.sow(self)
+		Look.ready_up()
 	Geo.lap("life")
 	finish()
 	arena.stock=main

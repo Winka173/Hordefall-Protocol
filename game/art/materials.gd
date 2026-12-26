@@ -24,12 +24,17 @@ static var cache={}
 static func bind(mat,category):
 	if not enabled:return
 	mat.set_shader_parameter("paint_role",4 if category==GROWTH else category/100)
+	var role=category/100
 	category%=100
 	var index=LOOKUP[category]
 	# Landmark timber and growth reuse two families at a finer grain.
 	mat.set_shader_parameter("paint_family",{TIMBER:OUTDOOR,GROWTH:MUTATION,RIG:VEHICLE,WORKS:MACHINE}.get(category,category))
 	mat.set_shader_parameter("paint_grain",{TIMBER:.4,GROWTH:.45}.get(category,1.))
-	mat.set_shader_parameter("paint_power",{TIMBER:.6,GROWTH:.62}.get(category,1.))
+	# Skin and clothes of the old make sit beside grown bodies, which are plain
+	# facets: the pattern of the sheet steps back there.
+	var power={TIMBER:.6,GROWTH:.62}.get(category,1.)
+	if role and preload("res://flesh.gd").on:power*=.3
+	mat.set_shader_parameter("paint_power",power)
 	mat.set_shader_parameter("paint_floor",.14 if category>=TIMBER and category!=CONCRETE else 1.)
 	mat.set_shader_parameter("sways",category==OUTDOOR)
 	mat.set_shader_parameter("paint_atlas",SHEETS[index])

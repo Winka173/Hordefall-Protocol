@@ -37,6 +37,7 @@ const WAYS={1:1,3:3,7:0}
 const PLACES=[[0,1,2,3,4,19],[8,9,10,2,18],[6,7,5,6,0],[11,12,18,11,4],[13,14,0,2,3],[15,16,2,4,14],[17,5,18,17,7],[4,15,16,2,3],[13,14,3,0,2],[16,0,15,1,3]]
 const SKINS=["a6a088","8c9a7c","9a8f96","7f8a86","b09a7e"]
 const Actor=preload("res://actor.gd")
+const Flesh=preload("res://flesh.gd")
 static var bare={}
 
 static func dress(g,z):
@@ -46,7 +47,9 @@ static func dress(g,z):
 	if s.seed<0:s.seed=int(g.feel.looks.randi()%100000)
 	z.set_meta("look",s.seed)
 	# The drowned, the fused, beasts and horrors come in a skin of their own.
-	if z.kind<1 or z.kind>6 or z.breed>=0 or z.has_meta("boss") or z.has_meta("nest"):return
+	if z.kind<1 or z.kind>6 or z.breed>=0 or z.has_meta("boss") or z.has_meta("nest"):
+		if Flesh.on and z.flesh==null and z.kind>0 and z.kind<8 and not z.has_meta("nest"):Flesh.guide(z)
+		return
 	if z.flesh:
 		s.fit=0
 		return
@@ -59,14 +62,19 @@ static func dress(g,z):
 	s.fit=fit
 	var tone=s.seed/7%3
 	var build=z.Builds.pick(z,id,s.seed)
-	if z.kind<6:wear(z,fit,tone,2 if id==3 else int(common or ordinary),build)
+	if z.kind<6 and not Flesh.on:wear(z,fit,tone,2 if id==3 else int(common or ordinary),build)
 	# Build and height stay inside the shared pivot, away from the hit width.
 	if z.mutation<21:
-		if common and z.kind<6 and id<1:z.Builds.fit(g,z,build,s.seed)
+		if common and z.kind<6 and id<1:
+			if Flesh.on:
+				z.build=build
+				z.pivot.scale=[Vector3.ONE,Vector3(.86,.8,.86)][int(build==z.Builds.SMALL)]*Vector3(1.,[1.,1.04,.97,1.02][s.seed/11%4],1.)
+			else:z.Builds.fit(g,z,build,s.seed)
 		else:z.pivot.scale=Vector3([1.,.95,1.05][s.seed/3%3],[1.,1.04,.97,1.02][s.seed/11%4],1.)*z.Forms.stature(z)
 		s.gait=WAYS.get(id,[0,4,5,6][s.seed/5%4] if build==0 else int(build==z.Builds.LEGS)) if common and not z.crippled else 0
 	# An elite stands a head above the crowd.
 	if z.has_meta("elite"):z.pivot.scale*=z.Forms.rank(z.get_meta("elite"))
+	if Flesh.on:Flesh.infect(z,fit,tone,s.seed)
 
 # Reuse the actor's cache. Keys rebuild on their own after a load.
 static func wear(z,fit,tone,common,build=0):

@@ -130,7 +130,9 @@ class Body:
             p['S'],k=color;color=(lambda m,n,k=k:np.full((len(m),3),float(k))) if not callable(k) else (lambda m,n,k=k:np.repeat(np.asarray(k(m,n),float).reshape(len(m),-1),3 if np.asarray(k(m,n)).reshape(len(m),-1).shape[1]==1 else 1,1))
         V,F=p['V'],p['F'];a,b,c=V[F[:,0]],V[F[:,1]],V[F[:,2]];mid=(a+b+c)/3;n=np.cross(b-a,c-a);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
         C=np.repeat(lin(color)[None],len(F),0) if isinstance(color,str) else color(mid,n)
-        r=np.random.RandomState(len(s.parts)+7).uniform(1-vary,1+vary,(len(F),1));p.update(C=np.clip(C*r,0,1 if not p['S'] else 2),R=np.full(len(F),rough),mid=mid,n=n,layer=layer);s.parts.append(p);return p
+        # a function may give (colours, slot of each face) instead
+        if isinstance(C,tuple):C,p['S']=C
+        r=np.random.RandomState(len(s.parts)+7).uniform(1-vary,1+vary,(len(F),1));p.update(C=np.clip(C*r,0,np.where(np.broadcast_to(p['S'],len(F))>0,2.,1.)[:,None]),R=np.full(len(F),rough),mid=mid,n=n,layer=layer);s.parts.append(p);return p
     def surface(s,at,toward,tree=None):
         """First point hit from at along toward, its normal and the weights there."""
         t=tree or s.tree;d=Vector(toward).normalized();hit=t.ray_cast(Vector(at),d)
@@ -218,11 +220,10 @@ def finish(b,out,scale_ao=1.,dirt=None,report=True):
         # light from above, painted in: feet dark, head and shoulders clear
         c=c*(.80+.2*np.clip(mid[:,2]/1.5,0,1))[:,None]*(1+.07*n[:,2])[:,None]
         if dirt is not None:c=dirt(mid,n,c)
-        if p.get('S'):c=c*.5
-        U.append(np.full(len(F)*3,(p.get('S',0)+.5)/8))
+        sl=np.broadcast_to(p.get('S',0),len(F));c=np.where((sl>0)[:,None],c*.5,c);U.append(np.repeat((sl+.5)/8,3))
         P.append(V[F].reshape(-1,3));N.append(np.repeat(n,3,0));C.append(np.repeat(np.concatenate([np.clip(c,0,1),p['R'][:,None]],1),3,0));W.append(p['W'][F].reshape(-1,len(KEEP)))
     P,N,C,W=map(np.concatenate,(P,N,C,W));P=np.stack([P[:,0],P[:,2],-P[:,1]],-1);N=np.stack([N[:,0],N[:,2],-N[:,1]],-1)
     ix=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,ix,1);w/=w.sum(1,keepdims=True)
     from skeleton import skeleton,write
-    u=np.concatenate(U);write(out,P,N,C,ix,w,np.stack([u,u*0],-1) if any(p.get('S') for p in b.parts) else None)
+    u=np.concatenate(U);write(out,P,N,C,ix,w,np.stack([u,u*0],-1) if any(np.any(p.get('S',0)) for p in b.parts) else None)
     if report:print('BODY',os.path.basename(out),len(P)//3,'tris',len(b.parts),'parts')

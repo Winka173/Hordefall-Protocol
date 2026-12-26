@@ -13,7 +13,7 @@ for i,n in enumerate(names):
         q=j['accessors'][at[x]];v=j['bufferViews'][q['bufferView']];return np.frombuffer(b,dt,q['count']*w,o+v.get('byteOffset',0)).reshape(-1,w).astype(float)
     P=acc('POSITION','<f4',3);C=acc('COLOR_0','<u2',4)[:,:3]/65535;P=np.stack([P[:,0],-P[:,2],P[:,1]],-1)
     if 'TEXCOORD_0' in at:
-        s=(acc('TEXCOORD_0','<f4',2)[:,0]*8).astype(int);r=jobs[int(n[1:])] if n[0]=='j' else dict(c="5f8f86",p="3a4350",g="4a3a2c",k="e2d6bd");pal=[np.ones(3)*.5]+[lin(r[x]) for x in'cpgk']+[lin(r.get('skin',"bd875c"))];C=C*2*np.array(pal)[s]
+        s=(acc('TEXCOORD_0','<f4',2)[:,0]*8).astype(int);r=jobs[int(n[1:])] if n[0]=='j' else dict(c="5f8f86",p="3a4350",g="4a3a2c",k="e2d6bd");r=r if n[0]!="z" else dict(c=["8a6a3f","5d7360","4f6d85","8f8a7c","7a3f34"][i%5],p=["4d5a66","5a4c3c","3e4a45"][i%3],g="5a4632",k="c98a35",skin=["a8a290","98a188","b3a596"][i%3]);pal=[np.ones(3)*.5]+[lin(r[x]) for x in'cpgk']+[lin(r.get('skin',"bd875c"))];C=C*2*np.array(pal)[s]
     for back in(0,1):
         me=bpy.data.meshes.new(n);Q=P*([-1,-1,1] if back else 1)+[i*1.15,0,-2.05*back];me.from_pydata(Q.tolist(),[],np.arange(len(P)).reshape(-1,3).tolist());l=me.color_attributes.new('c','FLOAT_COLOR','POINT');l.data.foreach_set('color',np.concatenate([np.clip(C*1.7,0,1),np.ones((len(C),1))],1).ravel());me.materials.append(m);sc.collection.objects.link(bpy.data.objects.new(n,me))
 s=bpy.data.lights.new('s','SUN');s.energy=4;s.color=(1,.93,.8);so=bpy.data.objects.new('s',s);so.rotation_euler=(.8,.12,-.6);sc.collection.objects.link(so);s.use_shadow=False

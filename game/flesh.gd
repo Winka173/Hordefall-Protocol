@@ -23,16 +23,25 @@ const HAND=[HAND_R,HAND_L]
 const THIGH=[THIGH_R,THIGH_L]
 const CALF=[CALF_R,CALF_L]
 const FOOT=[FOOT_R,FOOT_L]
-const GAITS={"zed1":["Zombie","Stumble","DragLeftLeg","LimpLeft","BentForward","Unsteady"],"zed2":["Drunk","Limp","Zombie","DragRightLeg","BentForward"],"zed3":["Heavyset","Unsteady","Drunk","Zombie"]}
+const PLAIN_GAITS=["Zombie","Stumble","DragLeftLeg","LimpLeft","BentForward","Unsteady","Drunk","Limp","DragRightLeg"]
+const GAITS={"zed3":["Heavyset","Unsteady","Drunk","Zombie"],"zed22":["Heavyset","Unsteady"],"zed20":["Heavyset"],"zed5":["Heavyset","Drunk","Unsteady"],"zed4":["BentForward","Stumble","LimpLeft"],"zed14":["Mummy","BentForward","DragLeftLeg"],"zed8":["Mummy","Limp","Stumble"],"zed11":["Zombie","LimpLeft","Unsteady"],"zed16":["Stumble","BentForward","Zombie"],"zed21":["Zombie","Stumble","BentForward"]}
 # How a body goes down, by the ending reactions_body.gd chose: clip, where in it
 # the fall begins, and how fast it runs. Endings not named here use the joints.
 const ENDS={0:[["D_Back",0.,1.55],["D_Back2",1.1,1.45]],1:[["D_Slow",1.75,1.4],["D_Gut",.15,1.7]],2:[["D_Spine",1.05,1.5],["D_Back2",1.1,1.45]],3:[["D_Gut",.15,1.6]],4:[["D_Front",0.,1.5]],6:[["D_Shock",.6,1.5]],8:[["D_Gut",.1,1.3]]}
 static var on="--flesh" in OS.get_cmdline_user_args()
 static var library:AnimationLibrary
-static var cuts={}      # body name to its rigid pieces
+static var cuts={}      # body and colours to its rigid pieces
+static var stock={}     # body to the arrays of its skin
+static var jobs={}      # pieces being cut on another thread
 static var whole:ShaderMaterial
 var a
 var body=""
+var pal=""                          # colours of an infected, "outfit.tone"
+var build=Vector3.ONE               # how tall and wide it stands
+var puppet=false                    # no skin: the joints wear the gait instead
+var laden=false                     # growths and plates hang on the joints
+var was=[]                          # the joints before a stance was laid on
+var was_at=Vector3.ZERO
 var bones:Skeleton3D
 var player:AnimationPlayer
 var skin:MeshInstance3D
@@ -56,13 +65,28 @@ var rigid=false
 var beat=0.
 var held=0.
 
-static func wear(actor,name):
+static func wear(actor,name,pal_=""):
 	var f=new()
 	f.body=name
+	f.pal=pal_
 	f.name="Flesh"
 	actor.add_child(f)
 	f.start(actor)
 	return f
+
+# Bodies modelled part by part (the drowned, the fused, Alphas) keep every part.
+# Only their walk comes from a recording, carried over to the joints.
+static func guide(z):
+	var boss=z.get_meta("boss",-1)
+	if z.thighs.size()<2 or z.arms.size()<2 or z.breed==1 or z.breed>9 or boss>43:return
+	var f=new()
+	f.puppet=true
+	f.body="zed20"
+	f.name="Flesh"
+	z.add_child(f)
+	f.gait="BentForward" if boss in range(24,30) else "Heavyset"
+	if z.breed>=0:f.gait=["Heavyset","","Heavyset","BentForward","Stumble","DragLeftLeg","Limp","Drunk","Zombie","Heavyset"][z.breed]
+	f.start(z)
 
 func start(actor):
 	a=actor
@@ -72,6 +96,7 @@ func start(actor):
 	add_child(scene)
 	bones=scene.find_children("*","Skeleton3D",true,false)[0]
 	skin=scene.find_children("*","MeshInstance3D",true,false)[0]
+	if puppet:skin.visible=false
 	skin.extra_cull_margin=1.
 	paint=ShaderMaterial.new()
 	paint.shader=SHADER
@@ -98,11 +123,14 @@ func start(actor):
 	for i:int in 2:
 		var q=Quaternion((rest[HAND[i]].origin-rest[ARM[i]].origin).normalized(),Vector3.DOWN)
 		for b in [ARM[i],FORE[i],HAND[i]]:down[b]=q
+	if puppet:return
 	if a.kind:
-		var list=GAITS[body]
+		var list=GAITS.get(body,PLAIN_GAITS)
 		gait=list[int(a.quirk*97.)%list.size()]
 		a.torso.scale=Vector3.ONE
 		a.head.scale=Vector3.ONE
+		paint.set_shader_parameter("dye",tints(body,pal))
+		order(body,pal)
 	hide_joints()
 	tick(0.,0.)
 	finish()
@@ -120,6 +148,75 @@ static func clips():
 	return library
 
 func joints():return [a.torso,a.head]+a.arms+a.fores+a.thighs+a.calves
+
+# ---- the infected
+
+# Outfit of rags.gd to the bodies that wear it.
+const SUITS=[["zed4","zed19"],["zed6"],["zed1"],["zed2"],["zed5","zed22"],["zed7"],["zed8"],["zed9"],["zed3"],["zed10"],["zed3","zed22"],["zed11"],["zed11","zed1"],["zed7","zed4"],["zed10"],["zed12","zed1"],["zed10"],["zed18"],["zed12"],["zed12"],["zed13"],["zed14"]]
+# Body types of builds.gd that have a body of their own.
+const FRAMES={1:["zed22","zed3"],2:["zed21","zed8"],3:["zed4"],4:["zed5"],6:["zed22"],7:["zed15"],8:["zed16"],9:["zed17"]}
+const KINDS={2:["zed3","zed22","zed5"],3:["zed16","zed2","zed21"],5:["zed17"],6:["zed20"],7:["zed20"]}
+# What the species of threat.gd were before.
+const SPECIES={2:21,9:21,10:16,11:21,12:21,13:4,14:16,15:1,16:21,17:21,18:6,19:16,20:20,21:20,22:20,23:20,24:20,25:11,26:20,27:20,28:3,29:20,30:17,31:21,32:16,33:17,34:3,35:6,36:2,37:19,38:17,39:16,
+	40:22,41:8,42:10,43:18,44:13,45:22,46:6,47:4,48:7,49:22,50:2,51:11,52:12,53:9,54:2,55:19,56:5,57:21,58:14,59:22,60:16,61:1,62:5,63:16,64:21,65:21,66:14,67:21,68:22,69:5,70:18,71:4,72:5,73:18,74:16,75:17,76:3,77:11,78:14,79:20}
+const TRIM=["d0a24a","b8483a","d8cdb0","4f7d9a","8b9444"]
+const WORK=["7d8c93","a89878","8d6a52","6f7f68","9a5a48"]
+const HIDE=["b0a896","a2a68f","b0a29c","9da19c","bba58c"]
+const LEATHER=["5a4632","453a32","6e5638"]
+
+# Called by rags.gd once it is known who this is. Size and stance of the old
+# joints are read off first, then they become a frame for whatever grows on it.
+static func infect(z,fit,tone,seed_):
+	var id=z.get_meta("type_id",-1)
+	var name_=""
+	if SPECIES.has(id):name_="zed%d"%SPECIES[id]
+	elif z.mutation>=21:name_="zed20" if z.mutation in [26,28] else "zed21"
+	elif z.kind in KINDS and (z.kind!=4):name_=KINDS[z.kind][seed_/17%KINDS[z.kind].size()]
+	elif FRAMES.has(z.build) and (z.build==7 or seed_/19%5<2):name_=FRAMES[z.build][seed_/17%FRAMES[z.build].size()]
+	else:name_=SUITS[fit][seed_/17%SUITS[fit].size()]
+	z.stub=1 if name_=="zed15" else -1
+	var size=z.pivot.scale
+	var ts=z.torso.scale
+	var olds=[ts,ts*z.head.scale,ts*z.arms[0].scale,ts*z.arms[1].scale,z.thighs[0].scale,z.thighs[1].scale,z.calves[0].scale,z.calves[1].scale]
+	z.pivot.scale=Vector3.ONE
+	var f=wear(z,name_,"%d.%d"%[fit,(tone*2+z.kind+seed_/23)%15])
+	f.build=size
+	f.scale=SIZE*size
+	var list=f.joints()
+	var fits_=[1. if name_=="zed20" else .9,.84,.9,.9,.9,.9,.9,.9]
+	for i in list.size():
+		for c in list[i].get_children():
+			if c in list or not c is Node3D:continue
+			c.transform=Transform3D(Basis.from_scale(olds[i]*fits_[i]),Vector3(0,.03 if i==1 else 0.,0))*c.transform
+			f.laden=true
+	f.tick(0.,0.)
+	f.finish()
+
+# White, shirt, trousers, leather, trim and skin.
+static func tints(body_,pal_):
+	var out=PackedVector3Array()
+	var row=pal_.split(".") if pal_ else PackedStringArray(["2","0"])
+	var R=preload("res://rags.gd")
+	var fit=R.FITS[int(row[0])]
+	var tone=int(row[1])
+	var shirt=fit[1]
+	var trim_=TRIM[tone%5]
+	if body_ in ["zed3","zed10"]:
+		trim_=shirt if body_=="zed3" else trim_
+		shirt=WORK[tone%5]
+	for c in [Color.WHITE,Color(shirt),Color(fit[2]),Color(LEATHER[tone%3]),Color(trim_),Color(HIDE[tone%5])]:
+		if out.size() in [1,2]:c=c.lerp(Color("a39a88"),[.18,.32][out.size()-1]+.03*(tone%4))
+		# Black cloth has no folds from above.
+		if out.size() in [1,2,3]:c.v=maxf(c.v,.4)
+		c=c.srgb_to_linear()
+		out.append(Vector3(c.r,c.g,c.b))
+	while out.size()<8:out.append(Vector3.ONE)
+	return out
+
+# After the common walk, before stances and growths move the joints.
+func mark():
+	was=[a.torso.basis,a.head.basis,a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
+	was_at=a.pivot.position
 
 # ---- clothes of the living
 
@@ -265,14 +362,20 @@ func hide_joints():
 		if n.layers!=UNSEEN:
 			n.layers=UNSEEN
 			n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if a.kind:
-		var set_=pieces()
-		var row=[[a.torso,"torso"],[a.head,"head"],[a.arms[0],"arm0"],[a.arms[1],"arm1"],[a.thighs[0],"leg0"],[a.thighs[1],"leg1"],[a.calves[0],"calf0"],[a.calves[1],"calf1"]]
-		for r in row:
-			r[0].mesh=set_[r[1]]
-			r[0].set_meta("salvage",["body",body+":"+r[1]])
 	var eye=get_viewport().get_camera_3d() if is_inside_tree() else null
 	if eye:eye.cull_mask&=~UNSEEN
+
+# The joints get their pieces of the skin, just before the first comes off.
+var parted=false
+func part():
+	if puppet or parted or a.kind==0:return
+	parted=true
+	var set_=pieces(body,pal)
+	var row=[[a.torso,"torso"],[a.head,"head"],[a.arms[0],"arm0"],[a.arms[1],"arm1"],[a.thighs[0],"leg0"],[a.thighs[1],"leg1"],[a.calves[0],"calf0"],[a.calves[1],"calf1"]]
+	for r in row:
+		r[0].mesh=set_[r[1]]
+		r[0].material_override=null
+		r[0].set_meta("salvage",["body",key_of(body,pal)+":"+r[1]])
 
 static func reveal(n):
 	if n is GeometryInstance3D and n.layers==UNSEEN:
@@ -299,20 +402,47 @@ func play(name,blend=.18,rate=1.):
 
 # Called at the end of actor.animate(): dt, speed over ground.
 func tick(dt,speed):
-	if rigid:return
+	if rigid or puppet and (a.feel.has("end") or a.lost or a.crippled):return
 	if a.kind:roam(speed)
 	else:run(speed)
 	player.advance(dt)
 	fresh=true
 	base=[a.torso.basis,a.head.basis,a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
 	if a.kind==0:finish()
+	elif puppet:drive()
+	else:
+		var rise=a.pivot.position.y-was_at.y if was else 0.
+		position=Vector3(0.,rise*build.y,0.)
 
 func has(part):
 	return gait+part if Moves.ROW.has(gait+part) else ("Drunk" if part=="_FR_f" else "Zombie")+part
 
+# The joints of a puppet take the turns of the bones, its weight goes up and
+# down with the hips. Blows and stances lie on top, as on any other body.
+func drive():
+	stiff=a.grip if a.blow>=0. else 0.
+	if stiff<.999:lay()
+	if stiff>0.:copy(stiff)
+	rot[ROOT]=turn[ROOT]
+	pos[ROOT]=rest[ROOT].origin
+	for b in [PELVIS,SPINE1,SPINE2,SPINE3,NECK,HEAD,CLAV_R,ARM_R,CLAV_L,ARM_L,THIGH_R,CALF_R,THIGH_L,CALF_L]:forward(b)
+	var up:Quaternion=(Basis.from_euler(a.pivot.rotation).inverse()*Basis(quaternion)).get_rotation_quaternion()
+	var chest:=up*bone(SPINE3)
+	a.torso.quaternion=chest
+	a.head.quaternion=chest.inverse()*up*bone(HEAD)
+	for i:int in 2:
+		a.arms[i].quaternion=chest.inverse()*up*bone(ARM[i])
+		var thigh:=up*bone(THIGH[i])
+		a.thighs[i].quaternion=thigh
+		a.calves[i].quaternion=thigh.inverse()*up*bone(CALF[i])
+	var way:Vector3=(pos[PELVIS]-rest[PELVIS].origin)*SIZE*(1.-stiff)
+	a.pivot.position+=Vector3(way.x,way.y,0.)
+
+func bone(b:int)->Quaternion:return rot[b]*turn[b].inverse()*down[b].inverse()
+
 # One frame of a recorded fall. False when the joints have to do it.
 func sink(g,body_,e,dt):
-	if rigid:return false
+	if rigid or puppet:return false
 	if not e.has("clip"):
 		e.clip=[]
 		if ENDS.has(e.style) and not a.crippled and a.lost.is_empty():
@@ -339,7 +469,7 @@ func sink(g,body_,e,dt):
 	return true
 
 func roam(speed):
-	var v=speed/(SIZE*a.scale.y)
+	var v=speed/(SIZE*a.scale.y*build.y)
 	var run_=has("_FR_f")
 	var walk=Moves.ROW[gait+"_FW_f"]
 	var fast=Moves.ROW[run_]
@@ -380,7 +510,7 @@ func run(speed):
 	beat=now
 
 func _process(_dt):
-	if a==null or not is_instance_valid(a) or rigid:return
+	if a==null or not is_instance_valid(a) or rigid or puppet:return
 	colour()
 	if a.kind==0:return
 	if not fresh:
@@ -415,11 +545,11 @@ func finish():
 	if dead:
 		ended=1.
 		stiff=clampf(a.feel.end.t/.12,0.,1.) if a.feel.end.get("clip",[]).is_empty() else -1.
-	elif a.crippled:stiff=1.
+	elif a.crippled or a.mutation==27 or a.form>=0 and a.Forms.BUILD[a.form][4]==13:stiff=1.
 	else:stiff=a.grip if a.blow>=0. else 0.
 	if stiff>=0. and stiff<.999:lay()
 	if stiff>0.:copy(stiff)
-	if a.lost:follow()
+	if a.lost or laden:follow()
 	if dead and a.feel.end.has("still"):
 		set_process(false)
 		colour()
@@ -430,6 +560,19 @@ func nudge(b,q):
 # What a hit, a shove or a missing arm added to the joints since the walk.
 func lay():
 	var free=1.-stiff
+	# What a stance or a growth asks of the body, on top of its own gait.
+	if was:
+		var lean=(base[0]*was[0].inverse()).get_rotation_quaternion()
+		if not lean.is_equal_approx(Quaternion.IDENTITY):
+			# Some gaits are bent already.
+			lean=Quaternion.IDENTITY.slerp(lean,.5 if gait!="BentForward" else .16)
+			nudge(SPINE1,lean)
+			nudge(SPINE3,lean)
+		change(HEAD,base[1],was[1])
+		for i:int in 2:
+			change(ARM[i],base[2+i],was[2+i])
+			change(THIGH[i],base[4+i],was[4+i])
+			change(CALF[i],base[6+i],was[6+i])
 	var lag=Vector3(a.lag.x-a.stagger*.4,a.lag.y,a.lag.z+a.hit_side*a.stagger*.28)*free
 	var q=(a.torso.basis*base[0].inverse()).get_rotation_quaternion()*Quaternion.from_euler(lag)
 	if not q.is_equal_approx(Quaternion.IDENTITY):
@@ -480,7 +623,7 @@ func copy(k:float)->void:
 		aim(THIGH[i],thigh,k)
 		aim(CALF[i],calf,k)
 		aim(FOOT[i],calf.slerp(hip,.65*(1.-minf(1.,ended))),k)
-	var at:=P*Vector3(0.,.937,0.)+P.basis.y*(rest[PELVIS].origin.y*SIZE-.937)
+	var at:Vector3=P*Vector3(0.,.937,0.)-position/build+P.basis.y*(rest[PELVIS].origin.y*SIZE-.937)
 	var want:=turn[ROOT].inverse()*(out*(at/SIZE)-rest[ROOT].origin)
 	bones.set_bone_pose_position(PELVIS,bones.get_bone_pose_position(PELVIS).lerp(want,k))
 
@@ -592,24 +735,29 @@ func put(b:int,q:Quaternion,k:float)->void:
 # ---- coming apart
 
 # The joints go to where the bones are.
-func follow(all=false):
+func follow():
+	if puppet:return
 	rot[ROOT]=turn[ROOT]
 	pos[ROOT]=rest[ROOT].origin
-	for b in range(1,NAMES.size()):forward(b)
-	var P:Transform3D=a.pivot.transform
+	for b in [PELVIS,SPINE1,SPINE2,SPINE3,NECK,HEAD,CLAV_R,ARM_R,CLAV_L,ARM_L,THIGH_R,CALF_R,THIGH_L,CALF_L]:forward(b)
+	var up:Transform3D=a.pivot.transform.affine_inverse()
 	var c:=chest_place()
-	a.torso.transform=P.affine_inverse()*c
-	var skull:=transform*joint(HEAD,SKULL)
-	a.head.transform=c.affine_inverse()*Transform3D(skull.basis.orthonormalized(),skull.origin)
+	c.basis=c.basis*Basis.from_scale(build)
+	a.torso.transform=up*c
+	var in_:=c.affine_inverse()
+	a.head.transform=in_*sized(HEAD,SKULL)
 	for i:int in 2:
-		var arm:=transform*joint(ARM[i],Vector3.ZERO)
-		a.arms[i].transform=c.affine_inverse()*Transform3D(arm.basis.orthonormalized(),arm.origin)
-		var thigh:=transform*joint(THIGH[i],Vector3.ZERO)
-		thigh.basis=thigh.basis.orthonormalized()
-		var calf:=transform*joint(CALF[i],Vector3.ZERO)
-		calf.basis=calf.basis.orthonormalized()
-		a.thighs[i].transform=P.affine_inverse()*thigh
-		a.calves[i].transform=thigh.affine_inverse()*calf
+		a.arms[i].transform=in_*sized(ARM[i],Vector3.ZERO)
+		var thigh:=sized(THIGH[i],Vector3.ZERO)
+		a.thighs[i].transform=up*thigh
+		a.calves[i].transform=thigh.affine_inverse()*sized(CALF[i],Vector3.ZERO)
+
+func sized(b:int,off:Vector3)->Transform3D:
+	var t:=transform*joint(b,off)
+	t.basis=t.basis.orthonormalized()
+	if b==HEAD:t.basis=t.basis*Basis.from_scale(build)
+	else:t.basis=t.basis*Basis.from_scale(Vector3(build.x,build.y,build.x))
+	return t
 
 const SKULL=Vector3(0.,.075,.02)
 func joint(b:int,off:Vector3)->Transform3D:
@@ -617,6 +765,7 @@ func joint(b:int,off:Vector3)->Transform3D:
 
 # sever.gd has taken a part: the skin lets go of it.
 func lose(what,i):
+	if puppet:return
 	var b=HEAD if what in ["head","half","jaw"] else (ARM[i] if what in ["arm","fore","hand"] else (THIGH[i] if what=="leg" else CALF[i]))
 	bones.set_bone_pose_scale(b,Vector3.ONE*.001)
 	var node=a.head if b==HEAD else (a.arms[i] if b==ARM[i] else (a.thighs[i] if b==THIGH[i] else a.calves[i]))
@@ -624,32 +773,76 @@ func lose(what,i):
 
 # From here on the body is made of its pieces.
 func harden():
-	if rigid:return
+	if rigid or puppet:return
+	part()
 	follow()
 	rigid=true
 	skin.visible=false
 	set_process(false)
 	for n in joints():reveal(n)
 
+static func key_of(body_,pal_):return body_+"~"+pal_
+
 # After a load the pieces on the ground are cut again.
 static func restore(id):
-	if not ResourceLoader.exists("res://bodies/%s.glb"%id.get_slice(":",0)):return
-	var actor=load("res://actor.gd").new()
-	actor.create(1)
-	wear(actor,id.get_slice(":",0))
-	actor.free()
+	var name_=id.get_slice(":",0)
+	var body_=name_.get_slice("~",0)
+	if ResourceLoader.exists("res://bodies/%s.glb"%body_):pieces(body_,name_.get_slice("~",1) if name_.contains("~") else "")
+
+# The skin of a body, read back from the card once while a map loads.
+static func skin_of(body_):
+	if not stock.has(body_):
+		var scene=load("res://bodies/%s.glb"%body_).instantiate()
+		stock[body_]=[scene.find_children("*","MeshInstance3D",true,false)[0].mesh.surface_get_arrays(0),[]]
+		var bones_=scene.find_children("*","Skeleton3D",true,false)[0]
+		for i in NAMES.size():stock[body_][1].append(bones_.get_bone_global_rest(i).origin)
+		scene.free()
+	return stock[body_]
+
+static func ready_up():
+	clips()
+	for i in range(1,23):skin_of("zed%d"%i)
+
+# Cutting takes a while, so it is done ahead of need and off the main thread.
+static func order(body_,pal_):
+	var k=key_of(body_,pal_)
+	if cuts.has(k) or jobs.has(k):return
+	var out=[]
+	var from=skin_of(body_)
+	jobs[k]=[WorkerThreadPool.add_task(carve.bind(from[0],from[1],tints(body_,pal_),out)),out]
 
 # Rigid parts cut from the skin, in the space of the old joints.
-func pieces():
-	if cuts.has(body):return cuts[body]
-	var arrays=skin.mesh.surface_get_arrays(0)
+static func pieces(body_,pal_):
+	var k=key_of(body_,pal_)
+	if cuts.has(k):return cuts[k]
+	order(body_,pal_)
+	WorkerThreadPool.wait_for_task_completion(jobs[k][0])
+	if whole==null:
+		whole=ShaderMaterial.new()
+		whole.shader=SHADER
+		whole.set_shader_parameter("ground",-9.)
+	var made={}
+	var names=["torso","head","arm0","arm1","leg0","leg1","calf0","calf1"]
+	for g in 8:
+		var m=ArrayMesh.new()
+		if jobs[k][1][g][Mesh.ARRAY_VERTEX].size():
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,jobs[k][1][g])
+			m.surface_set_material(0,whole)
+		made[names[g]]=m
+		preload("res://actor.gd").models[k+":"+names[g]]=m
+	jobs.erase(k)
+	cuts[k]=made
+	return made
+
+static func carve(arrays,at_,dyes:PackedVector3Array,out:Array)->void:
 	var v:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 	var n:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
 	var c:PackedColorArray=arrays[Mesh.ARRAY_COLOR]
 	var w:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
+	var uv=arrays[Mesh.ARRAY_TEX_UV]
 	var b=arrays[Mesh.ARRAY_BONES]
-	var order=arrays[Mesh.ARRAY_INDEX]
-	var count:int=order.size() if order!=null else v.size()
+	var order_=arrays[Mesh.ARRAY_INDEX]
+	var count:int=order_.size() if order_!=null else v.size()
 	var per:int=w.size()/v.size()
 	var tag=PackedInt32Array()
 	tag.resize(NAMES.size())
@@ -658,9 +851,10 @@ func pieces():
 		for x in [ARM[i],FORE[i],HAND[i]]:tag[x]=2+i
 		tag[THIGH[i]]=4+i
 		for x in [CALF[i],FOOT[i],[BALL_R,BALL_L][i]]:tag[x]=6+i
-	var names=["torso","head","arm0","arm1","leg0","leg1","calf0","calf1"]
-	var origin=[NAVEL/SIZE,rest[HEAD].origin+SKULL,rest[ARM_R].origin,rest[ARM_L].origin,rest[THIGH_R].origin,rest[THIGH_L].origin,rest[CALF_R].origin,rest[CALF_L].origin]
-	var spin=[Basis(),Basis(),Basis(down[ARM_R]),Basis(down[ARM_L]),Basis(),Basis(),Basis(),Basis()]
+	var origin=[NAVEL/SIZE,at_[HEAD]+SKULL,at_[ARM_R],at_[ARM_L],at_[THIGH_R],at_[THIGH_L],at_[CALF_R],at_[CALF_L]]
+	var spin=[Basis(),Basis()]
+	for i:int in 2:spin.append(Basis(Quaternion((at_[HAND[i]]-at_[ARM[i]]).normalized(),Vector3.DOWN)))
+	for i in 4:spin.append(Basis())
 	var vs=[]
 	var ns=[]
 	var cs=[]
@@ -669,31 +863,26 @@ func pieces():
 		ns.append(PackedVector3Array())
 		cs.append(PackedColorArray())
 	for t in range(0,count,3):
-		var x:int=order[t] if order!=null else t
+		var x:int=order_[t] if order_!=null else t
 		var best:=0
 		for j in range(1,per):
 			if w[x*per+j]>w[x*per+best]:best=j
 		var g:int=tag[b[x*per+best]]
+		var slot:=int(uv[x].x*8.) if uv!=null else 0
+		var hue:=c[x]
+		if slot:
+			var k:=hue.srgb_to_linear()
+			var d:=dyes[slot]
+			hue=Color(minf(1.,k.r*2.*d.x),minf(1.,k.g*2.*d.y),minf(1.,k.b*2.*d.z),hue.a).linear_to_srgb()
 		for j in 3:
-			x=order[t+j] if order!=null else t+j
+			x=order_[t+j] if order_!=null else t+j
 			vs[g].push_back(spin[g]*(v[x]-origin[g])*SIZE)
 			ns[g].push_back(spin[g]*n[x])
-			cs[g].push_back(c[x])
-	if whole==null:
-		whole=ShaderMaterial.new()
-		whole.shader=SHADER
-		whole.set_shader_parameter("ground",-9.)
-	var made={}
+			cs[g].push_back(hue)
 	for g in 8:
 		var data=[]
 		data.resize(Mesh.ARRAY_MAX)
 		data[Mesh.ARRAY_VERTEX]=vs[g]
 		data[Mesh.ARRAY_NORMAL]=ns[g]
 		data[Mesh.ARRAY_COLOR]=cs[g]
-		var m=ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-		m.surface_set_material(0,whole)
-		made[names[g]]=m
-		preload("res://actor.gd").models[body+":"+names[g]]=m
-	cuts[body]=made
-	return made
+		out.append(data)

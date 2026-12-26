@@ -448,6 +448,7 @@ func animate(dt,speed,angle):
 		var hips=wrapf(travel_yaw-rotation.y,-PI,PI)
 		pivot.rotation=Vector3(0.,hips,0.)
 		shamble(beat,speed,hips)
+		if flesh:flesh.mark()
 		if form>=0:Forms.pose(self,dt,speed)
 		elif build:Builds.pose(self)
 		if breed>19:Horror.pose(self,dt,speed)

@@ -426,6 +426,7 @@ func animate(dt,speed,angle):
 	step_contact=not kind and speed>1. and floor((prev-PI*.5)/PI)!=floor((clock-PI*.5)/PI)
 	if kind==8:
 		gallop(dt,speed)
+		if flesh:flesh.tick(dt,speed)
 		return
 	# Every shot, hit and blow sets this, so a rise means a new one.
 	if stagger>kick_seen+.01 and not kind and dt>0.:
@@ -838,13 +839,15 @@ func create_hound():
 		leg.position=Vector3(.176*(1 if i%2==0 else -1),0,.352 if i<2 else -.364)
 		arms.append(leg)
 	clock=randf()*TAU
+	load("res://pelt.gd").cover(self,"beast8")
 	animate(0,0,0)
 
 # Hind legs push, the back opens, front legs catch: a real gallop, and a trot
 # when slow. The bite crouches, springs with the jaws open and shakes.
 func gallop(dt:float,speed:float)->void:
 	var c:float=clock
-	var w:float=stride_weight
+	# Under a grown skin the stride is a recording, see pelt.gd.
+	var w:float=0. if flesh else stride_weight
 	var fast:=smoothstep(1.,3.4,speed)
 	if dt>0.:
 		var turn:=wrapf(rotation.y-facing,-PI,PI)

@@ -66,6 +66,12 @@ var rigid=false
 var beat=0.
 var held=0.
 
+# Bodies stay in memory once used: the second of a kind must cost nothing.
+static var kept={}
+static func model(name_):
+	if not kept.has(name_):kept[name_]=load("res://bodies/%s.glb"%name_)
+	return kept[name_]
+
 static func wear(actor,name,pal_=""):
 	var f=new()
 	f.body=name
@@ -93,7 +99,7 @@ func start(actor):
 	a=actor
 	a.flesh=self
 	process_priority=90
-	var scene=load("res://bodies/%s.glb"%body).instantiate()
+	var scene=model(body).instantiate()
 	add_child(scene)
 	bones=scene.find_children("*","Skeleton3D",true,false)[0]
 	skin=scene.find_children("*","MeshInstance3D",true,false)[0]
@@ -789,12 +795,15 @@ static func key_of(body_,pal_):return body_+"~"+pal_
 static func restore(id):
 	var name_=id.get_slice(":",0)
 	var body_=name_.get_slice("~",0)
+	if body_.begins_with("beast"):
+		load("res://pelt.gd").shape(body_)
+		return
 	if ResourceLoader.exists("res://bodies/%s.glb"%body_):pieces(body_,name_.get_slice("~",1) if name_.contains("~") else "")
 
 # The skin of a body, read back from the card once while a map loads.
 static func skin_of(body_):
 	if not stock.has(body_):
-		var scene=load("res://bodies/%s.glb"%body_).instantiate()
+		var scene=model(body_).instantiate()
 		stock[body_]=[scene.find_children("*","MeshInstance3D",true,false)[0].mesh.surface_get_arrays(0),[]]
 		var bones_=scene.find_children("*","Skeleton3D",true,false)[0]
 		for i in NAMES.size():stock[body_][1].append(bones_.get_bone_global_rest(i).origin)
@@ -804,6 +813,7 @@ static func skin_of(body_):
 static func ready_up():
 	clips()
 	for i in range(1,23):skin_of("zed%d"%i)
+	load("res://pelt.gd").ready_all()
 
 # Cutting takes a while, so it is done ahead of need and off the main thread.
 static func order(body_,pal_):

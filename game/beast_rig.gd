@@ -582,7 +582,11 @@ static func dress(z,id):
 	z.torso.scale=Vector3.ONE
 	z.head.scale=Vector3.ONE
 	z.scale=Vector3.ONE*SIZE[id-90]
+	var skin=load("res://pelt.gd")
+	Rig.bare=skin.on and skin.BEASTS.has(id)
 	[hound,mastiff,rats,tusker,bear,centipede,spider,maw,stag,bat][id-90].call(z)
+	if Rig.bare:skin.cover(z,skin.BEASTS[id])
+	Rig.bare=false
 	pose(z,0.,0.)
 
 # --- movement -------------------------------------------------------------------
@@ -620,7 +624,7 @@ static func four(z,s,a,run,cast,t,draw,go):
 	var rear=(1.05*draw if cast=="maul" else 0.)-(.18*go if cast=="maul" else 0.)
 	var charging=go if cast in ["gore","charge","gallop"] else 0.
 	var dazed=smoothstep(.9,1.4,s.get("rest",0.))
-	run=maxf(run,charging)
+	run=0. if z.flesh else maxf(run,charging)
 	var phase=a*(1.+.6*charging)
 	var tilt=-rear+.05*sin(phase*2.)*run+.14*draw*float(cast!="maul")-.32*air
 	var low=-.12*draw*float(cast!="maul")-.07*dazed

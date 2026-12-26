@@ -1,6 +1,6 @@
 extends "silhouette.gd"
 # The infected on grown bodies, in rows on real ground under the real camera.
-# Start with "-- --flesh".  QA_IDS=type ids or "common"  QA_ZOOM  QA_COLS
+# Start with "-- --flesh".  QA_IDS=type ids, "d" for the stray, or "common"  QA_ZOOM  QA_COLS
 # QA_WALK=speed  QA_YAW  QA_OUT=picture without its ending  QA_STEP=metres
 func run():
 	var out=option("QA_OUT","user://zeds")
@@ -24,8 +24,10 @@ func run():
 	var worst=0
 	for k in list.size():
 		var boss=ids_!="common" and list[k].begins_with("b")
-		var id=0 if ids_=="common" else int(list[k].trim_prefix("b"))
+		var stray=ids_!="common" and list[k]=="d"
+		var id=0 if ids_=="common" or stray else int(list[k].trim_prefix("b"))
 		var row=preload("res://threat.gd").BODIES[id] if not boss else [7,0]
+		if stray:row=[8,0]
 		var t=Time.get_ticks_usec()
 		var a=Actor.new()
 		g.level.add_child(a)
@@ -33,7 +35,8 @@ func run():
 		if row[1]>0:a.costume(row[1])
 		a.vitality=40.
 		a.set_meta("look",k*2659+311)
-		if boss:
+		if stray:pass
+		elif boss:
 			a.set_meta("boss",id)
 			a.alpha(0)
 			preload("res://alpha_rig.gd").attach(a,id)

@@ -22,7 +22,10 @@ const GLOW="9ff7dd"
 const HOT="ffb14a"
 const ARC="a5f3ff"
 
+# Set while a beast is dressed that wears one skin: its joints stay bare.
+static var bare=false
 static func put(z,node,key,paint,fn):
+	if bare:return node
 	var id=str(z.kind)+key
 	if not z.models.has(id):
 		var g=Geo.new()

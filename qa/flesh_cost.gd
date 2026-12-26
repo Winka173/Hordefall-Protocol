@@ -9,7 +9,8 @@ func run():
 	var list=[]
 	var here=g.player.position
 	for k in 25:
-		var id=[0,0,0,3,5,7,10,30,20,41][k%10]
+		var ids=Array(option("QA_IDS","0,0,0,3,5,7,10,30,20,41").split(","))
+		var id=int(ids[k%ids.size()])
 		var row=preload("res://threat.gd").BODIES[id]
 		var a=Actor.new()
 		g.level.add_child(a)

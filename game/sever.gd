@@ -9,6 +9,7 @@ const Geo=preload("res://geometry.gd")
 const Body=preload("res://reactions_body.gd")
 const Beast=preload("res://beast_rig.gd")
 const Gore=preload("res://gore.gd")
+const Flesh=preload("res://flesh.gd")
 
 # --- every number that matters ------------------------------------------------
 # LIVE: parts lost per full health bar of damage while alive. Light guns land
@@ -185,6 +186,7 @@ func take(g,z,part,dir=Vector2.ZERO,grade="light",e="",quiet=false):
 	var node=node_of(z,what,i)
 	if node==null or not quiet and not node.visible:return false
 	preload("res://crowd.gd").out(z)
+	if z.flesh:z.flesh.follow()
 	var ink=ink_of(g,e)
 	var shape="clean" if ink=="ice" or grade in ["pierce","blade"] else "end"
 	var store=g.arena.wreckage
@@ -219,12 +221,14 @@ func take(g,z,part,dir=Vector2.ZERO,grade="light",e="",quiet=false):
 		elif what=="limb" or what=="arm" and z.breed<10 and z.kind!=8:out=Vector3(1. if what=="arm" and i==1 or what=="limb" and i%2 else -1.,-.3,0)
 		if not quiet:
 			piece=node.duplicate()
+			if z.flesh:Flesh.reveal(piece)
 			g.level.add_child(piece)
 			piece.global_transform=node.global_transform
 			if what not in ["limb","jaw"]:plug(store,piece,root,Vector3.DOWN if what=="head" else Vector3.UP,wide*.8,shape,ink)
 		node.visible=false
 		stump=plug(store,node.get_parent(),node.position+root,out,wide,shape,ink)
 	mark(z,part,what,i)
+	if z.flesh:z.flesh.lose(what,i)
 	if quiet:return true
 	var force=TABLE[grade][FORCE]
 	var way=dir.rotated(rng.randf_range(-.55,.55))*force*rng.randf_range(.75,1.15)
@@ -369,6 +373,7 @@ func walkers(g):
 
 # Everything comes apart at once.
 func burst(g,z,p,dir,grade,e):
+	if z.flesh:z.flesh.harden()
 	var ink=ink_of(g,e)
 	var tint=Gore.tint(z)
 	var store=g.arena.wreckage
@@ -448,6 +453,7 @@ func halve(g,z,dir,grade,e):
 # Lower mesh, upper mesh and the shared name of a torso cut at the belt.
 func waist(g,z,e):
 	if not z.torso.has_meta("salvage") or not Body.joint(z,z.torso,z.pivot):return []
+	if z.flesh:z.flesh.harden()
 	var id=z.torso.get_meta("salvage")[1]+"#"+("!" if ink_of(g,e) in ["char","dry"] else "")+"waist"
 	var lower=mesh(g.arena.wreckage,id+"+")
 	var upper=mesh(g.arena.wreckage,id+"-")

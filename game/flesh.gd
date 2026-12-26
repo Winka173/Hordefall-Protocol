@@ -1,0 +1,559 @@
+extends Node3D
+# A grown body worn over the joints of actor.gd: one skin on 22 bones, moved by
+# recorded gaits. The old joints stay where they were, unseen. Rules, blows,
+# hits, falls and guns still work on them, and this file carries what they say
+# over to the bones:
+#   the infected  gait from a clip, blows and falls copied from the joints,
+#                 hits laid on top of the gait
+#   the hero      legs from a clip, chest from the joints so that the gun stays
+#                 on the aim, both hands brought to the gun
+# When a limb comes off, the joints get pieces cut from the skin itself and
+# sever.gd goes on as ever. Bodies come from tools/bodies, see README there.
+const Moves=preload("res://bodies/moves.gd")
+const CLIPS=preload("res://bodies/moves.glb")
+const SHADER=preload("res://art/flesh.gdshader")
+const BODY={"hero":preload("res://bodies/hero.glb"),"zed1":preload("res://bodies/zed1.glb"),"zed2":preload("res://bodies/zed2.glb"),"zed3":preload("res://bodies/zed3.glb")}
+const SIZE=1.06
+const UNSEEN=1<<18
+const NAMES=["root","pelvis","spine_01","spine_02","spine_03","neck_01","Head","clavicle_l","upperarm_l","lowerarm_l","hand_l","clavicle_r","upperarm_r","lowerarm_r","hand_r","thigh_l","calf_l","foot_l","ball_l","thigh_r","calf_r","foot_r","ball_r"]
+enum {ROOT,PELVIS,SPINE1,SPINE2,SPINE3,NECK,HEAD,CLAV_L,ARM_L,FORE_L,HAND_L,CLAV_R,ARM_R,FORE_R,HAND_R,THIGH_L,CALF_L,FOOT_L,BALL_L,THIGH_R,CALF_R,FOOT_R,BALL_R}
+# Joint i=0 is the anatomical right.
+const ARM=[ARM_R,ARM_L]
+const FORE=[FORE_R,FORE_L]
+const HAND=[HAND_R,HAND_L]
+const THIGH=[THIGH_R,THIGH_L]
+const CALF=[CALF_R,CALF_L]
+const FOOT=[FOOT_R,FOOT_L]
+const GAITS={"zed1":["Zombie","Stumble","DragLeftLeg","LimpLeft","BentForward","Unsteady"],"zed2":["Drunk","Limp","Zombie","DragRightLeg","BentForward"],"zed3":["Heavyset","Unsteady","Drunk","Zombie"]}
+# How a body goes down, by the ending reactions_body.gd chose: clip, where in it
+# the fall begins, and how fast it runs. Endings not named here use the joints.
+const ENDS={0:[["D_Back",0.,1.55],["D_Back2",1.1,1.45]],1:[["D_Slow",1.75,1.4],["D_Gut",.15,1.7]],2:[["D_Spine",1.05,1.5],["D_Back2",1.1,1.45]],3:[["D_Gut",.15,1.6]],4:[["D_Front",0.,1.5]],6:[["D_Shock",.6,1.5]],8:[["D_Gut",.1,1.3]]}
+static var on="--flesh" in OS.get_cmdline_user_args()
+static var library:AnimationLibrary
+static var cuts={}      # body name to its rigid pieces
+static var whole:ShaderMaterial
+var a
+var body=""
+var bones:Skeleton3D
+var player:AnimationPlayer
+var skin:MeshInstance3D
+var paint:ShaderMaterial
+var parent:=PackedInt32Array()
+var rest:Array[Transform3D]=[]      # whole body at rest, skeleton space
+var turn:Array[Quaternion]=[]       # the same, turns only
+var home:Array[Vector3]=[]          # each bone in its parent
+var frame:Array[Quaternion]=[]      # turn of the parent at rest
+var down:Array[Quaternion]=[]       # what brings a bone of the T pose to the old joints
+var pos:Array[Vector3]=[]           # worked out here each frame
+var rot:Array[Quaternion]=[]
+var gait=""
+var clip=""
+var fresh=false
+var base=[]                         # turns of the joints before hits are added
+var stiff:=0.                        # how much of the pose the joints own
+var ended:=0.
+var rolling:=0.
+var rigid=false
+var beat=0.
+var held=0.
+
+static func wear(actor,name):
+	var f=new()
+	f.body=name
+	f.name="Flesh"
+	actor.add_child(f)
+	f.start(actor)
+	return f
+
+func start(actor):
+	a=actor
+	a.flesh=self
+	process_priority=90
+	var scene=BODY[body].instantiate()
+	add_child(scene)
+	bones=scene.find_children("*","Skeleton3D",true,false)[0]
+	skin=scene.find_children("*","MeshInstance3D",true,false)[0]
+	skin.extra_cull_margin=1.
+	paint=ShaderMaterial.new()
+	paint.shader=SHADER
+	skin.material_override=paint
+	# The hero is the lightest figure in the picture.
+	if a.kind==0:paint.set_shader_parameter("gain",3.)
+	player=AnimationPlayer.new()
+	scene.add_child(player)
+	player.root_node=NodePath("..")
+	player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	player.add_animation_library("",clips())
+	scale=Vector3.ONE*SIZE
+	for i in NAMES.size():
+		var b=bones.find_bone(NAMES[i])
+		assert(b==i,"bones come in the order of NAMES")
+		parent.append(bones.get_bone_parent(i))
+		rest.append(bones.get_bone_global_rest(i))
+		turn.append(rest[i].basis.get_rotation_quaternion())
+		home.append(bones.get_bone_rest(i).origin)
+		frame.append(turn[parent[i]] if parent[i]>=0 else Quaternion.IDENTITY)
+		down.append(Quaternion.IDENTITY)
+		pos.append(rest[i].origin)
+		rot.append(turn[i])
+	for i:int in 2:
+		var q=Quaternion((rest[HAND[i]].origin-rest[ARM[i]].origin).normalized(),Vector3.DOWN)
+		for b in [ARM[i],FORE[i],HAND[i]]:down[b]=q
+	if a.kind:
+		var list=GAITS[body]
+		gait=list[int(a.quirk*97.)%list.size()]
+		a.torso.scale=Vector3.ONE
+		a.head.scale=Vector3.ONE
+	hide_joints()
+	tick(0.,0.)
+	finish()
+
+static func clips():
+	if library:return library
+	var scene=CLIPS.instantiate()
+	library=scene.find_children("*","AnimationPlayer",true,false)[0].get_animation_library("")
+	# The import takes "_Loop" off a name.
+	for name in Moves.ROW:
+		if not library.has_animation(name):library.rename_animation(name.trim_suffix("_Loop"),name)
+	for name in library.get_animation_list():
+		if name.right(2) in ["_f","_b","_l","_r","_i"] or name.ends_with("Loop"):library.get_animation(name).loop_mode=Animation.LOOP_LINEAR
+	scene.free()
+	return library
+
+func joints():return [a.torso,a.head]+a.arms+a.fores+a.thighs+a.calves
+
+func hide_joints():
+	for n in joints():
+		if n.layers!=UNSEEN:
+			n.layers=UNSEEN
+			n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if a.kind:
+		var set_=pieces()
+		var row=[[a.torso,"torso"],[a.head,"head"],[a.arms[0],"arm0"],[a.arms[1],"arm1"],[a.thighs[0],"leg0"],[a.thighs[1],"leg1"],[a.calves[0],"calf0"],[a.calves[1],"calf1"]]
+		for r in row:
+			r[0].mesh=set_[r[1]]
+			r[0].set_meta("salvage",["body",body+":"+r[1]])
+	var eye=get_viewport().get_camera_3d() if is_inside_tree() else null
+	if eye:eye.cull_mask&=~UNSEEN
+
+static func reveal(n):
+	if n is GeometryInstance3D and n.layers==UNSEEN:
+		n.layers=1
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for c in n.get_children():reveal(c)
+
+# ---- the clip
+
+func play(name,blend=.18,rate=1.):
+	if clip==name:
+		player.speed_scale=rate
+		return
+	# Feet stay in step from one gait to the next.
+	var from=Moves.ROW.get(clip)
+	var to=Moves.ROW[name]
+	var at=0.
+	var loops=library.get_animation(name).loop_mode!=Animation.LOOP_NONE
+	if loops:at=fposmod(player.current_animation_position/from[1]-from[2]+to[2],1.) if from and player.is_playing() else a.quirk
+	player.play(name,blend)
+	player.seek(at*to[1])
+	player.speed_scale=rate
+	clip=name
+
+# Called at the end of actor.animate(): dt, speed over ground.
+func tick(dt,speed):
+	if rigid:return
+	if a.kind:roam(speed)
+	else:run(speed)
+	player.advance(dt)
+	fresh=true
+	base=[a.torso.basis,a.head.basis,a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
+	if a.kind==0:finish()
+
+func has(part):
+	return gait+part if Moves.ROW.has(gait+part) else ("Drunk" if part=="_FR_f" else "Zombie")+part
+
+# One frame of a recorded fall. False when the joints have to do it.
+func sink(g,body_,e,dt):
+	if rigid:return false
+	if not e.has("clip"):
+		e.clip=[]
+		if ENDS.has(e.style) and not a.crippled and a.lost.is_empty():
+			e.clip=ENDS[e.style][absi(hash(a.get_instance_id()))%ENDS[e.style].size()]
+			e.len=(Moves.ROW[e.clip[0]][1]-e.clip[1])/e.clip[2]
+	if e.clip.is_empty():return false
+	if clip!=e.clip[0]:
+		play(e.clip[0],.13,e.clip[2])
+		player.seek(e.clip[1])
+	e.t+=dt
+	var u=minf(1.,e.t/e.len)
+	e.p=g.resolve(e.p+a.knock*dt,.24) if g.arena.walls.size()<900 else e.p+a.knock*dt
+	a.knock=a.knock.move_toward(Vector2.ZERO,dt*16.)
+	a.rotation=Vector3(0.,e.yaw,0.)
+	a.position=g.world(e.p,g.arena.terrain.height(e.p))
+	rotation.y=lerp_angle(rotation.y,0.,1.-exp(-dt*12.))
+	position.y=.05*u
+	player.advance(dt)
+	fresh=true
+	body_.effects(g,a,e,u,dt)
+	if u>=1.:
+		e.rest+=dt
+		if e.rest>(1.5 if e.style in [6,8] else .1):e.still=0.
+	return true
+
+func roam(speed):
+	var v=speed/(SIZE*a.scale.y)
+	var run_=has("_FR_f")
+	var walk=Moves.ROW[gait+"_FW_f"]
+	var fast=Moves.ROW[run_]
+	var still=a.stride_weight<.22 and speed<.15
+	if still:play(has("_ID_i"),.3)
+	elif v>3.1:play("Rushed_FR_f",.22,clampf(v/2.742,.7,1.7))
+	elif v>lerpf(walk[0],fast[0],.55) or clip==run_ and v>lerpf(walk[0],fast[0],.35):play(run_,.22,clampf(v/fast[0],.7,1.75))
+	else:play(gait+"_FW_f",.22,clampf(v/walk[0],.55,2.))
+	rotation.y=a.pivot.rotation.y*.75
+
+func run(speed):
+	if a.dying:
+		if clip!="U_Death01":play("U_Death01",.1,1.35)
+		return
+	if a.roll_elapsed>=0. and not a.leaping:
+		if clip!="U_Roll":
+			play("U_Roll",.06,2.5)
+			player.seek(.12)
+		rolling=1.
+		rotation.y=lerp_angle(rotation.y,wrapf(a.roll_heading-a.rotation.y,-PI,PI),.5)
+		return
+	rolling=move_toward(rolling,0.,.12)
+	var hips=a.pivot.rotation.y
+	var v=speed/(SIZE*a.tall)
+	if a.stride_weight<.2 and a.shuffle<.2:play("Swat_ID_i",.16)
+	elif a.stride_weight<.2:play("Swat_FW_f",.12,1.2)
+	elif a.backing:
+		if v<2.:play("Swat_BR_b",.14,clampf(v/1.382,.6,1.6))
+		else:play("U_Jog_Fwd_Loop",.14,-clampf(v/5.6,.5,1.25))
+	elif v<1.6:play("Swat_FW_f",.14,clampf(v/1.24,.6,1.4))
+	elif v<2.9:play("Swat_FR_f",.14,clampf(v/1.926,.7,1.6))
+	else:play("U_Jog_Fwd_Loop",.12,clampf(v/6.083,.5,1.3))
+	rotation.y=hips
+	# The sound of a step belongs to the foot that lands.
+	var row=Moves.ROW[clip]
+	var now=floorf((player.current_animation_position/row[1]-row[2])*2.)
+	a.step_contact=speed>1. and now!=beat
+	beat=now
+
+func _process(_dt):
+	if a==null or not is_instance_valid(a) or rigid:return
+	colour()
+	if a.kind==0:return
+	if not fresh:
+		if ended<=0. and not a.feel.has("end"):return
+		player.advance(0.)
+	finish()
+
+func colour():
+	var hit=1. if is_instance_valid(a.torso) and a.torso.material_overlay else 0.
+	set_dye("flash",hit)
+	set_dye("ground",a.global_position.y)
+	if a.kind==0:
+		if a.fabric:
+			set_dye("grime",a.fabric.get_shader_parameter("grime"))
+			set_dye("halo",a.fabric.get_shader_parameter("halo"))
+		return
+	var c=a.feel.get("coat","")
+	set_dye("coat",Vector4(float(c=="ice"),float(c=="burn"),float(c=="char"),float(c=="acid")))
+	if a.feel.has("end"):set_dye("rest",lerpf(1.,.62,a.fall))
+
+func set_dye(key,value):
+	if value!=null and paint.get_shader_parameter(key)!=value:paint.set_shader_parameter(key,value)
+
+# ---- from the joints to the bones
+
+func finish():
+	fresh=false
+	if a.kind==0:
+		hero()
+		return
+	var dead=a.feel.has("end") and not a.feel.has("stray")
+	if dead:
+		ended=1.
+		stiff=clampf(a.feel.end.t/.12,0.,1.) if a.feel.end.get("clip",[]).is_empty() else -1.
+	elif a.crippled:stiff=1.
+	else:stiff=a.grip if a.blow>=0. else 0.
+	if stiff>=0. and stiff<.999:lay()
+	if stiff>0.:copy(stiff)
+	if a.lost:follow()
+	if dead and a.feel.end.has("still"):
+		set_process(false)
+		colour()
+
+func nudge(b,q):
+	bones.set_bone_pose_rotation(b,(frame[b].inverse()*q*frame[b]*bones.get_bone_pose_rotation(b)).normalized())
+
+# What a hit, a shove or a missing arm added to the joints since the walk.
+func lay():
+	var free=1.-stiff
+	var lag=Vector3(a.lag.x-a.stagger*.4,a.lag.y,a.lag.z+a.hit_side*a.stagger*.28)*free
+	var q=(a.torso.basis*base[0].inverse()).get_rotation_quaternion()*Quaternion.from_euler(lag)
+	if not q.is_equal_approx(Quaternion.IDENTITY):
+		q=Quaternion.IDENTITY.slerp(q,.75)
+		nudge(SPINE1,q)
+		nudge(SPINE3,q)
+	change(HEAD,a.head.basis,base[1])
+	var near=a.reach_weight*free
+	for i:int in 2:
+		change(ARM[i],a.arms[i].basis,base[2+i])
+		if near>.01:
+			# Hands come up near food.
+			var side=i*2-1
+			nudge(ARM[i],Quaternion.from_euler(Vector3(-(.75+.2*sin(a.breath*3.+i*2.2))*near,-side*.25*near,0.)))
+		change(THIGH[i],a.thighs[i].basis,base[4+i])
+		change(CALF[i],a.calves[i].basis,base[6+i])
+
+func change(b,now,was):
+	if now.is_equal_approx(was):return
+	nudge(b,(now*was.inverse()).get_rotation_quaternion())
+
+# The whole pose of the joints, on the bones. k is how much of it.
+func copy(k:float)->void:
+	var P:Transform3D=a.pivot.transform
+	var out:=Quaternion.from_euler(Vector3(0.,-rotation.y,0.))
+	var hip:=out*P.basis.get_rotation_quaternion()
+	var chest:Quaternion=hip*a.torso.basis.get_rotation_quaternion()
+	var skull:Quaternion=chest*a.head.basis.get_rotation_quaternion()
+	rot[ROOT]=turn[ROOT]
+	aim(PELVIS,hip.slerp(chest,.2),k)
+	aim(SPINE1,hip.slerp(chest,.45),k)
+	aim(SPINE2,hip.slerp(chest,.75),k)
+	aim(SPINE3,chest,k)
+	aim(NECK,chest.slerp(skull,.5),k)
+	aim(HEAD,skull,k)
+	for i:int in 2:
+		var side:=float(i*2-1)
+		aim([CLAV_R,CLAV_L][i],chest,k)
+		var arm:Quaternion=chest*a.arms[i].basis.get_rotation_quaternion()
+		# A raised arm straightens as the blow lands, a hanging one is slack.
+		var bend:=.38+.5*clampf(-a.arms[i].rotation.x-1.6,0.,1.)*(1.-float(ended>0.))
+		if a.blow>=0.:bend+=.75*maxf(0.,1.-absf(a.blow-.08)/.09)
+		aim(ARM[i],arm*down[ARM[i]],k)
+		aim(FORE[i],arm*Quaternion.from_euler(Vector3(-bend,0.,-side*.12))*down[FORE[i]],k)
+		aim(HAND[i],arm*Quaternion.from_euler(Vector3(-bend+.35,0.,-side*.12))*down[HAND[i]],k)
+		var thigh:Quaternion=hip*a.thighs[i].basis.get_rotation_quaternion()
+		var calf:Quaternion=thigh*a.calves[i].basis.get_rotation_quaternion()
+		aim(THIGH[i],thigh,k)
+		aim(CALF[i],calf,k)
+		aim(FOOT[i],calf.slerp(hip,.65*(1.-minf(1.,ended))),k)
+	var at:=P*Vector3(0.,.937,0.)+P.basis.y*(rest[PELVIS].origin.y*SIZE-.937)
+	var want:=turn[ROOT].inverse()*(out*(at/SIZE)-rest[ROOT].origin)
+	bones.set_bone_pose_position(PELVIS,bones.get_bone_pose_position(PELVIS).lerp(want,k))
+
+# Turn of a bone away from its rest, all in skeleton space.
+func aim(b:int,q:Quaternion,k:float)->void:
+	rot[b]=q*turn[b]
+	var local:=rot[parent[b]].inverse()*rot[b]
+	bones.set_bone_pose_rotation(b,bones.get_bone_pose_rotation(b).slerp(local,k) if k<.999 else local.normalized())
+
+# ---- the hero
+
+func hero():
+	var P:Transform3D=a.pivot.transform
+	var out:=Quaternion.from_euler(Vector3(0.,-rotation.y,0.))
+	rot[ROOT]=turn[ROOT]
+	pos[ROOT]=rest[ROOT].origin
+	forward(PELVIS)
+	if a.dying or rolling>=1.:
+		for b in [SPINE1,SPINE2,SPINE3,NECK,HEAD]:forward(b)
+		var c:=chest_place()
+		a.torso.transform=P.affine_inverse()*c
+		if not a.dying:hands(1.)
+		return
+	var hip:=rot[PELVIS]*turn[PELVIS].inverse()
+	var sway:=Quaternion.IDENTITY
+	var chest:Quaternion=(out*(P.basis*a.torso.basis).get_rotation_quaternion())
+	var k:=1.-rolling
+	set_spine(SPINE1,hip.slerp(chest,.33),k)
+	set_spine(SPINE2,hip.slerp(chest,.68),k)
+	set_spine(SPINE3,chest*sway,k)
+	var skull:Quaternion=chest*a.head.basis.get_rotation_quaternion()
+	set_spine(NECK,chest.slerp(skull,.5),k)
+	set_spine(HEAD,skull,k)
+	# The joint of the chest goes where the bones carry it, gun and all.
+	var c:=chest_place()
+	a.torso.position=P.affine_inverse()*c.origin
+	hands(1.)
+
+func forward(b:int)->void:
+	rot[b]=rot[parent[b]]*bones.get_bone_pose_rotation(b)
+	pos[b]=pos[parent[b]]+rot[parent[b]]*bones.get_bone_pose_position(b)
+
+func set_spine(b:int,q:Quaternion,k:float)->void:
+	var local:=(rot[parent[b]].inverse()*q*turn[b]).normalized()
+	if k<1.:local=bones.get_bone_pose_rotation(b).slerp(local,k)
+	bones.set_bone_pose_rotation(b,local)
+	forward(b)
+
+# Where the torso joint belongs, in the space of the actor.
+const NAVEL=Vector3(0.,.916,0.)
+func chest_place()->Transform3D:
+	var q:=rot[SPINE3]*turn[SPINE3].inverse()
+	var p:=pos[SPINE3]+q*(NAVEL/SIZE-rest[SPINE3].origin)
+	return Transform3D(Basis(quaternion*q),transform*p)
+
+# Both hands to where arm_pose.gd wants them.
+func hands(k:float)->void:
+	var into:Transform3D=transform.affine_inverse()*a.pivot.transform*a.torso.transform
+	var spin:=into.basis.get_rotation_quaternion()
+	for i:int in 2:
+		var side:=float(i*2-1)
+		var clav:int=[CLAV_R,CLAV_L][i]
+		forward(clav)
+		forward(ARM[i])
+		var old:Quaternion=spin*(a.arms[i].basis*a.fores[i].basis).orthonormalized().get_rotation_quaternion()
+		var along:=old*Vector3.DOWN
+		var palm:=old*Vector3.BACK
+		var goal:Vector3=into*a.hands[i].last-along*.082
+		var root:=pos[ARM[i]]
+		var u:=home[FORE[i]].length()
+		var l:=home[HAND[i]].length()
+		var d:=goal-root
+		var far:=clampf(d.length(),.12,(u+l)*.997)
+		var way:=d.normalized()
+		var near:=(u*u+far*far-l*l)/(2.*far)
+		var pole:=(spin*Vector3(side*.62,-.86,-.2)).slide(way).normalized()
+		var elbow:=root+way*near+pole*sqrt(maxf(0.,u*u-near*near))
+		var wrist:=root+way*far
+		# At rest the arm lies along x, the elbow points back and the palm down.
+		var flat:=Vector3(side,0.,0.)
+		var upper:=turned(flat,Vector3.FORWARD,elbow-root,pole)*settle(i)
+		var by_elbow:=turned(flat,Vector3.FORWARD,wrist-elbow,pole)
+		var by_palm:=turned(flat,Vector3.DOWN,wrist-elbow,palm)
+		put(ARM[i],upper,k)
+		put(FORE[i],by_elbow.slerp(by_palm,.55)*settle(i),k)
+		put(HAND[i],turned(flat,Vector3.DOWN,along,palm)*settle(i),k)
+
+# The arm at rest droops a little: what makes it lie along x.
+func settle(i:int)->Quaternion:
+	return Quaternion((rest[HAND[i]].origin-rest[ARM[i]].origin).normalized(),Vector3(i*2.-1.,0.,0.))
+
+# The turn that takes one pair of directions to another.
+static func turned(d0:Vector3,p0:Vector3,d1:Vector3,p1:Vector3)->Quaternion:
+	var x0:=d0.normalized()
+	var y0:=p0.slide(x0).normalized()
+	var x1:=d1.normalized()
+	var y1:=p1.slide(x1)
+	if y1.length_squared()<.0001:y1=Vector3.UP.slide(x1)
+	y1=y1.normalized()
+	return (Basis(x1,y1,x1.cross(y1))*Basis(x0,y0,x0.cross(y0)).transposed()).get_rotation_quaternion()
+
+func put(b:int,q:Quaternion,k:float)->void:
+	var local:=(rot[parent[b]].inverse()*q*turn[b]).normalized()
+	bones.set_bone_pose_rotation(b,bones.get_bone_pose_rotation(b).slerp(local,k))
+	forward(b)
+
+# ---- coming apart
+
+# The joints go to where the bones are.
+func follow(all=false):
+	rot[ROOT]=turn[ROOT]
+	pos[ROOT]=rest[ROOT].origin
+	for b in range(1,NAMES.size()):forward(b)
+	var P:Transform3D=a.pivot.transform
+	var c:=chest_place()
+	a.torso.transform=P.affine_inverse()*c
+	var skull:=transform*joint(HEAD,SKULL)
+	a.head.transform=c.affine_inverse()*Transform3D(skull.basis.orthonormalized(),skull.origin)
+	for i:int in 2:
+		var arm:=transform*joint(ARM[i],Vector3.ZERO)
+		a.arms[i].transform=c.affine_inverse()*Transform3D(arm.basis.orthonormalized(),arm.origin)
+		var thigh:=transform*joint(THIGH[i],Vector3.ZERO)
+		thigh.basis=thigh.basis.orthonormalized()
+		var calf:=transform*joint(CALF[i],Vector3.ZERO)
+		calf.basis=calf.basis.orthonormalized()
+		a.thighs[i].transform=P.affine_inverse()*thigh
+		a.calves[i].transform=thigh.affine_inverse()*calf
+
+const SKULL=Vector3(0.,.075,.02)
+func joint(b:int,off:Vector3)->Transform3D:
+	return Transform3D(Basis(rot[b]*turn[b].inverse()*down[b].inverse()),pos[b]+rot[b]*turn[b].inverse()*off)
+
+# sever.gd has taken a part: the skin lets go of it.
+func lose(what,i):
+	var b=HEAD if what in ["head","half","jaw"] else (ARM[i] if what in ["arm","fore","hand"] else (THIGH[i] if what=="leg" else CALF[i]))
+	bones.set_bone_pose_scale(b,Vector3.ONE*.001)
+	var node=a.head if b==HEAD else (a.arms[i] if b==ARM[i] else (a.thighs[i] if b==THIGH[i] else a.calves[i]))
+	if node.visible:reveal(node)
+
+# From here on the body is made of its pieces.
+func harden():
+	if rigid:return
+	follow()
+	rigid=true
+	skin.visible=false
+	set_process(false)
+	for n in joints():reveal(n)
+
+# After a load the pieces on the ground are cut again.
+static func restore(id):
+	if not BODY.has(id.get_slice(":",0)):return
+	var actor=load("res://actor.gd").new()
+	actor.create(1)
+	wear(actor,id.get_slice(":",0))
+	actor.free()
+
+# Rigid parts cut from the skin, in the space of the old joints.
+func pieces():
+	if cuts.has(body):return cuts[body]
+	var arrays=skin.mesh.surface_get_arrays(0)
+	var v:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var n:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+	var c:PackedColorArray=arrays[Mesh.ARRAY_COLOR]
+	var w:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
+	var b=arrays[Mesh.ARRAY_BONES]
+	var order=arrays[Mesh.ARRAY_INDEX]
+	var count:int=order.size() if order!=null else v.size()
+	var per:int=w.size()/v.size()
+	var tag=PackedInt32Array()
+	tag.resize(NAMES.size())
+	tag[HEAD]=1
+	for i:int in 2:
+		for x in [ARM[i],FORE[i],HAND[i]]:tag[x]=2+i
+		tag[THIGH[i]]=4+i
+		for x in [CALF[i],FOOT[i],[BALL_R,BALL_L][i]]:tag[x]=6+i
+	var names=["torso","head","arm0","arm1","leg0","leg1","calf0","calf1"]
+	var origin=[NAVEL/SIZE,rest[HEAD].origin+SKULL,rest[ARM_R].origin,rest[ARM_L].origin,rest[THIGH_R].origin,rest[THIGH_L].origin,rest[CALF_R].origin,rest[CALF_L].origin]
+	var spin=[Basis(),Basis(),Basis(down[ARM_R]),Basis(down[ARM_L]),Basis(),Basis(),Basis(),Basis()]
+	var vs=[]
+	var ns=[]
+	var cs=[]
+	for i in 8:
+		vs.append(PackedVector3Array())
+		ns.append(PackedVector3Array())
+		cs.append(PackedColorArray())
+	for t in range(0,count,3):
+		var x:int=order[t] if order!=null else t
+		var best:=0
+		for j in range(1,per):
+			if w[x*per+j]>w[x*per+best]:best=j
+		var g:int=tag[b[x*per+best]]
+		for j in 3:
+			x=order[t+j] if order!=null else t+j
+			vs[g].push_back(spin[g]*(v[x]-origin[g])*SIZE)
+			ns[g].push_back(spin[g]*n[x])
+			cs[g].push_back(c[x])
+	if whole==null:
+		whole=ShaderMaterial.new()
+		whole.shader=SHADER
+		whole.set_shader_parameter("ground",-9.)
+	var made={}
+	for g in 8:
+		var data=[]
+		data.resize(Mesh.ARRAY_MAX)
+		data[Mesh.ARRAY_VERTEX]=vs[g]
+		data[Mesh.ARRAY_NORMAL]=ns[g]
+		data[Mesh.ARRAY_COLOR]=cs[g]
+		var m=ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+		m.surface_set_material(0,whole)
+		made[names[g]]=m
+		preload("res://actor.gd").models[body+":"+names[g]]=m
+	cuts[body]=made
+	return made

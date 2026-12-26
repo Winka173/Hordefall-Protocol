@@ -183,6 +183,8 @@ var form=-1
 const Builds=preload("res://builds.gd")
 var build:=0
 var stub:=-1
+# The grown body worn over these joints, or null. See flesh.gd.
+var flesh
 
 func piece(parent,key,fn):
 	var id=str(kind)+key
@@ -399,7 +401,7 @@ func carry(id):
 func strap():
 	if spare_id<0 or not is_instance_valid(spare):return
 	if spare_id in [0,5,27]:
-		spare.transform=Transform3D(Basis(Vector3(1,0,0),Vector3(0,.12,.99),Vector3(0,-.99,.12)).orthonormalized().scaled(Vector3.ONE*.86),Vector3(-.315*girth,.22,-.06))
+		spare.transform=Transform3D(Basis(Vector3(1,0,0),Vector3(0,.12,.99),Vector3(0,-.99,.12)).orthonormalized().scaled(Vector3.ONE*.86),Vector3((-.315 if flesh==null else -.235)*girth,.22 if flesh==null else .1,-.06 if flesh==null else 0.))
 	else:
 		var along=Vector3(.42,-.9,0).normalized()
 		var flat=Vector3(0,0,-1)
@@ -411,6 +413,7 @@ func strap():
 func animate(dt,speed,angle):
 	if dying:
 		Poses.die(self,dt)
+		if flesh:flesh.tick(dt,speed)
 		return
 	# Ice slows the picture of a body as well as the body.
 	var beat=dt*.22 if kind and frozen>0. else dt
@@ -457,6 +460,7 @@ func animate(dt,speed,angle):
 			swipe=maxf(0.,swipe-dt)
 			if blow>=0.:swing(hips)
 		swipe_seen=swipe
+		if flesh:flesh.tick(dt,speed)
 		return
 	combat_pose=lerpf(combat_pose,float(firing_pose),1.-exp(-dt*17.))
 	var step=sin(clock)*stride_weight
@@ -513,6 +517,7 @@ func animate(dt,speed,angle):
 		if leaping:Poses.leap(self,dt)
 		else:roll_pose(dt)
 	Pose.solve(self,dt)
+	if flesh:flesh.tick(dt,speed)
 	Wardrobe.motion(self,dt)
 
 # The hero's hips, feet and balance. Returns how far the hips turn from the aim.

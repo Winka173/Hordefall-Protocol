@@ -47,6 +47,9 @@ static func dress(g,z):
 	z.set_meta("look",s.seed)
 	# The drowned, the fused, beasts and horrors come in a skin of their own.
 	if z.kind<1 or z.kind>6 or z.breed>=0 or z.has_meta("boss") or z.has_meta("nest"):return
+	if z.flesh:
+		s.fit=0
+		return
 	var place=g.feel.ambience.place
 	var id=z.get_meta("type_id",-1)
 	var ordinary=id>=0 and id<10

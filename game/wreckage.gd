@@ -431,6 +431,7 @@ func settle(game,f):
 
 func actor_mesh(id):
 	if id.contains("#"):return Sever.mesh(self,id)
+	if not Actor.models.has(id) and id.contains(":"):preload("res://flesh.gd").restore(id)
 	if not Actor.models.has(id) and id.contains("/") and id.get_slice("/",1).count(".")==2:preload("res://rags.gd").restore(id)
 	if not Actor.models.has(id):
 		var temp=Actor.new()

@@ -62,7 +62,8 @@ func muzzle(game,p,dir,gun,shotgun):
 	var power=1.75 if shotgun or gun in [5,10,15,16] else (.46 if gun in [3,12,17,20,22] else 1.08)
 	game.flash_light.position=p
 	game.flash_light.light_color=Color(tint)
-	game.flash_light.light_energy=2.7*power
+	# By day the flash lights the hands and the nearest face, not the whole lawn.
+	game.flash_light.light_energy=2.7*power*(.4 if game.Flesh.on and not game.arena.night else 1.)
 	game.flash_light.omni_range=4.1+power*1.9
 	var axis=game.world(dir)
 	if gun in [18,19,23,24,25,28,31]:

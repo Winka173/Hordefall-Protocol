@@ -202,6 +202,7 @@ static func dress(a,o):
 		node.mesh=mesh(name,o)
 		node.material_override=a.fabric
 	a.look=o.duplicate(true)
+	if a.flesh:a.flesh.hide_joints()
 	Physique.shape(a,o.id)
 	var orbs=o.rise[4]
 	while a.orbs.size()>orbs:a.orbs.pop_back().queue_free()

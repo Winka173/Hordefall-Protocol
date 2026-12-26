@@ -3,6 +3,7 @@ extends RefCounted
 # A plan comes from the run seed, so a route can show it before the trip and an
 # old save keeps the fixed light of its map. Drawing costs one batch for all
 # that falls, one more mist sheet in thick air and three small lamps.
+const Flesh=preload("res://flesh.gd")
 const Routes=preload("res://routes.gd")
 const Geo=preload("res://geometry.gd")
 const Under=preload("res://underground.gd")
@@ -249,6 +250,12 @@ func light(a,outage=false):
 	var shine=soft*lerp(Vector3.ONE,tint,hue*.55)+Vector3(.05,.017,0.)*warm*4.*dark
 	shade*=wash
 	shine*=wash
+	if Flesh.on:
+		# A night to see by: blue, never black. Days are a little sunnier.
+		shade*=lerpf(1.,1.9,dark)
+		shine*=lerpf(1.12,1.9,dark)
+		a.ambient.ambient_light_energy*=lerpf(1.,1.45,dark)
+		a.sun.light_energy*=lerpf(1.2,1.3,dark)
 	var bolt=Vector3(glare.r,glare.g,glare.b)*flash*.21
 	a.ground_material.set_shader_parameter("night",row[6])
 	a.ground_material.set_shader_parameter("shade",shade+bolt)
@@ -471,7 +478,7 @@ func beam(g):
 	if not active:return
 	var d=clampf(dark+.22*now.gloom,0.,1.)
 	g.lamp_fill.light_energy=lerpf(.29,.52,d)
-	if g.dark_time<=0. and g.gear!=5:g.lamp.light_energy=lerpf(1.12,2.9,d)*(1.-.12*now.fog)
+	if g.dark_time<=0. and g.gear!=5:g.lamp.light_energy=lerpf(1.12,2.9 if not Flesh.on else 4.4,d)*(1.-.12*now.fog)
 
 func roof(g):
 	var found

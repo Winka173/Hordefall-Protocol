@@ -67,6 +67,7 @@ func lay_out(index,zone):
 	mat.shader=preload("res://ground.gdshader")
 	if Geo.Paint.enabled:mat.set_shader_parameter("soil_sheet",preload("res://art/wilds.jpg"))
 	mat.set_shader_parameter("painted",Geo.Paint.enabled)
+	mat.set_shader_parameter("soft",preload("res://flesh.gd").on)
 	var noise=Image.create(256,256,false,Image.FORMAT_L8)
 	var values=PackedByteArray()
 	values.resize(65536)
@@ -103,6 +104,10 @@ func lay_out(index,zone):
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=55
 	sun.shadow_bias=.045
+	if preload("res://flesh.gd").on:
+		# Thin legs keep their shadow, and it starts at the feet.
+		sun.shadow_bias=.02
+		sun.shadow_normal_bias=.35
 	var env=WorldEnvironment.new()
 	ambient=Environment.new()
 	ambient.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR

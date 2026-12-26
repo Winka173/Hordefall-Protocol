@@ -20,3 +20,9 @@
 *.tmp
 .DS_Store
 Thumbs.db
+/tools/dl/
+/tools/bodies/loops/
+/tools/bodies/*.glb
+/tools/bodies/*.json
+/tools/bodies/*.jpg
+__pycache__/

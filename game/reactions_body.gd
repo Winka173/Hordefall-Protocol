@@ -316,6 +316,7 @@ func fall(g,z,dt):
 	if e.has("still"):
 		if ground.changed:z.position.y=ground.height(g.flat(z))+e.still
 		return true
+	if z.flesh and z.flesh.sink(g,self,e,dt):return true
 	e.t+=dt
 	var u=minf(1.,e.t/e.len)
 	var row=e.from

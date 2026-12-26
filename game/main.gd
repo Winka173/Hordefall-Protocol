@@ -26,6 +26,7 @@ func make_actor(type,p):
 	return actor
 
 const Sound=preload("res://audio.gd")
+const Flesh=preload("res://flesh.gd")
 const Hud=preload("res://hud.gd")
 const Story=preload("res://story.gd")
 const Arms=preload("res://weapons.gd")
@@ -595,6 +596,7 @@ func load_level():
 	player=make_actor(0,arena.area.start_point() if arena.area else Vector2.ZERO)
 	player.live=true
 	preload("res://mastery.gd").equip(self)
+	if Flesh.on:Flesh.wear(player,"hero")
 	air=preload("res://air.gd").new()
 	air.setup(self)
 	aim=Vector2(.787,-.617)
@@ -645,6 +647,7 @@ func spawn(kind,p,variant=-1,directed=false,boss_id=-1):
 		enemy.health=roundi(enemy.health*(1.25 if mode=="hardcore" else 1.+.24*endless_cycle))
 		enemy.stride*=1.+minf(.41,.061*endless_cycle)
 	enemy.vitality=enemy.health
+	if Flesh.on and kind in [1,2,3,4,5] and enemy.mutation==0:Flesh.wear(enemy,"zed%d"%(1+enemies.size()%3))
 	enemies.append(enemy)
 
 func spawn_pack(count):

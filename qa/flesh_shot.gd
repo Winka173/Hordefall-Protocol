@@ -19,7 +19,6 @@ func pack():
 		z.quirk=fposmod(i*.37,1.)
 		z.reach_weight=float(i<4)
 		g.feel.Rags.dress(g,z)
-		if z.flesh:z.flesh.gait=z.flesh.GAITS[z.flesh.body][i%3]
 		var way=g.flat(z).direction_to(me)
 		z.rotation.y=atan2(way.x,way.y)
 		for k in 30+i*7:z.animate(1./60.,1.7,0.)

@@ -10,6 +10,8 @@ uniform vec4 grime=vec4(0.);
 // Edge light and team dye. Cream belongs to the player alone, see wardrobe.gd.
 uniform vec4 halo=vec4(0.);
 uniform vec4 clan=vec4(0.);
+// 1 for a class nobody has hired yet: moving cloth would slip through an overlay.
+uniform float veil=0.;
 varying vec3 spot;
 varying float low;
 varying float ember;
@@ -62,4 +64,6 @@ void fragment(){
 		ALBEDO=mix(ALBEDO,clan.rgb*(.42+1.5*l),clan.a*(1.-ember));
 	}
 	EMISSION=COLOR.rgb*ember*mix(.72,1.,sky_dark)*(.95+.4*sin(TIME*3.3+spot.y*7.))+paint_glow(ALBEDO,NORMAL,VIEW,halo);
+	EMISSION=mix(EMISSION,vec3(.03,.035,.05)*.8+EMISSION*.2,veil);
+	ALBEDO*=1.-.8*veil;
 }

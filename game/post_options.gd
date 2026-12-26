@@ -64,6 +64,9 @@ static var wrapped=-1.
 static func notices():
 	var out="GODOT ENGINE\n\n"+Engine.get_license_text()+"\n\nBARLOW CONDENSED\n\n"
 	if FileAccess.file_exists("res://OFL.txt"):out+=FileAccess.get_file_as_string("res://OFL.txt")
+	out+="\n\nBODIES AND MOVES\n\n"
+	out+="The 100STYLE Dataset by Ian Mason. License: CC BY 4.0, creativecommons.org/licenses/by/4.0. Changed: cut into loops and moved to our skeleton.\n\n"
+	out+="Universal Base Characters and Universal Animation Library by Quaternius. License: CC0.\n"
 	out+="\n\nTHIRD-PARTY PARTS OF THE ENGINE\n"
 	for part in Engine.get_copyright_info():
 		out+="\n"+part.name+"\n"

@@ -408,7 +408,8 @@ func shade(p,dark):
 		veil.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		veil.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		veil.albedo_color=Color(.03,.035,.05,.8)
-	for n in p.find_children("*","MeshInstance3D",true,false):n.material_overlay=veil
+	for n in p.find_children("*","MeshInstance3D",true,false):n.material_overlay=null if p.fabric and n.material_override==p.fabric else veil
+	if p.fabric:p.fabric.set_shader_parameter("veil",float(dark))
 
 # The figure stands in the free part of the page, whatever the screen shape.
 func frame(g,dt):

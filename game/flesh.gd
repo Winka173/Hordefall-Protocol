@@ -28,7 +28,8 @@ const GAITS={"zed3":["Heavyset","Unsteady","Drunk","Zombie"],"zed22":["Heavyset"
 # How a body goes down, by the ending reactions_body.gd chose: clip, where in it
 # the fall begins, and how fast it runs. Endings not named here use the joints.
 const ENDS={0:[["D_Back",0.,1.55],["D_Back2",1.1,1.45]],1:[["D_Slow",1.75,1.4],["D_Gut",.15,1.7]],2:[["D_Spine",1.05,1.5],["D_Back2",1.1,1.45]],3:[["D_Gut",.15,1.6]],4:[["D_Front",0.,1.5]],6:[["D_Shock",.6,1.5]],8:[["D_Gut",.1,1.3]]}
-static var on="--flesh" in OS.get_cmdline_user_args()
+# The owner approved the grown bodies on 26 Dec 2026. "-- --old" shows the old make.
+static var on=not "--old" in OS.get_cmdline_user_args()
 static var library:AnimationLibrary
 static var cuts={}      # body and colours to its rigid pieces
 static var stock={}     # body to the arrays of its skin
@@ -130,6 +131,7 @@ func start(actor):
 		a.torso.scale=Vector3.ONE
 		a.head.scale=Vector3.ONE
 		paint.set_shader_parameter("dye",tints(body,pal))
+		paint.set_shader_parameter("gain",2.3)
 		order(body,pal)
 	hide_joints()
 	tick(0.,0.)

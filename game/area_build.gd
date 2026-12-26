@@ -3,6 +3,8 @@ extends RefCounted
 # what lies beyond the fence. Everything goes into squares of 32 metres with
 # their own meshes, so the renderer only draws what is near.
 const Geo=preload("res://geometry.gd")
+const Look=preload("res://flesh.gd")
+const Life=preload("res://ground_life.gd")
 const Props=preload("res://street_props.gd")
 const Outer=preload("res://outskirts.gd")
 const Region=preload("res://region.gd")
@@ -333,6 +335,8 @@ func furnish():
 	Geo.lap("litter")
 	tufts()
 	Geo.lap("tufts")
+	if Look.on:Life.sow(self)
+	Geo.lap("life")
 	finish()
 	arena.stock=main
 
@@ -641,7 +645,7 @@ func tufts():
 	var b=area.drawing.grow(8.)
 	for k in int(5200*spread()):
 		var p=area.to(b.position+Vector2(rng.randf(),rng.randf())*b.size)
-		var floor_=area.district(p).pattern
+		var floor_=Life.floor_at(area,p) if Look.on else area.district(p).pattern
 		# Weeds break through paving here and there, lawns are full of them.
 		if floor_!=0 and rng.randf()>.16 and area.inside(p):continue
 		if area.laid(p) or wet(p) or area.height(p)<0. or area.inside(p) and not open(p,[.2,.2],0.,0.):continue

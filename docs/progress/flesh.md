@@ -1,5 +1,7 @@
 # flesh: sample scene with skinned bodies (26 Dec 2026)
-Off by default, switched on with `-- --flesh`. Waiting for the owner's word on the look and the camera distance (18.8 now, 15 closer).
+Approved by the owner on 26 Dec 2026 with the closer camera (15). Still off by default until every class and infected has a body; switched on with `-- --flesh`.
+
+The owner missed detail in the ground, so `ground_life.gd` now sows weeds, herbs, leaves, pebbles, crumbs, paper and twigs by the painted floor, and the ground shader shows cut patches, faint strokes and cracks again.
 
 In it: hero and three infected on real skin, recorded gaits, roll, falls and lost limbs, both hands on the gun, soft ground tones, brighter blue night, tighter shadows, weaker muzzle light by day.
 

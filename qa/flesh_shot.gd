@@ -37,7 +37,9 @@ func run():
 	var out=option("QA_OUT","user://")
 	DirAccess.make_dir_recursive_absolute(out)
 	for id in Array(option("QA_MAPS","0").split(",")).map(func(v):return int(v)):
+		var began=Time.get_ticks_msec()
 		visit(id)
+		print("map ",id," ready in ",Time.get_ticks_msec()-began," ms, sown ",g.arena.get_meta("sown",0))
 		g.banner=0.
 		g.set_process(false)
 		g.set_physics_process(false)

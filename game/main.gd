@@ -1151,7 +1151,7 @@ func handle_player(dt):
 
 # Height of the ground seen in a fight. An expedition has more to look out for.
 func framing():
-	if mode=="expedition":return 18.8
+	if mode=="expedition":return 15. if Flesh.on else 18.8
 	return 13.9 if story_mode else 14.3
 
 # The view climbs with the hero, or a hill would push him to the edge of it.

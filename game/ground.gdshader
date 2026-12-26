@@ -37,8 +37,8 @@ varying vec2 world;
 uniform bool lean; // low setting: no hairlines, stains or roots
 varying float cloud;
 varying vec3 lie; // rise of a hill towards x and z, and its height
-// Brushed ground as in the references: wide tones that melt into each other, no
-// cracks, chips or strokes, so that people are the sharpest thing in view.
+// Ground as in the references: cut patches of a few flat tones, strokes and
+// cracks kept faint, so that people are the sharpest thing in view.
 uniform bool soft=false;
 varying vec3 truth; // what lamps bring back: true colour over night colour
 void vertex(){
@@ -67,9 +67,9 @@ float n(vec2 p){
 	return texture(grain,p/256.).r;
 }
 // A border like cut paper: one tone or the other, a hand wide in between.
-float snip(float v,float at){return soft?smoothstep(at-.11,at+.11,v):smoothstep(at-.013,at+.013,v);}
+float snip(float v,float at){return soft?smoothstep(at-.022,at+.022,v):smoothstep(at-.013,at+.013,v);}
 // Hairline: the places where a smooth noise passes one value.
-float hair(float v,float at,float wide){return lean||soft?0.:1.-smoothstep(wide*.4,wide,abs(v-at));}
+float hair(float v,float at,float wide){return lean?0.:(soft?.62:1.)*(1.-smoothstep(wide*.4,wide,abs(v-at)));}
 float hash(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.547);}
 // Tar as it is mended: long flat tones, square repairs with a sealed rim, cracks.
 vec3 tarred(vec3 base,vec2 road,vec2 p,float patch,float flecks){
@@ -77,14 +77,14 @@ vec3 tarred(vec3 base,vec2 road,vec2 p,float patch,float flecks){
 	vec2 q=road/vec2(5.3,3.1);
 	vec2 id=floor(q);
 	float h=hash(id);
-	if(h>(soft?.94:.70)){
+	if(h>.70){
 		vec2 half_=vec2(.16+.26*fract(h*7.),.15+.22*fract(h*13.));
 		vec2 d=(abs(fract(q)-.5)-half_)*vec2(5.3,3.1);
 		float inside=max(d.x,d.y)+.05*(patch-.5);
 		c*=1.+(fract(h*31.)>.4?-.13:.10)*(1.-smoothstep(-.02,.02,inside));
 		c*=1.-.24*(1.-smoothstep(.02,.05,abs(inside)));
 	}
-	if(lean||soft)return c;
+	if(lean)return c;
 	return c*(1.-.30*hair(n(p*.62+vec2(29.)),.5,.010)*snip(n(p*.23+vec2(13.)),.57));
 }
 // Keep lane paint, service roads, runway markings and the terrain height field
@@ -154,9 +154,9 @@ void fragment(){
 	float grit=n(p*6.);
 	float patch=n(p*1.8);
 	if(soft){
-		flecks=mix(.5,flecks,.25);
-		grit=mix(.5,grit,.35);
-		patch=mix(.5,patch*.5+n(p*.83+vec2(5.))*.5,.8);
+		flecks=mix(.5,flecks,.6);
+		grit=mix(.5,grit,.75);
+		patch=patch*.6+n(p*.83+vec2(5.))*.4;
 	}
 	vec2 road = vec2(dot(p,vec2(.76,.65)),dot(p,vec2(-.65,.76)));
 	float ragged = (grit-.5)*.36 + (patch-.5)*.63 + (flecks-.5)*.12;
@@ -167,8 +167,8 @@ void fragment(){
 	vec3 color = mix(vec3(.375,.425,.175),vec3(.50,.475,.215),straw);
 	color = mix(color,vec3(.31,.375,.15),1.-snip(field+.04*(grit-.5),.395));
 	// Blades: short strokes in one direction, a tone darker or lighter.
-	float blade=soft?.5:n(p*vec2(9.,3.4)+vec2(17.));
-	color*=1.-.17*snip(blade,.64)+.13*(1.-snip(blade,.34));
+	float blade=n(p*vec2(9.,3.4)+vec2(17.));
+	color*=1.+(soft?.45:1.)*(.13*(1.-snip(blade,.34))-.17*snip(blade,.64));
 	color = mix(color, vec3(.50,.36,.215)*(.94+.12*snip(grit,.55)), snip(n(p*.31)*.75+patch*.25,.665)*.92);
 	if(painted)color=ground_art(color,road,vec2(0.),vec2(4.75,4.9),.468,.6);
 	vec3 tone=vec3(.30,.59,.11);
@@ -288,12 +288,18 @@ void fragment(){
 				bed*=1.-.26*hair(n(p*1.15+vec2(19.)),.5,.013)*snip(wear,.45);
 				bed*=1.+.22*snip(n(p*7.),.80);
 			}
-			if(soft){
-				// Grass comes back wherever nobody walks.
-				float dry=smoothstep(.40,.60,n(p*.21+vec2(12.))*.62+n(p*.57)*.28+patch*.10);
-				bed=mix(vec3(dot(bed,tone)),bed,1.15)*1.12;
-				vec3 green=mix(vec3(.33,.40,.15),vec3(.45,.48,.20),smoothstep(.35,.65,n(p*.33+vec2(40.))));
-				if(zone.b<zone.g*1.2)bed=mix(bed,green*(.90+.2*patch),dry*.9);
+			if(soft&&zone.b<zone.g*1.2){
+				// Grass comes back wherever nobody walks, in cut patches of three
+				// tones as in reference 03, with a dark lip where the turf ends.
+				bed=mix(vec3(dot(bed,tone)),bed,1.12)*1.08;
+				float dry=n(p*.21+vec2(12.))*.62+n(p*.57)*.26+patch*.12+.05*(grit-.5);
+				float tall=n(p*.33+vec2(40.))*.6+n(p*1.05+vec2(3.))*.4+.06*(grit-.5);
+				vec3 green=mix(vec3(.335,.385,.15),vec3(.435,.455,.19),snip(tall,.47));
+				green=mix(green,vec3(.535,.505,.235),snip(tall,.60));
+				green*=1.+.45*(.13*(1.-snip(blade,.34))-.17*snip(blade,.64));
+				float turfed=snip(dry,.47);
+				bed*=1.-.30*snip(dry,.445)*(1.-turfed);
+				bed=mix(bed,green,turfed);
 			}
 			color=bed;
 			bare=.7;

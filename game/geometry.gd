@@ -29,7 +29,10 @@ static var latch=Mutex.new()
 # Layouts before 6 are compared bit by bit with what they were, so they keep the
 # old sums. The quick ones differ by less than a hair's breadth.
 static var exact=false
-enum {SOLID,TRI,LOFT,COPY,BEND,LEAF,LATER}
+enum {SOLID,TRI,LOFT,COPY,BEND,LEAF,LATER,SMOOTH}
+# Lumps, limbs and worn edges in place of prisms and boxes, see soft.gd.
+const Soft=preload("res://soft.gd")
+var soft=false
 const GREEN=.5       # alpha of a corner that moves in the wind, see breeze.gd
 var ops=[]
 var job                  # [geometry, task], the list this one was meshed from
@@ -81,6 +84,7 @@ func work():
 			BEND:_bend(o[1],o[2])
 			LEAF:_leaf(o[1],o[2])
 			LATER:o[1].call(self)
+			SMOOTH:Soft.add(self,o[1],o[2],o[3],Color(o[4]),o[5],o[6],o[7],o[8])
 
 # Something that reads or moves the corners drawn so far. It must touch nothing
 # but the geometry it is handed.
@@ -165,6 +169,7 @@ func dispatch(goal=[]):
 	if job:work()
 	var other=get_script().new()
 	other.ops=ops
+	other.soft=soft
 	other._v=_v
 	other._n=_n
 	other._c=_c
@@ -249,7 +254,11 @@ func _tri(a:Vector3,b:Vector3,c:Vector3,tint:Color):
 	_c.push_back(tint.darkened(.08+.071*sin(c.x*18.6+c.y*37.3+c.z*11.1)))
 
 func solid(p:Vector3, size:Vector3, col, top:float=1.0, tilt:Vector3=Vector3.ZERO, sides:int=8, offset:Vector3=Vector3.ZERO):
-	if lazy:ops.push_back([SOLID,frame,p,size,col,top,tilt,sides,offset])
+	# A tapered or leaning box is a blade or a slab of its own making.
+	if soft and (sides!=4 or top==1. and offset==Vector3.ZERO):
+		if lazy:ops.push_back([SMOOTH,frame,p,size,col,top,tilt,sides,offset])
+		else:Soft.add(self,frame,p,size,Color(col),top,tilt,sides,offset)
+	elif lazy:ops.push_back([SOLID,frame,p,size,col,top,tilt,sides,offset])
 	else:_solid(frame,p,size,col,top,tilt,sides,offset)
 
 func _solid(frame_:Transform3D,p:Vector3, size:Vector3, col, top:float, tilt:Vector3, sides:int, offset:Vector3):
@@ -530,6 +539,9 @@ func loft(rings,tint,sides=10):
 	else:_loft(frame,rings,tint,sides)
 
 func _loft(frame_:Transform3D,rings,tint,sides):
+	if soft:
+		Soft.loft(self,frame_,rings,Color(tint),sides)
+		return
 	var last=[]
 	for k in rings.size():
 		var ring=rings[k]

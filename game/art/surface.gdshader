@@ -77,12 +77,17 @@ float topple(inout vec3 w,float tone,out float hot){
 	return burnt;
 }
 varying float ember;
+// Round growths have no one side: they pick theirs again for every pixel.
+varying vec3 paint_at;
+varying vec3 paint_side;
 void vertex(){
 	ember=0.;
 	vec2 uv_out;
 	vec4 swatch_out;
 	map_paint(VERTEX,NORMAL,COLOR.rgb,uv_out,swatch_out);
 	paint_uv=uv_out;
+	paint_at=VERTEX;
+	paint_side=NORMAL;
 	swatch=swatch_out;
 	paint_up=(MODEL_MATRIX*vec4(NORMAL,0.)).y;
 	COLOR.rgb=settle(COLOR.rgb);
@@ -100,7 +105,12 @@ void vertex(){
 	}
 }
 void fragment(){
-	ALBEDO=paint_surface(COLOR.rgb);
+	if(paint_role==3 || paint_role==5){
+		vec3 n=abs(paint_side);
+		vec2 at=n.y>max(n.x,n.z)?paint_at.xz:vec2(n.x>n.z?paint_at.z:paint_at.x,-paint_at.y);
+		ALBEDO=paint_spot(COLOR.rgb,at/(.65*paint_grain)+vec2(.41,.37));
+	}
+	else{ALBEDO=paint_surface(COLOR.rgb);}
 	ROUGHNESS=1.;
 	if(paint_role>0 && paint_role!=4){EMISSION=paint_glow(ALBEDO,NORMAL,VIEW,vec4(.27,.38,.69,.12+.55*sky_dark));}
 	EMISSION+=vec3(1.,.27,.04)*ember*.8;

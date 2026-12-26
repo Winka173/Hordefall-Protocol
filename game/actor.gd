@@ -190,6 +190,7 @@ func piece(parent,key,fn):
 	var id=str(kind)+key
 	if not models.has(id):
 		var g=Geo.new()
+		g.soft=kind>0 and preload("res://flesh.gd").on
 		fn.call(g)
 		models[id]=g.mesh(Geo.Paint.actor(kind,key))
 	var node=MeshInstance3D.new()

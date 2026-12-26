@@ -29,6 +29,7 @@ static func put(z,node,key,paint,fn):
 	var id=str(z.kind)+key
 	if not z.models.has(id):
 		var g=Geo.new()
+		g.soft=preload("res://flesh.gd").on
 		fn.call(g)
 		z.models[id]=g.mesh(paint)
 	node.mesh=z.models[id]

@@ -27,10 +27,18 @@ static func dress(z,id):
 	for side in [-1,1]:
 		if id==26:
 			var arm=z.piece(z.torso,"heavy"+str(side),func(g):
-				g.rod(Vector3.ZERO,Vector3(side*.31,-.34,.09),.21,skin,.73)
-				g.rod(Vector3(side*.31,-.34,.09),Vector3(side*.39,-.68,.41),.143,"725145",1.24)
-				g.solid(Vector3(side*.39,-.71,.47),Vector3(.42,.41,.46),"603c33")
-				for j in 3:g.rod(Vector3(side*(.27+j*.13),-.72,.59),Vector3(side*(.32+j*.13),-.82,.82),.078,"c2ab86",.08))
+				# Shoulder, two muscles, a forearm thicker than the elbow, a fist.
+				g.solid(Vector3(side*.05,.03,-.01),Vector3(.44,.42,.46),skin,.86,Vector3(0,0,-side*.5),8)
+				g.rod(Vector3(side*.04,-.02,.05),Vector3(side*.3,-.35,.13),.165,Color(skin).lightened(.05),.8,8)
+				g.rod(Vector3(side*.08,-.02,-.06),Vector3(side*.33,-.36,.03),.14,Color(skin).darkened(.12),.75,8)
+				g.rod(Vector3(side*.31,-.33,.08),Vector3(side*.39,-.66,.38),.135,"725145",1.42,8)
+				g.solid(Vector3(side*.39,-.7,.46),Vector3(.4,.36,.4),"603c33",.9,Vector3(.5,0,0),8)
+				for j in 4:
+					var x=side*(.24+j*.1)
+					g.solid(Vector3(x,-.66,.63),Vector3(.125,.13,.15),"6d463a",.9,Vector3.ZERO,7)
+					g.rod(Vector3(x,-.7,.66),Vector3(x+side*.02,-.85,.83),.052,"c2ab86",.06,6)
+				# Warts of bone along the back of it.
+				for j in 3:g.rod(Vector3(side*(.36+.04*j),-.36-.1*j,.04+.1*j),Vector3(side*(.5+.03*j),-.27-.1*j,-.06+.1*j),.055,"b39c78",.06,6))
 			arm.position=Vector3(side*.26,.28,-.1)
 			z.limbs.append(arm)
 		if id==27:
@@ -38,9 +46,11 @@ static func dress(z,id):
 				var leg=z.piece(z.torso,"spider"+str(side)+str(j),func(g):
 					var knee=Vector3(.61*side,.44,(j-1)*.55)
 					var tip=Vector3(1.04*side,-.44,(j-1)*.96)
-					g.rod(Vector3.ZERO,knee,.136,skin,.66)
+					g.rod(Vector3.ZERO,knee*.55,.12,skin,1.15)
+					g.rod(knee*.5,knee,.138,skin,.6)
 					g.solid(knee,Vector3(.215,.196,.23),"423242")
-					g.rod(knee,tip,.112,"4e3b50",.09)
+					g.rod(knee,knee.lerp(tip,.45),.098,"4e3b50",.7)
+					g.rod(knee.lerp(tip,.42),tip,.074,"3a2c3c",.06)
 					g.rod(knee,knee+Vector3(.13*side,.23,.04),.084,"d7c193",.04))
 				leg.position=Vector3(side*.15,.15+(j-1)*.21,0.)
 				z.limbs.append(leg)
@@ -58,9 +68,17 @@ static func dress(z,id):
 				g.solid(Vector3(.32*cos(a),.44+.31*sin(a),-.27-.05*(j%3)),Vector3(.32,.4,.36),Color(skin).lightened(.07*(j%4)),.79,Vector3(0,a,0),7)
 			for s in [-1,1]:
 				g.rod(Vector3(.36*s,.39,-.26),Vector3(.21*s,.73,.21),.083,skin,.68)
+			for j in 7:
+				var a=j*2.4+.9
+				g.solid(Vector3(.36*cos(a),.47+.33*sin(a),-.42-.05*(j%2)),Vector3.ONE*(.13+.03*(j%3)),Color(skin).lightened(.3),.8,Vector3.ZERO,7)
 		elif id==27:
-			g.solid(Vector3(0,.22,-.64),Vector3(1.16,.88,1.28),"443047",.74)
-			for j in 4:g.solid(Vector3(0,.61,-.28-j*.185),Vector3(.49-j*.06,.134,.12),skin,.66,Vector3(.1,0,.19))
+			# A waist, a full belly in rings and the point it ends in.
+			g.solid(Vector3(0,.2,-.16),Vector3(.42,.4,.4),"392839",.9,Vector3(1.4,0,0),8)
+			for j in 4:
+				var wide=[.82,1.06,.98,.66][j]
+				g.solid(Vector3(0,.24-.03*j,-.36-.23*j),Vector3(wide,.36,wide*.82),Color("443047").lightened(.05*(j%2)),.94,Vector3(-PI*.5,0,0),9)
+			g.rod(Vector3(0,.14,-1.14),Vector3(0,.02,-1.44),.17,"2c1f2d",.08,8)
+			for j in 4:g.solid(Vector3(0,.63-.03*absf(j-1.),-.34-j*.21),Vector3(.44-j*.07,.12,.17),skin,.6,Vector3(-.08*j,0,.12*(j%2)),7)
 		else:
 			for s in [-1,1]:
 				g.solid(Vector3(s*.25,.52,0),Vector3(.31,.29,.37),skin,.72)
@@ -70,20 +88,43 @@ static func dress(z,id):
 	if id==27:growth.rotation.x=-1.34
 	z.piece(z.head,"face"+str(id),func(g):
 		if id in [23,24]:
-			g.solid(Vector3(0,-.12,.146),Vector3(.52,.41,.427),skin,.81)
-			g.rod(Vector3(0,-.08,.32),Vector3(0,-.08,.427),.142,"341f25",1.12,10)
+			g.solid(Vector3(0,-.02,.02),Vector3(.5,.46,.46),Color(skin).darkened(.12),.72,Vector3.ZERO,8)
+			g.rod(Vector3(0,-.07,.1),Vector3(0,-.08,.4),.21,skin,.86,9)
+			g.rod(Vector3(0,-.08,.36),Vector3(0,-.08,.43),.142,"341f25",1.12,10)
+			for s in [-1,1]:g.solid(Vector3(.15*s,.12,.2),Vector3.ONE*.1,"f0d77a",.8,Vector3.ZERO,7)
 			for n in 8:
 				var a=n*TAU/8
 				g.rod(Vector3(.133*cos(a),-.08+.133*sin(a),.415),Vector3(.086*cos(a),-.08+.086*sin(a),.485),.032,"ecdaaf",.06)
 		elif id in [26,27,28]:
-			g.solid(Vector3(0,.12,.03),Vector3(.54,.33,.55),skin,.74)
+			g.solid(Vector3(0,.1,-.04),Vector3(.47,.4,.5),skin,.74)
+			g.rod(Vector3(-.15,.115,.2),Vector3(.15,.115,.2),.082,Color(skin).darkened(.2),1.,7)
+			for j in 3:g.solid(Vector3(.05*sin(j*2.),.3-.045*j,.05-.14*j),Vector3(.1,.1,.17),Color(skin).lightened(.14),.5,Vector3(-.5,0,0),6)
 			for s in [-1,1]:
 				for n in (3 if id==27 else 1):
 					g.solid(Vector3(s*(.057+n*.065),.06+n*.042,.299),Vector3(.083,.068,.065),"edb952")
 				g.rod(Vector3(.171*s,-.086,.176),Vector3(.233*s,-.335,.391),.085,"d6c29d",.04)
 		else:
-			g.box(Vector3(0,.127,0),Vector3(.447,.081,.446),skin,Vector3(0,0,.17))
+			crown(g,id,skin)
 		)
+
+# What grew on the skulls of the three lean ones, seen from above.
+static func crown(g,id,skin):
+	match id:
+		21:
+			# Split scalp: two swollen halves and the bone between them.
+			for s in [-1,1]:g.solid(Vector3(.115*s,.13,-.03),Vector3(.25,.24,.42),Color(skin).darkened(.04 if s>0 else .14),.76,Vector3(0,0,-.2*s),8)
+			for j in 4:g.solid(Vector3(0,.2-.035*absf(j-1.),.13-.11*j),Vector3(.075,.13,.11),"dccda4",.45,Vector3(-.3,0,0),6)
+		22:
+			# A crest swept back, for something that lives in the air.
+			g.solid(Vector3(0,.12,-.03),Vector3(.36,.22,.42),skin,.7,Vector3.ZERO,8)
+			for j in 3:g.rod(Vector3(.09*(j-1),.17,.04-.05*absf(j-1.)),Vector3(.2*(j-1),.33-.05*absf(j-1.),-.44+.09*absf(j-1.)),.075,Color(skin).lightened(.08*j),.07,7)
+		_:
+			# Knots of horn over a heavy brow.
+			g.solid(Vector3(0,.1,-.04),Vector3(.42,.26,.44),skin,.74,Vector3.ZERO,8)
+			g.rod(Vector3(-.14,.09,.19),Vector3(.14,.09,.19),.07,Color(skin).darkened(.22),1.,7)
+			for j in 5:
+				var a=j*TAU/5+.3
+				g.rod(Vector3(.12*cos(a),.17,.12*sin(a)-.05),Vector3(.2*cos(a),.33,.2*sin(a)-.13),.055,"d7bd91",.08,6)
 
 static func pose(z,dt,speed):
 	z.run_cycle+=dt*(4.4+speed*2.6)

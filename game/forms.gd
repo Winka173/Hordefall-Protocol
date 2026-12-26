@@ -260,7 +260,11 @@ static func body(g,id):
 			for s in [-1,1]:g.rod(Vector3(.2*s,.5,-.36),Vector3(.24*s,1.02,-.5),.07,DARK,1.15,8)
 		23:
 			for s in [-1,1]:G.horn(g,Vector3(.3*s,.66,-.05),Vector3(s,.4,0),Vector3(.2*s,1,.5),.5,.1,BONE)
-			g.box(Vector3(0,.9,.12),Vector3(.5,.16,.34),"5f6568",Vector3(.3,0,0))
+			# The boss of a bull between the horns, cracked down the middle.
+			for s in [-1,1]:
+				g.solid(Vector3(.14*s,.9,.08),Vector3(.32,.2,.4),"8a7a5e" if s>0 else "7c6d54",.72,Vector3(.3,0,-.22*s),8)
+				g.solid(Vector3(.29*s,.84,.02),Vector3(.2,.18,.26),"a3926f",.7,Vector3(.2,0,-.6*s),7)
+			g.solid(Vector3(0,.84,.28),Vector3(.2,.16,.14),"6b5c47",.7,Vector3(.5,0,0),7)
 		24:
 			g.solid(Vector3(0,.6,-.06),Vector3(.9,.46,.62),"7c4a38",.6,Vector3(.2,0,0),8)
 			for s in [-1,1]:G.horn(g,Vector3(.17*s,.88,.16),Vector3(s,.15,.1),Vector3(-.1*s,.5,1),.72,.115,BONE,5)

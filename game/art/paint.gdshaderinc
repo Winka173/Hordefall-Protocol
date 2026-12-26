@@ -99,6 +99,7 @@ void map_paint(vec3 p,vec3 face,vec3 c,out vec2 uv_out,out vec4 swatch_out){
 	strength*=1.-.94*smoothstep(.61,.84,max(max(c.r,c.g),c.b));
 	strength*=paint_power;
 	if(p.y<.07 && n.y>.9){strength*=paint_floor;}
+	if(paint_role==3){strength*=tile==3?.45:.7;}  // muscle drawn large looks like planks
 	uv_out=coord/(scale*paint_grain)+vec2(.41,.37);
 	swatch_out=vec4(float(tile%2),float(tile/2),paint_mean[tile],strength);
 }
@@ -143,12 +144,12 @@ vec3 paint_glow(vec3 skin,vec3 n,vec3 v,vec4 edge){
 	return skin*vec3(.20,.235,.30)*sky_dark+edge.rgb*rim*edge.a*(1.+.5*sky_dark);
 }
 
-vec3 paint_surface(vec3 base){
+vec3 paint_spot(vec3 base,vec2 at){
 	if(paint_family<0){return base;}
 	// People, infected and hand guns keep their own colours.
 	bool open=paint_family!=1 && paint_family!=2 && paint_family!=7 && paint_family!=8 && paint_family!=10 && paint_family!=11;
-	vec2 uv=1.-abs(mod(paint_uv,2.)-1.);
-	vec2 size=fwidth(paint_uv)*512.;
+	vec2 uv=1.-abs(mod(at,2.)-1.);
+	vec2 size=fwidth(at)*512.;
 	float lod=clamp(log2(max(max(size.x,size.y),1.)),0.,4.);
 	vec3 ink=textureLod(paint_atlas,swatch.xy*.5+.021+uv*.458,lod).rgb;
 	float brightness=dot(ink,vec3(.30,.59,.11));
@@ -163,3 +164,5 @@ vec3 paint_surface(vec3 base){
 	}
 	return done;
 }
+
+vec3 paint_surface(vec3 base){return paint_spot(base,paint_uv);}

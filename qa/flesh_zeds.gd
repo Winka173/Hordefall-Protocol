@@ -47,6 +47,7 @@ func run():
 		if ids_=="common":g.feel.ambience.place=k/4%6
 		Rags.dress(g,a)
 		worst=maxi(worst,Time.get_ticks_usec()-t)
+		if option("QA_TIMES",""):print("took ",list[k]," ",(Time.get_ticks_usec()-t)/1000.)
 		settle(a,float(option("QA_WALK","0")),1.+.13*k)
 		a.position=here+Vector3((k%cols-(cols-1)*.5)*step-4.5,0,(k/cols)*step*1.7)
 		a.rotation.y=float(option("QA_YAW",".5"))

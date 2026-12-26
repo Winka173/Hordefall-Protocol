@@ -1,12 +1,16 @@
-# flesh: sample scene with skinned bodies (26 Dec 2026)
-Approved by the owner on 26 Dec 2026 with the closer camera (15). Still off by default until every class and infected has a body; switched on with `-- --flesh`.
+# flesh: skinned bodies (26 Dec 2026)
+Approved by the owner on 26 Dec 2026 with the closer camera (15). Standard look since then; `-- --old` shows the old make.
 
-The owner missed detail in the ground, so `ground_life.gd` now sows weeds, herbs, leaves, pebbles, crumbs, paper and twigs by the painted floor, and the ground shader shows cut patches, faint strokes and cracks again.
+Done
+- 16 classes, pilots, allies and townspeople; 22 infected bodies for all common outfits and species 10-79; breeds and Alphas keep their parts and walk by recorded gaits.
+- The stray and five beasts (90, 91, 93, 94, 98): one smooth skin, walks and runs of real animals, torn hide, limbs that come off (`pelt.gd`).
+- Rats, centipede, spider, maw, bat, horrors and titans keep their built bodies; the old vein pattern on them is faint now.
+- Ground: weeds, leaves, pebbles, paper and twigs by the painted floor.
+- Sources named in the licence page; a class not yet hired is dark all over.
 
-In it: hero and three infected on real skin, recorded gaits, roll, falls and lost limbs, both hands on the gun, soft ground tones, brighter blue night, tighter shadows, weaker muzzle light by day.
+Checked in hidden runs
+- Rows of all bodies standing and walking; 16 classes rolling, throwing, loading, dying; lost limbs and their meshes cut again as after a load; `qa/beasts.gd` (fights of the ten beasts); play clips with infected and with beasts.
+- 26 regions by day, four of them by night.
+- 25 infected: 3.2 ms a frame against 1.9, 164 draw calls against 530. 25 beasts: 2.6 against 2.0 ms, 136 against 702.
 
-Checked in hidden picture runs: gaits, bite, hit, falls, limbs, roll, day and night at both distances, seven seconds of steered play by day and by night, one day picture of the old look. No script errors.
-
-Not checked: cost with a large crowd, phone, saving and loading with lost pieces, whole test suites.
-
-After approval: 16 classes with their silhouettes, the remaining infected, Alphas, hounds and beasts (animal and insect clips from RigLibrary), ground of all regions, then on by default.
+Not checked: phone, a whole run saved and loaded with the new look, whole test suites.

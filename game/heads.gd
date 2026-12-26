@@ -2,6 +2,7 @@ extends RefCounted
 # Faces, hair, hats and masks. Model space: +Z is the face, crown near y .25.
 const T=preload("res://tailor.gd")
 const A=preload("res://attire.gd")
+const Flesh=preload("res://flesh.gd")
 const Old=preload("res://art/headgear.gd")
 const DARK="252831"
 
@@ -57,7 +58,8 @@ static func draw(g,o,rank):
 	var k=o.k
 	var mane=A.HAIRS[o.get("hair",0)]
 	var style=o.head
-	if style not in ["great","hazmat","skull","mutant"]:face(g,tone,mane,mane if style in ["horns","mohawk","boonie","bandana","straw","fire"] else "")
+	# A grown body brings its own face.
+	if style not in ["great","hazmat","skull","mutant"] and not Flesh.on:face(g,tone,mane,mane if style in ["horns","mohawk","boonie","bandana","straw","fire"] else "")
 	match style:
 		"goggles":
 			Old.shell(g,T.shade(c,-.05) if rank<2 else c)

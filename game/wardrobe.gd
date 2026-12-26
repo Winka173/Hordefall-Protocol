@@ -4,6 +4,7 @@ extends RefCounted
 # changes and a fully geared hero costs the same draw calls as a bare one.
 const T=preload("res://tailor.gd")
 const A=preload("res://attire.gd")
+const Flesh=preload("res://flesh.gd")
 const Heads=preload("res://heads.gd")
 const Gear=preload("res://trappings.gd")
 const Physique=preload("res://physique.gd")
@@ -83,7 +84,7 @@ static func layers(bone,o):
 				g.stretch(w,1.,w)
 				fn.call(g)])
 			fit.call("body"+id,func(g):
-				A.torso(g,st,rank)
+				if not Flesh.on:A.torso(g,st,rank)
 				A.tail(g,st,rank))
 			if gear[1]<3 or st.pad in ["massive","growth","bone"]:fit.call("pads"+id,func(g):A.pads(g,st,rank))
 			add.call("pack"+id,func(g):
@@ -115,19 +116,20 @@ static func layers(bone,o):
 			add.call("comm%s%d%d"%[st.head,gear[3],rise[3]],func(g):Gear.relay_head(g,st,gear[3],rise[3]))
 			for i in Gear.ON_HEAD:
 				if worn.has(i):add.call("item%d-%d"%[i,worn[i]],func(g):Gear.item(g,i,worn[i]))
-		"upper":add.call("arm%s:%d"%[id,s],func(g):A.upper(g,st,s,rank))
+		"upper":
+			if Flesh.keeps(st,s):add.call("arm%s:%d"%[id,s],func(g):A.upper(g,st,s,rank))
 		"fore":
-			add.call("fore%s:%d"%[id,s],func(g):A.fore(g,st,s,rank))
+			if Flesh.keeps(st,s):add.call("fore%s:%d"%[id,s],func(g):A.fore(g,st,s,rank))
 			add.call("glove%d%d:%d"%[gear[0],rise[0],s],func(g):Gear.glove(g,s,gear[0],rise[0]))
 			for i in (Gear.ON_LEFT if side else Gear.ON_RIGHT):
 				if worn.has(i):add.call("item%d-%d"%[i,worn[i]],func(g):Gear.item(g,i,worn[i],s))
 		"thigh":
-			add.call("thigh%s:%d"%[id,s],func(g):A.thigh(g,st,s,rank))
+			if not Flesh.on:add.call("thigh%s:%d"%[id,s],func(g):A.thigh(g,st,s,rank))
 			add.call("cuisse%d%d:%d"%[gear[1],rise[1],s],func(g):Gear.leg_plate(g,s,gear[1],rise[1]))
 			if worn.has(6):add.call("item106-%d:%d"%[worn[6],s],func(g):Gear.item(g,106,worn[6],s))
 			if worn.has(22) and side:add.call("item22-%d"%worn[22],func(g):Gear.item(g,22,worn[22],s))
 		"calf":
-			add.call("shin%s:%d"%[id,s],func(g):A.shin(g,st,s,rank))
+			if not Flesh.on:add.call("shin%s:%d"%[id,s],func(g):A.shin(g,st,s,rank))
 			add.call("boot%d%d:%d"%[gear[2],rise[2],s],func(g):Gear.boots(g,s,gear[2],rise[2]))
 			for i in Gear.ON_CALF:
 				if worn.has(i) and (i!=29 or not side):add.call("item%d-%d:%d"%[i,worn[i],s],func(g):Gear.item(g,i,worn[i],s))
@@ -148,7 +150,7 @@ static func layers(bone,o):
 static func mesh(bone,o):
 	var list=layers(bone,o)
 	# Clothes of a class are cut to its own body, see physique.gd.
-	var own=o.id if o.id[0]=="j" else ""
+	var own=o.id if o.id[0]=="j" or Flesh.on else ""
 	var key=own+bone+"|"+"|".join(list.map(func(row):return row[0]))
 	if meshes.has(key):return meshes[key]
 	var v=PackedVector3Array()
@@ -160,11 +162,15 @@ static func mesh(bone,o):
 			var g=T.new()
 			row[1].call(g)
 			Physique.fit(g,o.id,bone,row[0])
+			if Flesh.on:Flesh.tailor(g,o.id,bone,row[0])
 			drawn[id]=[g.vertices,g.normals,g.colors]
 		var part=drawn[id]
 		v.append_array(part[0])
 		n.append_array(part[1])
 		c.append_array(part[2])
+	if v.is_empty():
+		meshes[key]=ArrayMesh.new()
+		return meshes[key]
 	var data=[]
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX]=v
@@ -202,8 +208,8 @@ static func dress(a,o):
 		node.mesh=mesh(name,o)
 		node.material_override=a.fabric
 	a.look=o.duplicate(true)
-	if a.flesh:a.flesh.hide_joints()
 	Physique.shape(a,o.id)
+	if Flesh.on:Flesh.clothe(a,o)
 	var orbs=o.rise[4]
 	while a.orbs.size()>orbs:a.orbs.pop_back().queue_free()
 	while a.orbs.size()<orbs:

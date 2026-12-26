@@ -12,7 +12,6 @@ extends Node3D
 const Moves=preload("res://bodies/moves.gd")
 const CLIPS=preload("res://bodies/moves.glb")
 const SHADER=preload("res://art/flesh.gdshader")
-const BODY={"hero":preload("res://bodies/hero.glb"),"zed1":preload("res://bodies/zed1.glb"),"zed2":preload("res://bodies/zed2.glb"),"zed3":preload("res://bodies/zed3.glb")}
 const SIZE=1.06
 const UNSEEN=1<<18
 const NAMES=["root","pelvis","spine_01","spine_02","spine_03","neck_01","Head","clavicle_l","upperarm_l","lowerarm_l","hand_l","clavicle_r","upperarm_r","lowerarm_r","hand_r","thigh_l","calf_l","foot_l","ball_l","thigh_r","calf_r","foot_r","ball_r"]
@@ -69,7 +68,7 @@ func start(actor):
 	a=actor
 	a.flesh=self
 	process_priority=90
-	var scene=BODY[body].instantiate()
+	var scene=load("res://bodies/%s.glb"%body).instantiate()
 	add_child(scene)
 	bones=scene.find_children("*","Skeleton3D",true,false)[0]
 	skin=scene.find_children("*","MeshInstance3D",true,false)[0]
@@ -78,7 +77,7 @@ func start(actor):
 	paint.shader=SHADER
 	skin.material_override=paint
 	# The hero is the lightest figure in the picture.
-	if a.kind==0:paint.set_shader_parameter("gain",3.)
+	if a.kind==0:paint.set_shader_parameter("gain",2.4)
 	player=AnimationPlayer.new()
 	scene.add_child(player)
 	player.root_node=NodePath("..")
@@ -121,6 +120,145 @@ static func clips():
 	return library
 
 func joints():return [a.torso,a.head]+a.arms+a.fores+a.thighs+a.calves
+
+# ---- clothes of the living
+
+# Which body wears a look of attire.gd. A class has its own, everybody else
+# borrows the one that is dressed alike, in colours of their own.
+static func figure(id,st):
+	if id[0]=="j":return id
+	if id=="p0":return "hero"
+	if st.get("w",1.)<.95:return "f1"
+	if st.head=="ghillie":return "j6"
+	return {"tactical":"j0","hoodie":"j2","coat":"j3","plate":"j4" if st.pad=="massive" else "j13","quilt":"j7","hazmat":"j11","suit":"j12","bare":"j9","patched":"j14","robe":"j10","jacket":"j13"}.get(st.top,"m1")
+
+# Limbs of the old make that stay: the machine arm.
+static func keeps(st,s):return not on or st.arm=="hydraulic" and s>0
+
+static func clothe(a_,o):
+	var A=preload("res://attire.gd")
+	var st=A.look(o.id)
+	if o.tone>=0:
+		st=st.duplicate()
+		st.tone=o.tone
+	var name_=figure(o.id,st)
+	if a_.flesh and a_.flesh.body!=name_:
+		for n in a_.flesh.worn:n.free()
+		a_.flesh.free()
+		a_.flesh=null
+	if a_.flesh==null:wear(a_,name_)
+	a_.flesh.put_on(st,o)
+
+const HAT=.74
+const GEAR=["torso","head","upper0","upper1","fore0","fore1","thigh0","thigh1","calf0","calf1"]
+var worn=[]
+func put_on(st,o):
+	var A=preload("res://attire.gd")
+	var W=preload("res://wardrobe.gd")
+	var rank=o.rank
+	var dyes=PackedVector3Array()
+	for c in [Color.WHITE,A.cloth(st.c,rank),Color(st.p).darkened([0.,0.,.12,.3][rank]),Color(st.g),Color(st.k),Color(A.skin(st))]:
+		# Trousers and leather were chosen for flat boxes, on folds they drown.
+		if dyes.size() in [2,3]:c=c.lerp(Color("a39a88"),.30)
+		elif dyes.size()==5:c.s*=.74
+		c=c.srgb_to_linear()
+		dyes.append(Vector3(c.r,c.g,c.b))
+	while dyes.size()<8:dyes.append(Vector3.ONE)
+	paint.set_shader_parameter("dye",dyes)
+	paint.set_shader_parameter("gain",3.)
+	if worn.is_empty():
+		for i in GEAR.size():
+			var n=MeshInstance3D.new()
+			a.add_child(n)
+			worn.append(n)
+	for i in GEAR.size():
+		worn[i].mesh=W.bone(a,GEAR[i]).mesh if body!="hero" or i!=1 else null
+		worn[i].visible=worn[i].mesh!=null and worn[i].mesh.get_surface_count()>0
+		worn[i].material_override=a.fabric
+	hide_joints()
+	bones.set_bone_pose_scale(HEAD,Vector3.ONE*(1.12 if body!="hero" else 1.))
+	scale=Vector3.ONE*SIZE*a.tall
+	finish()
+
+# Old and new trunk by height above the joint of the chest: half a width, what
+# lies in front and what lies behind.
+const PLAIN=[[0.,.225,.16,.16],[.13,.22,.168,.168],[.306,.21,.15,.166],[.45,.262,.208,.184],[.545,.288,.203,.187],[.6,.275,.171,.179],[.65,.2,.129,.161],[.8,.2,.129,.161]]
+static var trunks={}
+static func trunk(name_):
+	if trunks.has(name_):return trunks[name_]
+	var scene=load("res://bodies/%s.glb"%name_).instantiate()
+	var m=scene.find_children("*","MeshInstance3D",true,false)[0].mesh.surface_get_arrays(0)
+	scene.free()
+	var v:PackedVector3Array=m[Mesh.ARRAY_VERTEX]
+	var b=m[Mesh.ARRAY_BONES]
+	var per:int=b.size()/v.size()
+	var rows=[]
+	for i in 15:rows.append([i*.05,.12,.1,.1])
+	for i in v.size():
+		# The strongest bone comes first.
+		if b[i*per]>SPINE3 or b[i*per]<PELVIS:continue
+		var p:Vector3=v[i]*SIZE-NAVEL
+		var r=rows[clampi(roundi(p.y/.05),0,14)]
+		r[1]=maxf(r[1],minf(absf(p.x),.5))
+		r[2]=maxf(r[2],p.z)
+		r[3]=maxf(r[3],-p.z)
+	trunks[name_]=rows
+	return rows
+
+static func at(rows,y):
+	var last=rows[0]
+	for r in rows:
+		if y<=r[0]:
+			var k=clampf((y-last[0])/maxf(.001,r[0]-last[0]),0.,1.)
+			return Vector3(lerpf(last[1],r[1],k),lerpf(last[2],r[2],k),lerpf(last[3],r[3],k))
+		last=r
+	return Vector3(last[1],last[2],last[3])
+
+# What was drawn for the old joints is cut to the grown body.
+static func tailor(g,id,bone,key):
+	if bone=="head" or g.vertices.is_empty():return
+	var A=preload("res://attire.gd")
+	var P=preload("res://physique.gd")
+	var st=A.look(id)
+	var name_=figure(id,st)
+	var v=g.vertices
+	if bone=="torso":
+		var rows=trunk(name_)
+		var build=P.row(id).trunk
+		var old=at(PLAIN,.42)*P.ring(build,.42)
+		if key.begins_with("pack") or key.begins_with("set") or key.begins_with("frame"):
+			var shift=old.z-at(rows,.42).z
+			for i in v.size():v[i]=Vector3(v[i].x*.9,v[i].y*.95+.03,v[i].z*.94+shift*.9)
+		elif key.contains("pads") or key.contains("badge"):
+			for i in v.size():v[i]=Vector3(v[i].x*.86,v[i].y*.9+.085,v[i].z*.86)
+		else:
+			for i in v.size():
+				var p:Vector3=v[i]
+				var y:float=clampf(p.y,.08,.62)
+				var k:Vector3=at(rows,y)/(at(PLAIN,y)*P.ring(build,y))
+				v[i]=Vector3(p.x*clampf(k.x,.6,1.15)*1.03,p.y,p.z*clampf(k.y if p.z>0. else k.z,.6,1.2)*1.03)
+	else:
+		var k={"upper":.86,"fore":.86,"thigh":.86,"calf":.88}[bone.left(-1)]
+		for i in v.size():v[i]*=k
+	g.vertices=v
+
+# Hats, packs and plates go where the bones are.
+func carry():
+	if worn.is_empty():return
+	for b in [NECK,HEAD,CLAV_R,CLAV_L,THIGH_R,THIGH_L,CALF_R,CALF_L]:forward(b)
+	for i:int in 2:for b in [ARM[i],FORE[i]]:forward(b)
+	var t:float=a.tall
+	set_worn(0,chest_place(),Vector3.ONE*t)
+	set_worn(1,transform*joint(HEAD,CROWN),Vector3(.91,.94,.92)*t*HAT*preload("res://physique.gd").row(a.look.id).head)
+	for i:int in 2:
+		set_worn(2+i,transform*joint(ARM[i],Vector3.ZERO),Vector3.ONE*t)
+		set_worn(4+i,transform*joint(FORE[i],Vector3.ZERO),Vector3.ONE*t)
+		set_worn(6+i,transform*joint(THIGH[i],Vector3.ZERO),Vector3.ONE*t)
+		set_worn(8+i,transform*joint(CALF[i],Vector3.ZERO),Vector3.ONE*t)
+
+const CROWN=Vector3(0.,.105,.02)
+func set_worn(i,at_:Transform3D,k:Vector3):
+	if worn[i].visible:worn[i].transform=Transform3D(at_.basis.orthonormalized().scaled_local(k),at_.origin)
 
 func hide_joints():
 	for n in joints():
@@ -365,6 +503,7 @@ func hero():
 		var c:=chest_place()
 		a.torso.transform=P.affine_inverse()*c
 		if not a.dying:hands(1.)
+		carry()
 		return
 	var hip:=rot[PELVIS]*turn[PELVIS].inverse()
 	var sway:=Quaternion.IDENTITY
@@ -380,6 +519,7 @@ func hero():
 	var c:=chest_place()
 	a.torso.position=P.affine_inverse()*c.origin
 	hands(1.)
+	carry()
 
 func forward(b:int)->void:
 	rot[b]=rot[parent[b]]*bones.get_bone_pose_rotation(b)
@@ -493,7 +633,7 @@ func harden():
 
 # After a load the pieces on the ground are cut again.
 static func restore(id):
-	if not BODY.has(id.get_slice(":",0)):return
+	if not ResourceLoader.exists("res://bodies/%s.glb"%id.get_slice(":",0)):return
 	var actor=load("res://actor.gd").new()
 	actor.create(1)
 	wear(actor,id.get_slice(":",0))

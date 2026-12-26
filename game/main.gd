@@ -596,7 +596,6 @@ func load_level():
 	player=make_actor(0,arena.area.start_point() if arena.area else Vector2.ZERO)
 	player.live=true
 	preload("res://mastery.gd").equip(self)
-	if Flesh.on:Flesh.wear(player,"hero")
 	air=preload("res://air.gd").new()
 	air.setup(self)
 	aim=Vector2(.787,-.617)

@@ -15,6 +15,9 @@ uniform vec4 coat=vec4(0.);
 uniform float rest=1.;
 // The world is painted brighter than life for its dim sun, so are people.
 uniform float gain=1.9;
+// A body with slots carries only shade, the colours come from its owner:
+// cloth, trousers, leather, accent, skin. UV.x says which.
+uniform vec3 dye[8];
 varying vec3 spot;
 varying float low;
 void vertex(){
@@ -26,6 +29,8 @@ float grain(vec3 p){
 }
 void fragment(){
 	vec3 c=mix(COLOR.rgb/12.92,pow((COLOR.rgb+.055)/1.055,vec3(2.4)),step(.04045,COLOR.rgb));
+	int slot=int(UV.x*8.);
+	if(slot>0)c*=2.*dye[slot];
 	float ember=1.-step(.06,COLOR.a);
 	float a=grain(spot*1.35);
 	float b=grain(spot*3.1+2.7);

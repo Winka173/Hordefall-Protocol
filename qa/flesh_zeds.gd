@@ -1,6 +1,6 @@
 extends "silhouette.gd"
 # The infected on grown bodies, in rows on real ground under the real camera.
-# Start with "-- --flesh".  QA_IDS=type ids, "d" for the stray, or "common"  QA_ZOOM  QA_COLS
+# Start with "-- --flesh".  QA_IDS=type ids, "d" for the stray, "eN" elites, "bN" Alphas, or "common"  QA_ZOOM  QA_COLS
 # QA_WALK=speed  QA_YAW  QA_OUT=picture without its ending  QA_STEP=metres
 func run():
 	var out=option("QA_OUT","user://zeds")
@@ -28,6 +28,10 @@ func run():
 		var id=0 if ids_=="common" or stray else int(list[k].trim_prefix("b"))
 		var row=preload("res://threat.gd").BODIES[id] if not boss else [7,0]
 		if stray:row=[8,0]
+		var elite=ids_!="common" and list[k].begins_with("e")
+		if elite:
+			id=[0,1,5,10,20,31][k%6]
+			row=preload("res://threat.gd").BODIES[id]
 		var t=Time.get_ticks_usec()
 		var a=Actor.new()
 		g.level.add_child(a)
@@ -44,6 +48,7 @@ func run():
 		else:
 			a.set_meta("type_id",id)
 			preload("res://specimens.gd").mount(a,id,true)
+			if elite:preload("res://strains.gd").mark(a,[int(list[k].trim_prefix("e"))])
 		if ids_=="common":g.feel.ambience.place=k/4%6
 		Rags.dress(g,a)
 		worst=maxi(worst,Time.get_ticks_usec()-t)

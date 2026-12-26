@@ -109,9 +109,10 @@ void fragment(){
 			hot=band(f,.0,.30,px)*(1.-smoothstep(.46,.52,abs(q.y)))*smoothstep(.12,.18,gap)*step(q.x,radius*.5);
 			split=band(f,-.06,.36,px)*(1.-smoothstep(.52,.58,abs(q.y)))*step(q.x,radius*.5);
 		}else if(shape==2){
-			// Slanted streaks: this ground stays dangerous.
-			float stripe=fract((p.x+p.y*1.25+.12*saw(p.y*1.7-p.x*.4))*.92-live*left*.5);
-			hot=band(stripe,.0,.40,px)*(.56+.12*live);
+			// Curdled veins that creep: this ground stays dangerous.
+			vec2 s=p*1.9+vec2(sin(p.y*2.3+live*left*.9),cos(p.x*2.1-live*left*.7))*.75;
+			float vein=min(abs(sin(s.x+.6*sin(s.y*1.7))),abs(sin(s.y*1.1+.7*sin(s.x*1.3+2.))));
+			hot=(1.-smoothstep(.10,.30,vein))*(.46+.12*live);
 		}else if(shape==7){
 			// Chips run the way the beam will swing. The bright side is where it starts.
 			float swing=atan(q.y,q.x)*sign(span)+abs(span)*.5;

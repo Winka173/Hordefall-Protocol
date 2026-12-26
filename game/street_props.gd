@@ -189,6 +189,9 @@ static func draw(g,kind,args,n):
 			for i in int(opt*2.2):
 				var x=(i+.5)/int(opt*2.2)*opt-opt*.5
 				var h=.85+.3*absf(sin(i*2.3+n))
+				if not g.exact:
+					g.Soft.leaves(g,Vector3(x,h*.45,.08*sin(i*3.)),Vector3(.86,h*1.05,.96),["47552c","56652f","3f4c2a"][i%3],i*1.1,30)
+					continue
 				g.solid(Vector3(x,h*.45,.08*sin(i*3.)),Vector3(.72,h*.9,.8),["47552c","56652f","3f4c2a"][i%3],.72,Vector3(.05*sin(i*1.7),i*1.1,0),7)
 				if i%2:g.solid(Vector3(x+.1,h*.95,.05),Vector3(.5,.34,.52),"6b7a38",.4,Vector3(0,i,0),6)
 			g.leaf(false)
@@ -808,8 +811,10 @@ static func tree(g,kind,h,n,fine=true):
 				var a=k*TAU/5+n
 				var tip=Vector3(cos(a)*h*.24,h*(.58+.05*sin(k*3.)),sin(a)*h*.24)
 				g.rod(Vector3(.1,h*.4,0),tip,.1,"5f4733",.5,5)
-				g.solid(tip+Vector3(0,h*.07,0),Vector3(h*.42,h*.3,h*.4),LEAF.oak[k%3],.5,Vector3(.2,k,.1),7)
-			g.solid(Vector3(0,h*.8,0),Vector3(h*.46,h*.3,h*.44),LEAF.oak[1],.4,Vector3(.1,n,0),7)
+				if g.exact:g.solid(tip+Vector3(0,h*.07,0),Vector3(h*.42,h*.3,h*.4),LEAF.oak[k%3],.5,Vector3(.2,k,.1),7)
+				else:g.Soft.leaves(g,tip+Vector3(0,h*.06,0),Vector3(h*.43,h*.34,h*.41),LEAF.oak[k%3],k+n,40 if fine else 22)
+			if g.exact:g.solid(Vector3(0,h*.8,0),Vector3(h*.46,h*.3,h*.44),LEAF.oak[1],.4,Vector3(.1,n,0),7)
+			else:g.Soft.leaves(g,Vector3(0,h*.79,0),Vector3(h*.5,h*.36,h*.48),LEAF.oak[1],n,52 if fine else 30)
 		"burnt","snag":
 			var bark="2c2625" if kind=="burnt" else "6d5f4a"
 			var last=Vector3.ZERO

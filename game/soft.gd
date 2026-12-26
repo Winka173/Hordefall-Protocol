@@ -182,3 +182,62 @@ static func put(g,p:Vector3,n:Vector3,tint:Color):
 	g._v.push_back(p)
 	g._n.push_back(n)
 	g._c.push_back(g._mul(tint,g._vary(p)))
+
+# A mass of leaves: a dark heart and sprays that stand off it on all sides. The
+# light runs round the whole mass, so a crown reads as one body from afar.
+static func leaves(g,p:Vector3,size:Vector3,tint,turned:float=0.,cards:int=46):
+	var t:Transform3D=g.frame*Transform3D(Basis(Vector3.UP,turned),p)
+	t.basis=t.basis*Basis.from_scale(size*.5)
+	var c:=Color(tint)
+	var kind:=int(absf(p.x*7.+p.z*11.+turned*3.))%3
+	g.later(func(m):spray(m,t,c,kind,cards))
+
+static func spray(g,t:Transform3D,tint:Color,kind:int,cards:int):
+	var key:=["leaves",kind,cards]
+	latch.lock()
+	if not stock.has(key):stock[key]=foliage(kind,cards)
+	var form:Array=stock[key]
+	var hue:=[key,tint]
+	if not paint.has(hue):paint[hue]=colours(form[2],tint)
+	var shades:PackedColorArray=paint[hue]
+	latch.unlock()
+	g._v.append_array(t*form[0])
+	var normals:PackedVector3Array=Transform3D(t.basis.inverse().transposed(),Vector3.ZERO)*form[1]
+	for i in normals.size():normals[i]=normals[i].normalized()
+	g._n.append_array(normals)
+	g._c.append_array(shades)
+
+static func foliage(kind:int,cards:int):
+	var dice:=RandomNumberGenerator.new()
+	dice.seed=kind*977+cards
+	var heart:Array=lathe(5,1.5,.7,kind)
+	var v:=PackedVector3Array()
+	var n:=PackedVector3Array()
+	var s:=PackedFloat32Array()
+	for q in heart[0]:v.push_back(q*Vector3(.76,.92,.76))
+	n.append_array(heart[1])
+	for k in heart[2]:s.push_back(k*.6)
+	var long:=2.5/sqrt(float(cards))
+	for i in cards:
+		# Even all round, none underneath where nobody looks.
+		var y:=1.-1.72*(i+.5)/cards
+		var ring:=sqrt(maxf(0.,1.-y*y))
+		var a:=i*2.39996+dice.randf()*.5
+		var out:=Vector3(cos(a)*ring,y,sin(a)*ring)
+		var side:=out.cross(Vector3.UP if absf(y)<.94 else Vector3.RIGHT).normalized()
+		var rise:=side.cross(out).normalized()
+		var turn:=dice.randf_range(-1.1,1.1)
+		var way:=(rise*-cos(turn)+side*sin(turn)+out*dice.randf_range(.25,.7)).normalized()
+		var wide:=way.cross(out).normalized()*long*dice.randf_range(.34,.5)
+		var root:=out*dice.randf_range(.62,.8)
+		var tip:=root+way*long*dice.randf_range(.85,1.3)
+		var mid:=root.lerp(tip,.45)-out*long*.1
+		var shade:=lerpf(.66,1.16,smoothstep(-.7,.9,y))*dice.randf_range(.84,1.14)
+		# Folded along the middle, and only the side that looks outward is drawn.
+		for w in [[root,mid+wide,tip],[root,tip,mid-wide]]:
+			if (w[2]-w[0]).cross(w[1]-w[0]).dot(out)<0.:w.reverse()
+			for q in w:
+				v.push_back(q)
+				n.push_back((out+Vector3.UP*.25).normalized())
+				s.push_back(shade*(1.1 if q==tip else (.8 if q==root else 1.)))
+	return [v,n,s]

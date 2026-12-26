@@ -839,6 +839,21 @@ func small(p,w,text,action,hot=false):
 	fit(caps(text),p+Vector2(w*.5+(18 if tool else 0),26),w-(56 if tool else 20),20 if tool else 22,INK if active else PAPER,.5,0)
 	actions.append([Rect2(p,Vector2(w,56)),action])
 
+# What the hands can do right here: no wider than its words, so that it hides
+# little of the fight. The key stands on a yellow tab in front.
+func offer(x,key,verb):
+	var words=caps(verb)
+	var wide=clampf(BOLD.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(21*game.text_scale)).x+40.,128.,340.)
+	var tab=0. if key=="" else maxf(44.,BOLD.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(21*game.text_scale)).x+24.)
+	var p=Vector2(x-(wide+tab)*.5,bottom-239)
+	bevel(p,wide+tab,48,6,"f0b932")
+	bevel(p+Vector2(2,2),wide+tab-4,44,5,"2a2721f0")
+	if tab>0.:
+		bevel(p+Vector2(2,2),tab,44,5,"f0b932")
+		fit(key,p+Vector2(tab*.5+2,23),tab-8,21,INK,.5,0)
+	fit(words,p+Vector2(tab+wide*.5,23),wide-20,21,"ffe08a",.5,0)
+	actions.append([Rect2(p-Vector2(0,4),Vector2(wide+tab,56)),"interact"])
+
 # A tall button with its explanation inside.
 func card(p,w,high,title,note,action,lit=false,dim=false):
 	var area=Rect2(p,Vector2(w,high))
@@ -901,10 +916,10 @@ func sector_items(data,player,x):
 			label(symbol,spot,22,"fff4cc")
 		else:label("+" if item!=data.near else "",game.screen(item.pos,1.46),30,LIME)
 	if data.near:
-		var key="" if game.mobile else ("A   /   " if game.controller else OS.get_keycode_string(game.binds[5])+"   /   ")
+		var key="" if game.mobile else ("A" if game.controller else OS.get_keycode_string(game.binds[5]))
 		var verb=data.action_name()
 		if game.language:verb=Locale.vi(verb)
-		small(Vector2(x-178,bottom-251),356,key+verb,"interact",true)
+		offer(x,key,verb)
 	# Words step below the name and life of an alpha.
 	var low_at=48. if is_instance_valid(game.current_boss) and game.current_boss.health>0 else -20.
 	if data.radio_time>0:
@@ -924,10 +939,10 @@ func transport():
 		if at.x>left+64 and at.x<right-64 and at.y>top+125 and at.y<bottom-165:
 			label(fleet.ride.title(),at,21,LIME)
 	if fleet.nearby(game) and (not game.story_mode or not game.story.near):
-		var key="" if game.mobile else ("A   /   " if game.controller else OS.get_keycode_string(game.binds[5])+"   /   ")
+		var key="" if game.mobile else ("A" if game.controller else OS.get_keycode_string(game.binds[5]))
 		var verb="EXIT CAR" if fleet.driving else "DRIVE"
 		if game.language:verb=Locale.vi(verb)
-		small(Vector2(x-147,bottom-251),294,key+verb,"interact",true)
+		offer(x,key,verb)
 	if fleet.driving:
 		label("%d HP     /     %d km/h"%[maxi(0,fleet.ride.spec.hold-fleet.wear),roundi(absf(fleet.speed)*3.6)],Vector2(x,bottom-274),23,GOLD)
 	if fleet.driving and fleet.ride.kind!="":

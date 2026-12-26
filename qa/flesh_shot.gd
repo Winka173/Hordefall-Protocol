@@ -57,5 +57,6 @@ func run():
 					g.hud.visible=OS.has_environment("QA_HUD")
 					for i in 2:await process_frame
 					await RenderingServer.frame_post_draw
+					print("tris ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)," draws ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 					root.get_texture().get_image().save_jpg(out.path_join("%d-%s-h%s-c%s.jpg"%[id,spot.replace(":","_").replace(",","_"),clock,size]),.93)
 	await done()

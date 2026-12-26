@@ -48,35 +48,46 @@ static func blot(radius,tint,alpha,solid,rng,rough):
 	return shape(verts,colors)
 
 static func strip(verts,colors,a,b,wa,wb,ca,cb):
-	var side=(b-a).normalized().cross(Vector3.UP)
+	# Pieces run a little into each other, or bends would show gaps.
+	var way=(b-a).normalized()
+	var side=way.cross(Vector3.UP)
+	a-=way*wa*.35
+	b+=way*wb*.35
 	for v in [[a-side*wa,ca],[a+side*wa,ca],[b+side*wb,cb],[a-side*wa,ca],[b+side*wb,cb],[b-side*wb,cb]]:
 		verts.append(v[0])
 		colors.append(v[1])
 
 static func fissures(radius,tint,rng):
-	var verts=PackedVector3Array()
-	var colors=PackedColorArray()
+	# Lips, heat and seam are drawn one after the other over the whole star.
+	var lay=[[PackedVector3Array(),PackedColorArray()],[PackedVector3Array(),PackedColorArray()],[PackedVector3Array(),PackedColorArray()]]
 	var arms=clampi(roundi(4.+radius*1.7),6,12)
-	var hot=Color(tint).lerp(Color("fff0c2"),.55)
+	# Broken ground: dark torn lips and only a thin seam of light deep inside.
+	var hot=Color(tint).lerp(Color("ffe2a0"),.3)
+	var lip=Color(tint).darkened(.88)
+	var deep=Color(tint).darkened(.5)
 	for i in arms:
 		var angle=TAU*(i+rng.randf_range(-.28,.28))/arms
 		var end=radius*(1. if i%2==0 else rng.randf_range(.68,.93))
-		var steps=4
+		var steps=7
 		var last=Vector3.ZERO
 		for j in range(1,steps+1):
 			var t=float(j)/steps
-			var bend=angle+rng.randf_range(-.2,.2)*(0. if j==steps else 1.)
+			var bend=angle+rng.randf_range(-.24,.24)*(0. if j==steps else 1.)*minf(1.,1.9-1.4*t)
 			var next=Vector3(cos(bend),0,sin(bend))*end*t
 			var w0=lerpf(.12,.035,(j-1.)/steps)*minf(1.3,radius*.45)
 			var w1=lerpf(.12,.035,t)*minf(1.3,radius*.45)
-			strip(verts,colors,last,next,w0*2.3,w1*2.3,Color(tint,.5),Color(tint,.34))
-			strip(verts,colors,last+Vector3.UP*.008,next+Vector3.UP*.008,w0,w1,Color(hot,.96),Color(hot.lerp(Color(tint),t),.92))
-			if j in [2,3]:
+			var wild=rng.randf_range(.75,1.35)
+			strip(lay[0][0],lay[0][1],last,next,w0*1.5,w1*1.5*wild,Color(lip,.86),Color(lip,.78))
+			strip(lay[1][0],lay[1][1],last+Vector3.UP*.006,next+Vector3.UP*.006,w0*.62,w1*.62*wild,Color(deep,.9),Color(deep,.75))
+			strip(lay[2][0],lay[2][1],last+Vector3.UP*.012,next+Vector3.UP*.012,w0*.4,w1*.42,Color(hot,1.),Color(hot.lerp(Color(tint),t),.8))
+			if j in [2,4,5]:
 				var fork=bend+(.62 if (i+j)%2 else -.62)
-				var tip=next+Vector3(cos(fork),0,sin(fork))*end*.2
-				if tip.length()<radius:strip(verts,colors,next,tip,w1*.8,.012,Color(hot,.85),Color(tint,.5))
+				var tip=next+Vector3(cos(fork),0,sin(fork))*end*rng.randf_range(.12,.22)
+				if tip.length()<radius:
+					strip(lay[0][0],lay[0][1],next,tip,w1*1.2,.015,Color(lip,.8),Color(lip,.4))
+					strip(lay[2][0],lay[2][1],next+Vector3.UP*.008,tip+Vector3.UP*.008,w1*.32,.006,Color(tint,.9),Color(deep,.5))
 			last=next
-	return shape(verts,colors)
+	return shape(lay[0][0]+lay[1][0]+lay[2][0],lay[0][1]+lay[1][1]+lay[2][1])
 
 static func make(radius,tint,alpha,look):
 	var node=MeshInstance3D.new()
@@ -86,7 +97,7 @@ static func make(radius,tint,alpha,look):
 		var rng=RandomNumberGenerator.new()
 		rng.randomize()
 		if look=="crack":
-			node.mesh=blot(radius,tint,minf(.42,alpha+.12),.3,rng,.22)
+			node.mesh=blot(radius,tint,minf(.34,alpha+.06),.3,rng,.22)
 			child.mesh=fissures(radius,tint,rng)
 			child.position.y=.012
 		else:

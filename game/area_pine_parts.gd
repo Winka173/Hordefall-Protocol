@@ -57,7 +57,7 @@ static func bush(g,n):
 		var r=.0 if k==0 else .48
 		var h=.75 if k==0 else .5
 		var c=Color(["45512f","566035","6b6b3a"][(k+int(n))%3])
-		g.solid(Vector3(cos(a)*r,h*.42,sin(a)*r),Vector3(1.05,h,.95),c,.42,Vector3(.1*sin(n+k),n+k,.08),7)
+		g.Soft.leaves(g,Vector3(cos(a)*r,h*.42,sin(a)*r),Vector3(1.02,h*1.05,.94),c,n+k,26)
 	for k in 7:
 		var a=k*.9+n*2.
 		var q=Vector3(cos(a),0,sin(a))

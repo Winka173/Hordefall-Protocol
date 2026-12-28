@@ -62,6 +62,13 @@ const MOST=70
 var took=0            # what the player was dealt, for the test
 static var draft={}   # region: class, for tests
 
+# The frame and its piece hold each other. The map that goes away lets go of both,
+# or every load would leave one behind with all its drawings.
+func close():
+	if play:play.k=null
+	play=null
+	drawn.clear()
+
 # ---- while the map is built --------------------------------------------------
 # Called with the houses in place and before the filler, so that nothing else
 # takes the ground. A save from before there were moments gets none, or its

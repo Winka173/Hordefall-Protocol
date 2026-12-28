@@ -1,10 +1,10 @@
 # Cân bằng: số đo bằng bot, 25–26/12/2026
 
-Bot (`qa/bot.gd`) chơi trọn bốn khu ở mức Chuẩn (`QA_DANGER=1`) trên bản `726f2f0`. Đo dở 23 trên 32 lượt thì chủ dự án yêu cầu dừng chạy thử. **Chưa chỉnh con số nào theo bảng này.**
+Bot (`qa/bot.gd`) chơi trọn bốn khu ở `QA_DANGER=1`, giữa mức Dễ thở và Chuẩn, trên bản `726f2f0`. Đo dở 23 trên 32 lượt thì chủ dự án yêu cầu dừng chạy thử. **Chưa chỉnh con số nào theo bảng này.**
 
 - 22 lượt thắng, 1 lượt chết (Engineer, chết vì lửa ở khu 3).
 - Một lượt dài 877–1152 giây trong game, tức 15–19 phút, hạ 420–588 zombie. Bot không đọc thẻ và không đi lạc, nên người thật sẽ lâu hơn. Chưa đo với người thật.
-- Chưa đo: Technomancer (13), Scavenger (14), Gambler (15); mức Dễ và Khó; Vô tận.
+- Ba lớp còn lại và ba mức độ khó: xem phần đo ngày 28-12 ở cuối tệp.
 
 | Lớp | Seed | Kết quả | Giây | Hạ | Sát thương nhận ở khu 1 / 2 / 3 / 4 |
 | --- | --- | --- | --- | --- | --- |
@@ -39,3 +39,28 @@ Bot (`qa/bot.gd`) chơi trọn bốn khu ở mức Chuẩn (`QA_DANGER=1`) trên
 - Nếu người chơi thật cũng thấy dễ: tăng sức ép ở khu 2 và 3 trước, giữ nguyên khu 1 cho người mới và khu 4.
 
 Chạy lại một lượt: `QA_BATTLE_SEED=4242 QA_JOB=13 QA_ROOMS=4 QA_DANGER=1` với `qa/bot.gd --headless`, khoảng hai phút rưỡi.
+
+## Đo ngày 28-12-2026, ba mức độ khó
+
+Ba mức trong game tương ứng `QA_DANGER` 0 (Dễ thở), 3 (Chuẩn), 8 (Ác mộng). Bảng phía trên đo ở 1, tức nằm giữa Dễ thở và Chuẩn. Mỗi ô ở đây chỉ có một lượt, seed 4242 trừ khi ghi khác.
+
+| Mức | Lớp | Kết quả | Giây | Hạ | Sát thương nhận ở khu 1 / 2 / 3 / 4 |
+| --- | --- | --- | --- | --- | --- |
+| Dễ thở | Assault (0) | thắng | 961 | 449 | 54 / 105 / 0 / 63 |
+| Dễ thở | Juggernaut (4) | thắng | 978 | 413 | 40 / 41 / 0 / 46 |
+| Dễ thở | Sniper (6) | thắng | 932 | 445 | 0 / 79 / 0 / 65 |
+| Dễ thở | Necromancer (10) | thắng | 979 | 489 | 9 / 65 / 0 / 27 |
+| Chuẩn | Technomancer (13) | thắng | 1006 | 481 | 28 / 110 / 23 / 179 |
+| Chuẩn | Technomancer (13), seed 808 | thắng | 1104 | 466 | 42 / 37 / 20 / 231 |
+| Chuẩn | Scavenger (14) | thắng | 1176 | 552 | 0 / 63 / 128 / 138 |
+| Chuẩn | Scavenger (14), seed 808 | thắng | 1057 | 445 | 0 / 132 / 97 / 128 |
+| Chuẩn | Gambler (15) | thắng | 978 | 502 | 28 / 85 / 0 / 103 |
+| Chuẩn | Gambler (15), seed 808 | thắng | 1065 | 455 | 0 / 0 / 0 / 258 |
+| Ác mộng | Assault (0) | chết vì Alpha ở khu 1 | 239 | 91 | |
+| Ác mộng | Juggernaut (4) | thắng | 1178 | 641 | 116 / 75 / 68 / 266 |
+| Ác mộng | Sniper (6) | thắng | 956 | 473 | 9 / 86 / 37 / 205 |
+| Ác mộng | Necromancer (10) | chết vì axit ở khu 4 | 991 | 616 | 72 / 102 / 122 |
+
+- Ba mức tách nhau rõ: tổng sát thương nhận trung bình khoảng 150 ở Dễ thở, 305 ở Chuẩn; Ác mộng thắng 2 trên 4 lượt.
+- Ba lớp mới đo nằm cùng khoảng với các lớp khác. **Không chỉnh con số nào.**
+- Bot ngắm chuẩn hơn người, nên các con số chỉ dùng để so sánh với nhau. Chưa đo: Vô tận, và người chơi thật.

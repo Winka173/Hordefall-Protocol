@@ -57,3 +57,6 @@ Laptop, `QA_WHAT=load`: region 12 2.6 -> 1.3 s, region 30 (grand) 4.4 -> 3.0 s, 
 
 ## Tests on this state
 PASS: destruction, sections, layout, annex, persistence, gore, feel, reactions, timber, story, bundle (regions 7, 29, 1), crowd (region 7), landmarks with `QA_OLD=2,3` and `4,5` (saves of layouts 2-5 keep their maps). Not run: phone, regions, a long play through several regions.
+
+## Memory (28 Dec)
+`QA_RUNS=8 qa/soak.gd`: 330 -> 396 MiB and rising before, now level at 365 MiB from the fourth run on. Every load left the set piece of the last map behind with its forty drawings, because frame and piece held each other; `setpiece.gd close()` parts them when the map goes.

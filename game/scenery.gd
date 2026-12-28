@@ -8,6 +8,8 @@ var stock=Geo.new()
 var wreckage=preload("res://wreckage.gd").new()
 var timber=preload("res://timber.gd").new()
 var setpiece=preload("res://setpiece.gd").new()
+func _notification(what):
+	if what==NOTIFICATION_PREDELETE and setpiece:setpiece.close()
 var rng=RandomNumberGenerator.new()
 var barrels=[]
 var night=false

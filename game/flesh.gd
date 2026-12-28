@@ -223,7 +223,7 @@ static func tints(body_,pal_):
 
 # After the common walk, before stances and growths move the joints.
 func mark():
-	was=[a.torso.basis,nod(),a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
+	was=[a.torso.basis,nod(),pose(a.arms[0]),pose(a.arms[1]),pose(a.thighs[0]),pose(a.thighs[1]),pose(a.calves[0]),pose(a.calves[1])]
 	was_at=a.pivot.position
 
 # ---- clothes of the living
@@ -415,7 +415,7 @@ func tick(dt,speed):
 	else:run(speed)
 	player.advance(dt)
 	fresh=true
-	base=[a.torso.basis,nod(),a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
+	base=[a.torso.basis,nod(),pose(a.arms[0]),pose(a.arms[1]),pose(a.thighs[0]),pose(a.thighs[1]),pose(a.calves[0]),pose(a.calves[1])]
 	if a.kind==0:finish()
 	elif puppet:drive()
 	else:
@@ -424,6 +424,8 @@ func tick(dt,speed):
 
 # A head that was shot off has rolled away and may be gone.
 func nod()->Basis:return a.head.basis if is_instance_valid(a.head) else Basis.IDENTITY
+# The same for an arm or a leg that has been torn off or shattered.
+static func pose(limb)->Basis:return limb.basis if is_instance_valid(limb) else Basis.IDENTITY
 
 func has(part):
 	return gait+part if Moves.ROW.has(gait+part) else ("Drunk" if part=="_FR_f" else "Zombie")+part
@@ -442,10 +444,10 @@ func drive():
 	a.torso.quaternion=chest
 	if is_instance_valid(a.head):a.head.quaternion=chest.inverse()*up*bone(HEAD)
 	for i:int in 2:
-		a.arms[i].quaternion=chest.inverse()*up*bone(ARM[i])
+		if is_instance_valid(a.arms[i]):a.arms[i].quaternion=chest.inverse()*up*bone(ARM[i])
 		var thigh:=up*bone(THIGH[i])
-		a.thighs[i].quaternion=thigh
-		a.calves[i].quaternion=thigh.inverse()*up*bone(CALF[i])
+		if is_instance_valid(a.thighs[i]):a.thighs[i].quaternion=thigh
+		if is_instance_valid(a.calves[i]):a.calves[i].quaternion=thigh.inverse()*up*bone(CALF[i])
 	var way:Vector3=(pos[PELVIS]-rest[PELVIS].origin)*SIZE*(1.-stiff)
 	a.pivot.position+=Vector3(way.x,way.y,0.)
 
@@ -593,13 +595,13 @@ func lay():
 	change(HEAD,nod(),base[1])
 	var near=a.reach_weight*free
 	for i:int in 2:
-		change(ARM[i],a.arms[i].basis,base[2+i])
+		change(ARM[i],pose(a.arms[i]),base[2+i])
 		if near>.01:
 			# Hands come up near food.
 			var side=i*2-1
 			nudge(ARM[i],Quaternion.from_euler(Vector3(-(.75+.2*sin(a.breath*3.+i*2.2))*near,-side*.25*near,0.)))
-		change(THIGH[i],a.thighs[i].basis,base[4+i])
-		change(CALF[i],a.calves[i].basis,base[6+i])
+		change(THIGH[i],pose(a.thighs[i]),base[4+i])
+		change(CALF[i],pose(a.calves[i]),base[6+i])
 
 func change(b,now,was):
 	if now.is_equal_approx(was):return
@@ -622,15 +624,16 @@ func copy(k:float)->void:
 	for i:int in 2:
 		var side:=float(i*2-1)
 		aim([CLAV_R,CLAV_L][i],chest,k)
-		var arm:Quaternion=chest*a.arms[i].basis.get_rotation_quaternion()
+		var arm:Quaternion=chest*pose(a.arms[i]).get_rotation_quaternion()
 		# A raised arm straightens as the blow lands, a hanging one is slack.
-		var bend:=.38+.5*clampf(-a.arms[i].rotation.x-1.6,0.,1.)*(1.-float(ended>0.))
+		var lift:float=a.arms[i].rotation.x if is_instance_valid(a.arms[i]) else 0.
+		var bend:=.38+.5*clampf(-lift-1.6,0.,1.)*(1.-float(ended>0.))
 		if a.blow>=0.:bend+=.75*maxf(0.,1.-absf(a.blow-.08)/.09)
 		aim(ARM[i],arm*down[ARM[i]],k)
 		aim(FORE[i],arm*Quaternion.from_euler(Vector3(-bend,0.,-side*.12))*down[FORE[i]],k)
 		aim(HAND[i],arm*Quaternion.from_euler(Vector3(-bend+.35,0.,-side*.12))*down[HAND[i]],k)
-		var thigh:Quaternion=hip*a.thighs[i].basis.get_rotation_quaternion()
-		var calf:Quaternion=thigh*a.calves[i].basis.get_rotation_quaternion()
+		var thigh:Quaternion=hip*pose(a.thighs[i]).get_rotation_quaternion()
+		var calf:Quaternion=thigh*pose(a.calves[i]).get_rotation_quaternion()
 		aim(THIGH[i],thigh,k)
 		aim(CALF[i],calf,k)
 		aim(FOOT[i],calf.slerp(hip,.65*(1.-minf(1.,ended))),k)
@@ -756,12 +759,12 @@ func follow():
 	c.basis=c.basis*Basis.from_scale(build)
 	a.torso.transform=up*c
 	var in_:=c.affine_inverse()
-	a.head.transform=in_*sized(HEAD,SKULL)
+	if is_instance_valid(a.head):a.head.transform=in_*sized(HEAD,SKULL)
 	for i:int in 2:
-		a.arms[i].transform=in_*sized(ARM[i],Vector3.ZERO)
+		if is_instance_valid(a.arms[i]):a.arms[i].transform=in_*sized(ARM[i],Vector3.ZERO)
 		var thigh:=sized(THIGH[i],Vector3.ZERO)
-		a.thighs[i].transform=up*thigh
-		a.calves[i].transform=thigh.affine_inverse()*sized(CALF[i],Vector3.ZERO)
+		if is_instance_valid(a.thighs[i]):a.thighs[i].transform=up*thigh
+		if is_instance_valid(a.calves[i]):a.calves[i].transform=thigh.affine_inverse()*sized(CALF[i],Vector3.ZERO)
 
 func sized(b:int,off:Vector3)->Transform3D:
 	var t:=transform*joint(b,off)
@@ -780,7 +783,7 @@ func lose(what,i):
 	var b=HEAD if what in ["head","half","jaw"] else (ARM[i] if what in ["arm","fore","hand"] else (THIGH[i] if what=="leg" else CALF[i]))
 	bones.set_bone_pose_scale(b,Vector3.ONE*.001)
 	var node=a.head if b==HEAD else (a.arms[i] if b==ARM[i] else (a.thighs[i] if b==THIGH[i] else a.calves[i]))
-	if node.visible:reveal(node)
+	if is_instance_valid(node) and node.visible:reveal(node)
 
 # From here on the body is made of its pieces.
 func harden():

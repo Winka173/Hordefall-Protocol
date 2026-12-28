@@ -62,7 +62,7 @@ static func furnish(b,plan):
 # The last column out of town, nose to tail where the smoke caught it. One lane
 # stays open between the wrecks.
 const JAM=[[4.6,29.4,-40,"hulk"],[18.4,47.2,-50,"hulk"],[27.4,50.8,-34,"fleet",3],[31.6,67.,-12,"car","6b7a80"],
-	[64.,2.2,-70,"hulk"],[-47.6,-27.4,-34,"hulk"],[-39.6,-19.6,-40,"car","6d5a42"],[-31.4,-106.8,10,"hulk"],[-38.6,-90.6,30,"car","5f5a52"],[-52.8,-55.,10,"hulk"]]
+	[63.6,1.2,-70,"hulk"],[-47.6,-27.4,-34,"hulk"],[-39.6,-19.6,-40,"car","6d5a42"],[-31.4,-106.8,10,"hulk"],[-38.6,-90.6,30,"car","5f5a52"],[-52.8,-55.,10,"hulk"]]
 
 # ---- the bomber --------------------------------------------------------------
 # Stations from the tail to the nose: z, half width, height of the axis, half height.

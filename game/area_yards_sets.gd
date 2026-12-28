@@ -45,7 +45,10 @@ class Spot:
 	func low(x,z,hx,hz,turn=0.):b.low(at(x,z),yaw+turn,Vector2(hx,hz))
 	func put(row,x,z,turn=0.):b.put(row,at(x,z),yaw+turn)
 	func drum(x,z):
-		if b.arena.barrels.all(func(v):return v[0].distance_to(at(x,z))>1.1):b.arena.drum(at(x,z))
+		var q=at(x,z)
+		# Not beside another drum and not inside something that already stands there.
+		if b.arena.barrels.any(func(v):return v[0].distance_to(q)<=1.1) or b.arena.walls.any(func(w):return b.arena.wreckage.distance_to_wall(q,w)<.36):return
+		b.arena.drum(q)
 	# A thing of its own that a shot can open: kind is gas, water or cold.
 	func vessel(kind,x,z,half,draw,turn=0.):
 		var geo=preload("res://geometry.gd").new()

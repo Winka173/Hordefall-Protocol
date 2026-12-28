@@ -97,7 +97,7 @@ var SLOTS=[
 	{"take":2,"ids":[28,15,24],"at":[[60,21,180,0],[30,17,180,0],[152,26,190,0]]},
 	{"take":1,"ids":[22,27],"at":[[-62,-103,0,0],[-36,-100,0,0]]}]
 var HALLS=[[112,-12,0,17.,7.4],[-70,50,0,11.4,4.8,"office",["office","office","mess","office"]],[-118,-106,14,7.6,4.4,"lab",["lab","office"]]]
-var MARK=[-150,20,0]
+var MARK=[-152.4,20,0]
 
 # What only this place has: kind, place, degrees, then what the piece wants.
 var PIECES=[

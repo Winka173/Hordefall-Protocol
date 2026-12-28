@@ -145,10 +145,10 @@ static func caddies(b):
 		if absf(p.x+14.6)<6. or not room(b,p,0.,1.2,1.4,.1,"buried car"):continue
 		lay(b,"caddy %d"%k,func(g):caddy(g,tints[k],k),p,.06*sin(k*3.))
 		b.wall(p,0.,Vector2(1.05,1.))
-	words(b,"BURY ME WITH THE RADIO ON",Vector3(-39,.7,-171.6),0.,.012,"e2cf9d")
+	words(b,"BURY ME WITH THE RADIO ON",Vector3(-39,.95,-171.6),0.,.0105,"e2cf9d")
 	var g=plank(b,Vector2(-39,-171.8))
-	for s in [-1,1]:g.rod(Vector3(s*2.6,0,0),Vector3(s*2.6,1.1,0),.08,"6b4c35",1.,6)
-	g.box(Vector3(0,.7,.02),Vector3(6.4,.7,.07),"5f412c")
+	for s in [-1,1]:g.rod(Vector3(s*3.6,0,0),Vector3(s*3.6,1.5,0),.09,"6b4c35",1.,6)
+	for k in 2:g.box(Vector3(.1*k,.7+k*.5,.02),Vector3(8.8,.47,.07),["6b4a33","5f412c"][k])
 
 static func caddy(g,tint,n):
 	var c=Color(tint)
@@ -257,9 +257,15 @@ static func mine(b,plan):
 	headframe(b,Vector2(230,-171))
 	# Turquoise seep on the floor, bags and rods along the bench.
 	for v in [[211,-141,2.4],[222,-134,1.7],[200,-122,1.4]]:
-		var g=soil(b,Vector2(v[0],v[1]),v[0])
-		g.solid(Vector3(0,.02,0),Vector3(v[2]*2.2,.03,v[2]*1.5),"4fa39a",.9,Vector3.ZERO,11)
-		g.solid(Vector3(.2,.035,0),Vector3(v[2]*1.4,.03,v[2]*.9),"79c2b2",.9,Vector3.ZERO,9)
+		var rim=PackedVector2Array()
+		var core=PackedVector2Array()
+		for k in 18:
+			var a=Vector2.from_angle(k*TAU/18.)*Vector2(1.1,.75)*v[2]*(1.+.14*sin(k*TAU/9.+v[0])+.09*sin(k*TAU/6.+v[1]))
+			rim.append(Vector2(v[0],v[1])+a)
+			core.append(Vector2(v[0]+.1,v[1])+a*.7)
+		var low=b.area.height(Vector2(v[0],v[1]))
+		sheet(b,rim,low+.03,Color(.72,.80,.68,.4))
+		sheet(b,core,low+.045,Color(.20,.56,.52,.78))
 	for v in [[198.4,-155.6,.2],[226,-153,-.4],[186,-140.6,1.5],[234.6,-134,1.6]]:
 		var p=Vector2(v[0],v[1])
 		if not b.open(p,[1.5,.7],v[2],.1) or b.area.road_gap(p)<.6:continue
@@ -437,17 +443,52 @@ static func blade(g,from,long,turn):
 		var w=lerpf(.95,.32,u)
 		g.box(from+Vector3(long*u,0,0),Vector3(long*.25+.02,.16-.03*k,w),WHITE if k!=3 else "b5432e",Vector3(turn*(1.-u)+PI*.5*float(turn>0.),0,0))
 
+# ---- still and running water -------------------------------------------------
+# One clear sheet, so that the bed shows through it.
+static func sheet(b,poly,y,tint):
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for i in Geometry2D.triangulate_polygon(poly):st.add_vertex(Vector3(poly[i].x,y,poly[i].y))
+	var mat=StandardMaterial3D.new()
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color=tint
+	mat.roughness=.35
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	show_(b,st.commit(),mat)
+
+static func show_(b,mesh,mat):
+	var node=MeshInstance3D.new()
+	node.mesh=mesh
+	node.material_override=mat
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.arena.add_child(node)
+
+# Streaks that drift to the east: [where it begins, width, length, how white].
+static func streaks(b,rows,y):
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rows.size():
+		var v=rows[i]
+		st.set_color(Color(v[3],.3,fposmod(i*.37,1.),.9))
+		for c in [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]:
+			st.set_uv(Vector2(c[0],c[1]))
+			st.add_vertex(Vector3(minf(v[0].x+c[1]*v[2],214.),y,v[0].y+(c[0]-.5)*v[1]))
+	var mat=ShaderMaterial.new()
+	mat.shader=preload("res://area_spillway.gdshader")
+	mat.set_shader_parameter("grain",b.arena.ground_material.get_shader_parameter("grain"))
+	show_(b,st.commit(),mat)
+
 # ---- the ford --------------------------------------------------------------
 # The bridge that stood here went with the flood. Everybody drives through the bed.
 static func ford(b,plan):
-	for j in 9:
-		for i in 7:
-			var p=Vector2(196.4+i*2.8+.5*(j%2),20.4+j*2.6)
-			if not b.area.inside(p) or hash_(i,j)<.06:continue
-			earth(b,p,.1*sin(i*3.+j),-plan.DIP+.1).solid(Vector3.ZERO,Vector3(3.9,.05,3.5),["566a68","607572","4d605f"][(i+j)%3],.96,Vector3(0,i*.6,0),8)
-	for k in 26:
-		var p=Vector2(196.+hash_(k,6.)*17.4,20.+hash_(k,7.)*22.)
-		if b.area.inside(p):earth(b,p,.2*sin(k),-plan.DIP+.15).box(Vector3.ZERO,Vector3(1.1+hash_(k,8.),.02,.07),"b9cfc4")
+	var bank=[]
+	for k in 9:bank.append(Vector2(195.9+k*2.28,15.8+.7*sin(k*1.7)))
+	for k in 9:bank.append(Vector2(213.9-k*2.28,46.6+.8*sin(k*2.1+1.)))
+	sheet(b,PackedVector2Array(bank),-plan.DIP+.24,Color(.22,.33,.33,.66))
+	var rows=[]
+	for k in 16:rows.append([Vector2(196.4+hash_(k,6.)*9.,18.5+k*1.7),2.6+hash_(k,7.)*2.,6.+hash_(k,8.)*4.,.34+.3*hash_(k,9.)])
+	streaks(b,rows,-plan.DIP+.27)
 	# Posts that tell how deep it is, stones between them.
 	for s in [0,1]:
 		for k in 9:

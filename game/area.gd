@@ -8,7 +8,7 @@ const Road=preload("res://district.gd")
 const PLANS={25:"res://area_bunker.gd",26:"res://area_quarantine.gd",27:"res://area_missile.gd",32:"res://area_vesper.gd",11:"res://area_spillway.gd",17:"res://area_ashland.gd",18:"res://area_relay.gd",20:"res://area_blacksite.gd",21:"res://area_lab.gd",23:"res://area_drone.gd",24:"res://area_depot.gd",28:"res://area_hive.gd",1:"res://area_zero.gd",2:"res://area_clinic.gd",3:"res://area_mall.gd",5:"res://area_prison.gd",6:"res://area_iron.gd",10:"res://area_toll.gd",14:"res://area_marsh.gd",15:"res://area_pit.gd",16:"res://area_snow.gd",30:"res://area_mesa.gd",31:"res://area_strand.gd",0:"res://area_suburb.gd",4:"res://area_campus.gd",7:"res://area_fill.gd",8:"res://area_dock.gd",9:"res://area_rail.gd",12:"res://area_pine.gd",13:"res://area_silos.gd",19:"res://area_fort_wide.gd",29:"res://area_dawn.gd",22:"res://area_reactor_wide.gd"}
 # Plans that grew after runs were saved on them. A run keeps the plan of the frame
 # it began with, so what was wrecked and where one stood still fit: [frame, plan].
-const GROWN={29:[4,"res://area_dawn_grand.gd"]}
+const GROWN={29:[4,"res://area_dawn_grand.gd"],30:[5,"res://area_mesa_grand.gd"]}
 enum {TAR,SOIL,PAVE}
 enum {GRASS,SLAB,COBBLE,CONCRETE,PLANK,BALLAST,STEEL,YARD}
 const STEP=.7
@@ -58,10 +58,55 @@ func start_point():return Vector2(plan.START[0],plan.START[1])
 # well, 3 every region with a plan.
 static func known(map,frame):return frame>=(1 if map==8 else (2 if map==12 else 3)) and (PLANS.has(map) or swap.has(map))
 
+static func plan_of(id_,frame_):return swap[id_] if swap.has(id_) else (GROWN[id_][1] if GROWN.has(id_) and frame_>=GROWN[id_][0] else PLANS[id_])
+
+# While one still chooses where to go, the ground of the regions on offer is
+# painted on a thread of its own and put on the disk, where start() finds it.
+static var painter
+const NOW=5          # the frame of every run that begins today
+static func ahead(ids,frame_=NOW):
+	settle()
+	var list=[]
+	for i in ids:
+		if not known(i,frame_):continue
+		load(plan_of(i,frame_))
+		list.append(i)
+	if list.is_empty():return
+	painter=Thread.new()
+	painter.start(func():
+		for i in list:
+			var draft=load("res://area.gd").new()
+			draft.frame=frame_
+			draft.prepare(i),Thread.PRIORITY_LOW)
+static func settle():
+	if painter:painter.wait_to_finish()
+	painter=null
+
+# The same steps as start() and terrain.spread(), without a scene. The shared
+# lists belong to the main thread and are not touched here.
+func prepare(id_):
+	id=id_
+	plan=load(plan_of(id,frame)).new()
+	lay()
+	drawing=bounds
+	measure()
+	size=Vector2i(ceili(sheet.x/pitch),ceili(sheet.y/pitch))
+	var row
+	if not FileAccess.file_exists(sheet_file()):
+		row=bake()
+		pack(row)
+	else:row=unpack()
+	plan.turn()
+	lay()
+	var grid=preload("res://terrain.gd").grid_of(self)
+	# The step is given in full: the vector keeps half its digits, and the file's name hangs on it.
+	if row:folds(int(grid.x),int(grid.y),64./preload("res://terrain.gd").TILE,row[1])
+
 func start(a):
+	settle()
 	arena=a
 	id=a.region
-	var path=swap[id] if swap.has(id) else (GROWN[id][1] if GROWN.has(id) and frame>=GROWN[id][0] else PLANS[id])
+	var path=plan_of(id,frame)
 	# Two sizes of one region never share their finished sheets.
 	if laid_out.get(id,path)!=path:
 		made.erase(id)
@@ -465,28 +510,33 @@ func measure():
 func sheets():
 	measure()
 	size=Vector2i(ceili(sheet.x/pitch),ceili(sheet.y/pitch))
-	if not made.has(id):unpack()
 	if not made.has(id):
-		# Roads in bands of rows, then shore and floors: all at once on workers.
-		var shore=Image.create(size.x,size.y,false,Image.FORMAT_L8)
-		var fine=Vector2i(sheet/detail)
-		var zone=Image.create(fine.x,fine.y,false,Image.FORMAT_RGBA8)
-		var bands=[]
-		bands.resize(BANDS)
-		var coast=WorkerThreadPool.add_task(wash.bind(shore),true)
-		var floors=WorkerThreadPool.add_task(tile.bind(zone),true)
-		var lanes=WorkerThreadPool.add_group_task(pave.bind(bands),BANDS,3,true)
-		WorkerThreadPool.wait_for_group_task_completion(lanes)
-		WorkerThreadPool.wait_for_task_completion(coast)
-		WorkerThreadPool.wait_for_task_completion(floors)
-		bytes=PackedByteArray()
-		for b in bands:bytes.append_array(b)
-		made[id]=[bytes.duplicate(),shore,zone]
-		pack()
-	else:bytes=made[id][0].duplicate()
+		var row=unpack()
+		if row==null:
+			row=bake()
+			pack(row)
+		made[id]=row
+	bytes=made[id][0].duplicate()
 	# This region and the last one. The others come back from the disk.
 	for other in made.keys():
 		if made.size()>2 and other!=id:made.erase(other)
+
+func bake():
+	# Roads in bands of rows, then shore and floors: all at once on workers.
+	var shore=Image.create(size.x,size.y,false,Image.FORMAT_L8)
+	var fine=Vector2i(sheet/detail)
+	var zone=Image.create(fine.x,fine.y,false,Image.FORMAT_RGBA8)
+	var bands=[]
+	bands.resize(BANDS)
+	var coast=WorkerThreadPool.add_task(wash.bind(shore),true)
+	var floors=WorkerThreadPool.add_task(tile.bind(zone),true)
+	var lanes=WorkerThreadPool.add_group_task(pave.bind(bands),BANDS,3,true)
+	WorkerThreadPool.wait_for_group_task_completion(lanes)
+	WorkerThreadPool.wait_for_task_completion(coast)
+	WorkerThreadPool.wait_for_task_completion(floors)
+	var all=PackedByteArray()
+	for b in bands:all.append_array(b)
+	return [all,shore,zone]
 
 const BANDS=12
 func pave(k,out):
@@ -517,7 +567,7 @@ func tile(zone):
 
 # The ground's own rise and fall as a picture, one texel per corner of the
 # terrain grid. Kept like the sheets.
-func folds(wide,deep,step):
+func folds(wide,deep,step,shore=null):
 	var file=relief_file(wide,deep,step)
 	if FileAccess.file_exists(file):
 		var data=FileAccess.get_file_as_bytes(file).decompress(wide*deep*2,FileAccess.COMPRESSION_ZSTD)
@@ -525,7 +575,7 @@ func folds(wide,deep,step):
 	var rows=[]
 	rows.resize(deep)
 	height(Vector2.ZERO)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(fold.bind(rows,wide,deep,step),deep,4,true))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(fold.bind(rows,wide,deep,step,shore if shore else made[id][1]),deep,4,true))
 	var all=PackedFloat32Array()
 	for row in rows:all.append_array(row)
 	var img=Image.create_from_data(wide,deep,false,Image.FORMAT_RF,all.to_byte_array())
@@ -536,8 +586,7 @@ func folds(wide,deep,step):
 	if out:out.store_buffer(img.get_data().compress(FileAccess.COMPRESSION_ZSTD))
 	return img
 
-func fold(z,rows,wide,deep,step):
-	var shore=made[id][1]
+func fold(z,rows,wide,deep,step,shore):
 	var half=Vector2(shore.get_size())*.5
 	var sunk=plan.has_method("depth")   # ground one only looks down on
 	var row=PackedFloat32Array()
@@ -564,18 +613,19 @@ func relief_file(wide,deep,step):
 func sheet_file():
 	var from=[2,pitch,REACH,sheet,detail,plan.WATER,plan.DISTRICTS,plan.GROUND,shapes,roads]
 	return "user://ground-%d-%x.bin"%[id,hash(from)]
-func pack():
+func pack(row):
 	for old in DirAccess.get_files_at("user://"):
 		if old.begins_with("ground-%d-"%id):DirAccess.remove_absolute("user://"+old)
 	var file=FileAccess.open_compressed(sheet_file(),FileAccess.WRITE,FileAccess.COMPRESSION_ZSTD)
 	if not file:return
-	file.store_var([made[id][0],made[id][1].get_data(),made[id][2].get_size(),made[id][2].get_data()])
+	file.store_var([row[0],row[1].get_data(),row[2].get_size(),row[2].get_data()])
+	file.close()
 func unpack():
-	if not FileAccess.file_exists(sheet_file()):return
+	if not FileAccess.file_exists(sheet_file()):return null
 	var file=FileAccess.open_compressed(sheet_file(),FileAccess.READ,FileAccess.COMPRESSION_ZSTD)
 	var row=file.get_var() if file else null
-	if not row is Array or row.size()!=4 or row[0].size()!=size.x*size.y*4 or row[1].size()!=size.x*size.y or row[3].size()!=row[2].x*row[2].y*4:return
-	made[id]=[row[0],Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,row[1]),Image.create_from_data(row[2].x,row[2].y,false,Image.FORMAT_RGBA8,row[3])]
+	if not row is Array or row.size()!=4 or row[0].size()!=size.x*size.y*4 or row[1].size()!=size.x*size.y or row[3].size()!=row[2].x*row[2].y*4:return null
+	return [row[0],Image.create_from_data(size.x,size.y,false,Image.FORMAT_L8,row[1]),Image.create_from_data(row[2].x,row[2].y,false,Image.FORMAT_RGBA8,row[3])]
 
 # Floors wear away at the edge, so no border between two of them is straight.
 static func soften(poly,k):

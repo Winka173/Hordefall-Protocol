@@ -56,7 +56,7 @@ func setup(game,data):
 		s.regional=2
 		s.far=true
 		s.version=preload("res://region.gd").VERSION
-		s.frame=4
+		s.frame=game.Area.NOW
 		s.job=game.job
 		s.preference=game.desk.preference
 		if game.desk.blueprint in Focus.plans(game):s.blueprint=game.desk.blueprint
@@ -315,6 +315,7 @@ func leave(game):
 				if s.route and FORMS[s.route[0]]==FORMS[id]:continue
 				s.route.append(id)
 			s.ways=Rules.ways(game,stream(game,1408))
+		if not game.preview:game.Area.ahead(s.route)
 	panel(game,s.stage)
 	if not game.preview:game.checkpoint()
 
@@ -326,7 +327,7 @@ func travel(game,i):
 	s.wound=0.
 	s.wound_owner=""
 	s.map=s.route[i]
-	s.frame=4
+	s.frame=game.Area.NOW
 	s.zones.append(s.map)
 	s.route=[]
 	s.twist=s.ways[i] if i<s.get("ways",[]).size() else 0

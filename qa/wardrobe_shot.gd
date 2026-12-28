@@ -147,7 +147,9 @@ func run():
 	for i in 3:await process_frame
 	await RenderingServer.frame_post_draw
 	var tris=0
-	for m in W.BONES:tris+=W.mesh(m,list[-1]).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()/3
+	for m in W.BONES:
+		var part=W.mesh(m,list[-1])
+		if part and part.get_surface_count():tris+=part.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()/3
 	print("PASS [] ",list.size()," looks, last one ",tris," triangles")
 	view.get_texture().get_image().save_png(option("QA_OUT",ProjectSettings.globalize_path("res://../qa/clothes-"+name+".png")))
 	quit()

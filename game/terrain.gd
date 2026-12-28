@@ -34,6 +34,9 @@ const TILE=96
 static var tile
 static var reliefs={}
 static var folded={}   # the same pictures to read from the script
+# Corners across, corners down, metres between two of them.
+static func grid_of(a):return Vector3(TILE*maxi(5,ceili((a.sheet.x+12.)/128.-.5)*2+1)+1,TILE*maxi(5,ceili((a.sheet.y+12.)/128.-.5)*2+1)+1,64./TILE)
+
 func spread(ground,mat,plan):
 	area=plan
 	ground.rotation.y=-plan.plan.TURN
@@ -44,10 +47,11 @@ func spread(ground,mat,plan):
 		tile.subdivide_width=TILE-1
 		tile.subdivide_depth=TILE-1
 	# Five tiles a side carry the usual sheet, larger plans get two more.
-	var nx=maxi(5,ceili((area.sheet.x+12.)/128.-.5)*2+1)
-	var nz=maxi(5,ceili((area.sheet.y+12.)/128.-.5)*2+1)
-	wide=TILE*nx+1
-	deep=TILE*nz+1
+	var span=grid_of(area)
+	wide=int(span.x)
+	deep=int(span.y)
+	var nx=(wide-1)/TILE
+	var nz=(deep-1)/TILE
 	for i in nx*nz:
 		var part=MeshInstance3D.new()
 		part.mesh=tile

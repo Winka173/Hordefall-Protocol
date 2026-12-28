@@ -43,6 +43,12 @@ What the rest is made of: 40 % are shadows. Player 13 parts x 2, HUD about 20, e
 
 Left out: one shadow mesh for each square would save about 10 calls and cost 12 bytes a vertex. All sheets in one texture array would make one draw out of four, but touches every surface shader. Trunks of foes are the next big part, since eight body types rarely meet their like.
 
+## Loading (28 Dec)
+Laptop, `QA_WHAT=load`: region 12 2.6 -> 1.3 s, region 30 (grand) 4.4 -> 3.0 s, region 8 2.1 s.
+
+- **area.gd `ahead(ids)`**: while the routes are on the table, the ground of the regions on offer is painted on a thread and kept on the disk; `start()` finds it there. The menu does the same for the first region. `settle()` waits for the thread and must run before anything else touches the sheets. Test: `qa/ahead.gd`.
+- **ground_life.gd** sows leaves, grass and crumbs square by square during play, nearest first (26 ms for what is in sight, 1.8 ms for the rest) and no longer while loading.
+
 ## Commands
 - `QA_ONLY=7,30,1 QA_TOP=3 … --script ../qa/calls.gd` (window): draw calls all over a map and what they are. `QA_FRAME=4 QA_ONLY=29` for the grand plan.
 - `… --script ../qa/crowd.gd` (window): crowd together against one by one, then a fight. `QA_SHOT=name` writes both pictures.

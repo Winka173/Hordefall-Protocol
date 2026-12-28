@@ -120,10 +120,11 @@ func run():
 		var p=g.resolve(b[0]+home.direction_to(b[0])*7.,.5)
 		if lost.size()<6 and not g.flow.has(g.nav_cell(p)):lost.append(walker(p))
 	step(30*45,home)
-	var out=func():return lost.filter(func(z):return z.health>0 and not g.flow.has(g.nav_cell(g.flat(z))))
+	# One that stands at the player has arrived, also in a nook no path covers.
+	var out=func():return lost.filter(func(z):return z.health>0 and g.flat(z).distance_to(home)>2.5 and not g.flow.has(g.nav_cell(g.flat(z))))
 	# Slow is fine, stuck is not.
 	if out.call():
-		for z in out.call():print("late ",g.flat(z)," astray ",z.get_meta("astray",0.)," cell free ",g.walkable.has(g.nav_cell(g.flat(z)))," ",z.get_meta_list())
+		for z in out.call():print("late ",g.flat(z)," from the player ",snappedf(g.flat(z).distance_to(home),.1)," astray ",z.get_meta("astray",0.)," cell free ",g.walkable.has(g.nav_cell(g.flat(z)))," ",z.get_meta_list())
 		step(30*30,home)
 		for z in out.call():print("still ",g.flat(z)," astray ",z.get_meta("astray",0.))
 	var away=out.call().size()

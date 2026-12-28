@@ -223,7 +223,7 @@ static func tints(body_,pal_):
 
 # After the common walk, before stances and growths move the joints.
 func mark():
-	was=[a.torso.basis,a.head.basis,a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
+	was=[a.torso.basis,nod(),a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
 	was_at=a.pivot.position
 
 # ---- clothes of the living
@@ -415,12 +415,15 @@ func tick(dt,speed):
 	else:run(speed)
 	player.advance(dt)
 	fresh=true
-	base=[a.torso.basis,a.head.basis,a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
+	base=[a.torso.basis,nod(),a.arms[0].basis,a.arms[1].basis,a.thighs[0].basis,a.thighs[1].basis,a.calves[0].basis,a.calves[1].basis]
 	if a.kind==0:finish()
 	elif puppet:drive()
 	else:
 		var rise=a.pivot.position.y-was_at.y if was else 0.
 		position=Vector3(0.,rise*build.y,0.)
+
+# A head that was shot off has rolled away and may be gone.
+func nod()->Basis:return a.head.basis if is_instance_valid(a.head) else Basis.IDENTITY
 
 func has(part):
 	return gait+part if Moves.ROW.has(gait+part) else ("Drunk" if part=="_FR_f" else "Zombie")+part
@@ -437,7 +440,7 @@ func drive():
 	var up:Quaternion=(Basis.from_euler(a.pivot.rotation).inverse()*Basis(quaternion)).get_rotation_quaternion()
 	var chest:=up*bone(SPINE3)
 	a.torso.quaternion=chest
-	a.head.quaternion=chest.inverse()*up*bone(HEAD)
+	if is_instance_valid(a.head):a.head.quaternion=chest.inverse()*up*bone(HEAD)
 	for i:int in 2:
 		a.arms[i].quaternion=chest.inverse()*up*bone(ARM[i])
 		var thigh:=up*bone(THIGH[i])
@@ -587,7 +590,7 @@ func lay():
 		q=Quaternion.IDENTITY.slerp(q,.75)
 		nudge(SPINE1,q)
 		nudge(SPINE3,q)
-	change(HEAD,a.head.basis,base[1])
+	change(HEAD,nod(),base[1])
 	var near=a.reach_weight*free
 	for i:int in 2:
 		change(ARM[i],a.arms[i].basis,base[2+i])
@@ -608,7 +611,7 @@ func copy(k:float)->void:
 	var out:=Quaternion.from_euler(Vector3(0.,-rotation.y,0.))
 	var hip:=out*P.basis.get_rotation_quaternion()
 	var chest:Quaternion=hip*a.torso.basis.get_rotation_quaternion()
-	var skull:Quaternion=chest*a.head.basis.get_rotation_quaternion()
+	var skull:Quaternion=chest*nod().get_rotation_quaternion()
 	rot[ROOT]=turn[ROOT]
 	aim(PELVIS,hip.slerp(chest,.2),k)
 	aim(SPINE1,hip.slerp(chest,.45),k)
@@ -663,7 +666,7 @@ func hero():
 	set_spine(SPINE1,hip.slerp(chest,.33),k)
 	set_spine(SPINE2,hip.slerp(chest,.68),k)
 	set_spine(SPINE3,chest*sway,k)
-	var skull:Quaternion=chest*a.head.basis.get_rotation_quaternion()
+	var skull:Quaternion=chest*nod().get_rotation_quaternion()
 	set_spine(NECK,chest.slerp(skull,.5),k)
 	set_spine(HEAD,skull,k)
 	# The joint of the chest goes where the bones carry it, gun and all.

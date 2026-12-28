@@ -410,8 +410,12 @@ func menu():
 	focus=0
 	release_controls()
 	stage.open(self)
-	if not preview:prepare_materials()
+	if not preview:
+		prepare_materials()
+		Area.ahead([12])
 	banner=0
+
+func _exit_tree():Area.settle()
 
 func start(resume=false,kind="classic"):
 	practice=-2

@@ -125,7 +125,7 @@ static func layers(bone,o):
 				if worn.has(i):add.call("item%d-%d"%[i,worn[i]],func(g):Gear.item(g,i,worn[i],s))
 		"thigh":
 			if not Flesh.on:add.call("thigh%s:%d"%[id,s],func(g):A.thigh(g,st,s,rank))
-			add.call("cuisse%d%d:%d"%[gear[1],rise[1],s],func(g):Gear.leg_plate(g,s,gear[1],rise[1]))
+			add.call("cuisse%s%d%d:%d"%[st.c,gear[1],rise[1],s],func(g):Gear.leg_plate(g,st,s,gear[1],rise[1]))
 			if worn.has(6):add.call("item106-%d:%d"%[worn[6],s],func(g):Gear.item(g,106,worn[6],s))
 			if worn.has(22) and side:add.call("item22-%d"%worn[22],func(g):Gear.item(g,22,worn[22],s))
 		"calf":

@@ -21,4 +21,9 @@ Checked in hidden runs
 - First meeting with a breed costs 8 to 20 ms once (3 to 7 before). A crowd of 25 special infected: 0.93 against 0.74 million triangles in the picture, same frame time on this machine.
 - 25 infected: 3.2 ms a frame against 1.9, 164 draw calls against 530. 25 beasts: 2.6 against 2.0 ms, 136 against 702.
 
-Not checked: phone, a whole run saved and loaded with the new look, whole test suites.
+28 Dec
+- `Flesh.nod()` gives the pose of a head and stands for the one shot off; before, a headless body raised a script error in each frame.
+- Plates of the fourth gear tier carry the colour of the class, not one orange for all, so classes stay apart from afar.
+- Lost limbs are the same after a load (`qa/gore.gd`), a lying body lies (`qa/feel.gd`).
+
+Not checked: phone.

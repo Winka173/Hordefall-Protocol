@@ -7,7 +7,6 @@ const STEEL="6b7072"
 const PALE="8f9594"
 const BRASS="d8a444"
 const BONE="d9c49a"
-const HAZARD="e0852c"
 const ION="5fdcf2"
 const MEDIC="6fe39a"
 
@@ -18,8 +17,17 @@ static func pauldron(g,s,size,c,rim,at=.34,high=.61,lean=-.26):
 	g.solid(p-Vector3(-.02*s,size.y*.42,0),Vector3(size.x*1.04,.05,size.z*1.06),rim,.96,Vector3(0,0,lean*s))
 	for z in [-1,1]:g.solid(p+Vector3(.05*s,size.y*.32,size.z*.3*z),Vector3(.035,.05,.035),PALE,1.,Vector3.ZERO,6)
 
+# Heavy armour wears the colour of its class, so that sixteen people in the best
+# plates still tell apart from far away.
+static func mark(o):
+	var c=Color(o.c)
+	c.s=clampf(c.s*1.15,.0 if c.s<.12 else .5,.85)
+	c.v=maxf(c.v,.74)
+	return c.to_html(false)
+
 static func vest(g,o,tier,rise):
 	var c=o.c
+	var own=mark(o)
 	if tier==1:return
 	# Tier 2: a steel carrier over the chest. Tier 3 adds shoulders and lames,
 	# tier 4 bolts on reactive bricks, Apex turns them into a fortress.
@@ -38,13 +46,13 @@ static func vest(g,o,tier,rise):
 			for s in [-1,1]:pauldron(g,s,Vector3(.3,.17,.4),STEEL,c)
 	if tier==4:
 		for s in [-1,1]:
-			pauldron(g,s,Vector3(.38,.2,.48) if rise==0 else Vector3(.45,.25,.55),"4a4e52",HAZARD if rise==0 else "b9bdb4",.37 if rise==0 else .4,.63)
+			pauldron(g,s,Vector3(.38,.2,.48) if rise==0 else Vector3(.45,.25,.55),Color("4a4e52").lerp(Color(own),.3),own if rise==0 else "b9bdb4",.37 if rise==0 else .4,.63)
 			for j in 2:
-				g.box(Vector3((.31+.13*j)*s,.745-.045*j,0),Vector3(.11,.07,.34),HAZARD,Vector3(0,0,-.3*s))
+				g.box(Vector3((.31+.13*j)*s,.745-.045*j,0),Vector3(.11,.07,.34),own,Vector3(0,0,-.3*s))
 				g.box(Vector3((.31+.13*j)*s,.785-.045*j,0),Vector3(.112,.02,.07),DARK,Vector3(0,0,-.3*s))
 		for x in [-.115,.115]:
 			for y in [.42,.53]:
-				g.box(Vector3(x,y,.32),Vector3(.18,.09,.08),HAZARD,Vector3(-.16,0,0))
+				g.box(Vector3(x,y,.32),Vector3(.18,.09,.08),own,Vector3(-.16,0,0))
 				g.box(Vector3(x,y,.362),Vector3(.05,.092,.02),DARK,Vector3(-.16,0,.4))
 	if rise>=1:
 		g.loft([[.62,.5,.48,-.01],[.82,.5,.48,-.03],[.86,.46,.44,-.03]],"4a4e52",8)
@@ -57,10 +65,10 @@ static func vest(g,o,tier,rise):
 				g.solid(Vector3((.4+.06*j)*s,1.0-.06*j,-.15),Vector3(.05,.3,.12),T.glow("ff9b2e",.7),.15,Vector3(-.35,0,-.35*s),5)
 			g.box(Vector3(.2*s,.47,.33),Vector3(.02,.22,.02),T.glow("ffae3c",1.),Vector3(-.16,0,0))
 
-static func leg_plate(g,s,tier,rise):
+static func leg_plate(g,o,s,tier,rise):
 	if tier<3:return
 	g.solid(Vector3(.05*s,-.16,.05),Vector3(.2,.25,.2),STEEL,1.05,Vector3(.05,0,0))
-	if tier==4:g.box(Vector3(.06*s,-.15,.16),Vector3(.13,.14,.05),HAZARD)
+	if tier==4:g.box(Vector3(.06*s,-.15,.16),Vector3(.13,.14,.05),mark(o))
 	if rise>=2:g.box(Vector3(.06*s,-.15,.19),Vector3(.03,.15,.02),T.glow("ffae3c",1.))
 
 static func boots(g,s,tier,rise):

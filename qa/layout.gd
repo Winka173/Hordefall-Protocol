@@ -124,7 +124,7 @@ func pressure():
 			ways+=1
 			var d=p-me
 			check(d.length()<=34.01,"entrance too far %.0f"%d.length())
-			check((absf(d.x)>17. or absf(d.y)>15.) and d.length()>=20. or horde.hidden(game,p),"entrance on screen "+str(d.round()))
+			check((absf(d.x)>game.framing()*.9 or absf(d.y)>game.framing()*.78) and d.length()>=20. or horde.hidden(game,p),"entrance on screen "+str(d.round()))
 		check(ways>=5,"only %d open sides at %s, %s"%[ways,at(me),"on the way" if near(me,1.5) else "shut in"+around(me)])
 	game.player.position=home
 	game.refresh_flow(Vector2.ZERO)

@@ -609,7 +609,7 @@ static func edge(b,plan):
 	var hole=plan.gulf()
 	round_(b,2.8,func(p,out,yaw,w,k,i):
 		if Geometry2D.is_point_in_polygon(p+out*2.,hole):
-			if b.area.shapes[1].size() and Geometry2D.is_point_in_polygon(p,b.area.shapes[1]):return
+			if b.area.shapes.slice(1).any(func(s):return s.size()>2 and Geometry2D.is_point_in_polygon(p,s)):return
 			for j in 3:
 				var q=p+out*(.5+j*.95)
 				var g=earth(b,q,yaw)

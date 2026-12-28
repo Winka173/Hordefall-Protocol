@@ -140,7 +140,7 @@ func track(game,dt):
 					game.sound.play("boom")
 					fire(game,w[2],3.9)
 				"glass":game.sound.warning("ice",w[2]-pos,-21,1.39)
-				"echo":game.sound.warning(w[3],w[2]-pos,-29,.81)
+				"echo":game.sound.warning(w[3] if game.sound.samples.has(w[3]) else "gun_"+w[3],w[2]-pos,-29,.81)
 				"pole":
 					var node=w[3]
 					node.rotation.z=-1.48

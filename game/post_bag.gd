@@ -344,9 +344,12 @@ func rifle(h,p,travel):
 	if h.text_width(name,22)>room:Post.words(h,name,p+Vector2(84,24),room,20,tint,2)
 	else:h.fit(name,p+Vector2(84,37),room,28,tint,0,0)
 	if fuse:Post.key(h,p+Vector2(372,10),138,Post.w(h,"MERGE","GHÉP"),"b_merge",false,54,23)
-	h.weapon_art(p+Vector2(160,118),g.gun,1.76)
+	# The gun lies on a mat, lit from above.
+	h.bevel(p+Vector2(14,68),280,98,6,"141311")
+	for i in 5:h.line(p+Vector2(34+i*60,158),p+Vector2(34+i*60,164),"4a4538",2.)
+	h.weapon_art(p+Vector2(154,119),g.gun,1.58)
 	var kind=b.nature()
-	if kind:h.fit(Post.w(h,"LIVING GUN","SÚNG SỐNG") if kind>0 else Post.w(h,"STANDARD GUN","SÚNG CHUẨN"),p+Vector2(16,82),200,20,"e08a9a" if kind>0 else "9fc4d8",0,3)
+	if kind:h.fit(Post.w(h,"LIVING GUN","SÚNG SỐNG") if kind>0 else Post.w(h,"STANDARD GUN","SÚNG CHUẨN"),p+Vector2(24,82),200,18,"e08a9a" if kind>0 else "9fc4d8",0,3)
 	var guns=b.s.guns.map(func(r):return r.id)+[0]
 	for i in guns.size():
 		var at=p+Vector2(306+(i%2)*104,72+(i/2)*56)
@@ -360,6 +363,28 @@ func rifle(h,p,travel):
 		h.fit(slot[1+vi(g)],at+Vector2(42,-17),98,18,Post.FADED,.5,0)
 		var fit=row!=null and row.kind=="item" and sel[0]!="fit" and b.accepts(key,row.id)
 		cell(h,at,84,item(b.fitted(key)),"b_fit_"+key,fit,sel==["fit",key])
+		if b.fitted(key)==null:shade(h,at+Vector2(42,42),key,"6d7f45" if fit else "3d392f")
+
+# What belongs on an empty place, as a shadow of the thing.
+static func shade(h,p,key,tint):
+	match key:
+		"grip":
+			h.poly([p+Vector2(-26,-10),p+Vector2(26,-16),p+Vector2(26,-4),p+Vector2(2,2),p+Vector2(-10,6),p+Vector2(-26,20)],tint)
+		"form":
+			h.rect(p+Vector2(-26,-7),40,14,tint)
+			h.rect(p+Vector2(16,-11),11,22,tint)
+		"under":
+			h.rect(p+Vector2(-26,-16),52,8,tint)
+			h.poly([p+Vector2(-9,-6),p+Vector2(9,-6),p+Vector2(5,22),p+Vector2(-7,22)],tint)
+		"core":
+			var ring=[]
+			for j in 6:ring.append(p+Vector2.from_angle(j*TAU/6.+PI/6.)*25.)
+			h.poly(ring,tint)
+			h.disk(p,11.,Color("191815"))
+		"nade":
+			h.disk(p+Vector2(0,6),18.,Color(tint))
+			h.rect(p+Vector2(-6,-22),12,12,tint)
+			h.line(p+Vector2(6,-20),p+Vector2(17,-6),tint,5.)
 
 # The gun and what is on it, on the pause page. A press opens the bag.
 func glance(h,p,w):
@@ -437,11 +462,14 @@ func hold(h,p):
 	pack(h,p+Vector2(28,20),b.s.pack,14.)
 	h.fit(h.caps(b.PACKS[b.s.pack][vi(g)]),p+Vector2(54,20),300,23,Post.PEN,0,0)
 	h.label("%d / %d"%[b.s.hold.size(),b.hold_cap()],p+Vector2(546,20),22,Post.FADED,1,0)
-	for i in b.hold_cap():
-		var at=p+Vector2(16+(i%6)*90,38+(i/6)*80)
+	# A small bag has one row of large places, a large one two rows.
+	var cap=b.hold_cap()
+	var edge=84. if cap<=6 else 74.
+	for i in cap:
+		var at=p+Vector2(14+i*89.6,72) if cap<=6 else p+Vector2(16+(i%6)*90,38+(i/6)*80)
 		var own=i<b.s.hold.size()
 		var lit=sel and (sel[0]=="tray" and b.s.tray[sel[1]].kind=="item" and (own or b.s.hold.size()<b.hold_cap()) or sel[0]=="fit" and (b.accepts(sel[1],b.s.hold[i][0]) if own else true))
-		cell(h,at,74,item(b.s.hold[i]) if own else null,"b_hold_%d"%i,lit,sel==["hold",i])
+		cell(h,at,edge,item(b.s.hold[i]) if own else null,"b_hold_%d"%i,lit,sel==["hold",i])
 
 func tray(h,p):
 	var g=h.game
@@ -464,7 +492,7 @@ func tray(h,p):
 	var edge=60. if many else 84.
 	var pitch=67. if many else 90.
 	for i in mini(rows.size(),16):
-		cell(h,p+Vector2(16+(i%8 if many else i)*pitch,62+(i/8 if many else 0)*66),edge,rows[i],"b_tray_%d"%i,false,sel==["tray",i],true)
+		cell(h,p+Vector2(16+(i%8 if many else i)*pitch,(62 if many else 78)+(i/8 if many else 0)*66),edge,rows[i],"b_tray_%d"%i,false,sel==["tray",i],true)
 
 func shop(h,p):
 	var g=h.game

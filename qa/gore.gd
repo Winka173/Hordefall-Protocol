@@ -152,9 +152,14 @@ func dead():
 	g.damage(z,9000,Vector2.DOWN,false,false,"FIELD")
 	sever.take(g,z,"head",Vector2.DOWN)
 	z.feel.stray={"t":0.,"len":1.2,"turn":.6}
+	# The blow still shoves it back at first, so what counts is the way it goes.
 	var from=g.flat(z)
-	frames(40)
-	check(z.feel.has("stray") and g.flat(z).distance_to(from)>.3,"headless body stands still")
+	var gone=0.
+	for i in 20:
+		frames(2)
+		gone+=g.flat(z).distance_to(from)
+		from=g.flat(z)
+	check(z.feel.has("stray") and gone>.3,"headless body stands still")
 	frames(400)
 	check(not z.feel.has("stray") and z.feel.end.has("still"),"headless body never falls")
 	for grade in ["halve","slice"]:
@@ -204,7 +209,9 @@ func saves():
 	check(foe.lost==["fore0","shin1","half1"],"not saved")
 	var ids=[z.arms[0].get_meta("salvage")[1],z.head.get_meta("salvage")[1]]
 	clean()
-	var twin=place(3,spot+Vector2(0,1.6))
+	# As expedition.restore() does it: the look is known before the first dress.
+	g.spawn(3,spot+Vector2(0,1.6),0,true,foe.get("skin",-1))
+	var twin=g.enemies.back()
 	twin.set_meta("look",foe.look)
 	twin.feel.clear()
 	Rags.dress(g,twin)

@@ -116,11 +116,15 @@ func deaths():
 		await strip("death-"+Body.ENDS[style].to_lower(),[.12,.38,.62,.85,1.,2.2],func(t):
 			frames(maxi(1,roundi((t-last[0])*length*60.)))
 			last[0]=t)
-		frames(120)
+		# Recorded falls last as long as they were danced.
+		for k in 5:
+			if not z.feel.end.has("still"):frames(60)
 		check(z.feel.end.has("still"),"never settles "+Body.ENDS[style])
 		check(z.position.y<.6,"hangs in the air %s %.2f"%[Body.ENDS[style],z.position.y])
 		if style!=Body.WALL:
 			var top=z.head.global_position.y if is_instance_valid(z.head) and z.head.get_parent()==z.torso else 0.
+			# A recorded fall moves the bones, the joints stay where they were.
+			if z.flesh and not z.flesh.rigid and not z.flesh.puppet:top=(z.flesh.bones.global_transform*z.flesh.bones.get_bone_global_pose(z.flesh.HEAD)).origin.y
 			check(top<.95,"does not lie down %s %.2f"%[Body.ENDS[style],top])
 	# The source picks the style.
 	clean()

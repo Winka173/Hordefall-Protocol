@@ -337,6 +337,7 @@ func furnish():
 	Geo.lap("tufts")
 	if Look.on:
 		Life.sow(self)
+		Geo.lap("scatter")
 		Look.ready_up()
 	Geo.lap("life")
 	finish()

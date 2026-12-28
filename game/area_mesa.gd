@@ -46,7 +46,7 @@ var GROUND=[
 	{"tint":"8b877c","pattern":CONCRETE,"poly":[[-6,38],[24,24],[42,20],[40,34],[26,50],[6,60],[-2,52]]},
 	{"tint":"5f5b5a","pattern":YARD,"soft":.4,"poly":[[6,38],[24,30],[32,34],[22,47],[8,50]]},
 	# Motel court: tiles by the pool, gravel for the cars.
-	{"tint":"a2583f","pattern":SLAB,"poly":[[-102,-3],[-82,-3],[-82,13],[-102,13]]},
+	{"tint":"927566","pattern":SLAB,"poly":[[-102,-3],[-82,-3],[-82,13],[-102,13]]},
 	{"tint":"9b8667","pattern":BALLAST,"soft":1.4,"poly":[[-106,18],[-84,16],[-78,30],[-92,37],[-108,40]]},
 	# Raked field of the drive-in and the scorched lane of the aeroplane.
 	{"tint":"97835f","pattern":BALLAST,"soft":2.2,"poly":[[-168,-96],[-150,-100],[-128,-100],[-112,-92],[-108,-72],[-120,-56],[-146,-54],[-166,-68]]},

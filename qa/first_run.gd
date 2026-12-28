@@ -62,12 +62,16 @@ func learner(id):
 			check(First.hold(g),"newcomers after the checkpoint")
 			continue
 		var target=g.nearest(p,8.)
+		# The wet crowd waits for the coil. Whoever comes out of a house is shot at once.
 		# Sleepers are nobody's automatic target. A person shoots the drum among them.
 		if target==null and b.on and b.step==2 and f.crew(g,2) and p.distance_to(b.at)<9.:target=f.crew(g,2)[0]
 		var item=null
 		for r in g.bag.s.ground:
-			if r.kind=="item" and p.distance_to(r.pos)<30.:item=r.pos
-		g.firing=target!=null and (b.step!=3 or item==null) and (b.step in shots or not OS.has_environment("QA_SHOTS"))
+			if r.kind!="item" or p.distance_to(r.pos)>30.:continue
+			item=r.pos
+			# Whoever sees the coil of the scene goes for it first.
+			if r.id==First.COIL:break
+		g.firing=target!=null and (b.step!=3 or item==null or target.get_meta("objective",0)!=First.TAG-3) and (b.step in shots or not OS.has_environment("QA_SHOTS"))
 		if target:
 			g.aim=p.direction_to(g.flat(target))
 			for v in g.arena.barrels:
@@ -89,7 +93,7 @@ func learner(id):
 	g.firing=false
 	print("learner ",id," scenes [second, bodies, metres] ",seen," over at ",roundi(t)," s, hurt ",roundi(hurt)," gun ",g.mix.title(g)," kills ",g.kills)
 	check(seen.size()==4,"scenes missing "+str(seen.keys()))
-	check(g.bag.has("core"),"no element after the scenes")
+	check(g.bag.has("core"),"no element after the scenes %s at %s, on the ground %s"%[First.book(g),g.flat(g.player).round(),g.bag.s.ground.map(func(r):return [r.kind,r.id,r.pos.round()])])
 	check(t<100.,"scenes take too long")
 	check(g.state=="play","died")
 

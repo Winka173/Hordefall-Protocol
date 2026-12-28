@@ -97,6 +97,14 @@ func ahead(g,me,near,far,clear,unseen=true):
 		return p
 	return null
 
+# So far in front of a place, on the way one really walks to it.
+func before(g,p,d):
+	var cell=g.nav_cell(p)
+	while d>0. and g.flow.has(cell) and g.flow[cell]!=cell:
+		d-=g.nav_point(cell).distance_to(g.nav_point(g.flow[cell]))
+		cell=g.flow[cell]
+	return g.nav_point(cell)
+
 func body(g,step,id,p):
 	if not g.op.threat.spawn(g,p,0,false,id,-1,"event"):return null
 	var z=g.enemies.back()
@@ -148,7 +156,7 @@ func scene(g,b,me):
 			b.pool=p
 			g.op.front.water(g,p)
 			ring(g,3,p,6,1.8,"stand")
-			g.bag.spill(g,p.move_toward(me,6.5),"item",COIL)
+			g.bag.spill(g,before(g,p,6.5),"item",COIL)
 	b.at=p
 	b.seen=false
 	return true

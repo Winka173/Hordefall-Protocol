@@ -24,7 +24,8 @@ func run():
 	check(post!=null,"street lamp found")
 	g.fx_field.power_cut=5.
 	a.settle(g)
-	check(a.lamps.all(func(l):return a.level_of(l)==0. or l.target and a.lit_house(g,l.target)>0.),"a power cut darkens every lamp")
+	# A lantern or a lamp with its own battery burns on.
+	check(a.lamps.all(func(l):return a.level_of(l)==0. or l.has("own") or l.target and a.lit_house(g,l.target)>0.),"a power cut darkens every lamp")
 	g.fx_field.power_cut=0.
 	a.settle(g)
 	check(a.lamps.any(func(l):return l.power>0.),"lamps return with the power")

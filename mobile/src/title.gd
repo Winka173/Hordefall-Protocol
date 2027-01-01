@@ -32,18 +32,7 @@ func _ready() -> void:
 	logo.offset_top = 150
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(logo)
-	logo.add_child(Kit.outline(Kit.label("HORDEFALL", 210, Kit.TEXT, "title", HORIZONTAL_ALIGNMENT_CENTER), 18))
-	var row := Kit.hbox(20)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	for k in 2:
-		var bar := ColorRect.new()
-		bar.color = Kit.AMBER
-		bar.custom_minimum_size = Vector2(150, 14)
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(bar)
-		if k == 0:
-			row.add_child(Kit.outline(Kit.label("PROTOCOL", 104, Kit.AMBER, "title"), 14))
-	logo.add_child(row)
+	logo.add_child(Kit.pic("logo", Vector2(1000, 350)))
 	Kit.rise(logo, 0.15, -90.0, 0.5)
 	var tap := Kit.outline(Kit.label(T.t("CHẠM ĐỂ BẮT ĐẦU", "TOUCH TO START"), 58, Kit.TEXT, "title", HORIZONTAL_ALIGNMENT_CENTER), 12)
 	tap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)

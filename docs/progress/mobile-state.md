@@ -31,12 +31,10 @@ Yêu cầu của chủ dự án (01/01/2027): làm lại toàn bộ art rồi l�
 
 ## Đang làm
 
-- Lô C Meshy đã vào game: Kẻ Phun Axit, Kẻ Cầm Khiên, Kẻ Gào (ra từ ải 5 đến 7, số lượng nhỏ, không ra ở ải Alpha; khiên không ra ở ải chạy trốn) và trùm Đồ Tể (trùm tuần, Vô tận). Tổng Meshy khoảng 1.888 trên trần 2.000.
-- Bot (cấp = số ải, tốc độ 5): ải 1 đến 9 thắng, ải Alpha thắng 3/3 lượt trong khoảng 150 giây. Đồ Tể trùm tuần ở cấp 12: thắng sau 260 giây.
-- Camera trận trùm đóng khung cả tướng lẫn trùm. Lỗi súng rời tay ở menu đã sửa (`qa/menu_hold.gd`).
-- Ảnh cửa hàng đủ: icon, featureGraphic, 8 ảnh chụp mỗi ngôn ngữ. AAB mới: `F:\HordefallAssets\release\out\Hordefall.aab` (21:53 ngày 01/01, 134 MB).
-- Agent Sonnet giai đoạn 3 đang chạy: tải AAB lên kênh thử kín dạng nháp, tạo 7 gói, đẩy trang cửa hàng, nhóm thử, khai báo "Tư cách người bán". KHÔNG gửi duyệt: hỏi chủ app trước. Sửa game sau mốc này thì phải build lại và tăng mã phiên bản.
-- Chờ chủ app trả lời: gửi duyệt kênh thử kín; commit và push phần làm sau `bd65bed`.
+- Logo và icon mới (Meshy text-to-image, `F:\HordefallAssets\concepts\logo_a.png`, `icon_b.png`): `mobile/art/ui/logo.png` dùng ở màn tiêu đề và trang chủ, `mobile/icon.png`, ảnh bìa và icon cửa hàng. Ảnh chụp cửa hàng nằm ở `F:\HordefallAssets\store\` (junction, không vào git).
+- Play: bản mã 2 (1.0.0) đã tải lên kênh thử kín, trang cửa hàng đã đẩy ảnh mới. Chủ app đã nói "gửi duyệt đi" (01/01). API không cho phát hành bản đầu của app nháp, nên một agent Sonnet đang bấm trên Console: Lưu bản phát hành Alpha rồi Gửi xem xét. Bản build kế tiếp phải là mã 3.
+- Meshy còn 4.440 credit (13 tài khoản), Tripo 700 (7 tài khoản), đọc lúc tối 01/01. Chiến dịch `hordefall_mobile` đã dùng khoảng 1.910.
+- Đã commit và push tới `6da59e1`; logo và icon sẽ vào commit kế.
 
 ## Phát hành (xem `doc/RELEASE_STATE.md`)
 

@@ -176,17 +176,9 @@ func _home() -> Control:
 	show.show_hero(hero.id, G.s.guns[0])
 	show.spin = 0.12
 	# logo
-	var logo := Kit.vbox(-14)
-	logo.position = Vector2(34, 8)
-	logo.add_child(Kit.outline(Kit.label("HORDEFALL", 92, Kit.TEXT, "title"), 12))
-	var sub := Kit.hbox(12)
-	var stripe := ColorRect.new()
-	stripe.color = Kit.AMBER
-	stripe.custom_minimum_size = Vector2(84, 10)
-	stripe.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sub.add_child(stripe)
-	sub.add_child(Kit.outline(Kit.label("PROTOCOL", 50, Kit.AMBER, "title"), 10))
-	logo.add_child(sub)
+	var logo := Kit.pic("logo", Vector2(500, 172))
+	logo.position = Vector2(22, 6)
+	logo.size = Vector2(500, 172)
 	root.add_child(logo)
 	# hero plate on the right
 	var plate := Kit.vbox(4)

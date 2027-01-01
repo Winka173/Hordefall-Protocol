@@ -119,7 +119,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var loose := Transform3D(Basis(), (sk.get_bone_global_pose(_b["LeftHand"]) if i == 1 else hand).origin)
 		var t := loose.interpolate_with(held, w)
 		t.basis = t.basis.scaled(Vector3.ONE * _gun_scale)
-		n.global_transform = sk.global_transform * t
+		n.transform = t
 	if w <= 0.01:
 		return
 	var fwd := gb * Vector3(0, 0, 1)

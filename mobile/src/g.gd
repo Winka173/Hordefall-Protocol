@@ -29,7 +29,10 @@ func fresh() -> Dictionary:
 	return {"v": 1, "lang": "vi", "hero": "striker", "guns": ["smg", "shotgun"], "heroes": heroes, "arsenal": guns,
 		"scrap": 120, "blueprint": 0, "core": 0, "gem": 20, "cleared": 0, "stars": {},
 		"elements": [D.FIRE, D.ELEC], "forms": [0, 3], "tut": 0, "sound": 1.0, "music": 1.0, "blood": true,
-		"stats": {"swaps": 0, "reacts": 0, "kills": 0, "lost": {}, "time": 0.0}}
+		"stats": {"swaps": 0, "reacts": 0, "kills": 0, "lost": {}, "time": 0.0},
+		"elite": {}, "night": {}, "daily": {"day": "", "done": false}, "weekly": {"week": "", "done": false},
+		"best_endless": 0.0, "chests": {},
+		"quest": {"day": "", "d": {}, "dc": {}, "week": "", "w": {}, "wc": {}, "in_day": "", "in_n": 0}}
 
 
 func load_game() -> void:
@@ -106,3 +109,45 @@ func unlock_by_progress() -> Array:
 			s.forms.append(f)
 			got.append(["form", f])
 	return got
+
+
+
+# ------------------------------------------------------------------ days, weeks, quests
+func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+## The Monday of this week: what a weekly thing is counted against.
+func week() -> String:
+	var now := int(Time.get_unix_time_from_system())
+	var wd := (int(Time.get_datetime_dict_from_system().weekday) + 6) % 7
+	return Time.get_date_string_from_unix_time(now - wd * 86400)
+
+
+func daily_done() -> bool:
+	return s.daily.day == today() and s.daily.done
+
+
+func weekly_done() -> bool:
+	return s.weekly.week == week() and s.weekly.done
+
+
+## A new day or week empties its counters and claims.
+func quest_roll() -> Dictionary:
+	var q: Dictionary = s.quest
+	if q.day != today():
+		q.day = today()
+		q.d = {}
+		q.dc = {}
+	if q.week != week():
+		q.week = week()
+		q.w = {}
+		q.wc = {}
+	return q
+
+
+func quest_add(what: Dictionary) -> void:
+	var q := quest_roll()
+	for k in what:
+		q.d[k] = int(q.d.get(k, 0)) + int(what[k])
+		q.w[k] = int(q.w.get(k, 0)) + int(what[k])

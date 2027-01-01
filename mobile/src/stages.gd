@@ -16,6 +16,7 @@ const WHAT := {
 
 var shell: Control
 var region := 0
+var diff := ""        # "", "elite" or "night"
 var box: VBoxContainer
 
 
@@ -65,6 +66,26 @@ func _fill() -> void:
 				shell.toast(T.t("Vùng %d đang dựng", "Region %d is being built") % (r + 1), Kit.AMBER))
 		tabs.add_child(b)
 	box.add_child(tabs)
+	# three difficulties of the same ten stages
+	var elite_all := true
+	for i in 10:
+		elite_all = elite_all and G.s.elite.has(str(region * 10 + i + 1))
+	var drow := Kit.hbox(8)
+	for d in [["", T.t("CHIẾN DỊCH", "CAMPAIGN"), true, ""], ["elite", T.t("TINH ANH", "ELITE"), int(G.s.cleared) >= region * 10 + 10, T.t("Qua hết 10 ải của vùng để mở", "Clear the ten stages of the region first")],
+			["night", T.t("ÁC MỘNG", "NIGHTMARE"), elite_all, T.t("Qua hết 10 ải tinh anh để mở", "Clear the ten elite stages first")]]:
+		var db := Kit.button(d[1], "go" if diff == d[0] else "dark", 32, Vector2(0, 84))
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		db.name = "diff_" + (d[0] if d[0] != "" else "normal")
+		if not d[2]:
+			db.modulate = Color(1, 1, 1, 0.45)
+		db.pressed.connect(func():
+			if d[2]:
+				diff = d[0]
+				_fill()
+			else:
+				shell.toast(d[3], Kit.AMBER))
+		drow.add_child(db)
+	box.add_child(drow)
 	var reg: Dictionary = D.REGIONS[region]
 	var banner := Kit.panel(Color(0.07, 0.08, 0.12, 0.94), 26, 3, Color(1, 1, 1, 0.1))
 	var bh := Kit.hbox(18)
@@ -98,8 +119,12 @@ func _fill() -> void:
 	for i in 10:
 		var n := region * 10 + i + 1
 		var st := D.stage(n)
+		var done_map: Dictionary = {"elite": G.s.elite, "night": G.s.night}.get(diff, {})
 		var open: bool = n <= int(G.s.cleared) + 1
 		var next: bool = n == int(G.s.cleared) + 1
+		if diff != "":
+			open = i == 0 or done_map.has(str(n - 1))
+			next = open and not done_map.has(str(n))
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(0, 168)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -125,7 +150,7 @@ func _fill() -> void:
 		if open:
 			var stars := Kit.hbox(4)
 			for k in 3:
-				stars.add_child(Glyph.make("star", 0, 38, Kit.GOLD if G.stars(n) > k else Color(1, 1, 1, 0.16), false))
+				stars.add_child(Glyph.make("star", 0, 38, Kit.GOLD if (done_map.has(str(n)) if diff != "" else G.stars(n) > k) else Color(1, 1, 1, 0.16), false))
 			v.add_child(stars)
 		else:
 			v.add_child(Glyph.make("lock", 0, 36, Kit.DIM, false))
@@ -136,6 +161,20 @@ func _fill() -> void:
 		grid.add_child(b)
 		if next:
 			Kit.pulse(b, 1.02, 1.2)
+	# modes beside the campaign
+	box.add_child(Kit.label(T.t("CHẾ ĐỘ KHÁC", "MORE MODES"), 34, Kit.AMBER, "title"))
+	var modes := Kit.hbox(12)
+	for m in [["daily", T.t("THỬ THÁCH NGÀY", "DAILY CHALLENGE"), 3, G.daily_done()], ["weekly", T.t("TRÙM TUẦN", "WEEKLY BOSS"), 10, G.weekly_done()], ["endless", T.t("VÔ TẬN", "ENDLESS"), 10, false]]:
+		var ok: bool = int(G.s.cleared) >= m[2]
+		var text: String = m[1] + (T.t(" (xong)", " (done)") if m[3] else "") if ok else T.t("Qua ải 1-%d", "Clear stage 1-%d") % m[2]
+		var mb := Kit.button(text, "blue" if ok else "dark", 30, Vector2(0, 150))
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mb.disabled = not ok
+		mb.name = "mode_" + m[0]
+		mb.pressed.connect(mode_brief.bind(m[0]))
+		modes.add_child(mb)
+	box.add_child(modes)
 
 
 func brief(n: int) -> void:
@@ -145,6 +184,18 @@ func brief(n: int) -> void:
 	var what := Kit.label(T.t(WHAT[st.mission][0], WHAT[st.mission][1]), 32, Kit.TEXT, "body")
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(what)
+	if st.mission in ["escort", "generator"]:
+		var fk := Kit.label(T.t("Đầu ải có hai lối rẽ: bước vào vòng đỏ bên phải để đi lối dữ, thêm một luật khó và gấp đôi bản vẽ.", "The stage opens with a fork: step into the red ring on the right for the wild way, one more rule and double blueprints."), 26, Kit.AMBER, "body")
+		fk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(fk)
+	var o := _opt(n)
+	if diff != "":
+		var dl := Kit.label(T.t("TINH ANH: địch mạnh hơn 45%, tinh anh nhiều gấp ba. Phế liệu +50%, lần thắng đầu +2 bản vẽ.", "ELITE: enemies 45% stronger, three times the elites. Scrap +50%, first win +2 blueprints.") if diff == "elite"
+			else T.t("ÁC MỘNG: địch mạnh gấp đôi, tinh anh nhiều gấp bốn, thêm một luật. Lần thắng đầu +3 bản vẽ.", "NIGHTMARE: enemies twice as strong, four times the elites, one more rule. First win +3 blueprints."), 26, Kit.RED.lightened(0.25), "body")
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(dl)
+		for id: String in o.get("rules", []):
+			v.add_child(Kit.label(T.t("Luật: ", "Rule: ") + T.d(D.rule(id)), 28, Kit.RED.lightened(0.2), "body"))
 	var foe := Kit.hbox(14)
 	foe.add_child(Kit.label(T.t("HỆ CỦA ĐỊCH", "ENEMY ELEMENT"), 30, Kit.DIM, "title"))
 	if reg.el >= 0:
@@ -167,5 +218,56 @@ func brief(n: int) -> void:
 		goals.add_child(r)
 	v.add_child(goals)
 	var go := Kit.button(T.t("VÀO TRẬN", "FIGHT"), "go", 56, Vector2(0, 136))
-	go.pressed.connect(func(): shell.main.battle(n))
+	go.pressed.connect(func(): shell.main.battle(n, o))
+	v.add_child(go)
+
+
+func _opt(n: int) -> Dictionary:
+	match diff:
+		"elite":
+			return {"mode": "elite"}
+		"night":
+			return {"mode": "night", "rules": D.rules_of(n + 500, 1)}
+	return {}
+
+
+## Daily challenge, weekly boss, endless: the same ground of region 1, other rules.
+func mode_brief(kind: String) -> void:
+	var day: int = absi(hash(G.today()))
+	var wk: int = absi(hash(G.week()))
+	var n := 1
+	var o := {}
+	var title := ""
+	var text := ""
+	match kind:
+		"daily":
+			n = 1 + day % mini(maxi(int(G.s.cleared), 1), 9)
+			o = {"mode": "daily", "rules": D.rules_of(day, 2)}
+			title = T.t("THỬ THÁCH NGÀY", "DAILY CHALLENGE")
+			text = T.t("Ải 1-%d với hai luật của hôm nay. Lần thắng đầu trong ngày: phế liệu +50%% và 2 bản vẽ.", "Stage 1-%d under today's two rules. First win of the day: scrap +50%% and 2 blueprints.") % n
+		"weekly":
+			var who: String = ["colossus", "butcher", "brute"][wk % 3] if Arena.has_model("alpha_butcher") else ["colossus", "brute"][wk % 2]
+			n = 5 if who == "brute" else 10
+			o = {"mode": "weekly", "rules": D.rules_of(wk, 2), "boss": who}
+			title = T.t("TRÙM TUẦN", "WEEKLY BOSS")
+			text = T.t("%s mạnh hơn 30%% với hai luật của tuần. Lần thắng đầu trong tuần: 2 lõi Alpha.", "%s, 30%% stronger, under this week's two rules. First win of the week: 2 Alpha cores.") % T.d(D.ZEDS[who])
+		"endless":
+			n = 9
+			o = {"mode": "endless"}
+			title = T.t("VÔ TẬN", "ENDLESS")
+			var best := int(G.s.best_endless)
+			text = T.t("Bầy mạnh dần mỗi 30 giây, trùm tới định kỳ, cứ 35 giây chọn một thẻ. Trụ càng lâu càng nhiều phế liệu. Kỷ lục: %d:%02d", "The pack grows every 30 seconds, bosses come by, a card every 35 seconds. The longer you hold, the more scrap. Best: %d:%02d") % [best / 60, best % 60]
+	var v: VBoxContainer = shell.sheet(title)
+	var tl := Kit.label(text, 30, Kit.TEXT, "body")
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(tl)
+	for id: String in o.get("rules", []):
+		v.add_child(Kit.label(T.t("Luật: ", "Rule: ") + T.d(D.rule(id)), 30, Kit.RED.lightened(0.2), "body"))
+	var pair := Kit.hbox(12)
+	for i in 2:
+		pair.add_child(shell.gun_card(G.s.guns[i], i, true))
+	v.add_child(pair)
+	var go := Kit.button(T.t("VÀO TRẬN", "FIGHT"), "go", 56, Vector2(0, 136))
+	go.name = "go"
+	go.pressed.connect(func(): shell.main.battle(n, o))
 	v.add_child(go)

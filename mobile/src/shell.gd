@@ -196,6 +196,13 @@ func _home() -> Control:
 	plate.add_child(Kit.outline(Kit.label(T.d(hero).to_upper(), 54, hero.col.lightened(0.25), "title", HORIZONTAL_ALIGNMENT_RIGHT), 10))
 	plate.add_child(Kit.outline(Kit.label(T.t("CẤP %d", "LEVEL %d") % hs.lv, 34, Kit.TEXT, "head", HORIZONTAL_ALIGNMENT_RIGHT), 8))
 	root.add_child(plate)
+	var waiting := Quests.pending()
+	var qb := Kit.button(T.t("NHIỆM VỤ", "QUESTS") + (" (%d)" % waiting if waiting > 0 else ""), "go" if waiting > 0 else "dark", 32, Vector2(270, 88))
+	qb.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	qb.position = Vector2(-300, 170)
+	qb.name = "quests"
+	qb.pressed.connect(func(): Quests.open(self))
+	root.add_child(qb)
 	# the pair of guns
 	var pair := Kit.hbox(14)
 	pair.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -207,7 +214,7 @@ func _home() -> Control:
 	for i in 2:
 		pair.add_child(gun_card(G.s.guns[i], i))
 	# next stage
-	var n: int = mini(int(G.s.cleared) + 1, D.LAUNCH_REGIONS * 10)
+	var n: int = mini(int(G.s.cleared) + 1, D.BUILT_STAGES)
 	var st := D.stage(n)
 	var reg: Dictionary = D.REGIONS[st.region]
 	var card := Kit.panel(Color(0.07, 0.08, 0.12, 0.92), 26, 3, Color(1, 1, 1, 0.12))

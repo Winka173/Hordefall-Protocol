@@ -8,6 +8,7 @@ var marks: Array = [5.0, 11.0, 18.0]
 var label := "play"
 var i := 0
 var end_at := 0.0
+var opt := {}
 
 
 func _ready() -> void:
@@ -28,6 +29,17 @@ func _ready() -> void:
 			marks = Array(a.trim_prefix("--shots=").split(",")).map(func(x): return float(x))
 		elif a.begins_with("--name="):
 			label = a.trim_prefix("--name=")
+		elif a.begins_with("--lang="):
+			T.lang = a.trim_prefix("--lang=")
+			G.s.lang = T.lang
+		elif a.begins_with("--boss="):
+			opt["boss"] = a.trim_prefix("--boss=")
+		elif a.begins_with("--mode="):
+			opt["mode"] = a.trim_prefix("--mode=")
+		elif a.begins_with("--rules="):
+			opt["rules"] = Array(a.trim_prefix("--rules=").split(","))
+		elif a == "--wild":
+			opt["wild"] = true
 		elif a.begins_with("--speed="):
 			Engine.time_scale = float(a.trim_prefix("--speed="))
 		elif a.begins_with("--lv="):
@@ -40,11 +52,11 @@ func _ready() -> void:
 			G.s.arsenal[k].el = D.FIRE if k == G.s.guns[0] else D.ELEC
 	G.s.elements = [0, 1, 2, 3]
 	b = Battle.new()
-	b.setup(stage)
+	b.setup([stage, opt])
 	b.auto = true
 	add_child(b)
 	b.done.connect(func(res):
-		print("RESULT ", JSON.stringify(res), " hp=", int(b.hp))
+		print("RESULT ", JSON.stringify(res), " hp=", int(b.hp), " cards=", b.cards, " rules=", b.rules, " wild=", b.wild)
 		end_at = t + 0.3)
 
 

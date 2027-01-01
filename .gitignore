@@ -29,3 +29,4 @@ __pycache__/
 /mobile/.godot/
 /mobile/android/
 /mobile/*.log
+/store/metadata/android/*/images/phoneScreenshots

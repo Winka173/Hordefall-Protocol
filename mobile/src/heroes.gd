@@ -100,6 +100,21 @@ func _fill() -> void:
 	var sw := _line(T.t("KHI ĐỔI SÚNG", "ON SWAP"), T.d(h, "swap"), Kit.AMBER)
 	info.add_child(sw)
 	info.add_child(_line(T.t("CHIÊU CUỐI", "ULTIMATE"), h.ult if T.lang == "vi" else h.ult_en, Kit.GOLD))
+	if st.own and int(st.rank) >= 2:
+		var br := Kit.hbox(12)
+		for k in 2:
+			var bb := Kit.button(T.t(D.ULT_BRANCH[pick][k][0], D.ULT_BRANCH[pick][k][1]), "go" if int(st.ult) == k + 1 else "dark", 25, Vector2(0, 92))
+			bb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			bb.pressed.connect(func():
+				st.ult = k + 1
+				G.save()
+				Sfx.play("equip")
+				_fill())
+			br.add_child(bb)
+		info.add_child(br)
+	elif st.own:
+		info.add_child(Kit.label(T.t("Chiêu cuối rẽ hai nhánh khi đột phá ở cấp 40.", "The ultimate splits in two at the level 40 breakthrough."), 24, Kit.DIM, "body"))
 	# four choices
 	var nodes := Kit.hbox(12)
 	for i in 4:

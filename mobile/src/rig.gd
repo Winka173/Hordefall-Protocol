@@ -157,7 +157,6 @@ func equip(gun_id: String, hero_height := 1.8) -> void:
 		hold.setup(skel, hero_height)
 	for i in (2 if Hold.GUN[gun_id].hold == "dual" else 1):
 		var n := gun_model(gun_id)
-		n.top_level = true
-		add_child(n)
+		skel.add_child(n)
 		gun_nodes.append(n)
 	hold.equip(gun_id, gun_nodes)

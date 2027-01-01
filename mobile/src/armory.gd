@@ -73,6 +73,19 @@ func _fill() -> void:
 	cv.add_child(stats)
 	if not st.own:
 		top.add_child(Kit.label(T.t("Mở khi qua ải %d", "Opens after stage %d") % g.unlock, 36, Kit.AMBER, "title", HORIZONTAL_ALIGNMENT_CENTER))
+		var price: int = 40 + int(g.unlock) * 3
+		var buy := Kit.button(T.t("MUA SỚM  ·  %d", "GET EARLY  ·  %d") % price, "blue", 34)
+		buy.icon = Kit.tex("ico_gem")
+		buy.expand_icon = true
+		buy.add_theme_constant_override("icon_max_width", 48)
+		buy.disabled = not G.can_pay("gem", price)
+		buy.pressed.connect(func():
+			G.add("gem", -price)
+			st.own = true
+			G.save()
+			Sfx.play("levelup")
+			_fill())
+		top.add_child(buy)
 	else:
 		# element and form
 		var slots := Kit.panel(Color(0.07, 0.08, 0.12, 0.94), 22, 3, Color(1, 1, 1, 0.1))
@@ -147,6 +160,20 @@ func _fill() -> void:
 				_fill())
 			act.add_child(bt)
 		top.add_child(act)
+		if int(st.tier) >= 3:
+			top.add_child(Kit.label(T.t("SÚNG SỐNG · chọn một cơn đói", "LIVING GUN · choose a hunger"), 28, Kit.GOLD, "title", HORIZONTAL_ALIGNMENT_CENTER))
+			var lrow := Kit.hbox(12)
+			for k in 2:
+				var lb := Kit.button("%s: %s" % [T.d(D.LIVING[k]).to_upper(), T.d(D.LIVING[k], "d")], "go" if int(st.branch) == k else "dark", 24, Vector2(0, 110))
+				lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				lb.pressed.connect(func():
+					st.branch = k
+					G.save()
+					Sfx.play("equip")
+					_fill())
+				lrow.add_child(lb)
+			top.add_child(lrow)
 		var eq := Kit.hbox(12)
 		for i in 2:
 			var on: bool = G.s.guns[i] == pick

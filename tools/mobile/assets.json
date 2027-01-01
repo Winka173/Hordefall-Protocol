@@ -258,6 +258,26 @@
    "tex": 512,
    "size": 2.8,
    "by": "height"
+  },
+  "zed_spitter": {
+   "kind": "char",
+   "file": "zed_spitter_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_riot": {
+   "kind": "char",
+   "file": "zed_riot_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_screamer": {
+   "kind": "char",
+   "file": "zed_screamer_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "alpha_butcher": {
+   "kind": "char",
+   "file": "alpha_butcher_rig_meshy_rig.glb",
+   "tex": 1024
   }
  }
 }

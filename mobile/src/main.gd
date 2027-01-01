@@ -39,8 +39,8 @@ func go(what: String, arg = null) -> void:
 		add_child(screen)
 
 
-func battle(n: int) -> void:
-	go("battle", n)
+func battle(n: int, o := {}) -> void:
+	go("battle", [n, o])
 	(screen as Battle).done.connect(_result)
 
 

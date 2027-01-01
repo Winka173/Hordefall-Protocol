@@ -20,11 +20,21 @@ func _ready() -> void:
 	v.custom_minimum_size = Vector2(940, 0)
 	c.add_child(v)
 	var win: bool = res.win
-	var title := Kit.outline(Kit.label(T.t("CHIẾN THẮNG", "VICTORY") if win else T.t("THẤT BẠI", "DEFEATED"), 150, Kit.GOLD if win else Kit.RED, "title", HORIZONTAL_ALIGNMENT_CENTER), 16)
+	var mode: String = res.get("mode", "")
+	var ttl: String = T.t("CHIẾN THẮNG", "VICTORY") if win else T.t("THẤT BẠI", "DEFEATED")
+	if mode == "endless":
+		ttl = T.t("TRỤ ĐƯỢC %d:%02d", "HELD FOR %d:%02d") % [int(res.time) / 60, int(res.time) % 60]
+	var title := Kit.outline(Kit.label(ttl, 120 if mode == "endless" else 150, Kit.GOLD if win or mode == "endless" else Kit.RED, "title", HORIZONTAL_ALIGNMENT_CENTER), 16)
 	v.add_child(title)
 	Kit.rise(title, 0.1, -120.0, 0.45)
 	var st := D.stage(res.stage)
 	v.add_child(Kit.label(T.t("ẢI %d-%d · %s", "STAGE %d-%d · %s") % [st.region + 1, st.index + 1, T.d(st).to_upper()], 40, Kit.TEXT, "title", HORIZONTAL_ALIGNMENT_CENTER))
+	var tag: String = {"": "", "elite": T.t("ẢI TINH ANH", "ELITE STAGE"), "night": T.t("ÁC MỘNG", "NIGHTMARE"), "daily": T.t("THỬ THÁCH NGÀY", "DAILY CHALLENGE"),
+		"weekly": T.t("TRÙM TUẦN", "WEEKLY BOSS"), "endless": T.t("VÔ TẬN", "ENDLESS") + (T.t(" · KỶ LỤC MỚI!", " · NEW BEST!") if res.get("best", false) else "")}[mode]
+	if res.get("wild", false):
+		tag = T.t("LỐI DỮ · GẤP ĐÔI BẢN VẼ", "WILD WAY · DOUBLE BLUEPRINTS")
+	if tag != "":
+		v.add_child(Kit.label(tag, 38, Kit.AMBER, "title", HORIZONTAL_ALIGNMENT_CENTER))
 	# three stars, each with its reason
 	var stars := Kit.hbox(20)
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -45,7 +55,8 @@ func _ready() -> void:
 				g.modulate.a = 1.0
 				Kit.pop(g, 2.2, 0.28)
 				Sfx.play("star", 0.0, 1.0 + i * 0.12))
-	v.add_child(stars)
+	if mode == "":
+		v.add_child(stars)
 	# earnings
 	var panel := Kit.panel(Color(0.07, 0.08, 0.12, 0.95), 26, 3, Color(1, 1, 1, 0.12))
 	var pv := Kit.vbox(14)
@@ -61,9 +72,18 @@ func _ready() -> void:
 			tw.tween_interval(0.6)
 			tw.tween_method(func(x: float): lab.text = "+" + str(int(x)), 0.0, float(e[1]), 0.7)
 	pv.add_child(row)
-	if not win:
+	if not win and mode != "endless":
 		pv.add_child(Kit.label(T.t("Thua vẫn giữ bản vẽ, lõi và một nửa phế liệu.", "A loss still keeps blueprints, cores and half the scrap."), 28, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
 	pv.add_child(Kit.label(T.t("Hạ %d   ·   %d phản ứng   ·   đổi súng %d lần (%d lần đúng lúc)   ·   %d giây", "%d kills   ·   %d reactions   ·   %d swaps (%d well timed)   ·   %d s") % [res.kills, res.reacts, res.swaps, res.good_swaps, int(res.time)], 26, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
+	var extra: Array = []
+	for id: String in res.get("cards", []):
+		extra.append(T.d(D.card(id)))
+	if not extra.is_empty():
+		var cl := Kit.label(T.t("Thẻ: ", "Cards: ") + ", ".join(extra), 26, Kit.GOLD, "body", HORIZONTAL_ALIGNMENT_CENTER)
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pv.add_child(cl)
+	for id: String in res.get("rules", []):
+		pv.add_child(Kit.label(T.t("Luật: ", "Rule: ") + T.d(D.rule(id)), 26, Kit.RED.lightened(0.2), "body", HORIZONTAL_ALIGNMENT_CENTER))
 	if res.has("level_up"):
 		pv.add_child(Kit.label(T.t("TƯỚNG LÊN CẤP %d!", "HERO REACHED LEVEL %d!") % res.level_up, 40, Kit.GREEN, "title", HORIZONTAL_ALIGNMENT_CENTER))
 	for u in res.get("unlocked", []):
@@ -102,7 +122,7 @@ func _ready() -> void:
 	Kit.rise(panel, 0.5, 80.0)
 	# where next
 	var next: int = res.stage + 1
-	var has_next: bool = win and next <= 10
+	var has_next: bool = win and next <= 10 and mode == ""
 	var btns := Kit.hbox(14)
 	var camp := Kit.button(T.t("VỀ TRẠI", "CAMP"), "dark", 40, Vector2(0, 124))
 	camp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -110,7 +130,7 @@ func _ready() -> void:
 	btns.add_child(camp)
 	var again := Kit.button(T.t("CHƠI LẠI", "AGAIN"), "dark" if has_next else "go", 40, Vector2(0, 124))
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	again.pressed.connect(func(): _leave(func(): main.battle(res.stage)))
+	again.pressed.connect(func(): _leave(func(): main.battle(res.stage, res.get("opt", {}))))
 	btns.add_child(again)
 	if has_next:
 		var go := Kit.button(T.t("ẢI TIẾP", "NEXT"), "go", 48, Vector2(0, 124))

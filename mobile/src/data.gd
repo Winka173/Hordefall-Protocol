@@ -94,12 +94,16 @@ const ZEDS := {
 	"runner": {"vi": "Kẻ Chạy", "en": "Runner", "model": "zed_runner", "hp": 20.0, "spd": 4.4, "dmg": 6.0, "walk": "run", "r": 0.34, "h": 1.7, "xp": 1},
 	"dragger": {"vi": "Kẻ Lê Bước", "en": "Dragger", "model": "zed_dragger", "hp": 85.0, "spd": 1.0, "dmg": 14.0, "walk": "limp", "r": 0.5, "h": 1.82, "xp": 2},
 	"bloater": {"vi": "Kẻ Trương", "en": "Bloater", "model": "zed_bloater", "hp": 60.0, "spd": 1.25, "dmg": 10.0, "walk": "stagger", "r": 0.62, "h": 1.7, "xp": 3, "burst": ACID, "el": ACID},
-	"brute": {"vi": "Đồ Tể Công Trường", "en": "Site Brute", "model": "zed_brute", "hp": 900.0, "spd": 1.7, "dmg": 18.0, "walk": "heavy", "r": 0.85, "h": 2.5, "xp": 25, "big": true},
+	"spitter": {"vi": "Kẻ Phun Axit", "en": "Spitter", "model": "zed_spitter", "hp": 34.0, "spd": 1.4, "dmg": 9.0, "walk": "stagger", "r": 0.4, "h": 1.72, "xp": 3, "spit": true, "el": ACID},
+	"riot": {"vi": "Kẻ Cầm Khiên", "en": "Shieldbearer", "model": "zed_riot", "hp": 110.0, "spd": 1.3, "dmg": 13.0, "walk": "walk", "r": 0.5, "h": 1.86, "xp": 3, "shield": true},
+	"screamer": {"vi": "Kẻ Gào", "en": "Screamer", "model": "zed_screamer", "hp": 40.0, "spd": 1.5, "dmg": 6.0, "walk": "unsteady", "r": 0.38, "h": 1.9, "xp": 3, "scream": true},
+	"butcher": {"vi": "Đồ Tể", "en": "The Butcher", "model": "alpha_butcher", "hp": 4600.0, "spd": 1.9, "dmg": 16.0, "walk": "heavy", "r": 1.3, "h": 3.7, "xp": 200, "big": true, "alpha": true, "el": FIRE, "cleave": true},
+	"brute": {"vi": "Thợ Đập Công Trường", "en": "Site Brute", "model": "zed_brute", "hp": 900.0, "spd": 1.7, "dmg": 18.0, "walk": "heavy", "r": 0.85, "h": 2.5, "xp": 25, "big": true},
 	"colossus": {"vi": "Khổng Thú", "en": "The Colossus", "model": "alpha_colossus", "hp": 5200.0, "spd": 1.5, "dmg": 20.0, "walk": "heavy", "r": 1.5, "h": 4.2, "xp": 200, "big": true, "alpha": true, "el": ACID},
 }
 
 const REGIONS := [
-	{"id": "suburb", "name": "Dead Suburb", "vi": "Ngoại Ô Chết", "el": ACID, "alpha": "colossus", "rule_vi": "Không có luật riêng", "rule_en": "No special rule", "sky": Color("f4b27a"), "zeds": ["walker", "walker_f", "runner", "dragger", "bloater"]},
+	{"id": "suburb", "name": "Dead Suburb", "vi": "Ngoại Ô Chết", "el": ACID, "alpha": "colossus", "rule_vi": "Không có luật riêng", "rule_en": "No special rule", "sky": Color("f4b27a"), "zeds": ["walker", "walker_f", "runner", "dragger", "bloater", "spitter", "riot", "screamer"]},
 	{"id": "mall", "name": "Dead Mall", "vi": "Thương Xá Chết", "el": FIRE, "alpha": "butcher", "rule_vi": "Mất điện từng khu, đạn lửa soi sáng", "rule_en": "Blackouts; fire rounds light the way", "sky": Color("e08a5a"), "zeds": []},
 	{"id": "lockdown", "name": "Lockdown", "vi": "Khu Phong Tỏa", "el": ELEC, "alpha": "warden", "rule_vi": "Cửa song sắt đóng mở theo nhịp", "rule_en": "Gates open and close on a beat", "sky": Color("8fb4d9"), "zeds": []},
 	{"id": "silence", "name": "White Silence", "vi": "Lặng Trắng", "el": ICE, "alpha": "iceking", "rule_vi": "Đứng yên lâu bị cóng", "rule_en": "Stand still too long and you freeze", "sky": Color("cfe6f5"), "zeds": []},
@@ -123,6 +127,7 @@ const MISSIONS := [
 	{"id": "alpha", "vi": "Alpha", "en": "Alpha"},
 ]
 const LAUNCH_REGIONS := 5
+const BUILT_STAGES := 10     # stages that have their ground and cast today
 
 
 func hero(id: String) -> Dictionary:
@@ -163,3 +168,95 @@ func gun_power(lv: int, tier: int) -> float:
 
 func hero_power(lv: int) -> float:
 	return 1.0 + (lv - 1) * 0.035
+
+
+# ------------------------------------------------------------------ variant rules: wild path, daily, weekly, nightmare
+const RULES := [
+	{"id": "horde", "vi": "Bầy đông hơn 40%", "en": "40% more infected"},
+	{"id": "tough", "vi": "Zombie trâu hơn 50%", "en": "Infected have 50% more health"},
+	{"id": "fast", "vi": "Zombie nhanh hơn 25%", "en": "Infected move 25% faster"},
+	{"id": "elites", "vi": "Tinh anh nhiều gấp bốn", "en": "Four times the elites"},
+	{"id": "fragile", "vi": "Bạn nhận thêm 40% sát thương", "en": "You take 40% more damage"},
+	{"id": "slowswap", "vi": "Đổi súng hồi 5 giây", "en": "The swap takes 5 seconds"},
+	{"id": "nomed", "vi": "Không rớt túi máu", "en": "No medkits drop"},
+	{"id": "shortmark", "vi": "Dấu hệ chỉ còn 2 giây", "en": "Marks last 2 seconds"},
+	{"id": "bloat", "vi": "Xác trương ở khắp nơi", "en": "Bloaters everywhere"},
+]
+
+# cards picked inside a stage: twice a stage, one of three, gone when the stage ends
+const CARDS := [
+	{"id": "rate", "vi": "Tay nhanh", "en": "Quick hands", "d_vi": "Bắn nhanh hơn 18%", "d_en": "Fire 18% faster", "stack": true, "art": "form1"},
+	{"id": "dmg", "vi": "Đạn nặng", "en": "Heavy rounds", "d_vi": "Sát thương súng +18%", "d_en": "Gun damage +18%", "stack": true, "art": "form2"},
+	{"id": "reload", "vi": "Nạp liền tay", "en": "Fast reload", "d_vi": "Nạp đạn nhanh hơn 35%", "d_en": "Reload 35% faster", "stack": false, "art": "form0"},
+	{"id": "swap", "vi": "Cổ tay dẻo", "en": "Loose wrist", "d_vi": "Đổi súng hồi nhanh hơn 0,6 giây", "d_en": "The swap comes back 0.6 s sooner", "stack": false, "art": "bolt"},
+	{"id": "react", "vi": "Chất xúc tác", "en": "Catalyst", "d_vi": "Phản ứng mạnh hơn 30%", "d_en": "Reactions hit 30% harder", "stack": true, "art": "el1"},
+	{"id": "mark", "vi": "Dấu bám lâu", "en": "Lasting marks", "d_vi": "Dấu hệ giữ thêm 2 giây", "d_en": "Marks last 2 seconds longer", "stack": false, "art": "el0"},
+	{"id": "hp", "vi": "Da dày", "en": "Thick skin", "d_vi": "Máu tối đa +25%, hồi ngay 25%", "d_en": "Max health +25%, heal 25% now", "stack": true, "art": "heart"},
+	{"id": "speed", "vi": "Chân nhẹ", "en": "Light feet", "d_vi": "Chạy nhanh hơn 10%", "d_en": "Move 10% faster", "stack": false, "art": "form4"},
+	{"id": "med", "vi": "Túi cứu thương", "en": "Field kit", "d_vi": "Túi máu rớt nhiều gấp ba", "d_en": "Three times the medkits", "stack": false, "art": "heart"},
+	{"id": "scrap", "vi": "Nhặt nhạnh", "en": "Scavenger", "d_vi": "Phế liệu của ải +40%", "d_en": "Stage scrap +40%", "stack": false, "art": "star"},
+	{"id": "ult", "vi": "Nạp nhanh", "en": "Quick charge", "d_vi": "Chiêu cuối cần ít hơn 3 phản ứng", "d_en": "The ultimate needs 3 fewer reactions", "stack": false, "art": "star"},
+	{"id": "wave", "vi": "Sóng đổi súng", "en": "Swap shockwave", "d_vi": "Mỗi lần đổi súng đánh bật zombie quanh bạn", "d_en": "Every swap blasts the infected around you", "stack": false, "art": "form3"},
+	{"id": "leech", "vi": "Hút sinh lực", "en": "Leech", "d_vi": "Mỗi phản ứng hồi 1,5% máu", "d_en": "Every reaction heals 1.5% health", "stack": false, "art": "el3"},
+	{"id": "hunter", "vi": "Thợ săn", "en": "Hunter", "d_vi": "Tinh anh và trùm nhận thêm 25% sát thương", "d_en": "Elites and bosses take 25% more damage", "stack": true, "art": "el2"},
+]
+
+# what an elite can carry; ten kept from the old thirty-two, five built so far
+const TRAITS := [
+	{"id": "armored", "vi": "Bọc giáp", "en": "Armoured", "d_vi": "Chỉ hệ điểm yếu mới gây đủ sát thương", "d_en": "Only its weak element hurts it fully"},
+	{"id": "regen", "vi": "Tái sinh", "en": "Regrowing", "d_vi": "Hồi máu liên tục", "d_en": "Heals all the time"},
+	{"id": "burst", "vi": "Phát nổ", "en": "Bursting", "d_vi": "Chết thì nổ axit", "d_en": "Bursts into acid when it dies"},
+	{"id": "caller", "vi": "Gọi bầy", "en": "Caller", "d_vi": "Gọi thêm zombie", "d_en": "Calls more infected"},
+	{"id": "berserk", "vi": "Cuồng bạo", "en": "Berserk", "d_vi": "Dưới nửa máu thì lao nhanh", "d_en": "Rushes when under half health"},
+]
+
+# a carrier's load: the gun in hand grows a piece of the infected until the stage ends
+const MUTS := [
+	{"id": "heart", "vi": "Tim đập", "en": "Beating heart", "d_vi": "Bắn nhanh hơn 30%", "d_en": "Fires 30% faster", "col": Color("ff4a5a")},
+	{"id": "spikes", "vi": "Gai xương", "en": "Bone spikes", "d_vi": "Sát thương +30%", "d_en": "Damage +30%", "col": Color("f2e6c8")},
+	{"id": "claw", "vi": "Móng vuốt", "en": "Claws", "d_vi": "Nạp đạn nhanh gấp đôi", "d_en": "Reloads twice as fast", "col": Color("a8e62e")},
+]
+
+# the two ways of an ultimate, chosen at the breakthrough of level 40
+const ULT_BRANCH := {
+	"striker": [["Hạ địch là đầy đạn", "A kill refills the magazine"], ["Thêm 25% chí mạng", "25% more critical hits"]],
+	"engineer": [["Ụ khiên: miễn sát thương 3 giây", "Shield post: no damage for 3 seconds"], ["Ụ tên lửa: dội 6 quả", "Rocket post: six rockets fall"]],
+	"medic": [["Giảm 40% sát thương nhận", "Take 40% less damage"], ["Sát thương +30% khi chiêu chạy", "Damage +30% while it runs"]],
+	"juggernaut": [["Đẩy xa và hồi 25% máu", "Push far and heal 25%"], ["Sóng phản công mạnh gấp 2,5", "A counter blast 2.5 times as strong"]],
+	"sniper": [["Mọi phát đều xuyên cả hàng", "Every shot pierces the line"], ["Chiêu kéo dài thêm 3 giây", "It lasts 3 seconds longer"]],
+	"ghost": [["Để lại thêm một mồi nhử", "Leaves one more decoy"], ["Sát thương +45% khi chiêu chạy", "Damage +45% while it runs"]],
+	"demolitionist": [["Bom rơi xa và nhiều hơn", "More bombs, over a wider field"], ["Mỗi quả nổ hai lần", "Every bomb goes off twice"]],
+	"necromancer": [["Thêm 4 tay sai", "Four more minions"], ["Trói trùm 3 giây", "Binds a boss for 3 seconds"]],
+}
+
+# a gun of the Gold tier is alive: one of two hungers
+const LIVING := [
+	{"vi": "Háu đói", "en": "Ravenous", "d_vi": "Mỗi lần hạ địch trả lại 2 viên đạn", "d_en": "Every kill gives back 2 rounds"},
+	{"vi": "Cộng sinh", "en": "Symbiote", "d_vi": "6 phát đầu sau khi đổi súng mạnh hơn 60%", "d_en": "The first 6 shots after a swap hit 60% harder"},
+]
+
+
+func rule(id: String) -> Dictionary:
+	for r in RULES:
+		if r.id == id:
+			return r
+	return RULES[0]
+
+
+func card(id: String) -> Dictionary:
+	for c in CARDS:
+		if c.id == id:
+			return c
+	return CARDS[0]
+
+
+## Two rules out of a number: the same for everybody on the same day or week.
+func rules_of(seed_n: int, count := 2) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_n * 2654435761 + 97
+	var ids := []
+	while ids.size() < count:
+		var id: String = RULES[r.randi() % RULES.size()].id
+		if not (id in ids):
+			ids.append(id)
+	return ids

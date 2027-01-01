@@ -252,7 +252,7 @@ func _process(dt: float) -> void:
 	var k := battle.hp / battle.max_hp
 	_hp_show = lerpf(_hp_show, k, 1.0 - exp(-10.0 * dt))
 	hp_bar.value = _hp_show
-	hp_text.text = "%d / %d" % [int(ceilf(battle.hp)), int(battle.max_hp)]
+	hp_text.text = "%d / %d" % [int(ceilf(battle.hp)), int(ceilf(battle.max_hp))]
 	var fill: StyleBoxFlat = hp_bar.get_theme_stylebox("fill")
 	fill.bg_color = Kit.GREEN if k > 0.5 else (Kit.AMBER if k > 0.25 else Kit.RED)
 	fill.border_color = fill.bg_color.darkened(0.3)

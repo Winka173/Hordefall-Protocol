@@ -1,37 +1,49 @@
-# Bản mobile: trạng thái làm việc (cập nhật 2027-01-01, tối)
+# Bản mobile: trạng thái làm việc (cập nhật 2027-01-01, đêm)
 
-Yêu cầu của chủ dự án (01/01/2027): làm lại toàn bộ art rồi làm gameplay theo `docs/Hordefall Protocol hướng thiết kế bản mobile.md`. Được dùng mọi công cụ, Meshy, Tripo, kho `F:\RigLibrary`. Ổ C gần đầy: đồ nặng để ổ F hoặc G. Góp ý đã nhận: mỗi súng phải có cách cầm riêng (đã làm, `mobile/src/hold.gd`).
+Yêu cầu của chủ dự án (01/01/2027): làm lại toàn bộ art rồi làm gameplay theo `docs/Hordefall Protocol hướng thiết kế bản mobile.md`; "tiếp tục tới khi xong mọi task"; về content "cho bạn mọi quyền, muốn thêm gì thì thêm"; chạy thử phải ẩn cửa sổ. Ổ C gần đầy: đồ nặng để ổ F hoặc G.
 
 ## Quyết định
 
-- Dự án Godot 4.7.2 mới ở `mobile/` (dọc 1080×1920, GL Compatibility). `game/` là bản PC, không sửa. `mobile/.godot` là junction sang `F:\HordefallAssets\godot_cache\mobile`.
-- Art: ảnh concept (Meshy text-to-image, nano-banana-3) → Meshy image-to-3D có texture → rig Meshy `unity_humanoid` → clip lấy từ `F:\RigLibrary\01-Meshy`, chuyển bằng Blender. Ảnh concept dùng làm ảnh 2D của UI.
-- Tay cầm súng: `Hold` (SkeletonModifier3D) giải hai tay theo điểm cầm của từng súng; chân giữ clip.
-- Màn hình Control phải nằm trong CanvasLayer (`main.ui`); trong cây, `set_anchors_preset` không đổi kích thước, dùng `set_anchors_and_offsets_preset`.
+- Dự án Godot 4.7.2 ở `mobile/` (dọc 1080×1920, GL Compatibility). `game/` là bản PC, không sửa. `mobile/.godot` là junction sang `F:\HordefallAssets\godot_cache\mobile`.
+- Art: ảnh concept (Meshy text-to-image) → Meshy image-to-3D → rig `unity_humanoid` → clip từ `F:\RigLibrary\01-Meshy` chuyển bằng Blender. Ảnh concept dùng làm ảnh 2D của UI.
+- Súng là con của Skeleton3D (`rig.equip`), `Hold` đặt `n.transform` trong hệ khung xương. Đừng quay lại `top_level`: ở menu súng sẽ rời tay khi tướng xoay.
+- Từ khóa `trait` bị GDScript giữ chỗ: đặc tính tinh anh tên là `perk`.
+- Thêm file có `class_name` thì chạy `--headless --import` một lần để Godot đăng ký lớp.
+- Chỉ xây vùng 1 (`D.BUILT_STAGES = 10`). Thiết kế tự ghi: cho người thật thử vùng 1 trước khi làm vùng 2, 3.
 
-## Nơi để đồ
+## Công cụ
 
-- `F:\HordefallAssets\`: `concepts/` ảnh, `cache/cloud3d/` model Meshy, `logs/cloud3d_cost.jsonl`, `jobs/`, `qa/` ảnh chụp thử, `dl_itch/` bộ CC0 Quaternius (chưa dùng).
-- Meshy: `F:\HordefallAssets\tools\c3d.sh <cloud3d|meshy_img|batch3d> ...`, chiến dịch `hordefall_mobile`, trần 2000 credit, đã dùng khoảng 1700.
-- Blender 4.5.9: `C:\Users\Winka\.cache\runavelle-tools\blender\blender-4.5.9-windows-x64\blender.exe`; Godot: `C:\Users\Winka\.cache\runavelle-tools\godot\Godot_v4.7.2-stable_win64_console.exe`.
-- Công cụ: `tools/mobile/pack.py` + `assets.json` (đóng gói model), `retarget.py` + `clips_hero.json`, `clips_zed.json` (clip), `art2d.py` (ảnh 2D).
-- Chạy thử có ảnh: `timeout 60 <godot> --path mobile --resolution 720x1280 -- --qa=<play|ui|holds|cast|props> --save=qa [--stage=N --guns=a,b --hero=id --speed=5 --lv=N]`. Luôn dùng `timeout`; lỗi script làm game treo chứ không thoát.
+- Chạy thử ẨN: `sh /f/HordefallAssets/qa/hg.sh <giây> <tên log> "<tham số engine> -- --qa=<tên> --save=<tên>" [ENV=1]`. QA: `play` (`--stage --lv --speed --mode=elite|night|daily|weekly|endless --rules=a,b --wild`), `ui`, `ui2`, `ads`, `boot`, `holds`, `menu_hold`, `cast`, `props`. 10 ải: `sh /f/HordefallAssets/qa/run10.sh`. `HF_HURT=1` in từng đòn trúng tướng.
+- Meshy: `sh /f/HordefallAssets/tools/c3d.sh <meshy_img|batch3d|cloud3d> ...`, chiến dịch `hordefall_mobile`, trần 2000, khoảng 1.870 sau lô C (`jobs/batch_c*.json`: zed_spitter, zed_riot, zed_screamer, alpha_butcher).
+- Đóng gói model: `tools/mobile/pack.py` + `assets.json`; clip: `retarget.py`; ảnh 2D: `art2d.py`. Blender 4.5.9 và Godot ở `C:\Users\Winka\.cache\runavelle-tools\`.
+- Ảnh thử: `F:\HordefallAssets\qa`. Ảnh cửa hàng: `store/metadata/android/{vi,en-US}/images/` (đã có icon, featureGraphic; chưa có phoneScreenshots).
 
 ## Mã nguồn `mobile/src`
 
-`data.gd` bảng số liệu (D), `g.gd` bản lưu (G), `tr.gd` hai ngôn ngữ (T), `sfx.gd`, `kit.gd` bộ giao diện, `glyph.gd` biểu tượng vẽ, `rig.gd` nhân vật + clip dùng chung, `hold.gd` cách cầm súng, `arena.gd` cảnh ải (mới có vùng 1), `fx.gd` hiệu ứng, `battle.gd` trận đánh, `hud.gd`, `shell.gd` sảnh + trang chủ + cài đặt, `heroes.gd`, `armory.gd`, `stages.gd`, `result.gd`, `showcase.gd` tướng 3D trong UI, `main.gd`.
+`data.gd` (D: bảng số, RULES, CARDS, TRAITS, MUTS, ULT_BRANCH, LIVING), `g.gd` (G: bản lưu, ngày, tuần, nhiệm vụ), `battle.gd` (trận; `setup([n, opt])`, opt = mode, rules, boss, wild), `quests.gd`, `stages.gd` (3 mức khó + 3 chế độ), `heroes.gd`, `armory.gd`, `result.gd`, `shell.gd`, `hud.gd`, `rig.gd`, `hold.gd`, `arena.gd`, `fx.gd`, `kit.gd`, `main.gd`. Của agent phát hành: `cloud.gd`, `market.gd`, `shop.gd`, `account.gd`.
 
-## Hai agent Sonnet (đã xong 01/01/2027)
+## Đã xong
 
-- Phát hành: viết `mobile/src/{cloud,market,shop,account}.gd`, `mobile/addons/`, `mobile/export_presets.cfg`, `backend/`, `tools/play/`, `store/`, `doc/RELEASE_STATE.md`. Supabase ref `eebyhdrgdijvtumbpjui`. AAB thử ở `F:\HordefallAssets\release\out\` (cũ, phải build lại). Chưa tạo gì trên Play Console, Google Cloud, winka-studio. Chờ chủ app duyệt: bảng 7 gói tiền, tạo app Play `com.apps.winka.hordefall`, OAuth Google, trang web, commit và push.
-- So sánh content: `docs/So-sanh-luong-content-mobile.md` (9 game). Đề xuất lớn cần chủ dự án quyết: chọn thẻ trong trận, chế độ Vô tận và trùm tuần lúc ra mắt, thêm loại zombie và trùm.
+- Art vùng 1: 8 tướng, 6 zombie, Khổng Thú, người sống sót, 10 súng, 14 vật thể, icon app.
+- Trận: kéo để đi, tự bắn, đổi súng, 6 phản ứng, 5 dạng, chiêu cuối, 10 kiểu nhiệm vụ, trụ 20 giây.
+- Thêm 01/01 tối: chọn thẻ trong trận (2 lần mỗi ải, 14 thẻ), hai lối rẽ ở ải 2 và 3, kẻ mang đồ và 3 đột biến súng, 5 đặc tính tinh anh, 9 luật biến thể, mức Tinh anh và Ác mộng, thử thách ngày, trùm tuần, Vô tận, điểm danh 7 ngày + nhiệm vụ ngày/tuần + rương sao, nhánh chiêu cuối (đột phá cấp 40), Súng Sống (bậc Vàng), mua súng sớm bằng kim cương, hồi sinh và nhân đôi bằng quảng cáo.
+- Đã commit và push tới `bd65bed`. Mọi thứ sau đó CHƯA commit.
 
-## Tiến độ
+## Đang làm
 
-- [x] 16 nhân vật (8 tướng, 6 zombie + Alpha Khổng Thú, người sống sót), 10 súng, 14 vật thể vùng 1, texture đất, biểu tượng, ảnh nền, icon app (`mobile/icon.png`, `store/art/icon_512.png`)
-- [x] Trận đánh: kéo để đi, tự ngắm tự bắn, đổi súng hồi 3 giây, dấu hệ, 6 phản ứng, 5 dạng, chiêu cuối chung nút, 8 kiểu đổi súng của tướng, tinh anh có điểm yếu, ngắt đòn, súng nhặt tạm, vật nổ, 10 kiểu nhiệm vụ, trụ 20 giây chờ trực thăng
-- [x] UI: sảnh, tướng, súng, ải, tóm tắt trước ải, kết quả, cài đặt (tiếng Việt và Anh)
-- [x] Nối Market và Cloud: nhân đôi phế liệu và `after_result()` ở `result.gd`, hồi sinh ở `battle.gd` (`_fall`, `_ask_revive`), tín hiệu `adopted`/`conflict` ở `main.gd`. Kiểm bằng `--qa=ads` (cửa hàng giả): 11/11 qua
-- [x] Cân bằng vùng 1 bằng bot (`sh F:\HordefallAssets\qa\run10.sh`, cấp = số ải, tốc độ 5): ải 1 đến 9 thắng, dài 90 đến 140 giây. Trận Alpha: máu ×0,75, 2 lính nền, medkit mỗi 1/3 máu, ngắm ưu tiên trùm. Bot thua Alpha ở cấp 10 (2 trên 3 lượt), thắng ở cấp 13 trong 122 giây; bot né kém nên cần người thật thử. `HF_HURT=1` in từng đòn trúng tướng
-- [ ] Chưa làm: vùng 2 đến 8, hai lối rẽ, đột biến tạm, hướng dẫn 3 ải đầu, thử thách ngày, ải tinh anh, nhánh chiêu cuối, Súng Sống, trại trú ẩn, chỗ tiêu kim cương, ảnh cửa hàng (feature, ảnh chụp)
-- [ ] Chưa thử trên điện thoại thật, chưa người thật chơi thử cân bằng; chưa commit gì
+- Lô C Meshy đã vào game: Kẻ Phun Axit, Kẻ Cầm Khiên, Kẻ Gào (ra từ ải 5 đến 7, số lượng nhỏ, không ra ở ải Alpha; khiên không ra ở ải chạy trốn) và trùm Đồ Tể (trùm tuần, Vô tận). Tổng Meshy khoảng 1.888 trên trần 2.000.
+- Bot (cấp = số ải, tốc độ 5): ải 1 đến 9 thắng, ải Alpha thắng 3/3 lượt trong khoảng 150 giây. Đồ Tể trùm tuần ở cấp 12: thắng sau 260 giây.
+- Camera trận trùm đóng khung cả tướng lẫn trùm. Lỗi súng rời tay ở menu đã sửa (`qa/menu_hold.gd`).
+- Ảnh cửa hàng đủ: icon, featureGraphic, 8 ảnh chụp mỗi ngôn ngữ. AAB mới: `F:\HordefallAssets\release\out\Hordefall.aab` (21:53 ngày 01/01, 134 MB).
+- Agent Sonnet giai đoạn 3 đang chạy: tải AAB lên kênh thử kín dạng nháp, tạo 7 gói, đẩy trang cửa hàng, nhóm thử, khai báo "Tư cách người bán". KHÔNG gửi duyệt: hỏi chủ app trước. Sửa game sau mốc này thì phải build lại và tăng mã phiên bản.
+- Chờ chủ app trả lời: gửi duyệt kênh thử kín; commit và push phần làm sau `bd65bed`.
+
+## Phát hành (xem `doc/RELEASE_STATE.md`)
+
+- Xong: web winka.top, OAuth Google + Supabase, app Play `com.apps.winka.hordefall` với 10 khai báo.
+- Còn: tải AAB lên kênh thử kín, tạo 7 gói (`make_products.py --create`, cần AAB trước), trang cửa hàng (`play.py listing --images`), 2 nhóm thử. Hỏi chủ app trước khi "gửi duyệt". Chủ app tự làm khai báo "Tư cách người bán".
+
+## Chưa làm, chưa kiểm
+
+- Vùng 2 đến 8, trại trú ẩn, mùa. Ải Alpha: bot thua ở cấp 10, thắng ở cấp 13; cần người thật thử.
+- Chưa thử điện thoại thật, FPS Android, quảng cáo thật, mua thật, đăng nhập Google trọn vòng.

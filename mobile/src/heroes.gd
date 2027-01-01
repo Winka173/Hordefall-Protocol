@@ -33,7 +33,7 @@ func _ready() -> void:
 	add_child(sc)
 	strip = Kit.hbox(12)
 	sc.add_child(Kit.margin(strip, 24, 6, 24, 6))
-	var panel := Kit.panel(Color(0.07, 0.08, 0.12, 0.94), 26, 3, Color(1, 1, 1, 0.1))
+	var panel := Kit.panel(Color(0.124, 0.128, 0.108, 0.94), 26, 3, Color(1, 1, 1, 0.1))
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.offset_top = 806
 	panel.offset_left = 24
@@ -60,7 +60,7 @@ func _fill() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		var on: bool = h.id == pick
 		for s in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(s, Kit.box(Color(0.08, 0.09, 0.13), 66, 6 if on else 3, h.col if st.own else Kit.LINE, false))
+			b.add_theme_stylebox_override(s, Kit.box(Color(0.139, 0.144, 0.121), 66, 6 if on else 3, h.col if st.own else Kit.LINE, false))
 		var p := Kit.pic("face_hero_" + h.id, Vector2(112, 112))
 		p.position = Vector2(10, 10)
 		p.size = Vector2(112, 112)
@@ -115,6 +115,36 @@ func _fill() -> void:
 		info.add_child(br)
 	elif st.own:
 		info.add_child(Kit.label(T.t("Chiêu cuối rẽ hai nhánh khi đột phá ở cấp 40.", "The ultimate splits in two at the level 40 breakthrough."), 24, Kit.DIM, "body"))
+	# the other outfit
+	if st.own and D.SKINS.has(pick) and ResourceLoader.exists("res://art/chars/hero_%s_s1.glb" % pick):
+		var sk := Kit.hbox(12)
+		var base := Kit.button(T.t("TRANG PHỤC GỐC", "FIRST OUTFIT"), "go" if int(st.get("skin", 0)) == 0 else "dark", 26, Vector2(0, 84))
+		base.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		base.pressed.connect(func():
+			st["skin"] = 0
+			G.save()
+			_fill())
+		sk.add_child(base)
+		var owned: bool = st.get("skin_own", false)
+		var sname: String = T.t(D.SKINS[pick][0], D.SKINS[pick][1]).to_upper()
+		var alt := Kit.button(sname if owned else "%s  ·  %d" % [sname, D.SKIN_PRICE], ("go" if int(st.get("skin", 0)) == 1 else "dark") if owned else "blue", 26, Vector2(0, 84))
+		alt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		alt.name = "skin"
+		if not owned:
+			alt.icon = Kit.tex("ico_gem")
+			alt.expand_icon = true
+			alt.add_theme_constant_override("icon_max_width", 40)
+			alt.disabled = not G.can_pay("gem", D.SKIN_PRICE)
+		alt.pressed.connect(func():
+			if not owned:
+				G.add("gem", -D.SKIN_PRICE)
+				st["skin_own"] = true
+				Sfx.play("levelup")
+			st["skin"] = 1
+			G.save()
+			_fill())
+		sk.add_child(alt)
+		info.add_child(sk)
 	# four choices
 	var nodes := Kit.hbox(12)
 	for i in 4:
@@ -143,7 +173,7 @@ func _fill() -> void:
 	var act := Kit.hbox(14)
 	if st.own:
 		var cap: int = RANK_CAP[st.rank]
-		if st.lv >= cap and st.rank < 2:
+		if st.lv >= cap and st.rank < 4:
 			var cost: int = st.rank + 1
 			var bt := Kit.button(T.t("ĐỘT PHÁ  ·  %d lõi", "BREAK THROUGH  ·  %d cores") % cost, "blue", 34)
 			bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL

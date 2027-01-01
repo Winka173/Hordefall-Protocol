@@ -7,6 +7,7 @@ var rig: Rig
 var cam: Camera3D
 var hero_id := ""
 var gun_id := ""
+var body_name := ""
 var spin := 0.0
 var _drag := false
 var zoom := 1.0
@@ -55,15 +56,20 @@ func _frame() -> void:
 
 
 func show_hero(id: String, gun := "") -> void:
-	if id == hero_id and gun == gun_id:
+	var body: String = G.hero_model(id) if G.s.heroes.has(id) else "hero_" + id
+	if id == hero_id and gun == gun_id and body == body_name:
 		return
+	body_name = body
 	hero_id = id
 	gun_id = gun
 	if rig:
 		rig.queue_free()
-	rig = Rig.make("hero_" + id, "hero")
+	rig = Rig.make(body, "hero")
 	vp.add_child(rig)
 	rig.play("relax", 0.0)
+	var rank: int = int(G.s.heroes[id].rank) if G.s.heroes.has(id) else 0
+	if rank > 0:
+		rig.inst("edge", Color(Kit.TIER[mini(rank, 3)], 0.65))
 	rig.rotation.y = 0.35
 	if gun != "":
 		rig.equip(gun, D.hero(id).h)

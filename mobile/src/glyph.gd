@@ -23,7 +23,7 @@ func _draw() -> void:
 	var c := size * 0.5
 	var r := minf(size.x, size.y) * 0.5
 	if disc:
-		draw_circle(c, r, Color(0.05, 0.06, 0.09, 0.9))
+		draw_circle(c, r, Color(0.093, 0.096, 0.081, 0.9))
 		draw_arc(c, r - 1.5, 0, TAU, 40, col, maxf(2.0, r * 0.09), true)
 	paint(self, kind, index, c, r * (0.62 if disc else 0.95), col)
 

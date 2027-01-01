@@ -51,7 +51,7 @@ func _head(text: String) -> void:
 
 
 func _row(art: String, title: String, note: String, action: String, on: bool, run: Callable) -> void:
-	var p := Kit.panel(Color(0.08, 0.09, 0.13, 0.94), 22, 3, Color(1, 1, 1, 0.12))
+	var p := Kit.panel(Color(0.139, 0.144, 0.121, 0.94), 22, 3, Color(1, 1, 1, 0.12))
 	var h := Kit.hbox(18)
 	p.add_child(Kit.margin(h, 18, 16, 18, 16))
 	h.add_child(Kit.pic(art, Vector2(110, 110)))

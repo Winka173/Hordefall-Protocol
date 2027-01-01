@@ -9,7 +9,7 @@ var leaving := false
 func _ready() -> void:
 	layer = 20
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.05, 0.0)
+	dim.color = Color(0.03, 0.03, 0.025, 0.0)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	dim.create_tween().tween_property(dim, "color:a", 0.82, 0.4)
@@ -58,7 +58,7 @@ func _ready() -> void:
 	if mode == "":
 		v.add_child(stars)
 	# earnings
-	var panel := Kit.panel(Color(0.07, 0.08, 0.12, 0.95), 26, 3, Color(1, 1, 1, 0.12))
+	var panel := Kit.panel(Color(0.124, 0.128, 0.108, 0.95), 26, 3, Color(1, 1, 1, 0.12))
 	var pv := Kit.vbox(14)
 	panel.add_child(Kit.margin(pv, 30, 20, 30, 24))
 	var row := Kit.hbox(12)

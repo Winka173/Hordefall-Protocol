@@ -45,6 +45,8 @@ func _ready() -> void:
 	G.s.heroes.striker.rank = 2
 	G.s.heroes.striker.ult = 1
 	G.quest_add({"wins": 3, "kills": 260, "reacts": 12, "good": 9, "boss": 1})
+	G.s.seen = {"walker": 412, "runner": 96, "bloater": 31, "spitter": 12, "brute": 2, "colossus": 1}
+	G.s.rescued = {"6": true, "elite6": true, "16": true}
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--lang="):
 			T.lang = a.trim_prefix("--lang=")
@@ -59,13 +61,41 @@ func _ready() -> void:
 	await wait(0.3)
 	btn(main.screen, "d0").pressed.emit()
 	await wait(0.3)
-	btn(main.screen, "c0").pressed.emit()
+	btn(main.screen, "c0_0").pressed.emit()
 	await wait(0.3)
 	check(int(G.s.gem) == gems + 4, "check-in and a daily job paid 4 gems: %d -> %d" % [gems, int(G.s.gem)])
 	check(int(G.s.scrap) == 18450 + 300, "the first star chest paid scrap")
 	check(btn(main.screen, "in0").disabled and btn(main.screen, "d0").disabled, "nothing pays twice")
+	main.screen.close_popup()
+	btn(main.screen, "camp").pressed.emit()
+	await shot("camp")
+	check(G.camp(0) and G.camp(1) and not G.camp(2), "three rescued: workshop and infirmary open, job board shut")
+	main.screen.close_popup()
+	btn(main.screen, "notes").pressed.emit()
+	await shot("notebook")
+	main.screen.close_popup()
+	btn(main.screen, "range").pressed.emit()
+	await wait(3.0)
+	var rb: Battle = main.screen
+	check(rb.opt.get("mode", "") == "range" and rb.zeds.size() > 0, "the range has targets: %d" % rb.zeds.size())
+	var hp0: float = rb.hp
+	rb.hurt_hero(50.0, rb.hpos)
+	check(rb.hp == hp0, "nothing hurts on the range")
+	await shot("range")
+	rb.finish(false)
+	await wait(0.6)
+	check(not (main.screen is Battle), "leaving the range goes back to the camp")
 	main.go("shell", "heroes")
 	await shot("heroes")
+	check(btn(main.screen, "skin") != null, "the hero screen offers the other outfit")
+	G.s.gem = 400
+	main.go("shell", "home")
+	main.go("shell", "heroes")
+	await wait(0.5)
+	btn(main.screen, "skin").pressed.emit()
+	await shot("heroes_skin")
+	check(G.s.heroes.striker.skin_own and int(G.s.heroes.striker.skin) == 1 and int(G.s.gem) == 400 - D.SKIN_PRICE, "the outfit was bought and put on")
+	check(G.hero_model("striker") == "hero_striker_s1", "the fight will use the new body")
 	main.go("shell", "armory")
 	await shot("armory")
 	main.go("shell", "stages")

@@ -27,9 +27,9 @@ func _ready() -> void:
 	add_child(bg)
 	var shade := TextureRect.new()
 	var g := Gradient.new()
-	g.set_color(0, Color(0.03, 0.04, 0.07, 0.72))
-	g.set_color(1, Color(0.03, 0.04, 0.07, 0.96))
-	g.add_point(0.45, Color(0.03, 0.04, 0.07, 0.35))
+	g.set_color(0, Color(0.04, 0.04, 0.034, 0.72))
+	g.set_color(1, Color(0.04, 0.04, 0.034, 0.96))
+	g.add_point(0.45, Color(0.04, 0.04, 0.034, 0.35))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_to = Vector2(0, 1)
@@ -85,10 +85,8 @@ func _nav() -> void:
 	var back := Panel.new()
 	back.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	back.offset_top = -176
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.09, 0.96)
-	sb.border_width_top = 3
-	sb.border_color = Color(1, 1, 1, 0.1)
+	var sb := Kit.box(Color(0.1, 0.1, 0.085, 0.98), 0)
+	sb.tape = 12.0
 	back.add_theme_stylebox_override("panel", sb)
 	add_child(back)
 	nav = Kit.hbox(0)
@@ -195,6 +193,15 @@ func _home() -> Control:
 	qb.name = "quests"
 	qb.pressed.connect(func(): Quests.open(self))
 	root.add_child(qb)
+	var more := [["camp", T.t("TRẠI (%d)", "SHELTER (%d)") % G.survivors(), camp_sheet], ["notes", T.t("SỔ TAY", "NOTEBOOK"), notebook],
+		["range", T.t("BÃI THỬ", "RANGE"), func(): main.battle(1, {"mode": "range"})]]
+	for i in more.size():
+		var mb := Kit.button(more[i][1], "dark", 28, Vector2(220, 74))
+		mb.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		mb.position = Vector2(-250, 270 + i * 86)
+		mb.name = more[i][0]
+		mb.pressed.connect(more[i][2])
+		root.add_child(mb)
 	# the pair of guns
 	var pair := Kit.hbox(14)
 	pair.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -209,7 +216,7 @@ func _home() -> Control:
 	var n: int = mini(int(G.s.cleared) + 1, D.BUILT_STAGES)
 	var st := D.stage(n)
 	var reg: Dictionary = D.REGIONS[st.region]
-	var card := Kit.panel(Color(0.07, 0.08, 0.12, 0.92), 26, 3, Color(1, 1, 1, 0.12))
+	var card := Kit.panel(Color(0.124, 0.128, 0.108, 0.92), 26, 3, Color(1, 1, 1, 0.12))
 	card.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	card.offset_left = 30
 	card.offset_right = -30
@@ -291,7 +298,7 @@ class GunView:
 func gun_card(id: String, slot := -1, small := false) -> Control:
 	var g := GunView.of(id)
 	var tier: Color = Kit.TIER[int(g.st.tier)]
-	var p := Kit.panel(Color(0.08, 0.09, 0.13, 0.92), 20, 3, tier.darkened(0.15))
+	var p := Kit.panel(Color(0.139, 0.144, 0.121, 0.92), 20, 3, tier.darkened(0.15))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var h := Kit.hbox(10)
 	p.add_child(Kit.margin(h, 14, 8, 14, 8))
@@ -320,7 +327,7 @@ func gun_card(id: String, slot := -1, small := false) -> Control:
 func sheet(title: String) -> VBoxContainer:
 	close_popup()
 	popup = ColorRect.new()
-	(popup as ColorRect).color = Color(0.02, 0.03, 0.05, 0.8)
+	(popup as ColorRect).color = Color(0.03, 0.03, 0.025, 0.8)
 	popup.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(popup)
 	var c := CenterContainer.new()
@@ -339,6 +346,7 @@ func sheet(title: String) -> VBoxContainer:
 	x.pressed.connect(close_popup)
 	head.add_child(x)
 	v.add_child(head)
+	v.add_child(Kit.tape(14.0))
 	Kit.pop(p, 0.9, 0.2)
 	return v
 
@@ -351,10 +359,12 @@ func close_popup() -> void:
 
 func toast(text: String, col := Kit.TEXT) -> void:
 	var l := Kit.outline(Kit.label(text, 40, col, "title", HORIZONTAL_ALIGNMENT_CENTER), 10)
-	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	l.position = Vector2(size.x * 0.5 - 400, 230)
-	l.custom_minimum_size = Vector2(800, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(l)
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	l.offset_left = 60
+	l.offset_right = -60
+	l.position.y = 230
 	var t := l.create_tween()
 	t.tween_property(l, "position:y", 180.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_interval(1.1)
@@ -400,3 +410,63 @@ func settings() -> void:
 		acc.custom_minimum_size = Vector2(0, 300)
 		v.add_child(acc)
 	v.add_child(Kit.label("Hordefall Protocol %s" % ProjectSettings.get_setting("application/config/version"), 24, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
+
+
+## The shelter: everyone rescued lives here, and each few of them open a room.
+func camp_sheet() -> void:
+	var v: VBoxContainer = sheet(T.t("TRẠI TRÚ ẨN", "THE SHELTER"))
+	var n := G.survivors()
+	var info := Kit.label(T.t("Đã cứu %d người. Mỗi ải Giải cứu thắng lần đầu (ở mỗi mức khó) đưa thêm một người về trại.", "%d people rescued. Each Rescue stage won for the first time (on each difficulty) brings one more home.") % n, 28, Kit.TEXT, "body")
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(info)
+	var rooms := [[T.t("XƯỞNG SÚNG", "WORKSHOP"), T.t("Nâng cấp súng rẻ hơn 10%", "Gun levels cost 10% less"), "ico_scrap"],
+		[T.t("TRẠM Y TẾ", "INFIRMARY"), T.t("Mọi tướng thêm 8% máu", "Every hero has 8% more health"), "ico_medkit"],
+		[T.t("BÀN NHIỆM VỤ", "JOB BOARD"), T.t("Mỗi nhiệm vụ ngày thêm 1 kim cương", "Each daily job pays 1 more gem"), "ico_gem"]]
+	for i in rooms.size():
+		var open: bool = G.camp(i)
+		var p := Kit.panel(Color(0.186, 0.192, 0.162, 0.95) if open else Color(0.109, 0.112, 0.095, 0.95), 20, 3, Kit.GREEN if open else Kit.LINE)
+		var h := Kit.hbox(18)
+		p.add_child(Kit.margin(h, 22, 14, 22, 16))
+		var pic := Kit.pic(rooms[i][2], Vector2(84, 84))
+		pic.modulate = Color.WHITE if open else Color(0.35, 0.37, 0.42)
+		h.add_child(pic)
+		var tv := Kit.vbox(0)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_child(Kit.label(rooms[i][0], 38, Kit.TEXT if open else Kit.DIM, "title"))
+		tv.add_child(Kit.label(rooms[i][1], 26, Kit.TEXT if open else Kit.DIM, "body"))
+		h.add_child(tv)
+		h.add_child(Kit.label(T.t("ĐANG MỞ", "OPEN") if open else T.t("Cần %d người", "Needs %d people") % G.CAMP_NEED[i], 28, Kit.GREEN if open else Kit.AMBER, "title"))
+		v.add_child(p)
+
+
+## The notebook: every kind met so far, with a line on how to deal with it.
+func notebook() -> void:
+	var v: VBoxContainer = sheet(T.t("SỔ TAY", "NOTEBOOK"))
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 1180)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var list := Kit.vbox(10)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(list)
+	var met := 0
+	for kind: String in D.NOTES:
+		var d: Dictionary = D.ZEDS[kind]
+		var n: int = int(G.s.seen.get(kind, 0))
+		var known := n > 0
+		if known:
+			met += 1
+		var h := Kit.hbox(16)
+		var face := "face_" + str(d.model)
+		var pic := Kit.pic(face if ResourceLoader.exists("res://art/ui/%s.png" % face) else "ico_core", Vector2(108, 108))
+		pic.modulate = Color.WHITE if known else Color(0.093, 0.096, 0.081)
+		h.add_child(pic)
+		var tv := Kit.vbox(0)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_child(Kit.label((T.d(d).to_upper() + T.t("  ·  đã hạ %d", "  ·  %d killed") % n) if known else "? ? ?", 32, (Kit.RED.lightened(0.2) if d.get("big", false) else Kit.AMBER) if known else Kit.DIM, "title"))
+		var note := Kit.label(T.t(D.NOTES[kind][0], D.NOTES[kind][1]) if known else T.t("Chưa gặp.", "Not met yet."), 25, Kit.TEXT if known else Kit.DIM, "body")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tv.add_child(note)
+		h.add_child(tv)
+		list.add_child(h)
+	v.add_child(Kit.label(T.t("Đã gặp %d / %d loại", "%d of %d kinds met") % [met, D.NOTES.size()], 28, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))

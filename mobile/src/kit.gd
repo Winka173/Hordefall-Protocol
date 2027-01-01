@@ -1,19 +1,20 @@
 class_name Kit
 extends RefCounted
-## Look of the interface in one place: colours, fonts, chamfered panels, chunky buttons, small motions.
+## Look of the interface in one place: the hardware of a quarantine zone. Cut steel plates with rivets,
+## chipped warning paint, stencil lettering, warning tape; plus fonts, colours and small motions.
 ## Screens are laid out for a 1080 wide portrait canvas; the height grows with the phone.
 
-const BG := Color("0d0f15")
-const PANEL := Color("171b26")
-const PANEL_HI := Color("232a3a")
-const LINE := Color("39425a")
-const TEXT := Color("f4ecdb")
-const DIM := Color("98a2b8")
-const AMBER := Color("ffb52e")
-const AMBER_D := Color("b26a10")
-const RED := Color("e5533a")
-const GREEN := Color("58d67c")
-const BLUE := Color("4fb4ff")
+const BG := Color("100f0c")
+const PANEL := Color("2b2d27")
+const PANEL_HI := Color("42453b")
+const LINE := Color("6a6a58")
+const TEXT := Color("f3ead4")
+const DIM := Color("a8a491")
+const AMBER := Color("f7b21b")
+const AMBER_D := Color("a8660d")
+const RED := Color("d8452a")
+const GREEN := Color("7cc552")
+const BLUE := Color("4d9fd6")
 const GOLD := Color("ffd84a")
 const TIER := [Color("c9cfdb"), Color("58b4ff"), Color("b57bff"), Color("ffcc3e")]
 const TIER_VI := ["Trắng", "Xanh", "Tím", "Vàng"]
@@ -25,7 +26,7 @@ static var _tex := {}
 
 static func font(kind := "head") -> Font:
 	if not _fonts.has(kind):
-		var file: String = {"title": "BarlowCondensed-ExtraBold", "head": "BarlowCondensed-Bold",
+		var file: String = {"title": "BigShouldersStencil-ExtraBold", "head": "BarlowCondensed-Bold",
 			"num": "BarlowCondensed-SemiBold", "mid": "BarlowCondensed-Medium",
 			"body": "BeVietnamPro-Medium", "bold": "BeVietnamPro-SemiBold"}[kind]
 		_fonts[kind] = load("res://fonts/%s.ttf" % file)
@@ -41,15 +42,41 @@ static func tex(n: String) -> Texture2D:
 	return _tex[n]
 
 
-static func box(col: Color, radius := 18, border := 0, border_col := LINE, cut := true) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
+static func box(col: Color, radius := 18, border := 0, border_col := LINE, cut := true) -> Plate:
+	var s := Plate.new()
 	s.bg_color = col
-	s.set_corner_radius_all(radius)
-	s.corner_detail = 1 if cut else 8
+	s.radius = radius
+	s.cut = cut
 	s.set_border_width_all(border)
 	s.border_color = border_col
-	s.anti_aliasing = true
 	return s
+
+
+## the stock widgets that the screens do not dress themselves: scroll bars as a worn slider in a slot
+static func theme() -> Theme:
+	var th := Theme.new()
+	for bar in ["VScrollBar", "HScrollBar"]:
+		th.set_stylebox("scroll", bar, box(Color(0, 0, 0, 0.45), 4, 1, Color(0, 0, 0, 0.6)))
+		th.set_stylebox("scroll_focus", bar, box(Color(0, 0, 0, 0.45), 4, 1, Color(0, 0, 0, 0.6)))
+		for st in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			var g := box(AMBER_D if st == "grabber" else AMBER, 4)
+			g.content_margin_left = 5
+			g.content_margin_right = 5
+			g.content_margin_top = 5
+			g.content_margin_bottom = 5
+			th.set_stylebox(st, bar, g)
+	return th
+
+
+## a strip of worn warning tape, to mark the head of a sheet or the edge of a bar
+static func tape(h := 16.0) -> Panel:
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(0, h)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := box(Color("e2a417"), 4)
+	s.stripes = true
+	p.add_theme_stylebox_override("panel", s)
+	return p
 
 
 static func label(text: String, size := 34, col := TEXT, kind := "head", align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
@@ -72,7 +99,9 @@ static func outline(l: Label, size := 8, col := Color(0, 0, 0, 0.85)) -> Label:
 
 static func panel(col := PANEL, radius := 20, border := 2, border_col := LINE) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(col, radius, border, border_col))
+	var s := box(col, radius, border, border_col)
+	s.rivets = true
+	p.add_theme_stylebox_override("panel", s)
 	return p
 
 
@@ -94,8 +123,8 @@ static func button(text: String, kind := "go", size := 40, min_size := Vector2(0
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", font("title"))
 	b.add_theme_font_size_override("font_size", size)
-	var base: Color = {"go": AMBER, "dark": PANEL_HI, "red": RED, "green": GREEN, "ghost": Color(1, 1, 1, 0.06), "blue": BLUE}[kind]
-	var fg := Color("1b1306") if kind in ["go", "green"] else TEXT
+	var base: Color = {"go": AMBER, "dark": PANEL_HI, "red": RED, "green": GREEN, "ghost": Color(1, 1, 1, 0.06), "blue": Color("3f86b4")}[kind]
+	var fg := Color("17110a") if kind in ["go", "green"] else TEXT
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		var c := base
 		if st == "hover":
@@ -103,10 +132,11 @@ static func button(text: String, kind := "go", size := 40, min_size := Vector2(0
 		elif st == "pressed":
 			c = base.darkened(0.14)
 		elif st == "disabled":
-			c = Color(0.25, 0.27, 0.32)
+			c = Color(0.3, 0.3, 0.27)
 		var s := box(c, 18)
-		s.border_width_bottom = 0 if st == "pressed" or kind == "ghost" else 8
-		s.border_color = c.darkened(0.38)
+		s.hazard = kind == "go" and st != "disabled"
+		s.border_width_bottom = 0 if st == "pressed" or kind == "ghost" else (10 if kind == "go" else 8)
+		s.border_color = c.darkened(0.12) if s.hazard else c.darkened(0.42)
 		s.content_margin_left = 30
 		s.content_margin_right = 30
 		s.content_margin_top = 14 if st == "pressed" else 8
@@ -129,8 +159,9 @@ static func bar(col := GREEN, back := Color(0, 0, 0, 0.55), h := 22.0) -> Progre
 	p.custom_minimum_size = Vector2(0, h)
 	p.max_value = 1.0
 	p.step = 0.0
-	p.add_theme_stylebox_override("background", box(back, 8, 2, Color(0, 0, 0, 0.7)))
-	var f := box(col, 8)
+	p.add_theme_stylebox_override("background", box(back, 6, 2, Color(0, 0, 0, 0.7)))
+	var f := box(col, 6)
+	f.ticks = maxf(h * 0.8, 12.0)
 	f.border_width_bottom = 5
 	f.border_color = col.darkened(0.3)
 	p.add_theme_stylebox_override("fill", f)
@@ -173,7 +204,7 @@ static func spacer(w := 0.0, h := 0.0, grow := false) -> Control:
 ## small pill that shows a currency with its picture
 static func chip(icon: String, text: String, col := TEXT) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := box(Color(0, 0, 0, 0.55), 26, 2, Color(1, 1, 1, 0.12), false)
+	var s := box(Color(0.06, 0.06, 0.05, 0.72), 16, 2, Color(0.75, 0.72, 0.6, 0.28), false)
 	s.content_margin_left = 10
 	s.content_margin_right = 22
 	s.content_margin_top = 4

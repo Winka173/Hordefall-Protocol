@@ -205,6 +205,13 @@ func can_watch() -> bool:
 
 ## Shows a rewarded advert. True only when it was watched to the end (at once with "Remove ads").
 func watch() -> bool:
+	var seen: bool = await _watch()
+	if seen:
+		G.s.stats["ads"] = int(G.s.stats.get("ads", 0)) + 1
+	return seen
+
+
+func _watch() -> bool:
 	if not can_watch():
 		tell(T.t("Chưa có quảng cáo. Thử lại sau.", "No ad yet. Try again later."))
 		return false

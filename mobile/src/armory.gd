@@ -44,7 +44,7 @@ func _fill() -> void:
 	var view = shell.GunView.of(pick)
 	var tier: Color = Kit.TIER[int(st.tier)]
 	# the gun itself
-	var card := Kit.panel(Color(0.07, 0.08, 0.12, 0.94), 26, 4, tier)
+	var card := Kit.panel(Color(0.124, 0.128, 0.108, 0.94), 26, 4, tier)
 	top.add_child(card)
 	var cv := Kit.vbox(4)
 	card.add_child(Kit.margin(cv, 28, 16, 28, 20))
@@ -60,7 +60,7 @@ func _fill() -> void:
 	head.add_child(lv)
 	cv.add_child(head)
 	var pic := Kit.pic("gun_" + pick, Vector2(0, 300))
-	pic.modulate = Color.WHITE if st.own else Color(0.2, 0.22, 0.27)
+	pic.modulate = Color.WHITE if st.own else Color(0.341, 0.352, 0.297)
 	cv.add_child(pic)
 	var power := D.gun_power(st.lv, st.tier)
 	var stats := Kit.hbox(10)
@@ -88,7 +88,7 @@ func _fill() -> void:
 		top.add_child(buy)
 	else:
 		# element and form
-		var slots := Kit.panel(Color(0.07, 0.08, 0.12, 0.94), 22, 3, Color(1, 1, 1, 0.1))
+		var slots := Kit.panel(Color(0.124, 0.128, 0.108, 0.94), 22, 3, Color(1, 1, 1, 0.1))
 		top.add_child(slots)
 		var sv := Kit.vbox(10)
 		slots.add_child(Kit.margin(sv, 24, 14, 24, 18))
@@ -132,7 +132,7 @@ func _fill() -> void:
 		var act := Kit.hbox(12)
 		var cap: int = TIER_CAP[st.tier]
 		if st.lv < cap:
-			var cost := int(D.level_cost(st.lv) * 0.8)
+			var cost := int(D.level_cost(st.lv) * 0.8 * (0.9 if G.camp(0) else 1.0))
 			var up := Kit.button(T.t("NÂNG CẤP · %s", "LEVEL UP · %s") % Kit.fmt(cost), "green", 32)
 			up.icon = Kit.tex("ico_scrap")
 			up.expand_icon = true

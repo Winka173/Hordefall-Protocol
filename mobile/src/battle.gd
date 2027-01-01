@@ -66,6 +66,8 @@ class Zed:
 	var perk := ""
 	var shield := false
 	var haste := 0.0
+	var ward := 0.0
+	var courier := false
 	var perk_t := 0.0
 	var carrier := false
 	var drops := true
@@ -136,6 +138,16 @@ var ult_dmg := 1.25
 var ult_guard := 1.0
 var fork: Array = []
 var _rules_told := false
+var chill_t := 0.0                # the hero is slowed
+var rule_t := 0.0                 # clock of the region's own rule
+var still_t := 0.0
+var _last_pos := Vector2.ZERO
+var gates: Array = []             # lockdown: {"z": float, "node": Node3D, "shut": bool}
+var hero_lamp: OmniLight3D
+var dark := 0.0
+var hunt_got := 0
+var hunt_lost := 0
+var hunt_wait := 0.0
 var fork_nodes: Array = []
 var drag := Vector2.ZERO
 var auto := false                 # test pilot plays by itself
@@ -257,7 +269,7 @@ func _add_rule(id: String) -> void:
 func _ready() -> void:
 	rng.seed = stage.n * 7919 + 13
 	var length: float = {"kill": 80.0, "swarm": 66.0, "hold": 56.0, "generator": 128.0, "escort": 168.0, "elite": 64.0,
-		"rescue": 136.0, "flee": 196.0, "bomb": 100.0, "alpha": 58.0, "endless": 66.0}[stage.mission]
+		"rescue": 136.0, "flee": 196.0, "bomb": 100.0, "alpha": 58.0, "endless": 66.0, "hunt": 170.0}[stage.mission]
 	arena = Arena.new()
 	add_child(arena)
 	arena.setup(stage.region, length, stage.n * 31 + 5)
@@ -303,6 +315,8 @@ func _make_hero() -> void:
 	hdef = hdef.duplicate()
 	hdef.spd = hdef.spd * spd_k
 	ub = int(st.get("ult", 0)) if int(st.rank) >= 2 else 0
+	if G.camp(1):
+		max_hp *= 1.08
 	if hdef.id == "medic":
 		ult_guard = 0.6 if ub == 1 else 1.0
 		ult_dmg = 1.25 * (1.3 if ub == 2 else 1.0)
@@ -311,9 +325,11 @@ func _make_hero() -> void:
 	elif hdef.id == "sniper" and ub == 2:
 		ult_len += 3.0
 	hp = max_hp
-	hero = Rig.make("hero_" + hdef.id, "hero", true, "chars", true)
+	hero = Rig.make(G.hero_model(hdef.id), "hero", true, "chars", true)
 	hero.scale = Vector3.ONE * SC
 	add_child(hero)
+	if int(st.rank) > 0:
+		hero.inst("edge", Color(Kit.TIER[mini(int(st.rank), 3)], 0.65))    # a breakthrough shows in the outline
 	for id: String in G.s.guns:
 		guns.append(_gun(id))
 	_show_gun()
@@ -542,7 +558,7 @@ func heal(amount: float) -> void:
 
 
 func hurt_hero(amount: float, from: Vector2) -> void:
-	if invuln > 0.0 or dead or over:
+	if invuln > 0.0 or dead or over or amount <= 0.0 or opt.get("mode", "") == "range":
 		return
 	amount *= r_hurt * (ult_guard if ult_t > 0.0 else 1.0)
 	hp -= amount
@@ -662,7 +678,8 @@ func _hero(dt: float) -> void:
 	var mv := drag
 	if auto:
 		mv = _pilot()
-	var speed: float = hdef.spd * (1.25 if ult_t > 0.0 and hdef.id == "ghost" else 1.0)
+	var speed: float = hdef.spd * (1.25 if ult_t > 0.0 and hdef.id == "ghost" else 1.0) * (0.6 if chill_t > 0.0 else 1.0)
+	chill_t = maxf(0.0, chill_t - dt)
 	if dash_t > 0.0:
 		dash_t -= dt
 		hpos += dash_dir * 17.0 * dt
@@ -670,6 +687,7 @@ func _hero(dt: float) -> void:
 	else:
 		hpos += mv * speed * dt
 	hpos = arena.resolve(hpos, 0.42)
+	hpos = _gate_push(hpos, 0.5)
 	# aim
 	retarget -= dt
 	if retarget <= 0.0 or target == null or target.state == 3:
@@ -700,7 +718,7 @@ func _hero(dt: float) -> void:
 	# fire
 	fire_t -= dt
 	if target and g.ammo > 0 and dash_t <= 0.0 and absf(wrapf(want - hface, -PI, PI)) < 0.5:
-		var rate: float = g.def.rate * (1.0 + g.ramp) * (1.35 if ult_t > 0.0 and hdef.id == "striker" else 1.0) * c_rate * (1.3 if g.mut == 0 else 1.0)
+		var rate: float = g.def.rate * (1.0 + g.ramp) * (1.35 if ult_t > 0.0 and hdef.id == "striker" else 1.0) * c_rate * (1.3 if g.mut == 0 else 1.0) * (0.7 if still_t > 2.5 else 1.0)
 		if g.def.has("ramp"):
 			g.ramp = minf(g.def.ramp, g.ramp + dt * 0.9)
 		var n := 0
@@ -1062,7 +1080,17 @@ func hurt(z: Zed, amount: float, el: int, dir: Vector2, silent: bool, mark_chanc
 	if z.perk == "armored" and not (z.weak >= 0 and el == z.weak):
 		m *= 0.55
 	if z.shield:
-		m *= 0.45    # the plate takes the rounds until a reaction breaks it
+		if el >= 0 and el == int(z.def.get("melt", -2)):
+			z.shield = false
+			fx.text.emit(v3(z.pos) + Vector3(0, 2.8, 0), T.t("TAN GIÁP BĂNG!", "ICE SHELL MELTED!"), D.EL_COL[D.FIRE], 40)
+		else:
+			m *= 0.45    # the plate takes the rounds until a reaction (or fire, on ice) breaks it
+	if z.ward > 0.0:
+		z.ward -= amount * m * (2.0 if z.weak >= 0 and el == z.weak else 1.0)
+		if z.ward <= 0.0:
+			fx.text.emit(v3(z.pos) + Vector3(0, 2.8, 0), T.t("VỠ KHIÊN!", "WARD BROKEN!"), Kit.AMBER, 40)
+			fx.ring(v3(z.pos), 2.0, Kit.BLUE, 0.3)
+		m *= 0.15
 	if z.hp < z.max_hp * 0.5:
 		m *= n_low
 	var dealt := amount * m
@@ -1211,11 +1239,25 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 		return
 	stats.kills += 1
 	step_kills += 1
+	G.s.seen[z.kind] = int(G.s.seen.get(z.kind, 0)) + 1
 	if z.perk == "burst":
 		pools.append({"p": z.pos, "r": 2.4, "t": -0.9, "dps": z.dmg * 0.8, "el": D.ACID, "tick": 0.0, "foe": true, "life": 1.6})
 		fx.telegraph(v3(z.pos), 2.4, Color(0.7, 1.0, 0.2), 0.9)
 	if z.carrier:
 		_pickup("mutation", z.pos)
+	if z.courier:
+		hunt_got += 1
+		hunt_wait = 2.0
+		_pickup("blueprint", z.pos)
+		fx.text.emit(v3(z.pos) + Vector3(0, 3, 0), T.t("ĐÃ HẠ %d/3", "DOWN %d/3") % hunt_got, Kit.GOLD, 48)
+	if z.def.has("ember") or z.perk == "blazing":
+		pools.append({"p": z.pos, "r": 1.5, "t": -0.35, "dps": z.dmg * 0.6, "el": D.FIRE, "tick": 0.0, "foe": true, "life": 3.0})
+		fx.telegraph(v3(z.pos), 1.5, Color(1.0, 0.45, 0.1), 0.35)
+	if z.def.has("cloud"):
+		pools.append({"p": z.pos, "r": 2.3, "t": -0.6, "dps": z.dmg * 0.6, "el": D.ACID, "tick": 0.0, "foe": true, "life": 4.0})
+		fx.telegraph(v3(z.pos), 2.3, Color(0.7, 1.0, 0.2), 0.6)
+		for k in 2:
+			_spawn("walker", arena.resolve(z.pos + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2)), 0.5))
 	if ult_t > 0.0 and ub == 1 and hdef.id == "striker":
 		gun().ammo = gun().def.mag
 	if gun().branch == 0:
@@ -1280,10 +1322,10 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 	z.boss = big
 	z.elite = elite or big
 	var pw: float = stage.power
-	z.max_hp = def.hp * (0.75 if def.get("alpha", false) else 1.7) * pow(pw, 1.25) * (5.0 if elite else 1.0) * (1.0 if ally else r_hp * e_hp)
+	z.max_hp = def.hp * (0.75 * (1.0 + 0.36 * stage.region) if def.get("alpha", false) else 1.7) * pow(pw, 1.25) * (5.0 if elite else 1.0) * (1.0 if ally else r_hp * e_hp)
 	z.hp = z.max_hp
 	z.spd = def.spd * rng.randf_range(0.9, 1.12) * (1.0 if ally else r_spd)
-	z.dmg = def.dmg * (1.15 + (stage.n - 1) * 0.06) * r_dmg * e_dmg
+	z.dmg = def.dmg * (1.15 + (stage.n - 1) * 0.048) * r_dmg * e_dmg
 	z.r = def.r * s / SC
 	z.shield = def.get("shield", false) and not ally
 	z.ally = ally
@@ -1300,6 +1342,8 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 		if elite and not big and not ally and (stage.n >= 4 or opt.has("mode")):
 			var tr: Dictionary = D.TRAITS[rng.randi() % D.TRAITS.size()]
 			z.perk = tr.id
+			if z.perk == "warded":
+				z.ward = z.max_hp * 0.35
 			fx.text.emit(v3(at) + Vector3(0, 3.2, 0), T.d(tr).to_upper(), Kit.AMBER, 38)
 	if ally:
 		z.life = 12.0
@@ -1353,9 +1397,22 @@ func _zeds(dt: float) -> void:
 			z.pos = arena.resolve(z.pos, z.r, false)
 			z.rig.position = v3(z.pos)
 			continue
+		if z.def.has("steady"):
+			z.knock = Vector2.ZERO
 		var goal := hpos
 		if decoy_t > 0.0 and not z.boss:
 			goal = decoy
+		if z.courier:
+			# it runs for the far end; get it before it is gone
+			goal = Vector2(clampf(z.pos.x, -3.0, 3.0), z.pos.y - 12.0)
+			if z.pos.y < arena.z_top + 3.0 or z.pos.y < hpos.y - 36.0:
+				hunt_lost += 1
+				hunt_wait = 2.0
+				fx.text.emit(v3(hpos) + Vector3(0, 3, 0), T.t("NÓ THOÁT RỒI! %d/3", "IT GOT AWAY! %d/3") % hunt_lost, Kit.RED, 48)
+				z.rig.queue_free()
+				zeds.erase(z)
+				i -= 1
+				continue
 		if z.ally:
 			z.life -= dt
 			if z.life <= 0.0:
@@ -1374,13 +1431,39 @@ func _zeds(dt: float) -> void:
 				if z.boss and _boss_think(z, dt, dist):
 					pass
 				elif not z.ally and z.def.has("spit") and dist < 9.5 and dist > 2.2 and z.atk_cd <= 0.0:
-					# a gob of acid lands where the hero stands now
+					# a gob of acid (or of frost) lands where the hero stands now
+					var sel: int = int(z.def.get("spit_el", D.ACID))
 					z.atk_cd = 4.6
 					z.state = 7
 					z.t = 0.0
 					z.rig.play("throw", 0.1, 1.5, true)
-					pools.append({"p": hpos, "r": 1.3, "t": -1.1, "dps": z.dmg * 0.7, "el": D.ACID, "tick": 0.0, "foe": true, "life": 1.8})
-					fx.telegraph(v3(hpos), 1.3, Color(0.7, 1.0, 0.2), 1.1)
+					pools.append({"p": hpos, "r": 1.3, "t": -1.1, "dps": z.dmg * 0.7, "el": sel, "tick": 0.0, "foe": true, "life": 1.8 if sel == D.ACID else 3.0})
+					fx.telegraph(v3(hpos), 1.3, D.EL_COL[sel], 1.1)
+				elif not z.ally and z.def.has("zap") and dist < 8.5 and z.atk_cd <= 0.0:
+					# a bolt that also jams the swap for a moment
+					z.atk_cd = 4.8
+					z.state = 7
+					z.t = 0.0
+					z.rig.play("throw", 0.1, 1.5, true)
+					pools.append({"p": hpos, "r": 1.4, "t": -0.85, "dps": z.dmg * 0.9, "el": D.ELEC, "tick": 0.0, "foe": true, "life": 0.25, "jam": true})
+					fx.telegraph(v3(hpos), 1.4, D.EL_COL[D.ELEC], 0.85)
+				elif not z.ally and z.def.has("leap") and dist < 8.0 and dist > 3.0 and z.atk_cd <= 0.0:
+					z.atk_cd = 4.2
+					z.state = 8
+					z.t = 0.0
+					z.move_p = hpos
+					z.hit_once = false
+					z.rig.play("stomp", 0.1, 1.6, true)
+					fx.telegraph(v3(hpos), 1.3, Color(1.0, 0.25, 0.15), 0.7)
+				elif not z.ally and z.def.has("ram") and dist < 9.0 and dist > 3.5 and z.atk_cd <= 0.0:
+					z.atk_cd = 6.0
+					z.state = 9
+					z.t = 0.0
+					z.move_p = to / maxf(dist, 0.001)
+					z.hit_once = false
+					z.rig.play("stomp", 0.1, 1.3, true)
+					for k in 4:
+						fx.telegraph(v3(z.pos + z.move_p * (1.4 + k * 1.8)), 1.1, Color(1.0, 0.25, 0.15), 0.8)
 				elif not z.ally and z.def.has("scream") and dist < 12.0 and z.atk_cd <= 0.0:
 					# a scream drives the pack around it faster
 					z.atk_cd = 9.0
@@ -1421,6 +1504,29 @@ func _zeds(dt: float) -> void:
 				z.face = lerp_angle(z.face, atan2(to.x, to.y), 1.0 - exp(-10.0 * dt))
 				if z.t > 0.8:
 					z.state = 1
+			8:
+				# a leap: a crouch, then through the air onto the marked spot
+				var lp: Vector2 = z.move_p - z.pos
+				z.face = lerp_angle(z.face, atan2(lp.x, lp.y), 1.0 - exp(-12.0 * dt))
+				if z.t > 0.7:
+					z.pos = z.pos.move_toward(z.move_p, 22.0 * dt)
+					z.rig.play("charge", 0.05, 1.8)
+					if z.pos.distance_to(z.move_p) < 0.2 or z.t > 1.2:
+						if not z.hit_once and hpos.distance_to(z.pos) < 1.4:
+							hurt_hero(z.dmg * 1.1, z.pos)
+						z.hit_once = true
+						z.state = 1
+			9:
+				# a ram: a stamp, then a straight rush
+				z.face = lerp_angle(z.face, atan2(z.move_p.x, z.move_p.y), 1.0 - exp(-12.0 * dt))
+				if z.t > 0.8:
+					z.pos += z.move_p * 10.5 * dt
+					z.rig.play("charge", 0.05, 1.6)
+					if not z.hit_once and hpos.distance_to(z.pos) < z.r + 0.8:
+						z.hit_once = true
+						hurt_hero(z.dmg * 1.2, z.pos)
+					if z.t > 1.5:
+						z.state = 1
 			2:
 				z.face = lerp_angle(z.face, atan2(to.x, to.y), 1.0 - exp(-10.0 * dt))
 				if z.t > 0.42:
@@ -1431,10 +1537,14 @@ func _zeds(dt: float) -> void:
 							pass
 						else:
 							hurt_hero(z.dmg * (0.6 if z.def.get("big", false) else 1.0), z.pos)
+							if z.perk == "frozen":
+								chill_t = 1.6
 			5:
 				_boss_move(z, dt)
 		if z.perk != "" and z.state != 3:
 			_trait_tick(z, dt)
+		if not gates.is_empty() and z.state != 3 and not z.boss:
+			z.pos = _gate_push(z.pos, 0.45)
 		z.atk_cd = maxf(0.0, z.atk_cd - dt)
 		z.haste = maxf(0.0, z.haste - dt)
 		z.knock = z.knock.move_toward(Vector2.ZERO, dt * 18.0)
@@ -1454,6 +1564,17 @@ func _trait_tick(z: Zed, dt: float) -> void:
 				fx.ring(v3(z.pos), 2.0, Kit.AMBER, 0.4)
 				for k in 2:
 					_spawn("walker", arena.resolve(z.pos + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6)), 0.5))
+		"charged":
+			z.perk_t += dt
+			if z.perk_t >= 5.0:
+				z.perk_t = 0.0
+				pools.append({"p": z.pos, "r": 2.6, "t": -0.8, "dps": z.dmg * 0.8, "el": D.ELEC, "tick": 0.0, "foe": true, "life": 0.3})
+				fx.telegraph(v3(z.pos), 2.6, D.EL_COL[D.ELEC], 0.8)
+		"venom":
+			z.perk_t += dt
+			if z.perk_t >= 2.4:
+				z.perk_t = 0.0
+				pools.append({"p": z.pos, "r": 1.1, "t": -0.3, "dps": z.dmg * 0.5, "el": D.ACID, "tick": 0.0, "foe": true, "life": 3.0})
 		"berserk":
 			if z.hp < z.max_hp * 0.5 and z.perk_t == 0.0:
 				z.perk_t = 1.0
@@ -1568,6 +1689,38 @@ func _boss_think(z: Zed, dt: float, dist: float) -> bool:
 		z.move_t = 1.15 * rage
 		z.rig.play("slam", 0.15, 1.1, true)
 		fx.telegraph(v3(z.move_p), 3.0, Color(1.0, 0.25, 0.15), z.move_t)
+	elif roll < 0.88 and z.def.has("sig") and rng.randf() < 0.6:
+		z.move = "sig"
+		z.move_t = 1.6
+		z.rig.play("scream" if z.def.sig != "spikes" else "smash", 0.15, 1.0, true)
+		var bel: int = int(z.def.el)
+		match z.def.sig:
+			"bars":
+				# three rows of lightning across the road, one after another
+				for row in 3:
+					for c in 5:
+						var bp := Vector2(-6.0 + c * 3.0, hpos.y + (row - 1) * 3.4)
+						var wait := 0.9 + row * 0.38
+						pools.append({"p": bp, "r": 1.4, "t": -wait, "dps": z.dmg * 1.0, "el": bel, "tick": 0.0, "foe": true, "life": 0.25})
+						fx.telegraph(v3(bp), 1.4, D.EL_COL[bel], wait)
+			"spikes":
+				# three lines of ice running out from the king
+				var d0 := (hpos - z.pos).normalized()
+				for ang: float in [-0.42, 0.0, 0.42]:
+					var dv := d0.rotated(ang)
+					for c in 7:
+						var sp: Vector2 = z.pos + dv * (z.r + 1.2 + c * 1.9)
+						var wait := 0.8 + c * 0.1
+						pools.append({"p": sp, "r": 1.2, "t": -wait, "dps": z.dmg * 0.55, "el": bel, "tick": 0.0, "foe": true, "life": 0.8})
+						fx.telegraph(v3(sp), 1.2, D.EL_COL[bel], wait)
+			"cloud":
+				# a field of plague and a few that crawl out of it
+				for c in 6:
+					var cp := hpos + Vector2(rng.randf_range(-5.0, 5.0), rng.randf_range(-5.0, 5.0))
+					pools.append({"p": cp, "r": 2.0, "t": -(1.0 + c * 0.15), "dps": z.dmg * 0.45, "el": bel, "tick": 0.0, "foe": true, "life": 5.0})
+					fx.telegraph(v3(cp), 2.0, D.EL_COL[bel], 1.0 + c * 0.15)
+				for c in 3:
+					_spawn("walker", arena.resolve(z.pos + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)), 0.5))
 	elif roll < 0.88 and z.def.has("cleave"):
 		z.move = "cleave"
 		z.move_p = (hpos - z.pos).normalized()
@@ -1583,8 +1736,8 @@ func _boss_think(z: Zed, dt: float, dist: float) -> bool:
 		mines.clear() if false else null
 		for k in 4:
 			var q := hpos + Vector2(rng.randf_range(-3.5, 3.5), rng.randf_range(-3.5, 3.5))
-			pools.append({"p": q, "r": 1.9, "t": -(z.move_t + k * 0.18), "dps": z.dmg * 0.45, "el": D.ACID, "tick": 0.0, "foe": true, "life": 2.4})
-			fx.telegraph(v3(q), 1.9, Color(0.7, 1.0, 0.2), z.move_t + k * 0.18)
+			pools.append({"p": q, "r": 1.9, "t": -(z.move_t + k * 0.18), "dps": z.dmg * 0.45, "el": int(z.def.get("el", D.ACID)), "tick": 0.0, "foe": true, "life": 2.4})
+			fx.telegraph(v3(q), 1.9, D.EL_COL[int(z.def.get("el", D.ACID))], z.move_t + k * 0.18)
 	else:
 		z.move = "call"
 		z.move_t = 1.2
@@ -1639,7 +1792,7 @@ func _boss_move(z: Zed, dt: float) -> void:
 				if hit:
 					hurt_hero(z.dmg * 1.2, z.pos)
 				_boss_rest(z, 2.2)
-		"volley":
+		"volley", "sig":
 			if z.move_t <= 0.0:
 				_boss_rest(z, 2.6)
 		"call":
@@ -1664,7 +1817,12 @@ func _boss_rest(z: Zed, pause: float) -> void:
 # ------------------------------------------------------------------ things on the ground
 func _barrels() -> void:
 	var el: int = D.REGIONS[stage.region].el
-	var kinds := [["env_tanker", D.FIRE, 3.6, 4.5], ["env_powerpole", D.ELEC, 0.4, 4.0], ["env_acidtank", D.ACID, 1.3, 3.6]]
+	var kinds: Array = {
+		"mall": [["env_mall_propane", D.FIRE, 1.0, 4.2], ["env_tanker", D.FIRE, 3.6, 4.5], ["env_mall_propane", D.FIRE, 1.0, 4.2]],
+		"lockdown": [["env_lock_transformer", D.ELEC, 1.1, 4.2], ["env_lock_transformer", D.ELEC, 1.1, 4.2], ["env_tanker", D.FIRE, 3.6, 4.5]],
+		"silence": [["env_snow_cryotank", D.ICE, 1.0, 4.2], ["env_snow_cryotank", D.ICE, 1.0, 4.2], ["env_tanker", D.FIRE, 3.6, 4.5]],
+		"marsh": [["env_marsh_barrels", D.ACID, 1.2, 4.0], ["env_acidtank", D.ACID, 1.3, 3.6], ["env_marsh_barrels", D.ACID, 1.2, 4.0]],
+	}.get(D.REGIONS[stage.region].id, [["env_tanker", D.FIRE, 3.6, 4.5], ["env_powerpole", D.ELEC, 0.4, 4.0], ["env_acidtank", D.ACID, 1.3, 3.6]])
 	var z := arena.z_bot - 20.0
 	while z > arena.z_top + 12.0:
 		var k: Array = kinds[rng.randi() % kinds.size()]
@@ -1704,6 +1862,12 @@ func _barrel_boom(b: Dictionary) -> void:
 		D.ELEC:
 			fx.shock(p3, r)
 			fx.explosion(p3 + Vector3(0, 5.0, 0), 1.6, D.EL_COL[D.ELEC], false)
+		D.ICE:
+			fx.explosion(p3, r * 0.8, D.EL_COL[D.ICE], false)
+			fx.ring(p3, r, D.EL_COL[D.ICE], 0.5)
+			for z in zeds:
+				if z.state != 3 and not z.ally and z.pos.distance_to(p) < r + z.r:
+					z.freeze = maxf(z.freeze, 0.8 if z.boss else 2.6)
 		D.ACID:
 			fx.acid_splash(p3, r, 5.0)
 			arena.stain(p.x, p.y, r * 0.8, 2, 0.9)
@@ -1733,9 +1897,21 @@ func _pools(dt: float) -> void:
 			q.t += dt
 			if q.t >= 0.0:
 				q.t = q.get("life", 3.0)
-				fx.acid_splash(v3(q.p), q.r, q.t)
+				if int(q.el) == D.ACID:
+					fx.acid_splash(v3(q.p), q.r, q.t)
+				else:
+					fx.zone(v3(q.p), q.r, Color(D.EL_COL[int(q.el)], 0.85), q.t)
+					if int(q.el) == D.ELEC:
+						fx.shock(v3(q.p), q.r)
+					elif int(q.el) == D.FIRE:
+						fx.explosion(v3(q.p), q.r * 0.6, D.EL_COL[D.FIRE], false)
 				if q.get("foe", false) and hpos.distance_to(q.p) < q.r:
 					hurt_hero(q.dps, q.p)
+					if q.get("jam", false):
+						swap_cd = maxf(swap_cd, 2.2)
+						fx.text.emit(v3(hpos) + Vector3(0, 2.8, 0), T.t("KẸT NÚT ĐỔI SÚNG!", "SWAP JAMMED!"), D.EL_COL[D.ELEC], 40)
+					if int(q.el) == D.ICE:
+						chill_t = 1.6
 			i += 1
 			continue
 		q.t -= dt
@@ -1745,6 +1921,8 @@ func _pools(dt: float) -> void:
 			if q.get("foe", false):
 				if hpos.distance_to(q.p) < q.r:
 					hurt_hero(q.dps * 0.25, q.p)
+					if int(q.el) == D.ICE:
+						chill_t = 0.8
 			else:
 				for z in zeds:
 					if z.state != 3 and not z.ally and z.pos.distance_to(q.p) < q.r + z.r:
@@ -1871,10 +2049,15 @@ func _mission() -> void:
 		"generator":
 			for k in 3:
 				steps.append({"t": "zone", "p": Vector2([-3.0, 3.0, 0.0][k], -24.0 - k * 36.0), "r": 3.4, "time": 14.0, "vi": "Khởi động máy phát %d/3" % (k + 1), "en": "Start generator %d/3" % (k + 1), "prop": "env_generator"})
+		"hunt":
+			steps = [{"t": "hunt", "rate": 0.8}]
 		"escort":
 			steps = [{"t": "escort", "to": zt + 10.0}]
 		"elite":
-			steps = [{"t": "kills", "n": 70}, {"t": "boss", "kind": "brute"}]
+			var big_one := "brute"
+			if stage.region > 0 and Arena.has_model(D.ZEDS[D.REGIONS[stage.region - 1].alpha].model):
+				big_one = D.REGIONS[stage.region - 1].alpha    # the Alpha of the region before comes back, smaller
+			steps = [{"t": "kills", "n": 70}, {"t": "boss", "kind": big_one, "mini": stage.region > 0}]
 		"rescue":
 			steps = [{"t": "zone", "p": Vector2(3.0, zt + 14.0), "r": 2.8, "time": 3.0, "vi": "Đứng cạnh người sống sót", "en": "Stand by the survivor", "npc": true},
 				{"t": "reach", "p": Vector2(0, 0), "r": 4.0, "vi": "Đưa người sống sót về trại", "en": "Bring the survivor back"}]
@@ -1882,15 +2065,17 @@ func _mission() -> void:
 			steps = [{"t": "flee", "p": Vector2(0, zt + 6.0), "r": 4.5}]
 		"bomb":
 			steps = [{"t": "zone", "p": Vector2(0, zt + 12.0), "r": 3.4, "time": 9.0, "vi": "Gài bom vào ổ", "en": "Plant the bomb", "prop": "env_hive"},
-				{"t": "reach", "p": Vector2(0, 0), "r": 4.0, "limit": 30.0, "vi": "Rút về điểm đón", "en": "Get back to the pickup"}]
+				{"t": "reach", "p": Vector2(0, 0), "r": 4.0, "limit": 30.0 + (5.0 if stage.region > 0 else 0.0), "vi": "Rút về điểm đón", "en": "Get back to the pickup"}]
 		"alpha":
-			steps = [{"t": "boss", "kind": opt.get("boss", D.REGIONS[stage.region].alpha if D.ZEDS.has(D.REGIONS[stage.region].alpha) else "colossus")}]
+			steps = [{"t": "boss", "kind": opt.get("boss", D.REGIONS[stage.region].alpha if D.ZEDS.has(D.REGIONS[stage.region].alpha) and Arena.has_model(D.ZEDS[D.REGIONS[stage.region].alpha].model) else "colossus")}]
 		"endless":
 			steps = [{"t": "endless", "rate": 1.2}]
-	if stage.mission in ["escort", "generator"] and opt.get("mode", "") in ["", "elite", "night"]:
+	if opt.get("mode", "") == "range":
+		steps = [{"t": "range", "rate": 0.0}]
+	if stage.mission in ["escort", "generator", "hunt"] and opt.get("mode", "") in ["", "elite", "night"]:
 		steps.push_front({"t": "fork"})
 	steps.append({"t": "evac", "time": 20.0, "rate": 1.5})
-	if stage.mission == "endless":
+	if stage.mission == "endless" or opt.get("mode", "") == "range":
 		steps.pop_back()
 	if stage.mission == "alpha":
 		steps.pop_back()
@@ -1937,6 +2122,9 @@ func _enter_step() -> void:
 		"boss":
 			var z := _spawn(s.kind, Vector2(0, hpos.y - 15.0), true, false, false)
 			z.elite = true
+			if s.get("mini", false):
+				z.max_hp *= 0.5
+				z.hp = z.max_hp
 			fx.text.emit(v3(z.pos) + Vector3(0, 5, 0), T.d(z.def).to_upper(), Kit.RED, 72)
 		"fork":
 			if stage.mission == "escort":
@@ -2024,13 +2212,79 @@ func _alive_kind(kind: String) -> int:
 	return n
 
 
+# ------------------------------------------------------------------ the rule of each region
+func _region_rule(dt: float) -> void:
+	rule_t += dt
+	match D.REGIONS[stage.region].id:
+		"mall":
+			# the power fails for a while: only the hero's lamp and the fire of the fight give light
+			var off := fmod(rule_t, 26.0) > 17.0
+			if off and dark < 0.05:
+				fx.text.emit(v3(hpos) + Vector3(0, 3.2, 0), T.t("MẤT ĐIỆN!", "BLACKOUT!"), Kit.AMBER, 52)
+				Sfx.play("swap", -4.0, 0.6)
+			dark = move_toward(dark, 1.0 if off else 0.0, dt * 1.6)
+			arena.env.ambient_light_energy = lerpf(0.62, 0.13, dark)
+			arena.sun.light_energy = lerpf(1.12, 0.1, dark)
+			if hero_lamp == null:
+				hero_lamp = OmniLight3D.new()
+				hero_lamp.omni_range = 9.5
+				hero_lamp.light_color = Color(1.0, 0.9, 0.7)
+				add_child(hero_lamp)
+			hero_lamp.position = v3(hpos) + Vector3(0, 2.6, 0)
+			hero_lamp.light_energy = 2.6 * dark
+		"lockdown":
+			# barred gates across the road open and shut on a beat
+			if gates.is_empty() and Arena.has_prop("env_lock_gate") and not stage.mission in ["flee", "alpha", "hold", "endless", "swarm"]:
+				var gz := arena.z_bot - 30.0
+				while gz > arena.z_top + 16.0:
+					var gn := arena.prop("env_lock_gate", Vector3(0, 0, gz), 0.0)
+					gates.append({"z": gz, "node": gn, "shut": false, "off": rng.randf_range(0.0, 10.0)})
+					gz -= 38.0
+				if gates.is_empty():
+					gates.append({"z": 1e9, "node": null, "shut": false, "off": 0.0})
+			for g: Dictionary in gates:
+				if g.node == null:
+					continue
+				var shut: bool = fmod(rule_t + float(g.off), 10.0) > 6.0 and absf(hpos.y - float(g.z)) > 0.6
+				if shut != g.shut:
+					g.shut = shut
+					Sfx.play("swap", -8.0, 0.5)
+				g.node.position.y = move_toward(g.node.position.y, 0.0 if g.shut else -3.2, dt * 6.0)
+		"silence":
+			# stand still too long and the cold gets in
+			var moved := hpos.distance_to(_last_pos) / maxf(dt, 0.001)
+			_last_pos = hpos
+			still_t = still_t + dt if moved < 0.6 else maxf(0.0, still_t - dt * 4.0)
+			hero.inst("frost", clampf((still_t - 1.5) / 2.5, 0.0, 1.0))
+			if still_t > 4.5:
+				still_t = 3.5
+				hurt_hero(max_hp * 0.05, hpos + Vector2(0, 1))
+				fx.text.emit(v3(hpos) + Vector3(0, 2.8, 0), T.t("CÓNG! ĐI ĐI!", "FREEZING! MOVE!"), D.EL_COL[D.ICE], 44)
+		"marsh":
+			# toxic pools keep opening around the hero
+			if rule_t > 8.0 and not stage.mission in ["alpha"]:
+				rule_t = 0.0
+				var a := rng.randf() * TAU
+				var mp := arena.resolve(hpos + Vector2(cos(a), sin(a)) * rng.randf_range(2.5, 6.0), 0.5)
+				pools.append({"p": mp, "r": 2.1, "t": -1.6, "dps": 9.0 * (1.15 + (stage.n - 1) * 0.045), "el": D.ACID, "tick": 0.0, "foe": true, "life": 8.0})
+				fx.telegraph(v3(mp), 2.1, Color(0.7, 1.0, 0.2), 1.6)
+
+
+## A shut gate pushes a body back to the side it stands on.
+func _gate_push(p: Vector2, r: float) -> Vector2:
+	for g: Dictionary in gates:
+		if g.shut and absf(p.y - float(g.z)) < r:
+			p.y = float(g.z) + r * (1.0 if p.y >= float(g.z) else -1.0)
+	return p
+
+
 func _clock(sec: float) -> String:
 	return "%d:%02d" % [int(sec) / 60, int(sec) % 60]
 
 
 # ------------------------------------------------------------------ cards: twice a stage, one of three
 func _card_due() -> bool:
-	if over or dead or step_i >= steps.size() or steps[step_i].t == "fork":
+	if over or dead or step_i >= steps.size() or steps[step_i].t == "fork" or opt.get("mode", "") == "range":
 		return false
 	if stage.mission == "endless":
 		return time >= 35.0 * (picks + 1)
@@ -2166,6 +2420,59 @@ func _mission_tick(dt: float) -> void:
 			if step_t > 16.0:
 				_take_fork(0)
 				return
+		"range":
+			# the firing range: targets that stand still and hit for nothing, for as long as you like
+			objective = T.t("Bãi thử súng · bấm tạm dừng để rời", "Firing range · pause to leave")
+			progress = 0.0
+			var standing := 0
+			for z in zeds:
+				if z.state != 3:
+					standing += 1
+			if standing < 7 and step_t > 0.6:
+				step_t = 0.0
+				var pool2: Array = ["walker", "walker_f", "runner", "dragger", "bloater", "riot"]
+				var kind2: String = pool2[rng.randi() % pool2.size()]
+				if not Arena.has_model(D.ZEDS[kind2].model):
+					kind2 = "walker"
+				var dz := _spawn(kind2, arena.resolve(Vector2(rng.randf_range(-5.0, 5.0), hpos.y - rng.randf_range(5.0, 11.0)), 0.5), rng.randf() < 0.2)
+				dz.spd = 0.0
+				dz.dmg = 0.0
+		"hunt":
+			objective = T.t("Hạ kẻ mang đồ trước khi nó thoát  %d/3  (lọt %d/3)", "Bring the carriers down before they get away  %d/3  (lost %d/3)") % [hunt_got, hunt_lost]
+			progress = hunt_got / 3.0
+			if hunt_got >= 3:
+				_next()
+				return
+			if hunt_lost >= 3:
+				finish(false)
+				return
+			var out := false
+			for z in zeds:
+				if z.courier and z.state != 3:
+					out = true
+					goal_pos = z.pos
+					goal_r = 1.2
+			hunt_wait -= dt
+			if not out and hunt_wait <= 0.0:
+				var cz := _spawn("runner", arena.resolve(Vector2(rng.randf_range(-2.5, 2.5), hpos.y - 13.0), 0.5))
+				cz.courier = true
+				cz.max_hp *= 10.0
+				cz.hp = cz.max_hp
+				cz.spd = 2.9
+				var ck: float = cz.rig.scale.x
+				var mark := Sprite3D.new()
+				mark.texture = Kit.tex("ico_chest")
+				mark.pixel_size = 0.006 / ck
+				mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				mark.shaded = false
+				mark.no_depth_test = true
+				mark.position = Vector3(0, 2.5 / ck * SC, 0)
+				cz.rig.add_child(mark)
+				fx.text.emit(v3(cz.pos) + Vector3(0, 3.4, 0), T.t("KẺ MANG ĐỒ!", "A CARRIER!"), Kit.GOLD, 44)
+			_goal_ring.visible = goal_pos != Vector2.INF
+			if _goal_ring.visible:
+				_goal_ring.position = v3(goal_pos) + Vector3(0, 0.08, 0)
+				_goal_ring.scale = Vector3(goal_r, 1.0, goal_r)
 		"endless":
 			wave_lv = int(time / 30.0)
 			e_hp = pow(1.17, wave_lv)
@@ -2297,35 +2604,40 @@ func _wave(n: int) -> void:
 	if base.distance_to(hpos) < 6.5:
 		base.y = hpos.y - 13.0
 	for i in n:
-		var roll := rng.randf()
 		var kind := "walker" if rng.randf() < 0.5 else "walker_f"
 		var lv: int = stage.index + stage.region * 3
-		if lv >= 1 and roll < 0.22:
-			kind = "runner"
-		elif lv >= 2 and roll < 0.34:
-			kind = "dragger"
-		elif (lv >= 3 and roll < 0.44) or (r_bloat and roll < 0.7):
+		var roll := rng.randf()
+		var acc := 0.0
+		for m: Array in D.REGIONS[stage.region].mix:
+			# [kind, first stage of the region it shows in, share, most alive at once]
+			if stage.index < int(m[1]) or (stage.mission == "alpha" and int(m[3]) > 0):
+				continue
+			acc += float(m[2])
+			if roll < acc:
+				if (int(m[3]) == 0 or _alive_kind(m[0]) < int(m[3])) and not (stage.mission == "flee" and m[0] in ["riot", "armored", "iceshell"]):
+					kind = m[0]
+				break
+		if r_bloat and rng.randf() < 0.3:
 			kind = "bloater"
-		# the later kinds come in small numbers
-		var r2 := rng.randf()
-		if stage.mission == "alpha":
-			r2 = 1.0
-		if lv >= 4 and r2 < 0.045 and _alive_kind("spitter") < 2:
-			kind = "spitter"
-		elif lv >= 5 and r2 < 0.085 and _alive_kind("riot") < 2 and stage.mission != "flee":
-			kind = "riot"
-		elif lv >= 6 and r2 < 0.105 and _alive_kind("screamer") < 1:
-			kind = "screamer"
-		if not pool.has(kind) or not Arena.has_model(D.ZEDS[kind].model):
+		if not Arena.has_model(D.ZEDS[kind].model):
 			kind = "walker"
 		var elite: bool = lv >= 2 and rng.randf() < 0.022 * r_elite and kind != "bloater"
-		_spawn(kind, arena.resolve(base + Vector2(rng.randf_range(-2.2, 2.2), rng.randf_range(-2.2, 2.2)), 0.5), elite)
+		var at := arena.resolve(base + Vector2(rng.randf_range(-2.2, 2.2), rng.randf_range(-2.2, 2.2)), 0.5)
+		if D.ZEDS[kind].has("burrow"):
+			var a := rng.randf() * TAU
+			at = arena.resolve(hpos + Vector2(cos(a), sin(a)) * rng.randf_range(3.6, 5.6), 0.5)
+			fx.telegraph(v3(at), 0.9, Color(0.75, 0.6, 0.4), 1.0)
+		_spawn(kind, at, elite)
 
 
 func finish(win: bool) -> void:
 	if over:
 		return
 	over = true
+	if opt.get("mode", "") == "range":
+		G.save()
+		get_tree().current_scene.go("shell", "home")
+		return
 	var n: int = stage.n
 	var stars := 0
 	if win:
@@ -2373,6 +2685,9 @@ func finish(win: bool) -> void:
 		res["level_up"] = hs.lv
 	G.s.stats.swaps += stats.swaps
 	G.s.stats.time += time
+	G.s.stats["plays"] = int(G.s.stats.get("plays", 0)) + 1
+	if win and stage.mission == "rescue":
+		G.s.rescued["%s%d" % [mode, n]] = true     # one more in the shelter
 	if win:
 		match mode:
 			"":
@@ -2419,6 +2734,8 @@ func _process(delta: float) -> void:
 	_mission_tick(dt)
 	if _card_due():
 		_offer_cards()
+	if not over:
+		_region_rule(dt)
 	if not _rules_told and time > 0.9:
 		_rules_told = true
 		for i in rules.size():

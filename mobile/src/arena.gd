@@ -40,9 +40,11 @@ func setup(region_index: int, length: float, seed_value: int) -> void:
 	area = Rect2(-24.0, z_top - 24.0, 48.0, length + 24.0 + 18.0)
 	_light()
 	_ground()
-	match D.REGIONS[region].id:
-		_:
-			_suburb()
+	var id: String = D.REGIONS[region].id
+	if THEME.has(id) and has_prop(THEME[id].big[0]):
+		_strip(THEME[id])
+	else:
+		_suburb()
 	_flush()
 
 
@@ -108,8 +110,10 @@ func _ground() -> void:
 		_noise.noise = n
 	ground_mat = ShaderMaterial.new()
 	ground_mat.shader = GROUND
+	var skin: String = THEME.get(D.REGIONS[region].id, {}).get("tex", "")
 	for k in ["road", "grass", "dirt", "pave"]:
-		ground_mat.set_shader_parameter("t_" + k, load("res://art/tex/%s.jpg" % k))
+		var file := "res://art/tex/%s_%s.jpg" % [k, skin]
+		ground_mat.set_shader_parameter("t_" + k, load(file if skin != "" and ResourceLoader.exists(file) else "res://art/tex/%s.jpg" % k))
 	ground_mat.set_shader_parameter("noise", _noise)
 	ground_mat.set_shader_parameter("area", Vector4(area.position.x, area.position.y, area.size.x, area.size.y))
 	var pm := PlaneMesh.new()
@@ -214,6 +218,81 @@ func solid_line(a: Vector2, b: Vector2, r: float, blocks_shots := true) -> void:
 	var n := maxi(1, int(a.distance_to(b) / (r * 1.4)))
 	for i in n + 1:
 		solids.append({"p": a.lerp(b, float(i) / n), "r": r, "h": blocks_shots})
+
+
+# ------------------------------------------------------------------ regions 2 to 5: one builder, four themes
+# big: the sets along both sides; mid: smaller things between set and road; lane: cover inside the lane
+# lane rows: [prop, half length of its solid, radius, lies across the road]
+const THEME := {
+	"mall": {"tex": "mall", "road": 4.8, "walk": 7.2, "big": ["env_mall_front", "env_mall_garage"], "big_x": 16.0, "lot": 21.0,
+		"mid": ["env_mall_kiosk", "env_mall_carts", "env_mall_sign"], "mid_n": 0.7,
+		"lane": [["env_car_sedan", 1.2, 1.0, false], ["env_car_pickup", 1.2, 1.0, false], ["env_mall_carts", 0.5, 0.9, true], ["env_barricade", 1.3, 0.8, true]],
+		"dash": true, "scorch": 46, "glow": 0, "patch": 60},
+	"lockdown": {"tex": "lock", "road": 4.6, "walk": 7.0, "big": ["env_lock_wall", "env_lock_tower", "env_lock_wall"], "big_x": 12.5, "lot": 13.0,
+		"mid": ["env_lock_booth", "env_lock_fence", "env_lock_fence"], "mid_n": 0.55,
+		"lane": [["env_lock_bus", 3.0, 1.3, false], ["env_barricade", 1.3, 0.8, true], ["env_lock_fence", 1.2, 0.5, true], ["env_car_pickup", 1.2, 1.0, false]],
+		"dash": false, "scorch": 24, "glow": 0, "patch": 40},
+	"silence": {"tex": "snow", "road": 4.4, "walk": 6.4, "big": ["env_snow_cabin", "env_snow_station", "env_snow_pines"], "big_x": 14.5, "lot": 16.0,
+		"mid": ["env_snow_pines", "env_snow_rock", "env_snow_rock"], "mid_n": 0.8,
+		"lane": [["env_snow_plow", 2.2, 1.3, false], ["env_snow_rock", 0.3, 1.0, true], ["env_car_sedan", 1.2, 1.0, false], ["env_barricade", 1.3, 0.8, true]],
+		"dash": false, "scorch": 8, "glow": 0, "patch": 50},
+	"marsh": {"tex": "marsh", "road": 4.0, "walk": 5.6, "big": ["env_marsh_shack", "env_marsh_tree", "env_marsh_pump", "env_marsh_tree"], "big_x": 13.5, "lot": 14.0,
+		"mid": ["env_marsh_reeds", "env_marsh_reeds", "env_marsh_boat"], "mid_n": 0.85,
+		"lane": [["env_marsh_boat", 1.8, 1.1, false], ["env_marsh_reeds", 0.3, 0.8, true], ["env_barricade", 1.3, 0.8, true]],
+		"dash": false, "scorch": 10, "glow": 26, "patch": 90},
+}
+
+
+func _strip(t: Dictionary) -> void:
+	var road: float = t.road
+	var walk: float = t.walk
+	paint_rect(splat, -walk, area.position.y, walk, area.end.y, Color(0, 0, 0, 1))
+	paint_rect(splat, -road, area.position.y, road, area.end.y, Color(1, 0, 0, 0))
+	for i in int(t.patch):
+		var s := -1.0 if rng.randf() < 0.5 else 1.0
+		blob(splat, s * rng.randf_range(walk + 1.0, 22.0), rng.randf_range(area.position.y, area.end.y), rng.randf_range(1.0, 3.6), Color(0, 0, 1, 0))
+	for i in 46:
+		var s := -1.0 if rng.randf() < 0.5 else 1.0
+		blob(splat, s * rng.randf_range(road - 0.2, walk + 0.3), rng.randf_range(area.position.y, area.end.y), rng.randf_range(0.3, 0.9), Color(0, 1, 0, 0))
+	if t.dash:
+		var z := area.end.y
+		while z > area.position.y:
+			paint_rect(marks, -0.09, z - 2.4, 0.09, z, Color(0.8, 0, 0))
+			z -= 5.2
+	paint_rect(marks, -road + 0.35, area.position.y, -road + 0.47, area.end.y, Color(0.6, 0, 0))
+	paint_rect(marks, road - 0.47, area.position.y, road - 0.35, area.end.y, Color(0.75, 0, 0))
+	for i in int(t.scorch):
+		stain(rng.randf_range(-road, road), rng.randf_range(z_top, z_bot), rng.randf_range(0.5, 1.7), 1, rng.randf_range(0.3, 0.7))
+	for i in int(t.glow):
+		stain(rng.randf_range(-walk - 6.0, walk + 6.0), rng.randf_range(z_top, z_bot - 8.0), rng.randf_range(0.5, 1.3), 2, 0.8)
+	var big: Array = t.big
+	var mid: Array = t.mid
+	var zc := z_bot + 6.0
+	var k := 0
+	while zc > z_top - 20.0:
+		for s: float in [-1.0, 1.0]:
+			var bn: String = big[(k + (0 if s < 0 else 1)) % big.size()]
+			prop(bn, Vector3(s * (float(t.big_x) + rng.randf_range(-0.5, 0.9)), 0.0, zc + rng.randf_range(-1.5, 1.5)), 90.0 * s + rng.randf_range(-3.0, 3.0), 1.0)
+			if rng.randf() < float(t.mid_n):
+				var mn: String = mid[rng.randi() % mid.size()]
+				prop(mn, Vector3(s * rng.randf_range(8.6, 10.6), 0.0, zc + rng.randf_range(-6.0, 6.0)), rng.randf_range(0.0, 360.0), 1.0)
+		zc -= float(t.lot)
+		k += 1
+	var zz := z_bot - 14.0
+	while zz > z_top + 8.0:
+		if rng.randf() < 0.62:
+			var l: Array = t.lane[rng.randi() % t.lane.size()]
+			var x := rng.randf_range(-3.0, 3.0)
+			var cross: bool = l[3]
+			var yaw := rng.randf_range(-20.0, 20.0) if cross else rng.randf_range(-35.0, 35.0) + (180.0 if rng.randf() < 0.5 else 0.0)
+			var n := prop(l[0], Vector3(x, 0.0, zz), yaw, 1.0)
+			if n:
+				var dir := Vector2(1, 0) if cross else Vector2(sin(deg_to_rad(yaw)), cos(deg_to_rad(yaw)))
+				solid_line(Vector2(x, zz) - dir * float(l[1]), Vector2(x, zz) + dir * float(l[1]), float(l[2]))
+				stain(x, zz, 2.0, 1, 0.4)
+		zz -= rng.randf_range(11.0, 17.0)
+	solid_line(Vector2(-half_w - 0.6, z_bot + 2.0), Vector2(-half_w - 0.6, z_top - 4.0), 0.6, false)
+	solid_line(Vector2(half_w + 0.6, z_bot + 2.0), Vector2(half_w + 0.6, z_top - 4.0), 0.6, false)
 
 
 # ------------------------------------------------------------------ region 1: Dead Suburb

@@ -5,6 +5,7 @@ const WHAT := {
 	"kill": ["Hạ đủ số zombie, rồi trụ 20 giây chờ trực thăng.", "Kill the quota, then hold 20 seconds for the helicopter."],
 	"escort": ["Xe chỉ chạy khi bạn đứng gần. Đưa xe tới cuối đường.", "The truck moves only while you stay close. Take it to the end."],
 	"generator": ["Đứng trong từng vòng tới khi máy phát chạy.", "Stand in each ring until the generator runs."],
+	"hunt": ["Ba kẻ mang đồ lần lượt bỏ chạy. Đuổi theo và hạ chúng trước khi chúng thoát; để lọt ba con là thua.", "Three carriers run for it, one after another. Chase them down before they get away; lose three and the stage is lost."],
 	"hold": ["Thủ trong vòng qua các đợt tấn công.", "Hold the ring through the waves."],
 	"elite": ["Một con tinh anh lớn. Đổi sang súng đúng hệ điểm yếu để ngắt đòn.", "A big elite. Swap to its weak element to break its moves."],
 	"rescue": ["Tìm người sống sót, đứng cạnh vài giây, rồi đưa về trại.", "Find the survivor, stand by them, then bring them back."],
@@ -21,7 +22,7 @@ var box: VBoxContainer
 
 
 func _ready() -> void:
-	region = clampi(int(G.s.cleared) / 10, 0, 0)
+	region = clampi(int(G.s.cleared) / 10, 0, D.BUILT_STAGES / 10 - 1)
 	var sc := ScrollContainer.new()
 	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -40,7 +41,7 @@ func _fill() -> void:
 	var tabs := Kit.hbox(8)
 	for r in D.REGIONS.size():
 		var reg: Dictionary = D.REGIONS[r]
-		var built := r == 0
+		var built := r < D.BUILT_STAGES / 10
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(0, 104)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -87,7 +88,7 @@ func _fill() -> void:
 		drow.add_child(db)
 	box.add_child(drow)
 	var reg: Dictionary = D.REGIONS[region]
-	var banner := Kit.panel(Color(0.07, 0.08, 0.12, 0.94), 26, 3, Color(1, 1, 1, 0.1))
+	var banner := Kit.panel(Color(0.124, 0.128, 0.108, 0.94), 26, 3, Color(1, 1, 1, 0.1))
 	var bh := Kit.hbox(18)
 	banner.add_child(Kit.margin(bh, 26, 16, 26, 18))
 	var bv := Kit.vbox(-2)
@@ -105,7 +106,7 @@ func _fill() -> void:
 	sr.add_child(Kit.label("%d / 30" % got, 34, Kit.GOLD, "num"))
 	bv.add_child(sr)
 	bh.add_child(bv)
-	var face := "face_alpha_colossus" if region == 0 else "ico_core"
+	var face := "face_" + str(D.ZEDS[reg.alpha].model) if D.ZEDS.has(reg.alpha) and ResourceLoader.exists("res://art/ui/face_%s.png" % D.ZEDS[reg.alpha].model) else "ico_core"
 	var av := Kit.vbox(0)
 	av.add_child(Kit.pic(face, Vector2(170, 170)))
 	av.add_child(Kit.label("ALPHA", 24, Kit.RED.lightened(0.2), "title", HORIZONTAL_ALIGNMENT_CENTER))
@@ -132,7 +133,7 @@ func _fill() -> void:
 		var boss: bool = st.mission in ["alpha", "elite"]
 		var edge: Color = Kit.AMBER if next else (Kit.RED if boss and open else Kit.LINE)
 		for s in ["normal", "hover", "pressed", "disabled"]:
-			b.add_theme_stylebox_override(s, Kit.box(Color(0.16, 0.13, 0.07, 0.95) if next else Color(0.07, 0.08, 0.12, 0.94), 22, 4 if next else 2, edge))
+			b.add_theme_stylebox_override(s, Kit.box(Color(0.16, 0.13, 0.07, 0.95) if next else Color(0.124, 0.128, 0.108, 0.94), 22, 4 if next else 2, edge))
 		var h := Kit.hbox(14)
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.offset_left = 20
@@ -241,18 +242,27 @@ func mode_brief(kind: String) -> void:
 	var text := ""
 	match kind:
 		"daily":
-			n = 1 + day % mini(maxi(int(G.s.cleared), 1), 9)
+			n = 1 + day % clampi(int(G.s.cleared), 1, D.BUILT_STAGES)
+			if n % 10 == 0:
+				n -= 1
 			o = {"mode": "daily", "rules": D.rules_of(day, 2)}
 			title = T.t("THỬ THÁCH NGÀY", "DAILY CHALLENGE")
-			text = T.t("Ải 1-%d với hai luật của hôm nay. Lần thắng đầu trong ngày: phế liệu +50%% và 2 bản vẽ.", "Stage 1-%d under today's two rules. First win of the day: scrap +50%% and 2 blueprints.") % n
+			text = T.t("Ải %d-%d với hai luật của hôm nay. Lần thắng đầu trong ngày: phế liệu +50%% và 2 bản vẽ.", "Stage %d-%d under today's two rules. First win of the day: scrap +50%% and 2 blueprints.") % [(n - 1) / 10 + 1, (n - 1) % 10 + 1]
 		"weekly":
-			var who: String = ["colossus", "butcher", "brute"][wk % 3] if Arena.has_model("alpha_butcher") else ["colossus", "brute"][wk % 2]
-			n = 5 if who == "brute" else 10
+			# every Alpha already beaten takes its turn, on its own ground
+			var list: Array = [["brute", 5]]
+			for r in D.BUILT_STAGES / 10:
+				var al: String = D.REGIONS[r].alpha
+				if int(G.s.cleared) >= r * 10 + 10 and D.ZEDS.has(al) and Arena.has_model(D.ZEDS[al].model):
+					list.append([al, r * 10 + 10])
+			var pick: Array = list[wk % list.size()]
+			var who: String = pick[0]
+			n = pick[1]
 			o = {"mode": "weekly", "rules": D.rules_of(wk, 2), "boss": who}
 			title = T.t("TRÙM TUẦN", "WEEKLY BOSS")
 			text = T.t("%s mạnh hơn 30%% với hai luật của tuần. Lần thắng đầu trong tuần: 2 lõi Alpha.", "%s, 30%% stronger, under this week's two rules. First win of the week: 2 Alpha cores.") % T.d(D.ZEDS[who])
 		"endless":
-			n = 9
+			n = clampi(int(G.s.cleared) / 10 - 1, 0, D.BUILT_STAGES / 10 - 1) * 10 + 9
 			o = {"mode": "endless"}
 			title = T.t("VÔ TẬN", "ENDLESS")
 			var best := int(G.s.best_endless)

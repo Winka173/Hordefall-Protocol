@@ -41,10 +41,11 @@ static func pending() -> int:
 	for i in WEEKLY.size():
 		if int(q.w.get(WEEKLY[i].k, 0)) >= WEEKLY[i].n and not q.wc.has(str(i)):
 			n += 1
-	var ch: Dictionary = G.s.chests.get("0", {})
-	for i in CHESTS.size():
-		if region_stars(0) >= CHESTS[i].stars and not ch.has(str(i)):
-			n += 1
+	for r in D.BUILT_STAGES / 10:
+		var ch: Dictionary = G.s.chests.get(str(r), {})
+		for i in CHESTS.size():
+			if region_stars(r) >= CHESTS[i].stars and not ch.has(str(i)):
+				n += 1
 	return n
 
 
@@ -84,7 +85,7 @@ static func open(shell: Control) -> void:
 		var list: Array = part[1]
 		var have: Dictionary = part[2]
 		var claimed: Dictionary = part[3]
-		var gem: int = part[4]
+		var gem: int = int(part[4]) + (1 if part[5] == "d" and G.camp(2) else 0)
 		for i in list.size():
 			var job: Dictionary = list[i]
 			var got: int = mini(int(have.get(job.k, 0)), job.n)
@@ -96,21 +97,30 @@ static func open(shell: Control) -> void:
 				G.save()
 				Sfx.play("levelup")
 				again.call())
-	# stars of the region
-	v.add_child(Kit.label(T.t("SAO VÙNG 1  ·  %d/30", "STARS OF REGION 1  ·  %d/30") % region_stars(0), 30, Kit.AMBER, "title"))
-	if not G.s.chests.has("0"):
-		G.s.chests["0"] = {}
-	var ch: Dictionary = G.s.chests["0"]
-	for i in CHESTS.size():
-		var c: Dictionary = CHESTS[i]
-		var ready: bool = region_stars(0) >= c.stars and not ch.has(str(i))
-		_row(v, T.t("%d sao: %d phế liệu, %d bản vẽ", "%d stars: %d scrap, %d blueprints") % [c.stars, c.scrap, c.blueprint], "", "ico_chest", ready, ch.has(str(i)), "c%d" % i, func():
-			ch[str(i)] = true
-			G.add("scrap", c.scrap)
-			G.add("blueprint", c.blueprint)
-			G.save()
-			Sfx.play("levelup")
-			again.call())
+	# stars: the region being played, and anything still unclaimed behind it
+	var cur: int = clampi(int(G.s.cleared) / 10, 0, D.BUILT_STAGES / 10 - 1)
+	for r in cur + 1:
+		if not G.s.chests.has(str(r)):
+			G.s.chests[str(r)] = {}
+		var ch: Dictionary = G.s.chests[str(r)]
+		var rows: Array = []
+		for i in CHESTS.size():
+			if r == cur or (region_stars(r) >= CHESTS[i].stars and not ch.has(str(i))):
+				rows.append(i)
+		if rows.is_empty():
+			continue
+		v.add_child(Kit.label(T.t("SAO VÙNG %d  ·  %d/30", "STARS OF REGION %d  ·  %d/30") % [r + 1, region_stars(r)], 30, Kit.AMBER, "title"))
+		for i: int in rows:
+			var c: Dictionary = CHESTS[i]
+			var k: int = r + 1      # later regions pay more
+			var ready: bool = region_stars(r) >= c.stars and not ch.has(str(i))
+			_row(v, T.t("%d sao: %d phế liệu, %d bản vẽ", "%d stars: %d scrap, %d blueprints") % [c.stars, c.scrap * k, c.blueprint * k], "", "ico_chest", ready, ch.has(str(i)), "c%d_%d" % [r, i], func():
+				ch[str(i)] = true
+				G.add("scrap", c.scrap * k)
+				G.add("blueprint", c.blueprint * k)
+				G.save()
+				Sfx.play("levelup")
+				again.call())
 
 
 static func _row(v: VBoxContainer, text: String, prize: String, icon: String, ready: bool, taken: bool, id: String, run: Callable) -> void:

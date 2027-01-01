@@ -31,7 +31,7 @@ func fresh() -> Dictionary:
 		"elements": [D.FIRE, D.ELEC], "forms": [0, 3], "tut": 0, "sound": 1.0, "music": 1.0, "blood": true,
 		"stats": {"swaps": 0, "reacts": 0, "kills": 0, "lost": {}, "time": 0.0},
 		"elite": {}, "night": {}, "daily": {"day": "", "done": false}, "weekly": {"week": "", "done": false},
-		"best_endless": 0.0, "chests": {},
+		"best_endless": 0.0, "chests": {}, "seen": {}, "rescued": {},
 		"quest": {"day": "", "d": {}, "dc": {}, "week": "", "w": {}, "wc": {}, "in_day": "", "in_n": 0}}
 
 
@@ -151,3 +151,24 @@ func quest_add(what: Dictionary) -> void:
 	for k in what:
 		q.d[k] = int(q.d.get(k, 0)) + int(what[k])
 		q.w[k] = int(q.w.get(k, 0)) + int(what[k])
+
+
+# ------------------------------------------------------------------ the shelter: people brought back open its rooms
+const CAMP_NEED := [1, 3, 5]
+
+
+## The body a hero wears: the outfit picked, when it is owned and built.
+func hero_model(id: String) -> String:
+	var st: Dictionary = s.heroes[id]
+	if int(st.get("skin", 0)) == 1 and st.get("skin_own", false) and ResourceLoader.exists("res://art/chars/hero_%s_s1.glb" % id):
+		return "hero_%s_s1" % id
+	return "hero_" + id
+
+
+func survivors() -> int:
+	return s.rescued.size()
+
+
+## 0 workshop (gun levels cost 10% less), 1 infirmary (8% more health), 2 job board (a gem more for each daily job)
+func camp(i: int) -> bool:
+	return survivors() >= CAMP_NEED[i]

@@ -98,19 +98,36 @@ const ZEDS := {
 	"riot": {"vi": "Kẻ Cầm Khiên", "en": "Shieldbearer", "model": "zed_riot", "hp": 110.0, "spd": 1.3, "dmg": 13.0, "walk": "walk", "r": 0.5, "h": 1.86, "xp": 3, "shield": true},
 	"screamer": {"vi": "Kẻ Gào", "en": "Screamer", "model": "zed_screamer", "hp": 40.0, "spd": 1.5, "dmg": 6.0, "walk": "unsteady", "r": 0.38, "h": 1.9, "xp": 3, "scream": true},
 	"butcher": {"vi": "Đồ Tể", "en": "The Butcher", "model": "alpha_butcher", "hp": 4600.0, "spd": 1.9, "dmg": 16.0, "walk": "heavy", "r": 1.3, "h": 3.7, "xp": 200, "big": true, "alpha": true, "el": FIRE, "cleave": true},
+	"burner": {"vi": "Kẻ Mang Lửa", "en": "Burner", "model": "zed_burner", "hp": 46.0, "spd": 1.8, "dmg": 9.0, "walk": "walk", "r": 0.4, "h": 1.8, "xp": 3, "el": FIRE, "ember": true},
+	"leaper": {"vi": "Kẻ Vồ", "en": "Leaper", "model": "zed_leaper", "hp": 36.0, "spd": 3.0, "dmg": 11.0, "walk": "run", "r": 0.36, "h": 1.75, "xp": 3, "leap": true},
+	"armored": {"vi": "Kẻ Thiết Giáp", "en": "Ironclad", "model": "zed_armored", "hp": 240.0, "spd": 1.0, "dmg": 16.0, "walk": "walk", "r": 0.55, "h": 1.95, "xp": 5, "steady": true},
+	"charger": {"vi": "Xác Húc", "en": "Rammer", "model": "zed_charger", "hp": 150.0, "spd": 1.6, "dmg": 15.0, "walk": "walk", "r": 0.6, "h": 2.0, "xp": 5, "ram": true},
+	"sparky": {"vi": "Thợ Điện", "en": "Live Wire", "model": "zed_sparky", "hp": 50.0, "spd": 1.5, "dmg": 8.0, "walk": "unsteady", "r": 0.4, "h": 1.78, "xp": 4, "el": ELEC, "zap": true},
+	"frostspit": {"vi": "Kẻ Phun Băng", "en": "Frost Spitter", "model": "zed_frostspit", "hp": 40.0, "spd": 1.4, "dmg": 7.0, "walk": "stagger", "r": 0.4, "h": 1.75, "xp": 3, "el": ICE, "spit": true, "spit_el": ICE},
+	"iceshell": {"vi": "Dị Thể Băng", "en": "Ice Shell", "model": "zed_iceshell", "hp": 130.0, "spd": 1.3, "dmg": 14.0, "walk": "walk", "r": 0.55, "h": 1.95, "xp": 5, "el": ICE, "shield": true, "melt": FIRE},
+	"burrower": {"vi": "Kẻ Đào Hang", "en": "Burrower", "model": "zed_burrower", "hp": 44.0, "spd": 2.0, "dmg": 12.0, "walk": "limp", "r": 0.42, "h": 1.7, "xp": 3, "burrow": true},
+	"plague": {"vi": "Kẻ Mang Dịch", "en": "Plague Host", "model": "zed_plague", "hp": 90.0, "spd": 1.2, "dmg": 10.0, "walk": "stagger", "r": 0.6, "h": 1.8, "xp": 4, "el": ACID, "cloud": true},
+	"warden": {"vi": "Cai Ngục", "en": "The Warden", "model": "alpha_warden", "hp": 6800.0, "spd": 1.7, "dmg": 17.0, "walk": "heavy", "r": 1.3, "h": 3.8, "xp": 200, "big": true, "alpha": true, "el": ELEC, "sig": "bars"},
+	"iceking": {"vi": "Quân Vương Băng", "en": "The Frost King", "model": "alpha_iceking", "hp": 5000.0, "spd": 1.5, "dmg": 18.0, "walk": "heavy", "r": 1.5, "h": 4.1, "xp": 200, "big": true, "alpha": true, "el": ICE, "sig": "spikes"},
+	"plaguelord": {"vi": "Chúa Dịch Bệnh", "en": "The Plague Lord", "model": "alpha_plaguelord", "hp": 6200.0, "spd": 1.3, "dmg": 17.0, "walk": "heavy", "r": 1.6, "h": 4.0, "xp": 200, "big": true, "alpha": true, "el": ACID, "sig": "cloud"},
 	"brute": {"vi": "Thợ Đập Công Trường", "en": "Site Brute", "model": "zed_brute", "hp": 900.0, "spd": 1.7, "dmg": 18.0, "walk": "heavy", "r": 0.85, "h": 2.5, "xp": 25, "big": true},
-	"colossus": {"vi": "Khổng Thú", "en": "The Colossus", "model": "alpha_colossus", "hp": 5200.0, "spd": 1.5, "dmg": 20.0, "walk": "heavy", "r": 1.5, "h": 4.2, "xp": 200, "big": true, "alpha": true, "el": ACID},
+	"colossus": {"vi": "Khổng Thú", "en": "The Colossus", "model": "alpha_colossus", "hp": 4800.0, "spd": 1.5, "dmg": 16.5, "walk": "heavy", "r": 1.5, "h": 4.2, "xp": 200, "big": true, "alpha": true, "el": ACID},
 }
 
 const REGIONS := [
-	{"id": "suburb", "name": "Dead Suburb", "vi": "Ngoại Ô Chết", "el": ACID, "alpha": "colossus", "rule_vi": "Không có luật riêng", "rule_en": "No special rule", "sky": Color("f4b27a"), "zeds": ["walker", "walker_f", "runner", "dragger", "bloater", "spitter", "riot", "screamer"]},
-	{"id": "mall", "name": "Dead Mall", "vi": "Thương Xá Chết", "el": FIRE, "alpha": "butcher", "rule_vi": "Mất điện từng khu, đạn lửa soi sáng", "rule_en": "Blackouts; fire rounds light the way", "sky": Color("e08a5a"), "zeds": []},
-	{"id": "lockdown", "name": "Lockdown", "vi": "Khu Phong Tỏa", "el": ELEC, "alpha": "warden", "rule_vi": "Cửa song sắt đóng mở theo nhịp", "rule_en": "Gates open and close on a beat", "sky": Color("8fb4d9"), "zeds": []},
-	{"id": "silence", "name": "White Silence", "vi": "Lặng Trắng", "el": ICE, "alpha": "iceking", "rule_vi": "Đứng yên lâu bị cóng", "rule_en": "Stand still too long and you freeze", "sky": Color("cfe6f5"), "zeds": []},
-	{"id": "marsh", "name": "Toxic Marsh", "vi": "Đầm Độc", "el": ACID, "alpha": "plague", "rule_vi": "Vũng độc lan dần", "rule_en": "Toxic pools spread", "sky": Color("a9c26a"), "zeds": []},
-	{"id": "fill", "name": "Last Fill", "vi": "Trạm Xăng Cuối", "el": FIRE, "alpha": "gasking", "rule_vi": "Xe bồn nổ dây chuyền", "rule_en": "Tankers chain-explode", "sky": Color("f09a4a"), "zeds": []},
-	{"id": "reactor", "name": "Reactor Zero", "vi": "Lò Số Không", "el": ELEC, "alpha": "storm", "rule_vi": "Sàn phóng điện theo nhịp", "rule_en": "Floors discharge on a beat", "sky": Color("7aa0e0"), "zeds": []},
-	{"id": "hive", "name": "Hive Territory", "vi": "Lãnh Địa Tổ", "el": -1, "alpha": "omega", "rule_vi": "Tường thịt khép dần lối đi", "rule_en": "Flesh walls close the paths", "sky": Color("c06a8a"), "zeds": []},
+	{"id": "suburb", "name": "Dead Suburb", "vi": "Ngoại Ô Chết", "el": ACID, "alpha": "colossus", "rule_vi": "Không có luật riêng", "rule_en": "No special rule", "sky": Color("f4b27a"), "zeds": ["walker", "walker_f", "runner", "dragger", "bloater", "spitter", "riot", "screamer"],
+		"mix": [["runner", 1, 0.22, 0], ["dragger", 2, 0.12, 0], ["bloater", 3, 0.10, 0], ["spitter", 4, 0.045, 2], ["riot", 5, 0.04, 2], ["screamer", 6, 0.02, 1]]},
+	{"id": "mall", "name": "Dead Mall", "vi": "Thương Xá Chết", "el": FIRE, "alpha": "butcher", "rule_vi": "Mất điện từng khu, đạn lửa soi sáng", "rule_en": "Blackouts; fire rounds light the way", "sky": Color("e08a5a"), "zeds": ["walker", "walker_f", "runner", "burner", "riot", "leaper", "bloater"],
+		"mix": [["runner", 0, 0.15, 0], ["burner", 0, 0.12, 6], ["riot", 1, 0.06, 3], ["leaper", 2, 0.08, 3], ["bloater", 5, 0.05, 0]]},
+	{"id": "lockdown", "name": "Lockdown", "vi": "Khu Phong Tỏa", "el": ELEC, "alpha": "warden", "rule_vi": "Cửa song sắt đóng mở theo nhịp", "rule_en": "Gates open and close on a beat", "sky": Color("8fb4d9"), "zeds": ["walker", "walker_f", "runner", "dragger", "armored", "charger", "sparky"],
+		"mix": [["runner", 0, 0.12, 0], ["dragger", 1, 0.10, 0], ["armored", 0, 0.06, 3], ["charger", 2, 0.05, 2], ["sparky", 3, 0.05, 2]]},
+	{"id": "silence", "name": "White Silence", "vi": "Lặng Trắng", "el": ICE, "alpha": "iceking", "rule_vi": "Đứng yên lâu bị cóng", "rule_en": "Stand still too long and you freeze", "sky": Color("cfe6f5"), "zeds": ["walker", "walker_f", "runner", "dragger", "frostspit", "iceshell", "burrower"],
+		"mix": [["runner", 0, 0.12, 0], ["frostspit", 0, 0.06, 3], ["iceshell", 1, 0.07, 4], ["burrower", 2, 0.07, 3], ["dragger", 3, 0.08, 0]]},
+	{"id": "marsh", "name": "Toxic Marsh", "vi": "Đầm Độc", "el": ACID, "alpha": "plaguelord", "rule_vi": "Vũng độc lan dần", "rule_en": "Toxic pools spread", "sky": Color("a9c26a"), "zeds": ["walker", "walker_f", "runner", "bloater", "spitter", "plague", "screamer", "riot"],
+		"mix": [["runner", 0, 0.14, 0], ["bloater", 0, 0.10, 0], ["spitter", 0, 0.06, 3], ["plague", 1, 0.07, 3], ["screamer", 3, 0.03, 1], ["riot", 5, 0.04, 2]]},
+	{"id": "fill", "name": "Last Fill", "vi": "Trạm Xăng Cuối", "el": FIRE, "alpha": "gasking", "rule_vi": "Xe bồn nổ dây chuyền", "rule_en": "Tankers chain-explode", "sky": Color("f09a4a"), "zeds": [], "mix": []},
+	{"id": "reactor", "name": "Reactor Zero", "vi": "Lò Số Không", "el": ELEC, "alpha": "storm", "rule_vi": "Sàn phóng điện theo nhịp", "rule_en": "Floors discharge on a beat", "sky": Color("7aa0e0"), "zeds": [], "mix": []},
+	{"id": "hive", "name": "Hive Territory", "vi": "Lãnh Địa Tổ", "el": -1, "alpha": "omega", "rule_vi": "Tường thịt khép dần lối đi", "rule_en": "Flesh walls close the paths", "sky": Color("c06a8a"), "zeds": [], "mix": []},
 ]
 
 # the ten-stage rhythm of a region
@@ -127,7 +144,7 @@ const MISSIONS := [
 	{"id": "alpha", "vi": "Alpha", "en": "Alpha"},
 ]
 const LAUNCH_REGIONS := 5
-const BUILT_STAGES := 10     # stages that have their ground and cast today
+const BUILT_STAGES := 50     # stages that have their ground and cast today
 
 
 func hero(id: String) -> Dictionary:
@@ -153,6 +170,8 @@ func stage(n: int) -> Dictionary:
 	var r := clampi((n - 1) / 10, 0, REGIONS.size() - 1)
 	var i := (n - 1) % 10
 	var m: Dictionary = MISSIONS[i]
+	if m.id == "generator" and r % 2 == 1:
+		m = {"id": "hunt", "vi": "Săn mục tiêu", "en": "Hunt the carriers"}
 	return {"n": n, "region": r, "index": i, "mission": m.id, "vi": m.vi, "en": m.en,
 		"power": 1.0 + (n - 1) * 0.11, "time": 300.0 if m.id == "alpha" else 180.0,
 		"kills": 40 + i * 6 + r * 8}
@@ -208,6 +227,11 @@ const TRAITS := [
 	{"id": "burst", "vi": "Phát nổ", "en": "Bursting", "d_vi": "Chết thì nổ axit", "d_en": "Bursts into acid when it dies"},
 	{"id": "caller", "vi": "Gọi bầy", "en": "Caller", "d_vi": "Gọi thêm zombie", "d_en": "Calls more infected"},
 	{"id": "berserk", "vi": "Cuồng bạo", "en": "Berserk", "d_vi": "Dưới nửa máu thì lao nhanh", "d_en": "Rushes when under half health"},
+	{"id": "warded", "vi": "Khiên", "en": "Warded", "d_vi": "Một lớp khiên chịu đòn trước, hệ điểm yếu phá nhanh gấp đôi", "d_en": "A ward takes the hits first; its weak element breaks it twice as fast"},
+	{"id": "blazing", "vi": "Cháy", "en": "Blazing", "d_vi": "Chết để lại lửa", "d_en": "Leaves fire where it dies"},
+	{"id": "charged", "vi": "Điện", "en": "Charged", "d_vi": "Phóng vòng điện quanh mình", "d_en": "Lets off rings of lightning"},
+	{"id": "venom", "vi": "Độc", "en": "Venomous", "d_vi": "Rải vệt axit sau lưng", "d_en": "Trails acid behind it"},
+	{"id": "frozen", "vi": "Băng", "en": "Frostbitten", "d_vi": "Đòn đánh làm bạn chậm lại", "d_en": "Its hits slow you down"},
 ]
 
 # a carrier's load: the gun in hand grows a piece of the infected until the stage ends
@@ -260,3 +284,43 @@ func rules_of(seed_n: int, count := 2) -> Array:
 		if not (id in ids):
 			ids.append(id)
 	return ids
+
+
+# one line about each of them for the notebook
+const NOTES := {
+	"walker": ["Chậm và đông. Gom chúng lại rồi nổ phản ứng.", "Slow and many. Bunch them up, then set off a reaction."],
+	"walker_f": ["Lảo đảo nhưng nhanh hơn bạn tưởng.", "Unsteady, and quicker than it looks."],
+	"runner": ["Lao thẳng tới. Súng đẩy lùi giữ chúng ở xa.", "Comes straight at you. Knockback keeps it off."],
+	"dragger": ["Trâu và đánh đau. Đừng để nó áp sát.", "Tough and hits hard. Do not let it close in."],
+	"bloater": ["Chết là nổ axit. Hạ nó giữa bầy của nó.", "Bursts into acid. Kill it among its own."],
+	"spitter": ["Nhổ axit từ xa vào chỗ bạn đứng. Cứ đi là tránh được.", "Spits acid at where you stand. Keep moving."],
+	"riot": ["Tấm khiên chặn đạn tới khi dính một phản ứng.", "The plate stops rounds until a reaction breaks it."],
+	"screamer": ["Tiếng gào làm cả bầy chạy nhanh. Hạ nó trước.", "Its scream speeds the pack up. Kill it first."],
+	"burner": ["Chết để lại lửa. Hầu như không sợ hệ lửa.", "Leaves fire where it falls. Hardly fears fire."],
+	"leaper": ["Khom người rồi vồ vào vòng đỏ. Bước ra khỏi vòng.", "Crouches, then leaps onto the red ring. Step out of it."],
+	"armored": ["Không bị đẩy lùi, máu rất dày. Phản ứng là cách nhanh nhất.", "Cannot be pushed, a lot of health. Reactions are the quick way."],
+	"charger": ["Dậm chân rồi húc thẳng một đường. Né sang ngang.", "Stamps, then rams along a line. Step aside."],
+	"sparky": ["Tia sét của nó làm kẹt nút đổi súng trong giây lát.", "Its bolt jams the swap button for a moment."],
+	"frostspit": ["Vũng băng làm bạn chậm lại.", "Its frost patch slows you down."],
+	"iceshell": ["Giáp băng chặn đạn. Lửa làm tan giáp ngay.", "An ice shell stops rounds. Fire melts it at once."],
+	"burrower": ["Chui lên ngay cạnh bạn. Vòng nâu báo trước chỗ nó trồi.", "Comes up right beside you. A brown ring shows where."],
+	"plague": ["Chết nhả mây độc và vài con nhỏ.", "Dies into a toxic cloud and a few small ones."],
+	"brute": ["Tinh anh lớn đầu tiên. Đổi sang hệ điểm yếu để ngắt đòn.", "The first big elite. Swap to its weak element to break its moves."],
+	"colossus": ["Alpha của Ngoại Ô Chết. Lao, nện, ném axit và gọi bầy.", "Alpha of the Dead Suburb. Charges, slams, lobs acid and calls the pack."],
+	"butcher": ["Alpha của Thương Xá Chết. Đòn chém ba vòng ngay trước mặt.", "Alpha of the Dead Mall. A cleave of three rings in front of it."],
+	"warden": ["Alpha của Khu Phong Tỏa. Ba hàng sét lần lượt giáng ngang đường.", "Alpha of the Lockdown. Three rows of lightning fall across the road in turn."],
+	"iceking": ["Alpha của Lặng Trắng. Ba đường gai băng tỏa ra từ nó.", "Alpha of the White Silence. Three lines of ice spikes run out from it."],
+	"plaguelord": ["Alpha của Đầm Độc. Rải cả một bãi dịch và gọi xác bò ra.", "Alpha of the Toxic Marsh. Lays a field of plague and calls things out of it."],
+}
+
+
+# one more outfit for each hero of the launch, bought with gems
+const SKINS := {
+	"striker": ["Kẻ Cướp Hoang Mạc", "Wasteland Raider"],
+	"engineer": ["Kỹ Thuật Hiểm Họa", "Hazard Tech"],
+	"medic": ["Bác Sĩ Chiến Trường", "Field Surgeon"],
+	"juggernaut": ["Giáp Công Thành", "Siege Plate"],
+	"sniper": ["Thợ Săn Tuyết", "Snow Hunter"],
+	"ghost": ["Bóng Đỏ", "Crimson Shade"],
+}
+const SKIN_PRICE := 150

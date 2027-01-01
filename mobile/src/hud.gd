@@ -93,7 +93,7 @@ func _top() -> void:
 	col.add_child(row)
 	# hero face in a frame of the hero's colour
 	var face := PanelContainer.new()
-	var fs := Kit.box(Color(0.08, 0.09, 0.12), 56, 5, battle.hdef.col, false)
+	var fs := Kit.box(Color(0.139, 0.144, 0.121), 56, 5, battle.hdef.col, false)
 	face.add_theme_stylebox_override("panel", fs)
 	face.custom_minimum_size = Vector2(112, 112)
 	var fp := Kit.pic("face_hero_" + battle.hdef.id, Vector2(96, 96))
@@ -172,7 +172,7 @@ func _top() -> void:
 
 func _pause_menu() -> void:
 	pause_box = ColorRect.new()
-	(pause_box as ColorRect).color = Color(0.02, 0.03, 0.05, 0.78)
+	(pause_box as ColorRect).color = Color(0.03, 0.03, 0.025, 0.78)
 	pause_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_box.visible = false
 	root.add_child(pause_box)
@@ -253,7 +253,7 @@ func _process(dt: float) -> void:
 	_hp_show = lerpf(_hp_show, k, 1.0 - exp(-10.0 * dt))
 	hp_bar.value = _hp_show
 	hp_text.text = "%d / %d" % [int(ceilf(battle.hp)), int(ceilf(battle.max_hp))]
-	var fill: StyleBoxFlat = hp_bar.get_theme_stylebox("fill")
+	var fill: Plate = hp_bar.get_theme_stylebox("fill")
 	fill.bg_color = Kit.GREEN if k > 0.5 else (Kit.AMBER if k > 0.25 else Kit.RED)
 	fill.border_color = fill.bg_color.darkened(0.3)
 	ult_bar.value = float(battle.ult) / battle.ult_need
@@ -357,7 +357,7 @@ func paint(ci: Control) -> void:
 	for z in battle.zeds:
 		if z.state != 3 and z.elite and z.weak >= 0 and not z.boss:
 			var sp := to_screen(battle.v3(z.pos) + Vector3(0, z.def.h * Battle.SC * 1.25, 0))
-			ci.draw_circle(sp, 26, Color(0.05, 0.06, 0.09, 0.9))
+			ci.draw_circle(sp, 26, Color(0.093, 0.096, 0.081, 0.9))
 			ci.draw_arc(sp, 25, 0, TAU, 28, D.EL_COL[z.weak], 4.0, true)
 			Glyph.paint(ci, "el", z.weak, sp, 15, D.EL_COL[z.weak])
 			var hw := 46.0
@@ -399,8 +399,8 @@ func _swap_button(ci: Control, now: float) -> void:
 		var glow := Kit.GOLD if golden else col
 		for i in 3:
 			ci.draw_arc(c, r + 12 + i * 12 + 6 * sin(now * 7.0), 0, TAU, 48, Color(glow, 0.5 - i * 0.14), 8.0, true)
-	ci.draw_circle(c, r, Color(0.06, 0.07, 0.1, 0.88))
-	ci.draw_circle(c, r - 12, Color(0.12, 0.14, 0.19, 0.95) if ready else Color(0.09, 0.1, 0.13, 0.95))
+	ci.draw_circle(c, r, Color(0.109, 0.112, 0.095, 0.88))
+	ci.draw_circle(c, r - 12, Color(0.217, 0.224, 0.189, 0.95) if ready else Color(0.155, 0.16, 0.135, 0.95))
 	ci.draw_arc(c, r - 6, 0, TAU, 64, Kit.GOLD if golden else col, 10.0, true)
 	var t := Kit.tex("gun_" + o.def.id)
 	if t:
@@ -409,7 +409,7 @@ func _swap_button(ci: Control, now: float) -> void:
 		ci.draw_texture_rect(t, rect, false, Color(1, 1, 1, 1.0 if ready else 0.35))
 	if o.el >= 0:
 		var gc := c + Vector2(-r * 0.68, -r * 0.68)
-		ci.draw_circle(gc, 30, Color(0.05, 0.06, 0.09))
+		ci.draw_circle(gc, 30, Color(0.093, 0.096, 0.081))
 		ci.draw_arc(gc, 29, 0, TAU, 24, col, 4.0, true)
 		Glyph.paint(ci, "el", o.el, gc, 17, col)
 	if not ready:
@@ -438,7 +438,7 @@ func _gun_card(ci: Control) -> void:
 	if t:
 		ci.draw_texture_rect(t, Rect2(p + Vector2(84, 4), Vector2(236, 118)), false)
 	if g.el >= 0:
-		ci.draw_circle(p + Vector2(48, 44), 30, Color(0.05, 0.06, 0.09))
+		ci.draw_circle(p + Vector2(48, 44), 30, Color(0.093, 0.096, 0.081))
 		ci.draw_arc(p + Vector2(48, 44), 29, 0, TAU, 24, col, 4.0, true)
 		Glyph.paint(ci, "el", g.el, p + Vector2(48, 44), 17, col)
 	if g.form >= 0:

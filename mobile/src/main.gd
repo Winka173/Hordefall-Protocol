@@ -9,6 +9,7 @@ func _ready() -> void:
 	# a Control needs a canvas parent to know the size of the screen
 	ui = CanvasLayer.new()
 	add_child(ui)
+	get_tree().root.theme = Kit.theme()
 	# the cloud save replaced ours: rebuild the camp. A clash is settled by the player in Settings.
 	Cloud.adopted.connect(func():
 		if not Cloud.in_battle():

@@ -9,6 +9,7 @@ var label := "play"
 var i := 0
 var end_at := 0.0
 var opt := {}
+var els: Array = []
 
 
 func _ready() -> void:
@@ -32,6 +33,11 @@ func _ready() -> void:
 		elif a.begins_with("--lang="):
 			T.lang = a.trim_prefix("--lang=")
 			G.s.lang = T.lang
+		elif a.begins_with("--tier="):
+			for k in G.s.arsenal:
+				G.s.arsenal[k].tier = int(a.trim_prefix("--tier="))
+		elif a.begins_with("--els="):
+			els = Array(a.trim_prefix("--els=").split(",")).map(func(x): return int(x))
 		elif a.begins_with("--boss="):
 			opt["boss"] = a.trim_prefix("--boss=")
 		elif a.begins_with("--mode="):
@@ -51,6 +57,9 @@ func _ready() -> void:
 		if G.s.arsenal[k].el < 0:
 			G.s.arsenal[k].el = D.FIRE if k == G.s.guns[0] else D.ELEC
 	G.s.elements = [0, 1, 2, 3]
+	for k in mini(els.size(), G.s.guns.size()):
+		if D.gun(G.s.guns[k]).innate < 0:
+			G.s.arsenal[G.s.guns[k]].el = els[k]
 	b = Battle.new()
 	b.setup([stage, opt])
 	b.auto = true

@@ -1,0 +1,60 @@
+extends Node
+## Unattended stage: the pilot plays, pictures are saved. Args: --stage=N --hero=id --guns=a,b --shots=5,11,18 --name=x
+
+var out := "F:/HordefallAssets/qa"
+var b: Battle
+var t := 0.0
+var marks: Array = [5.0, 11.0, 18.0]
+var label := "play"
+var i := 0
+var end_at := 0.0
+
+
+func _ready() -> void:
+	var stage := 1
+	G.s = G.fresh()
+	G.s.arsenal.smg.el = D.FIRE
+	G.s.arsenal.smg.form = 0
+	G.s.arsenal.shotgun.el = D.ELEC
+	G.s.arsenal.shotgun.form = 3
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--stage="):
+			stage = int(a.trim_prefix("--stage="))
+		elif a.begins_with("--hero="):
+			G.s.hero = a.trim_prefix("--hero=")
+		elif a.begins_with("--guns="):
+			G.s.guns = Array(a.trim_prefix("--guns=").split(","))
+		elif a.begins_with("--shots="):
+			marks = Array(a.trim_prefix("--shots=").split(",")).map(func(x): return float(x))
+		elif a.begins_with("--name="):
+			label = a.trim_prefix("--name=")
+		elif a.begins_with("--speed="):
+			Engine.time_scale = float(a.trim_prefix("--speed="))
+		elif a.begins_with("--lv="):
+			for k in G.s.arsenal:
+				G.s.arsenal[k].lv = int(a.trim_prefix("--lv="))
+			G.s.heroes[G.s.hero].lv = int(a.trim_prefix("--lv="))
+	for k in G.s.guns:
+		G.s.arsenal[k].own = true
+		if G.s.arsenal[k].el < 0:
+			G.s.arsenal[k].el = D.FIRE if k == G.s.guns[0] else D.ELEC
+	G.s.elements = [0, 1, 2, 3]
+	b = Battle.new()
+	b.setup(stage)
+	b.auto = true
+	add_child(b)
+	b.done.connect(func(res):
+		print("RESULT ", JSON.stringify(res), " hp=", int(b.hp))
+		end_at = t + 0.3)
+
+
+func _process(dt: float) -> void:
+	t += dt
+	if i < marks.size() and t >= marks[i]:
+		get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [out, label, i])
+		print("SHOT %d t=%.1f hp=%d kills=%d reacts=%d swaps=%d zeds=%d fps=%d obj=%s" % [i, t, b.hp, b.stats.kills, b.stats.reacts, b.stats.swaps, b.zeds.size(), Engine.get_frames_per_second(), b.objective])
+		i += 1
+	if (end_at > 0.0 and t > end_at) or t > 420.0:
+		if end_at == 0.0:
+			print("TIMEOUT step=%d obj=%s hp=%d kills=%d zeds=%d" % [b.step_i, b.objective, b.hp, b.stats.kills, b.zeds.size()])
+		get_tree().quit()

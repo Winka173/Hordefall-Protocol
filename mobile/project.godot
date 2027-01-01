@@ -1,0 +1,65 @@
+; Hordefall Protocol, mobile version: one hand, portrait, stages.
+config_version=5
+
+[application]
+
+config/name="Hordefall Protocol"
+config/version="1.0.0"
+config/icon="res://icon.png"
+run/main_scene="res://main.tscn"
+config/quit_on_go_back=false
+boot_splash/bg_color=Color(0.055, 0.06, 0.075, 1)
+boot_splash/show_image=false
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+D="*res://src/data.gd"
+T="*res://src/tr.gd"
+G="*res://src/g.gd"
+Sfx="*res://src/sfx.gd"
+Cloud="*res://src/cloud.gd"
+Market="*res://src/market.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=540
+window/size/window_height_override=960
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[editor]
+
+import/use_multiple_threads=false
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=false
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+environment/defaults/default_clear_color=Color(0.055, 0.06, 0.075, 1)
+textures/vram_compression/import_etc2_astc=true
+textures/canvas_textures/default_texture_filter=1
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg", "res://addons/admob/plugin.cfg", "res://addons/deeplink/plugin.cfg")
+
+[admob]
+
+general/ios/enabled=false

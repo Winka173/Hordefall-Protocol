@@ -1,0 +1,263 @@
+{
+ "src": "F:/HordefallAssets/cache/cloud3d",
+ "out": "C:/Users/Winka/Projects/Hordefall-Protocol/mobile/art",
+ "items": {
+  "hero_striker": {
+   "kind": "char",
+   "file": "hero_striker_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_engineer": {
+   "kind": "char",
+   "file": "hero_engineer_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_medic": {
+   "kind": "char",
+   "file": "hero_medic_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_juggernaut": {
+   "kind": "char",
+   "file": "hero_juggernaut_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_sniper": {
+   "kind": "char",
+   "file": "hero_sniper_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_ghost": {
+   "kind": "char",
+   "file": "hero_ghost_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_demolitionist": {
+   "kind": "char",
+   "file": "hero_demolitionist_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_necromancer": {
+   "kind": "char",
+   "file": "hero_necromancer_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "zed_walker": {
+   "kind": "char",
+   "file": "zed_walker_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_walker_f": {
+   "kind": "char",
+   "file": "zed_walker_f_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_runner": {
+   "kind": "char",
+   "file": "zed_runner_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_dragger": {
+   "kind": "char",
+   "file": "zed_dragger_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_bloater": {
+   "kind": "char",
+   "file": "zed_bloater_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_brute": {
+   "kind": "char",
+   "file": "zed_brute_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "alpha_colossus": {
+   "kind": "char",
+   "file": "alpha_colossus_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "npc_survivor": {
+   "kind": "char",
+   "file": "npc_survivor_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "gun_smg": {
+   "kind": "gun",
+   "file": "gun_smg_meshy_image.glb",
+   "tex": 512,
+   "size": 0.62
+  },
+  "gun_shotgun": {
+   "kind": "gun",
+   "file": "gun_shotgun_meshy_image.glb",
+   "tex": 512,
+   "size": 0.98
+  },
+  "gun_rifle": {
+   "kind": "gun",
+   "file": "gun_rifle_meshy_image.glb",
+   "tex": 512,
+   "size": 1.08
+  },
+  "gun_launcher": {
+   "kind": "gun",
+   "file": "gun_launcher_meshy_image.glb",
+   "tex": 512,
+   "size": 0.95
+  },
+  "gun_flamethrower": {
+   "kind": "gun",
+   "file": "gun_flamethrower_meshy_image.glb",
+   "tex": 512,
+   "size": 1.15
+  },
+  "gun_sniper": {
+   "kind": "gun",
+   "file": "gun_sniper_meshy_image.glb",
+   "tex": 512,
+   "size": 1.45
+  },
+  "gun_tesla": {
+   "kind": "gun",
+   "file": "gun_tesla_meshy_image.glb",
+   "tex": 512,
+   "size": 1.05
+  },
+  "gun_cryo": {
+   "kind": "gun",
+   "file": "gun_cryo_meshy_image.glb",
+   "tex": 512,
+   "size": 1.1
+  },
+  "gun_minigun": {
+   "kind": "gun",
+   "file": "gun_minigun_meshy_image.glb",
+   "tex": 512,
+   "size": 1.3
+  },
+  "gun_bow": {
+   "kind": "gun",
+   "file": "gun_bow_meshy_image.glb",
+   "tex": 512,
+   "size": 1.15
+  },
+  "env_house_a": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_house_a_meshy_image.glb",
+   "tex": 1024,
+   "size": 11.5,
+   "by": "length"
+  },
+  "env_house_b": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_house_b_meshy_image.glb",
+   "tex": 1024,
+   "size": 13.5,
+   "by": "length"
+  },
+  "env_house_c": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_house_c_meshy_image.glb",
+   "tex": 1024,
+   "size": 11.0,
+   "by": "length"
+  },
+  "env_car_sedan": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_car_sedan_meshy_image.glb",
+   "tex": 1024,
+   "size": 4.7,
+   "by": "length",
+   "yaw": 90
+  },
+  "env_car_pickup": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_car_pickup_meshy_image.glb",
+   "tex": 1024,
+   "size": 5.4,
+   "by": "length",
+   "yaw": 90
+  },
+  "env_tanker": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_tanker_meshy_image.glb",
+   "tex": 1024,
+   "size": 11.0,
+   "by": "length",
+   "yaw": 90
+  },
+  "env_escort_truck": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_escort_truck_meshy_image.glb",
+   "tex": 1024,
+   "size": 7.2,
+   "by": "length",
+   "yaw": 90
+  },
+  "env_barricade": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_barricade_meshy_image.glb",
+   "tex": 512,
+   "size": 5.2,
+   "by": "length"
+  },
+  "env_powerpole": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_powerpole_meshy_image.glb",
+   "tex": 512,
+   "size": 8.0,
+   "by": "height"
+  },
+  "env_acidtank": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_acidtank_meshy_image.glb",
+   "tex": 512,
+   "size": 3.4,
+   "by": "height"
+  },
+  "env_helicopter": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_helicopter_meshy_image.glb",
+   "tex": 1024,
+   "size": 15.0,
+   "by": "length",
+   "yaw": 90
+  },
+  "env_crate": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_crate_meshy_image.glb",
+   "tex": 256,
+   "size": 0.85,
+   "by": "height"
+  },
+  "env_generator": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_generator_meshy_image.glb",
+   "tex": 512,
+   "size": 1.25,
+   "by": "height"
+  },
+  "env_hive": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_hive_meshy_image.glb",
+   "tex": 512,
+   "size": 2.8,
+   "by": "height"
+  }
+ }
+}

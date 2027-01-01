@@ -1,0 +1,1897 @@
+class_name Battle
+extends Node3D
+## One stage: drag to walk, guns fire by themselves, one button swaps the gun.
+## Gun one marks the infected with its element, the first volley of gun two sets the reaction off.
+
+signal done(result: Dictionary)
+
+const SC := 1.15          # bodies a little larger than life, so they read on a phone
+const VIEW_W := 10.8      # metres of ground across the screen at the hero
+const PITCH := 50.0
+const TEMP_GUNS := ["minigun", "flamethrower"]
+
+class GunRt:
+	var def: Dictionary
+	var el := -1
+	var form := -1
+	var ammo := 0
+	var reload := 0.0
+	var power := 1.0
+	var ramp := 0.0
+	var nodes: Array = []
+	var temp := 0.0
+
+class Zed:
+	var kind: String
+	var def: Dictionary
+	var rig: Rig
+	var pos: Vector2
+	var hp: float
+	var max_hp: float
+	var spd: float
+	var dmg: float
+	var r: float
+	var state := 0          # 0 rising, 1 chasing, 2 winding up, 3 dead, 5 special move
+	var t := 0.0
+	var mark := -1
+	var mark_t := 0.0
+	var react_cd := 0.0
+	var slow := 0.0
+	var freeze := 0.0
+	var stun := 0.0
+	var brittle := 0.0
+	var burn := 0.0
+	var burn_dps := 0.0
+	var chill := 0
+	var flash := 0.0
+	var elite := false
+	var weak := -1
+	var boss := false
+	var knock := Vector2.ZERO
+	var atk_cd := 0.0
+	var move := ""
+	var move_t := 0.0
+	var move_p := Vector2.ZERO
+	var num_t := 0.0
+	var num_acc := 0.0
+	var ally := false
+	var life := 0.0
+	var face := 0.0
+	var charging := false
+	var hit_once := false
+	var phase := 0
+	var drops := true
+
+class Shot:
+	var kind: String
+	var pos: Vector3
+	var prev: Vector3
+	var vel: Vector3
+	var dmg: float
+	var el: int
+	var form: int
+	var life: float
+	var pierce: int
+	var hit: Array = []
+	var bounce := 0
+	var col: Color
+	var radius := 0.0
+	var knock := 0.0
+	var arc_from: Vector3
+	var arc_to: Vector3
+	var arc_t := 0.0
+	var arc_d := 1.0
+	var back := false
+	var node: Node3D
+	var enemy := false
+	var w := 0.09
+
+var stage: Dictionary
+var arena: Arena
+var fx: Fx
+var cam: Camera3D
+var hud: Node
+var rng := RandomNumberGenerator.new()
+var time := 0.0
+var over := false
+var paused := false
+signal _revive_answer(ok: bool)
+var drag := Vector2.ZERO
+var auto := false                 # test pilot plays by itself
+
+# hero
+var hdef: Dictionary
+var hero: Rig
+var hpos := Vector2(0, 2)
+var hface := PI
+var hp := 100.0
+var max_hp := 100.0
+var guns: Array[GunRt] = []
+var cur := 0
+var temp_gun: GunRt
+var swap_cd := 0.0
+var swap_bonus := 0.0
+var ult := 0
+var ult_t := 0.0
+var target: Zed
+var retarget := 0.0
+var fire_t := 0.0
+var invuln := 0.0
+var dash_t := 0.0
+var dash_dir := Vector2.ZERO
+var hpower := 1.0
+var alt := 0
+var first_pierce := false
+var dead := false
+var decoy := Vector2.INF
+var decoy_t := 0.0
+var turret: Dictionary = {}
+var mines: Array = []
+var revive_used := false
+# choices of the hero's four skill nodes
+var n_elite := 1.0
+var n_low := 1.0
+var swap_cd_max := D.SWAP_CD
+var react_mult := 1.0
+var ult_need := D.ULT_NEED
+var ult_len := 6.0
+
+# world
+var zeds: Array[Zed] = []
+var shots: Array[Shot] = []
+var pools: Array = []      # lasting ground effects: {p, r, t, dps, el}
+var pickups: Array = []
+var barrels: Array = []    # things that blow up: {p, r, hp, el, node}
+var stats := {"kills": 0, "reacts": 0, "swaps": 0, "hurt": 0.0, "good_swaps": 0, "scrap": 0, "blueprint": 0, "core": 0}
+var steps: Array = []
+var step_i := 0
+var step_t := 0.0
+var step_kills := 0
+var spawn_t := 1.0
+var objective := ""
+var progress := 0.0
+var goal_pos := Vector2.INF
+var goal_r := 0.0
+var boss: Zed
+var truck: Node3D
+var truck_z := 0.0
+var wall_z := 0.0
+var survivor: Rig
+var heli: Node3D
+var _slow := 0.0
+var _goal_ring: MeshInstance3D
+
+
+func setup(stage_n: int) -> void:
+	stage = D.stage(stage_n)
+
+
+func _ready() -> void:
+	rng.seed = stage.n * 7919 + 13
+	var length: float = {"kill": 80.0, "swarm": 66.0, "hold": 56.0, "generator": 128.0, "escort": 168.0, "elite": 64.0,
+		"rescue": 136.0, "flee": 196.0, "bomb": 100.0, "alpha": 58.0}[stage.mission]
+	arena = Arena.new()
+	add_child(arena)
+	arena.setup(stage.region, length, stage.n * 31 + 5)
+	fx = Fx.new()
+	add_child(fx)
+	cam = Camera3D.new()
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.fov = 34.0
+	cam.far = 120.0
+	add_child(cam)
+	fx.cam = cam
+	_make_hero()
+	_mission()
+	_barrels()
+	hud = load("res://src/hud.gd").new()
+	hud.battle = self
+	add_child(hud)
+	fx.text.connect(hud.world_text)
+	_camera(1.0)
+	Sfx.tune("battle")
+
+
+# ------------------------------------------------------------------ hero
+func _make_hero() -> void:
+	hdef = D.hero(G.s.hero)
+	var st: Dictionary = G.hero_state()
+	hpower = D.hero_power(st.lv)
+	max_hp = hdef.hp * hpower
+	var nd: Array = st.nodes
+	var spd_k := 1.0
+	if st.lv >= 10:
+		n_elite = 1.12 if int(nd[0]) == 0 else 1.0
+		n_low = 1.12 if int(nd[0]) == 1 else 1.0
+	if st.lv >= 30:
+		max_hp *= 1.15 if int(nd[1]) == 0 else 1.0
+		spd_k = 1.08 if int(nd[1]) == 1 else 1.0
+	if st.lv >= 50:
+		swap_cd_max = D.SWAP_CD - (0.5 if int(nd[2]) == 0 else 0.0)
+		react_mult = 1.2 if int(nd[2]) == 1 else 1.0
+	if st.lv >= 70:
+		ult_need = 10 if int(nd[3]) == 0 else D.ULT_NEED
+		ult_len = 8.0 if int(nd[3]) == 1 else 6.0
+	hdef = hdef.duplicate()
+	hdef.spd = hdef.spd * spd_k
+	hp = max_hp
+	hero = Rig.make("hero_" + hdef.id, "hero", true, "chars", true)
+	hero.scale = Vector3.ONE * SC
+	add_child(hero)
+	for id: String in G.s.guns:
+		guns.append(_gun(id))
+	_show_gun()
+
+
+func _gun(id: String, temp := 0.0) -> GunRt:
+	var g := GunRt.new()
+	g.def = D.gun(id)
+	var st: Dictionary = G.gun_state(id)
+	g.el = g.def.innate if g.def.innate >= 0 else int(st.el)
+	g.form = int(st.form)
+	g.power = D.gun_power(st.lv, st.tier) * hpower
+	g.ammo = g.def.mag
+	g.temp = temp
+	if temp > 0.0:
+		g.power = D.gun_power(maxi(1, G.gun_state(G.s.guns[0]).lv), 1) * hpower * 1.3
+	return g
+
+
+static func gun_model(id: String) -> Node3D:
+	return Rig.gun_model(id)
+
+
+func gun() -> GunRt:
+	return temp_gun if temp_gun else guns[cur]
+
+
+func other() -> GunRt:
+	return guns[1 - cur]
+
+
+func _show_gun() -> void:
+	hero.equip(gun().def.id, hdef.h)
+
+
+func el_col(el: int) -> Color:
+	return D.EL_COL[el] if el >= 0 else Color(1.0, 0.9, 0.55)
+
+
+func swap() -> void:
+	if swap_cd > 0.0 or dead or over or time < 0.3:
+		return
+	if temp_gun:
+		_drop_temp()
+	var marked := marked_count()
+	var from := guns[cur]
+	cur = 1 - cur
+	swap_cd = swap_cd_max
+	swap_bonus = 1.4
+	fire_t = 0.0
+	stats.swaps += 1
+	if marked >= 3:
+		stats.good_swaps += 1
+	_show_gun()
+	var p3 := v3(hpos)
+	fx.ring(p3, 1.6, el_col(guns[cur].el), 0.3)
+	Sfx.play("swap", -2.0)
+	var golden := ult >= ult_need
+	_swap_skill(from)
+	if golden:
+		_ultimate()
+	hud.swapped(golden)
+
+
+## every hero swaps in his own way
+func _swap_skill(from: GunRt) -> void:
+	var p3 := v3(hpos)
+	match hdef.swap:
+		"dash":
+			dash_dir = drag.normalized() if drag.length() > 0.2 else Vector2(sin(hface), cos(hface))
+			dash_t = 0.26
+			invuln = maxf(invuln, 0.4)
+			hero.play("roll", 0.05, 2.4, true)
+			for z in zeds:
+				if z.state != 3 and not z.ally and z.pos.distance_to(hpos + dash_dir * 2.0) < 2.6:
+					hurt(z, 18.0 * hpower, from.el, dash_dir, true)
+		"turret":
+			if not turret.is_empty():
+				turret.node.queue_free()
+			var n := gun_model(from.def.id)
+			n.scale = Vector3.ONE * SC * 1.1
+			n.position = p3 + Vector3(0, 0.9, 0)
+			add_child(n)
+			turret = {"p": hpos, "t": 9.0, "fire": 0.0, "el": from.el, "dmg": from.def.dmg * from.power * 0.55, "node": n}
+			fx.ring(p3, 1.2, Kit.AMBER, 0.4)
+		"heal":
+			var amount := max_hp * (0.04 + 0.012 * mini(stats.reacts, 12))
+			heal(amount)
+		"push":
+			fx.ring(p3, 4.2, Color(0.6, 0.8, 1.0), 0.35)
+			fx.shake = maxf(fx.shake, 0.4)
+			for z in zeds:
+				if z.state != 3 and not z.ally and z.pos.distance_to(hpos) < 4.2:
+					z.knock += (z.pos - hpos).normalized() * (3.0 if z.boss else 11.0)
+					hurt(z, 14.0 * hpower, -1, (z.pos - hpos).normalized(), true)
+					z.stun = maxf(z.stun, 0.5)
+		"pierce":
+			first_pierce = true
+		"decoy":
+			decoy = hpos
+			decoy_t = 4.5
+			fx.ring(p3, 1.4, Color(0.3, 0.9, 1.0), 0.4)
+			fx.zone(p3, 1.2, Color(0.3, 0.9, 1.0, 0.8), 4.5)
+		"mines":
+			for i in 4:
+				var a := rng.randf() * TAU
+				var mp := hpos + Vector2(cos(a), sin(a)) * rng.randf_range(1.2, 2.6)
+				mines.append({"p": mp, "t": 12.0, "el": from.el})
+				fx.zone(v3(mp), 0.5, Color(1.0, 0.45, 0.1, 0.9), 12.0)
+		"raise":
+			var n := 0
+			for z in zeds:
+				if z.state == 3 and not z.ally and not z.boss and z.t < 4.0 and n < 2 and z.rig:
+					n += 1
+					_spawn(z.kind, z.pos, false, true)
+
+
+func _ultimate() -> void:
+	ult = 0
+	ult_t = ult_len
+	var p3 := v3(hpos)
+	fx.explosion(p3, 3.0, hdef.col)
+	fx.ring(p3, 7.0, hdef.col, 0.6)
+	fx.text.emit(p3 + Vector3(0, 2.6, 0), T.d(hdef, "ult").to_upper() if T.lang == "en" else hdef.ult.to_upper(), Kit.GOLD, 64)
+	Sfx.play("ult", 0.0)
+	_slow = 0.25
+	hero.play("cast", 0.1, 1.6, true)
+	match hdef.id:
+		"medic":
+			heal(max_hp * 0.5)
+		"juggernaut":
+			invuln = 6.0
+		"demolitionist":
+			for i in 9:
+				var mp := hpos + Vector2(rng.randf_range(-5, 5), rng.randf_range(-9, 2))
+				mines.append({"p": mp, "t": 0.4 + i * 0.22, "el": D.FIRE, "bomb": true})
+				fx.telegraph(v3(mp), 2.2, Color(1.0, 0.4, 0.1), 0.4 + i * 0.22)
+		"necromancer":
+			for i in 5:
+				_spawn("walker", hpos + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)), false, true)
+		"ghost":
+			invuln = 3.0
+	for z in zeds:
+		if z.state != 3 and not z.ally and z.pos.distance_to(hpos) < 7.0:
+			hurt(z, 45.0 * hpower, gun().el, (z.pos - hpos).normalized(), true)
+			z.stun = maxf(z.stun, 1.0)
+
+
+func _drop_temp() -> void:
+	temp_gun = null
+	_show_gun()
+
+
+func heal(amount: float) -> void:
+	hp = minf(max_hp, hp + amount)
+	fx.heal(v3(hpos))
+	fx.text.emit(v3(hpos) + Vector3(0, 2.2, 0), "+%d" % int(amount), Kit.GREEN, 40)
+
+
+func hurt_hero(amount: float, from: Vector2) -> void:
+	if invuln > 0.0 or dead or over:
+		return
+	hp -= amount
+	stats.hurt += amount
+	if OS.has_environment("HF_HURT"):
+		print("HURT %.1f t=%.1f hp=%.0f boss=%s alive=%d bosshp=%.2f" % [amount, time, hp, (boss.move if boss else "-"), zeds.size(), (boss.hp / boss.max_hp if boss else 0.0)])
+	invuln = 0.35
+	hero.inst("flash", Color(1, 0.2, 0.15, 0.8))
+	fx.shake = maxf(fx.shake, 0.45)
+	fx.blood(v3(hpos) + Vector3(0, 1.2, 0), v3(hpos - from).normalized(), 3)
+	hud.hit()
+	Sfx.play("hurt", -2.0)
+	if hp <= 0.0:
+		hp = 0.0
+		dead = true
+		hero.play("die", 0.1, 1.0, true)
+		_slow = 0.6
+		get_tree().create_timer(1.8, true, false, true).timeout.connect(_fall)
+
+
+## The hero is down. One rescue a stage for an advert, when the store has one ready.
+func _fall() -> void:
+	if over:
+		return
+	if not auto and Market.can_revive():
+		paused = true
+		var ok: bool = await _ask_revive()
+		paused = false
+		if ok:
+			dead = false
+			hp = max_hp * 0.6
+			invuln = 3.0
+			hero.play("idle", 0.2, 1.0, false)
+			fx.explosion(v3(hpos), 4.0, Color(0.5, 0.9, 1.0))
+			Sfx.play("pickup", 0.0)
+			for z in zeds:
+				if z.state != 3 and not z.boss and z.pos.distance_to(hpos) < 5.5:
+					z.knock = (z.pos - hpos).normalized() * 10.0
+			return
+	finish(false)
+
+
+func _ask_revive() -> bool:
+	var layer := CanvasLayer.new()
+	layer.layer = 30
+	add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.05, 0.78)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(c)
+	var v := Kit.vbox(24)
+	v.custom_minimum_size = Vector2(840, 0)
+	c.add_child(v)
+	v.add_child(Kit.outline(Kit.label(T.t("GỤC NGÃ", "DOWN"), 140, Kit.RED, "title", HORIZONTAL_ALIGNMENT_CENTER), 10))
+	var why := Kit.label(T.t("Đứng dậy với 60% máu và đẩy lùi bầy xác. Mỗi ải một lần.", "Get up with 60% health and push the pack back. Once a stage."), 32, Kit.TEXT, "body", HORIZONTAL_ALIGNMENT_CENTER)
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(why)
+	var yes := Kit.button(T.t("HỒI SINH", "REVIVE") if Market.no_ads() else T.t("HỒI SINH · XEM QUẢNG CÁO", "REVIVE · WATCH AN AD"), "go", 46, Vector2(0, 132))
+	var no := Kit.button(T.t("BỎ QUA", "GIVE UP"), "dark", 38, Vector2(0, 108))
+	v.add_child(yes)
+	v.add_child(no)
+	yes.pressed.connect(func():
+		yes.disabled = true
+		no.disabled = true
+		var got: bool = await Market.offer_revive()
+		_revive_answer.emit(got))
+	no.pressed.connect(func(): _revive_answer.emit(false))
+	var ok: bool = await _revive_answer
+	layer.queue_free()
+	return ok
+
+
+func marked_count() -> int:
+	var n := 0
+	for z in zeds:
+		if z.state != 3 and z.mark >= 0 and not z.ally and z.mark != gun_other_el():
+			n += 1
+	return n
+
+
+func gun_other_el() -> int:
+	return other().el
+
+
+func _hero(dt: float) -> void:
+	if dead:
+		return
+	invuln = maxf(0.0, invuln - dt)
+	swap_cd = maxf(0.0, swap_cd - dt)
+	swap_bonus = maxf(0.0, swap_bonus - dt)
+	ult_t = maxf(0.0, ult_t - dt)
+	if invuln <= 0.0:
+		hero.inst("flash", Color(1, 1, 1, 0))
+	var g := gun()
+	if temp_gun:
+		temp_gun.temp -= dt
+		if temp_gun.temp <= 0.0 or temp_gun.ammo <= 0:
+			_drop_temp()
+			g = gun()
+	# the stowed gun reloads on its own and faster than the one in hand
+	for i in guns.size():
+		var q := guns[i]
+		if q.ammo < q.def.mag and (i != cur or temp_gun != null):
+			q.reload += dt
+			if q.reload >= q.def.reload * 0.6:
+				q.ammo = q.def.mag
+				q.reload = 0.0
+	if g.ammo <= 0 and g.temp <= 0.0:
+		g.reload += dt
+		if g.reload >= g.def.reload * 1.25:
+			g.ammo = g.def.mag
+			g.reload = 0.0
+			Sfx.play("reload", -6.0)
+	var mv := drag
+	if auto:
+		mv = _pilot()
+	var speed: float = hdef.spd * (1.25 if ult_t > 0.0 and hdef.id == "ghost" else 1.0)
+	if dash_t > 0.0:
+		dash_t -= dt
+		hpos += dash_dir * 17.0 * dt
+		fx.puff(Fx.K.SMOKE, v3(hpos) + Vector3(0, 0.3, 0), Vector3.ZERO, 0.5, 1.1, 0.3, Color(0.8, 0.75, 0.65, 0.35), 0.0)
+	else:
+		hpos += mv * speed * dt
+	hpos = arena.resolve(hpos, 0.42)
+	# aim
+	retarget -= dt
+	if retarget <= 0.0 or target == null or target.state == 3:
+		retarget = 0.12
+		target = _pick_target(g)
+	var moving := mv.length() > 0.12
+	var want := hface
+	if target:
+		var to := target.pos - hpos
+		want = atan2(to.x, to.y)
+	elif moving:
+		want = atan2(mv.x, mv.y)
+	hface = lerp_angle(hface, want, 1.0 - exp(-16.0 * dt))
+	hero.position = v3(hpos)
+	hero.rotation.y = hface
+	if dash_t <= 0.0:
+		if moving:
+			var rel := wrapf(atan2(mv.x, mv.y) - hface, -PI, PI)
+			if target and absf(rel) > 1.75:
+				hero.play("backshoot", 0.15, 2.3)
+			elif target:
+				hero.play("runshoot", 0.15, 1.15)
+			else:
+				hero.play("run", 0.15, 1.15)
+		else:
+			hero.play("idle", 0.2, 1.0)
+	_aim_guns(g)
+	# fire
+	fire_t -= dt
+	if target and g.ammo > 0 and dash_t <= 0.0 and absf(wrapf(want - hface, -PI, PI)) < 0.5:
+		var rate: float = g.def.rate * (1.0 + g.ramp) * (1.35 if ult_t > 0.0 and hdef.id == "striker" else 1.0)
+		if g.def.has("ramp"):
+			g.ramp = minf(g.def.ramp, g.ramp + dt * 0.9)
+		var n := 0
+		while fire_t <= 0.0 and g.ammo > 0 and n < 4:
+			_fire(g)
+			fire_t += 1.0 / rate
+			n += 1
+	else:
+		g.ramp = maxf(0.0, g.ramp - dt * 2.0)
+		fire_t = maxf(fire_t, 0.0)
+
+
+func _aim_guns(_g: GunRt) -> void:
+	# the hold owns the arms while aiming; a roll or a fall gives them back to the clip
+	hero.hold.want = 0.0 if dash_t > 0.0 or dead else 1.0
+
+
+func muzzle(g: GunRt, i := 0) -> Vector3:
+	if hero.gun_nodes.is_empty():
+		return hero.position + Vector3(0, 1.3, 0)
+	var n: Node3D = hero.gun_nodes[i % hero.gun_nodes.size()]
+	return n.global_position + n.global_basis.z.normalized() * g.def.len * 0.5 * SC
+
+
+func _pick_target(g: GunRt) -> Zed:
+	var best: Zed = null
+	var bs := 1e9
+	var rng2: float = g.def.range + 0.5
+	for z in zeds:
+		if z.state == 3 or z.ally:
+			continue
+		var d := z.pos.distance_to(hpos) - z.r
+		if d > rng2:
+			continue
+		var s := d
+		if z.charging:
+			s -= 6.0
+		if z.boss:
+			s -= 2.5   # the big one is the point of the fight
+		if z.weak >= 0 and z.weak == g.el:
+			s -= 3.0
+		if z.mark >= 0 and g.el >= 0 and z.mark != g.el:
+			s -= 1.5   # a marked body waits for the other element
+		if z == target:
+			s -= 0.8
+		if s < bs and not arena.blocked(hpos, z.pos):
+			bs = s
+			best = z
+	if best == null:
+		for b: Dictionary in barrels:
+			# a barrel is worth a shot when a pack stands around it
+			if b.hp > 0.0 and b.p.distance_to(hpos) < rng2 and b.p.distance_to(hpos) > b.r * 0.8 and _count_near(b.p, b.r) >= 3:
+				var zb := Zed.new()
+				zb.pos = b.p
+				zb.r = 0.6
+				zb.state = 1
+				zb.move = "barrel"
+				return zb
+	return best
+
+
+func _count_near(p: Vector2, r: float) -> int:
+	var n := 0
+	for z in zeds:
+		if z.state != 3 and not z.ally and z.pos.distance_to(p) < r:
+			n += 1
+	return n
+
+
+func _fire(g: GunRt) -> void:
+	g.ammo -= 1
+	var d: Dictionary = g.def
+	hero.hold.kick = minf(1.0, hero.hold.kick + {"bullet": 0.25, "shell": 1.0, "arrow": 1.0, "arc": 0.9, "stream": 0.05, "beam": 0.3}[d.kind] * (2.0 if d.id == "sniper" else 1.0))
+	var col := el_col(g.el)
+	var m := muzzle(g, alt)
+	alt += 1
+	var aim := v3(target.pos) + Vector3(0, 1.0, 0)
+	var dir := (aim - m)
+	dir.y = 0.0
+	dir = dir.normalized()
+	var dmg: float = d.dmg * g.power * (1.25 if ult_t > 0.0 else 1.0)
+	match d.kind:
+		"bullet", "shell", "arrow":
+			for i in d.pellets:
+				var a: float = deg_to_rad(rng.randf_range(-d.spread, d.spread) * 0.5)
+				var v := dir.rotated(Vector3.UP, a)
+				var s := Shot.new()
+				s.kind = d.kind
+				s.pos = m
+				s.prev = m
+				s.vel = v * d.speed * rng.randf_range(0.92, 1.08)
+				s.dmg = dmg
+				s.el = g.el
+				s.form = g.form
+				s.life = d.range / d.speed * 1.12
+				s.pierce = int(d.get("pierce", 0)) + (2 if g.form == 2 else 0)
+				s.col = col
+				s.knock = d.knock
+				s.w = 0.07 if d.kind == "shell" else (0.16 if d.id == "sniper" else 0.1)
+				if first_pierce:
+					s.pierce += 8
+					s.dmg *= 2.5
+					s.w = 0.2
+				shots.append(s)
+			first_pierce = false
+			fx.muzzle(m, dir, col, 1.5 if d.kind == "shell" or d.id == "sniper" else 1.0)
+			Sfx.play("shot_" + d.id, -5.0, 1.0, 0.03)
+			if d.kind == "shell" or d.id == "sniper":
+				fx.shake = maxf(fx.shake, 0.22)
+		"arc":
+			var s := Shot.new()
+			s.kind = "arc"
+			s.arc_from = m
+			s.arc_to = v3(target.pos + Vector2(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.4, 0.4)))
+			s.arc_d = maxf(0.25, m.distance_to(s.arc_to) / d.speed)
+			s.pos = m
+			s.prev = m
+			s.dmg = dmg
+			s.el = g.el
+			s.form = g.form
+			s.col = col
+			s.radius = d.radius
+			s.knock = d.knock
+			s.life = 9.0
+			shots.append(s)
+			fx.muzzle(m, dir, col, 1.4)
+			fx.telegraph(s.arc_to, d.radius, Color(col, 0.55), s.arc_d)
+			Sfx.play("shot_launcher", -3.0)
+		"stream":
+			var reach: float = d.range * (1.25 if g.form == 2 else 1.0)
+			var cone: float = deg_to_rad(d.spread * (1.5 if g.form == 1 else 1.0))
+			for k in 2:
+				var a := rng.randf_range(-cone, cone) * 0.5
+				var v: Vector3 = dir.rotated(Vector3.UP, a) * d.speed * rng.randf_range(0.7, 1.1)
+				if g.el == D.ICE:
+					fx.frost(m + dir * 0.2, v, 0.8, reach / d.speed * 1.1)
+				else:
+					fx.flame(m + dir * 0.2, v, 0.85, col, reach / d.speed * 1.1)
+			for z in zeds:
+				if z.state == 3 or z.ally:
+					continue
+				var to := z.pos - hpos
+				var dist := to.length() - z.r
+				if dist < reach and absf(wrapf(atan2(to.x, to.y) - hface, -PI, PI)) < cone * 0.5 + 0.12:
+					if rng.randf() < 0.55:
+						hurt(z, dmg * 1.8, g.el, to.normalized(), false, 0.1)
+			_hit_barrels(hpos + Vector2(dir.x, dir.z) * reach * 0.6, reach * 0.5, dmg, g.el)
+			if alt % 3 == 0:
+				fx.light(m + dir * 2.0, col, 1.6, 0.12, 7.0)
+			Sfx.play("shot_" + d.id, -7.0, 1.0, 0.09)
+		"beam":
+			var chain: int = d.chain + (2 if g.form == 0 else 0)
+			var from := m
+			var zc := target
+			var seen: Array = []
+			var dm := dmg
+			for k in chain + 1:
+				if zc == null:
+					break
+				seen.append(zc)
+				var to3 := v3(zc.pos) + Vector3(0, 1.1, 0)
+				fx.bolt(from, to3, col, 0.14 if k == 0 else 0.1, 0.12, 0.35)
+				fx.puff(Fx.K.CRACKLE, to3, Vector3.ZERO, 0.9, 1.5, 0.12, col)
+				if zc.move == "barrel":
+					_hit_barrels(zc.pos, 0.8, dm, g.el)
+					break
+				hurt(zc, dm, g.el, (zc.pos - hpos).normalized(), false)
+				if g.form == 3:
+					_blast(zc.pos, 1.3, dm * 0.5, g.el, false)
+				from = to3
+				dm *= 0.8
+				var nb: Zed = null
+				var nd := 4.6
+				for z in zeds:
+					if z.state != 3 and not z.ally and not seen.has(z) and z.pos.distance_to(zc.pos) < nd:
+						nd = z.pos.distance_to(zc.pos)
+						nb = z
+				zc = nb
+			fx.light(m, col, 2.2, 0.1, 6.0)
+			Sfx.play("shot_tesla", -5.0, 1.0, 0.05)
+
+
+# ------------------------------------------------------------------ shots
+func _shots(dt: float) -> void:
+	var i := 0
+	while i < shots.size():
+		var s := shots[i]
+		var gone := false
+		s.prev = s.pos
+		if s.kind == "arc":
+			s.arc_t += dt / s.arc_d
+			var k := minf(1.0, s.arc_t)
+			s.pos = s.arc_from.lerp(s.arc_to, k) + Vector3(0, sin(k * PI) * 3.2, 0)
+			fx.puff(Fx.K.GLOW, s.pos, Vector3.ZERO, 0.5, 0.2, 0.18, s.col)
+			fx.puff(Fx.K.SMOKE, s.pos, Vector3.ZERO, 0.25, 0.6, 0.35, Color(0.7, 0.7, 0.7, 0.3), 0.0)
+			if k >= 1.0:
+				_blast(Vector2(s.pos.x, s.pos.z), s.radius, s.dmg, s.el, true, s.knock)
+				if s.form == 4:
+					for j in 3:
+						var a := rng.randf() * TAU
+						var q := Vector2(s.pos.x, s.pos.z) + Vector2(cos(a), sin(a)) * s.radius * 0.9
+						get_tree().create_timer(0.16 + j * 0.08).timeout.connect(_blast.bind(q, s.radius * 0.6, s.dmg * 0.4, s.el, true, 0.5))
+				gone = true
+		else:
+			s.pos += s.vel * dt
+			s.life -= dt
+			var tail := s.pos - s.vel.normalized() * minf(1.6, s.vel.length() * 0.035)
+			fx.tracer(tail, s.pos, s.col, s.w)
+			var p2 := Vector2(s.pos.x, s.pos.z)
+			if s.enemy:
+				if p2.distance_to(hpos) < 0.6:
+					hurt_hero(s.dmg, p2 - Vector2(s.vel.x, s.vel.z))
+					gone = true
+			else:
+				for z in zeds:
+					if z.state == 3 or z.ally or s.hit.has(z):
+						continue
+					if _seg_dist(Vector2(s.prev.x, s.prev.z), p2, z.pos) < z.r + 0.12:
+						_shot_hit(s, z)
+						if s.pierce <= 0:
+							gone = true
+							break
+						s.pierce -= 1
+						s.dmg *= 0.85
+				if not gone:
+					for b: Dictionary in barrels:
+						if b.hp > 0.0 and p2.distance_to(b.p) < 0.9:
+							_hit_barrels(b.p, 0.5, s.dmg, s.el)
+							gone = true
+							break
+			if not gone and s.life <= 0.0:
+				if s.kind == "arrow" and not s.back:
+					# the arrow turns round and may hit everything once more
+					s.back = true
+					s.hit.clear()
+					s.life = 1.2
+					s.pierce = 6
+				else:
+					gone = true
+			if s.back:
+				var home := v3(hpos) + Vector3(0, 1.2, 0) - s.pos
+				s.vel = home.normalized() * s.vel.length()
+				if home.length() < 0.8:
+					gone = true
+			if not gone and not s.back and arena.blocked(Vector2(s.prev.x, s.prev.z), p2):
+				fx.hit(s.pos, s.vel.normalized(), Color(1, 0.85, 0.6), 2)
+				gone = true
+		if gone:
+			shots[i] = shots[-1]
+			shots.pop_back()
+		else:
+			i += 1
+
+
+func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> float:
+	var ab := b - a
+	var l2 := ab.length_squared()
+	if l2 < 0.00001:
+		return a.distance_to(p)
+	return (a + ab * clampf((p - a).dot(ab) / l2, 0.0, 1.0)).distance_to(p)
+
+
+func _shot_hit(s: Shot, z: Zed) -> void:
+	s.hit.append(z)
+	var dir := Vector2(s.vel.x, s.vel.z).normalized()
+	var at := v3(z.pos) + Vector3(0, 1.1 * SC, 0)
+	fx.hit(at, s.vel.normalized(), s.col, 2)
+	z.knock += dir * s.knock * (0.15 if z.boss or z.elite else 1.0)
+	hurt(z, s.dmg, s.el, dir, false)
+	match s.form:
+		0:   # bounce: on to the nearest other body
+			if s.bounce < 2:
+				var nb: Zed = null
+				var nd := 5.5
+				for o in zeds:
+					if o.state != 3 and not o.ally and o != z and not s.hit.has(o) and o.pos.distance_to(z.pos) < nd:
+						nd = o.pos.distance_to(z.pos)
+						nb = o
+				if nb:
+					var n := Shot.new()
+					n.kind = s.kind; n.pos = at; n.prev = at
+					n.vel = (v3(nb.pos) + Vector3(0, 1.1, 0) - at).normalized() * s.vel.length()
+					n.dmg = s.dmg * 0.7; n.el = s.el; n.form = 0; n.life = 0.4; n.col = s.col; n.bounce = s.bounce + 1
+					n.hit = [z]; n.w = s.w
+					shots.append(n)
+		1:   # spread: the element jumps to the bodies around
+			if s.el >= 0:
+				for o in zeds:
+					if o.state != 3 and not o.ally and o != z and o.pos.distance_to(z.pos) < 2.0:
+						_mark(o, s.el, s.dmg * 0.3)
+				fx.ring(v3(z.pos), 2.0, s.col, 0.25)
+		3:   # explode
+			_blast(z.pos, 1.5, s.dmg * 0.5, s.el, false)
+		4:   # split into two
+			if s.bounce < 1:
+				for a: float in [-0.6, 0.6]:
+					var n := Shot.new()
+					n.kind = s.kind; n.pos = at; n.prev = at
+					n.vel = s.vel.rotated(Vector3.UP, a)
+					n.dmg = s.dmg * 0.5; n.el = s.el; n.form = 4; n.life = 0.22; n.col = s.col; n.bounce = 1
+					n.hit = [z]; n.w = s.w * 0.8
+					shots.append(n)
+
+
+func _blast(p: Vector2, r: float, dmg: float, el: int, big: bool, knock := 1.0) -> void:
+	var p3 := v3(p)
+	if big:
+		match el:
+			D.ICE:
+				fx.ice_burst(p3, r)
+			D.ACID:
+				fx.acid_splash(p3, r)
+			D.ELEC:
+				fx.shock(p3, r)
+				fx.explosion(p3, r * 0.7, D.EL_COL[D.ELEC], false)
+			_:
+				fx.explosion(p3, r)
+		arena.stain(p.x, p.y, r * 0.8, 1, 0.7)
+		Sfx.play("boom", -2.0, 1.0, 0.06)
+	else:
+		fx.puff(Fx.K.GLOW, p3 + Vector3(0, 0.8, 0), Vector3.ZERO, r, r * 2.2, 0.16, el_col(el))
+		fx.ring(p3, r, el_col(el), 0.22)
+	for z in zeds:
+		if z.state != 3 and not z.ally:
+			var d := z.pos.distance_to(p) - z.r
+			if d < r:
+				var dir := (z.pos - p).normalized()
+				z.knock += dir * knock * 3.0 * (0.15 if z.boss else 1.0)
+				hurt(z, dmg * (1.0 - 0.4 * clampf(d / r, 0.0, 1.0)), el, dir, false)
+	_hit_barrels(p, r, dmg, el)
+
+
+# ------------------------------------------------------------------ damage, marks, reactions
+func hurt(z: Zed, amount: float, el: int, dir: Vector2, silent: bool, mark_chance := 1.0) -> void:
+	if z.state == 3 or z.move == "barrel":
+		return
+	var m := 1.0
+	if z.brittle > 0.0:
+		m *= 1.6
+	if z.mark == D.ACID:
+		m *= 1.2
+	if el >= 0 and int(z.def.get("el", -1)) == el:
+		m *= 0.45    # the infected hardly fear their own element
+	if z.weak >= 0 and el == z.weak:
+		m *= 2.0
+		if z.state == 2 or z.state == 5:
+			_interrupt(z)
+	if z.freeze > 0.0:
+		m *= 1.25
+	if z.elite:
+		m *= n_elite
+	if z.hp < z.max_hp * 0.5:
+		m *= n_low
+	var dealt := amount * m
+	z.hp -= dealt
+	z.flash = 0.06
+	z.num_acc += dealt
+	if el >= 0 and (mark_chance >= 1.0 or rng.randf() < mark_chance) and int(z.def.get("el", -1)) != el:
+		_mark(z, el, amount)
+	if G.s.blood and not silent and rng.randf() < 0.5:
+		fx.blood(v3(z.pos) + Vector3(0, 1.1, 0), v3(dir), 2, _blood_col(z))
+	if z.hp <= 0.0:
+		_kill(z, dir, el)
+
+
+func _blood_col(z: Zed) -> Color:
+	return Color(0.5, 0.75, 0.1, 0.95) if int(z.def.get("el", -1)) == D.ACID else Color(0.55, 0.05, 0.06, 0.95)
+
+
+func _mark(z: Zed, el: int, src: float) -> void:
+	if z.state == 3 or z.react_cd > 0.0:
+		return
+	if z.mark >= 0 and z.mark != el:
+		react(z, D.react_key(z.mark, el), src)
+		return
+	z.mark = el
+	z.mark_t = D.MARK_TIME
+	match el:
+		D.FIRE:
+			z.burn = 2.5
+			z.burn_dps = maxf(z.burn_dps, src * 0.35)
+		D.ELEC:
+			z.slow = maxf(z.slow, 0.5)
+		D.ICE:
+			z.slow = maxf(z.slow, 1.8)
+			z.chill += 1
+			if z.chill >= (14 if z.boss else 5):
+				z.chill = 0
+				z.freeze = 0.6 if z.boss else 1.6
+				fx.puff(Fx.K.GLOW, v3(z.pos) + Vector3(0, 1, 0), Vector3.ZERO, 1.0, 2.0, 0.2, D.EL_COL[D.ICE])
+
+
+func react(z: Zed, key: int, src: float) -> void:
+	z.mark = -1
+	z.mark_t = 0.0
+	z.react_cd = 0.5
+	z.chill = 0
+	stats.reacts += 1
+	G.s.stats.reacts += 1
+	ult = mini(ult_need, ult + 1)
+	var bonus := 1.5 if swap_bonus > 0.0 else 1.0
+	var base := (26.0 + src * 1.1) * hpower * bonus * gun().power * react_mult
+	var p := z.pos
+	var p3 := v3(p)
+	var info: Dictionary = D.REACT[key]
+	var r := 3.0
+	match key:
+		1:   # overload: a wide blast
+			r = 3.2
+			_area(p, r, base * 1.5, 6.0, 0.0)
+		2:   # steam: scalds and stuns
+			r = 3.4
+			_area(p, r, base * 0.8, 1.0, 1.7)
+		3:   # chemical: blast and a burning pool
+			r = 2.8
+			_area(p, r, base * 1.15, 3.0, 0.0)
+			pools.append({"p": p, "r": r * 0.8, "t": 4.0, "dps": base * 0.45, "el": D.FIRE, "tick": 0.0})
+			fx.zone(p3, r * 0.8, Color(0.8, 1.0, 0.2, 0.9), 4.0)
+			arena.stain(p.x, p.y, r * 0.7, 2, 0.8)
+		6:   # shatter: one body breaks, its shards hit the next ones
+			r = 2.4
+			hurt(z, base * (4.0 if z.freeze > 0.0 else 2.4), -1, Vector2.ZERO, true)
+			var n := 0
+			for o in zeds:
+				if o.state != 3 and not o.ally and o != z and o.pos.distance_to(p) < 4.5 and n < 5:
+					n += 1
+					fx.bolt(p3 + Vector3(0, 1, 0), v3(o.pos) + Vector3(0, 1, 0), D.EL_COL[D.ICE], 0.07, 0.14, 0.1)
+					hurt(o, base * 0.7, -1, (o.pos - p).normalized(), true)
+		7:   # live acid: the current runs through every acid-soaked body
+			r = 2.6
+			var n := 0
+			var from := p3 + Vector3(0, 1, 0)
+			for o in zeds:
+				if o.state != 3 and not o.ally and o.pos.distance_to(p) < 7.0 and n < 7 and (o == z or o.mark == D.ACID or o.pos.distance_to(p) < 3.0):
+					n += 1
+					var to := v3(o.pos) + Vector3(0, 1, 0)
+					fx.bolt(from, to, Color(0.75, 1.0, 0.3), 0.12, 0.2, 0.4)
+					hurt(o, base * 1.0, -1, Vector2.ZERO, true)
+					o.stun = maxf(o.stun, 0.5)
+					from = to
+		11:  # brittle: armour cracks, everything hurts more
+			r = 2.6
+			for o in zeds:
+				if o.state != 3 and not o.ally and o.pos.distance_to(p) < r:
+					o.brittle = 6.0
+					hurt(o, base * 0.6, -1, Vector2.ZERO, true)
+	fx.react(key, p3, r)
+	fx.text.emit(p3 + Vector3(0, 2.4, 0), T.d(info), info.col, 50 if bonus > 1.0 else 40)
+	arena.stain(p.x, p.y, r * 0.6, 1, 0.55)
+	Sfx.play("react_" + info.id, -1.0, 1.0, 0.05)
+	_slow = maxf(_slow, 0.05)
+	if hdef.swap == "heal" and swap_bonus > 0.0:
+		hp = minf(max_hp, hp + max_hp * 0.015)
+
+
+func _area(p: Vector2, r: float, dmg: float, knock: float, stun: float) -> void:
+	for o in zeds:
+		if o.state != 3 and not o.ally:
+			var d := o.pos.distance_to(p) - o.r
+			if d < r:
+				var dir := (o.pos - p).normalized()
+				o.knock += dir * knock * (0.15 if o.boss else 1.0)
+				if stun > 0.0:
+					o.stun = maxf(o.stun, stun * (0.3 if o.boss else 1.0))
+				hurt(o, dmg * (1.0 - 0.35 * clampf(d / r, 0.0, 1.0)), -1, dir, true)
+	_hit_barrels(p, r, dmg, -1)
+
+
+func _interrupt(z: Zed) -> void:
+	z.state = 1
+	z.move = ""
+	z.charging = false
+	z.stun = 2.0
+	z.rig.play("hit", 0.1, 0.8, true)
+	fx.text.emit(v3(z.pos) + Vector3(0, z.def.h * SC + 0.6, 0), T.t("NGẮT ĐÒN!", "INTERRUPTED!"), Kit.GOLD, 56)
+	fx.shock(v3(z.pos), 2.0, el_col(z.weak))
+	Sfx.play("interrupt", 0.0)
+
+
+func _kill(z: Zed, dir: Vector2, el: int) -> void:
+	if z.state == 3:
+		return
+	z.state = 3
+	z.t = 0.0
+	z.charging = false
+	z.rig.inst("flash", Color(1, 1, 1, 0))
+	z.rig.inst("status", Color(0, 0, 0, 0))
+	z.rig.inst("frost", 0.0)
+	z.rig.ap.speed_scale = 1.0
+	if z.ally:
+		z.rig.play("die_back", 0.1, 1.4, true)
+		return
+	stats.kills += 1
+	step_kills += 1
+	G.s.stats.kills += 1
+	var p3 := v3(z.pos)
+	var clip := "die_back"
+	if el == D.ELEC:
+		clip = "die_shock"
+	elif z.knock.length() > 5.0:
+		clip = "die_fly"
+	elif rng.randf() < 0.4:
+		clip = "die_front"
+	z.face = atan2(-dir.x, -dir.y) if dir.length() > 0.1 else z.face
+	z.rig.play(clip, 0.08, 1.5, true)
+	if G.s.blood:
+		fx.death(p3, _blood_col(z))
+		arena.stain(z.pos.x, z.pos.y, z.r * 1.8, 1, 0.5)
+	Sfx.play("zed_die", -8.0, 1.0, 0.07)
+	if z.def.has("burst"):
+		# a bloater bursts: acid on everything around, the hero included
+		var r := 2.6
+		fx.acid_splash(p3, r * 0.8, 1.6)
+		Sfx.play("boom", -4.0)
+		for o in zeds:
+			if o.state != 3 and o != z and o.pos.distance_to(z.pos) < r:
+				_mark(o, D.ACID, 12.0)
+				hurt(o, 20.0 * hpower, -1, (o.pos - z.pos).normalized(), true)
+		if hpos.distance_to(z.pos) < r * 0.8:
+			hurt_hero(z.dmg * 1.2, z.pos)
+	if z.drops:
+		var n := 1 + (6 if z.elite else 0) + (25 if z.boss else 0)
+		for i in n:
+			if rng.randf() < 0.55 or z.elite or z.boss:
+				_pickup("scrap", z.pos + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8)))
+		if z.elite and not z.boss and rng.randf() < 0.6:
+			_pickup("blueprint", z.pos)
+		if rng.randf() < (0.14 if boss else 0.02) and _on_ground("medkit") < 2 and hp < max_hp:
+			_pickup("medkit", z.pos)
+		if rng.randf() < 0.006 and temp_gun == null and _on_ground("gun") < 1 and stage.mission != "alpha":
+			_pickup("gun", z.pos)
+	if z.boss:
+		stats.core += 1 if z.def.get("alpha", false) else 0
+		stats.blueprint += 2
+		fx.explosion(p3, 4.0, Color(0.8, 1.0, 0.3))
+		_slow = 0.9
+		boss = null
+
+
+# ------------------------------------------------------------------ infected
+func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := true) -> Zed:
+	var def: Dictionary = D.ZEDS[kind]
+	var z := Zed.new()
+	z.kind = kind
+	z.def = def
+	var big: bool = def.get("big", false)
+	z.rig = Rig.make(def.model, "big" if big else "zed")
+	var s := SC * (1.6 if def.get("alpha", false) else 1.0) * (1.22 if elite else 1.0) * rng.randf_range(0.95, 1.06)
+	z.rig.scale = Vector3.ONE * s
+	add_child(z.rig)
+	z.pos = at
+	z.boss = big
+	z.elite = elite or big
+	var pw: float = stage.power
+	z.max_hp = def.hp * (0.75 if def.get("alpha", false) else 1.7) * pow(pw, 1.25) * (5.0 if elite else 1.0)
+	z.hp = z.max_hp
+	z.spd = def.spd * rng.randf_range(0.9, 1.12)
+	z.dmg = def.dmg * (1.15 + (stage.n - 1) * 0.06)
+	z.r = def.r * s / SC
+	z.ally = ally
+	z.drops = not ally
+	z.face = rng.randf() * TAU
+	if z.elite:
+		var own := int(def.get("el", D.REGIONS[stage.region].el))
+		var pick: Array = []
+		for e in 4:
+			if e != own and (e in G.s.elements):
+				pick.append(e)
+		z.weak = pick[rng.randi() % pick.size()] if not pick.is_empty() else -1
+		z.rig.inst("edge", Color(el_col(z.weak), 0.9))
+	if ally:
+		z.life = 12.0
+		z.max_hp *= 0.6
+		z.hp = z.max_hp
+		z.rig.inst("ghost", 1.0)
+	if rise and not big:
+		z.state = 0
+		z.rig.play("arise", 0.0, 1.8, true)
+	else:
+		z.state = 1
+	z.rig.position = v3(at)
+	zeds.append(z)
+	if big:
+		boss = z
+		z.rig.play("taunt", 0.1, 1.0, true)
+		z.state = 5
+		z.move = "roar"
+		z.move_t = 1.6
+		Sfx.play("alpha_roar", 0.0)
+	return z
+
+
+func _zeds(dt: float) -> void:
+	var i := 0
+	while i < zeds.size():
+		var z := zeds[i]
+		z.t += dt
+		if z.state == 3:
+			z.knock = z.knock.move_toward(Vector2.ZERO, dt * 20.0)
+			z.pos += z.knock * dt
+			z.rig.position = v3(z.pos)
+			if z.t > 1.1:
+				z.rig.inst("fade", clampf((z.t - 1.1) / 0.7, 0.0, 1.0))
+			if z.t > 1.9:
+				z.rig.queue_free()
+				zeds[i] = zeds[-1]
+				zeds.pop_back()
+				continue
+			i += 1
+			continue
+		i += 1
+		_zed_status(z, dt)
+		if z.state == 3:
+			continue
+		var frozen := z.freeze > 0.0
+		z.rig.ap.speed_scale = 0.0 if frozen else (0.55 if z.slow > 0.0 else 1.0) * (z.rig.ap.speed_scale if z.rig.ap.speed_scale > 1.2 else 1.0)
+		if frozen or z.stun > 0.0:
+			z.pos += z.knock * dt
+			z.knock = z.knock.move_toward(Vector2.ZERO, dt * 18.0)
+			z.pos = arena.resolve(z.pos, z.r, false)
+			z.rig.position = v3(z.pos)
+			continue
+		var goal := hpos
+		if decoy_t > 0.0 and not z.boss:
+			goal = decoy
+		if z.ally:
+			z.life -= dt
+			if z.life <= 0.0:
+				_kill(z, Vector2.ZERO, -1)
+				continue
+			var e := _nearest_enemy(z.pos, 9.0)
+			goal = e.pos if e else hpos + Vector2(1.5, 1.0)
+			_zed_ally(z, e, dt)
+		var to := goal - z.pos
+		var dist := to.length()
+		match z.state:
+			0:
+				if z.t > z.rig.length("arise") / 1.8 - 0.1:
+					z.state = 1
+			1:
+				if z.boss and _boss_think(z, dt, dist):
+					pass
+				elif not z.ally and dist < z.r + 0.95 and z.atk_cd <= 0.0:
+					z.state = 2
+					z.t = 0.0
+					z.rig.play("attack", 0.1, 1.5, true)
+				else:
+					var dir := to / maxf(dist, 0.001)
+					# keep apart from the others
+					var push := Vector2.ZERO
+					for o in zeds:
+						if o != z and o.state != 3:
+							var d := z.pos - o.pos
+							var m := z.r + o.r
+							if absf(d.x) < m and absf(d.y) < m:
+								var l := d.length()
+								if l < m and l > 0.001:
+									push += d / l * (m - l) * 6.0 * (0.2 if z.boss and not o.boss else 1.0)
+					var v := dir * z.spd * (0.5 if z.slow > 0.0 else 1.0)
+					if z.ally and dist < 1.4:
+						v = Vector2.ZERO
+					z.pos += (v + push + z.knock) * dt
+					z.face = lerp_angle(z.face, atan2(dir.x, dir.y), 1.0 - exp(-8.0 * dt))
+					var clip: String = z.def.walk
+					z.rig.play(clip, 0.2, clampf(z.spd / maxf(0.5, float(z.def.spd)), 0.7, 1.4) * (1.4 if clip == "run" else 1.15))
+			2:
+				z.face = lerp_angle(z.face, atan2(to.x, to.y), 1.0 - exp(-10.0 * dt))
+				if z.t > 0.42:
+					z.state = 1
+					z.atk_cd = 0.9
+					if dist < z.r + 1.35 and not z.ally:
+						if decoy_t > 0.0 and goal == decoy:
+							pass
+						else:
+							hurt_hero(z.dmg * (0.6 if z.def.get("big", false) else 1.0), z.pos)
+			5:
+				_boss_move(z, dt)
+		z.atk_cd = maxf(0.0, z.atk_cd - dt)
+		z.knock = z.knock.move_toward(Vector2.ZERO, dt * 18.0)
+		z.pos = arena.resolve(z.pos, minf(z.r, 0.9), false)
+		z.rig.position = v3(z.pos)
+		z.rig.rotation.y = z.face
+
+
+func _nearest_enemy(p: Vector2, reach: float) -> Zed:
+	var best: Zed = null
+	var bd := reach
+	for o in zeds:
+		if o.state != 3 and not o.ally and o.pos.distance_to(p) < bd:
+			bd = o.pos.distance_to(p)
+			best = o
+	return best
+
+
+func _zed_ally(z: Zed, e: Zed, _dt: float) -> void:
+	if e and z.atk_cd <= 0.0 and e.pos.distance_to(z.pos) < z.r + e.r + 0.9:
+		z.atk_cd = 0.8
+		z.rig.play("attack", 0.1, 1.6, true)
+		hurt(e, 16.0 * hpower, -1, (e.pos - z.pos).normalized(), true)
+
+
+func _zed_status(z: Zed, dt: float) -> void:
+	z.react_cd = maxf(0.0, z.react_cd - dt)
+	z.slow = maxf(0.0, z.slow - dt)
+	z.stun = maxf(0.0, z.stun - dt)
+	z.brittle = maxf(0.0, z.brittle - dt)
+	if z.freeze > 0.0:
+		z.freeze -= dt
+	if z.mark >= 0:
+		z.mark_t -= dt
+		if z.mark_t <= 0.0:
+			z.mark = -1
+			z.chill = 0
+	if z.burn > 0.0:
+		z.burn -= dt
+		z.hp -= z.burn_dps * dt
+		z.num_acc += z.burn_dps * dt
+		if rng.randf() < dt * 7.0:
+			fx.flame(v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.5, 1.6), rng.randf_range(-0.3, 0.3)), Vector3(0, 1.4, 0), 0.45)
+		if z.hp <= 0.0:
+			_kill(z, Vector2.ZERO, D.FIRE)
+			return
+	else:
+		z.burn_dps = 0.0
+	if z.mark == D.ELEC and rng.randf() < dt * 5.0:
+		fx.puff(Fx.K.CRACKLE, v3(z.pos) + Vector3(0, 1.1, 0), Vector3.ZERO, 0.8, 1.2, 0.12, D.EL_COL[D.ELEC])
+	if z.mark == D.ACID and rng.randf() < dt * 4.0:
+		fx.puff(Fx.K.BLOB, v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), 1.3, rng.randf_range(-0.3, 0.3)), Vector3(0, 0.5, 0), 0.16, 0.08, 0.5, Color(0.6, 0.95, 0.15, 0.9), 0.4, false, 5.0)
+	# look
+	z.flash = maxf(0.0, z.flash - dt)
+	z.rig.inst("flash", Color(1, 1, 1, 0.6 if z.flash > 0.0 else 0.0))
+	z.rig.inst("frost", 1.0 if z.freeze > 0.0 else (0.45 if z.mark == D.ICE else 0.0))
+	var sc := Color(0, 0, 0, 0)
+	if z.mark >= 0 and z.mark != D.ICE:
+		sc = Color(D.EL_COL[z.mark], 0.9)
+	elif z.brittle > 0.0:
+		sc = Color(0.6, 1.0, 0.8, 0.6)
+	z.rig.inst("status", sc)
+	# damage numbers, a few per body and second
+	z.num_t -= dt
+	if z.num_acc >= 4.0 and z.num_t <= 0.0:
+		z.num_t = 0.14
+		var big := z.num_acc > z.max_hp * 0.3 or z.num_acc > 80.0
+		fx.text.emit(v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), z.def.h * SC * 0.9, 0), str(int(z.num_acc)), Color(1, 0.92, 0.6) if big else Color(1, 1, 1), 40 if big else 28)
+		z.num_acc = 0.0
+
+
+# the big ones: a charge for the brute; slam, acid volley and a call for the colossus.
+# Every move shows where it lands first and can be walked out of. A hit with the weak element stops it.
+func _boss_think(z: Zed, dt: float, dist: float) -> bool:
+	z.move_t -= dt
+	if z.move_t > 0.0:
+		return false
+	var alpha: bool = z.def.get("alpha", false)
+	var rage := 0.82 if z.hp < z.max_hp * 0.5 else 1.0
+	var roll := rng.randf()
+	z.state = 5
+	z.t = 0.0
+	z.charging = true
+	if not alpha or (roll < 0.34 and dist > 4.0):
+		z.move = "charge"
+		z.move_p = (hpos - z.pos).normalized()
+		z.move_t = 1.0 * rage
+		z.rig.play("stomp", 0.15, 1.2, true)
+		for k in 6:
+			fx.telegraph(v3(z.pos + z.move_p * (1.5 + k * 1.7)), 1.3, Color(1.0, 0.25, 0.15), z.move_t)
+	elif roll < 0.7:
+		z.move = "slam"
+		z.move_p = hpos
+		z.move_t = 1.15 * rage
+		z.rig.play("slam", 0.15, 1.1, true)
+		fx.telegraph(v3(z.move_p), 3.0, Color(1.0, 0.25, 0.15), z.move_t)
+	elif roll < 0.88:
+		z.move = "volley"
+		z.move_t = 1.0 * rage
+		z.rig.play("throw", 0.15, 1.2, true)
+		mines.clear() if false else null
+		for k in 4:
+			var q := hpos + Vector2(rng.randf_range(-3.5, 3.5), rng.randf_range(-3.5, 3.5))
+			pools.append({"p": q, "r": 1.9, "t": -(z.move_t + k * 0.18), "dps": z.dmg * 0.55, "el": D.ACID, "tick": 0.0, "foe": true, "life": 3.0})
+			fx.telegraph(v3(q), 1.9, Color(0.7, 1.0, 0.2), z.move_t + k * 0.18)
+	else:
+		z.move = "call"
+		z.move_t = 1.2
+		z.rig.play("scream", 0.15, 1.0, true)
+		Sfx.play("alpha_roar", -3.0)
+	return true
+
+
+func _boss_move(z: Zed, dt: float) -> void:
+	z.move_t -= dt
+	var to := hpos - z.pos
+	match z.move:
+		"roar":
+			if z.move_t <= 0.0:
+				z.state = 1
+				z.move_t = 1.5
+		"charge":
+			z.face = lerp_angle(z.face, atan2(z.move_p.x, z.move_p.y), 1.0 - exp(-10.0 * dt))
+			if z.move_t <= 0.0:
+				z.move = "rush"
+				z.hit_once = false
+				z.move_t = 0.75
+				z.rig.play("charge", 0.1, 1.6, true)
+		"rush":
+			z.pos += z.move_p * 15.0 * dt
+			fx.puff(Fx.K.SMOKE, v3(z.pos), Vector3.ZERO, 0.8, 1.8, 0.4, Color(0.7, 0.65, 0.55, 0.45), 0.0)
+			if to.length() < z.r + 0.9 and not z.hit_once:
+				z.hit_once = true
+				hurt_hero(z.dmg * 1.1, z.pos)
+			if z.move_t <= 0.0:
+				_boss_rest(z, 2.2)
+		"slam":
+			if z.move_t <= 0.0:
+				var p3 := v3(z.move_p)
+				fx.explosion(p3, 3.0, Color(0.9, 0.8, 0.5))
+				arena.stain(z.move_p.x, z.move_p.y, 3.0, 1, 0.8)
+				Sfx.play("boom", 0.0)
+				if hpos.distance_to(z.move_p) < 3.0:
+					hurt_hero(z.dmg * 1.1, z.move_p)
+				_boss_rest(z, 2.4)
+		"volley":
+			if z.move_t <= 0.0:
+				_boss_rest(z, 2.6)
+		"call":
+			if z.move_t <= 0.0:
+				for k in 4:
+					_spawn("runner" if k % 2 == 0 else "walker", z.pos + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)))
+				_boss_rest(z, 3.0)
+
+
+func _boss_rest(z: Zed, pause: float) -> void:
+	z.state = 1
+	z.move = ""
+	z.charging = false
+	z.move_t = pause * (0.7 if z.hp < z.max_hp * 0.5 else 1.0)
+	# each third of an Alpha's health shakes a medkit loose
+	var third := 3 - int(ceil(z.hp / z.max_hp * 3.0))
+	if z.def.get("alpha", false) and third > z.phase:
+		z.phase = third
+		_pickup("medkit", z.pos + (hpos - z.pos).normalized() * (z.r + 2.5))
+
+
+# ------------------------------------------------------------------ things on the ground
+func _barrels() -> void:
+	var el: int = D.REGIONS[stage.region].el
+	var kinds := [["env_tanker", D.FIRE, 3.6, 4.5], ["env_powerpole", D.ELEC, 0.4, 4.0], ["env_acidtank", D.ACID, 1.3, 3.6]]
+	var z := arena.z_bot - 20.0
+	while z > arena.z_top + 12.0:
+		var k: Array = kinds[rng.randi() % kinds.size()]
+		if Arena.has_prop(k[0]):
+			var side := -1.0 if rng.randf() < 0.5 else 1.0
+			var p := Vector2(side * (5.6 if k[0] != "env_powerpole" else 6.4), z)
+			var n: Node3D
+			if k[0] == "env_tanker":
+				p.x = side * 5.3
+				n = arena.prop(k[0], v3(p), rng.randf_range(-6, 6) + (180.0 if side > 0 else 0.0))
+				arena.solid_line(p - Vector2(0, 4.2), p + Vector2(0, 4.2), 1.6)
+			else:
+				n = arena.prop(k[0], v3(p), rng.randf() * 360.0, 1.0, k[2])
+			barrels.append({"p": p, "r": k[3], "hp": 60.0 * stage.power, "el": k[1], "node": n, "name": k[0]})
+		z -= rng.randf_range(20.0, 30.0)
+	var _unused := el
+
+
+func _hit_barrels(p: Vector2, r: float, dmg: float, _el: int) -> void:
+	for b: Dictionary in barrels:
+		if b.hp > 0.0 and b.p.distance_to(p) < r + 1.2:
+			b.hp -= dmg
+			if b.hp <= 0.0:
+				get_tree().create_timer(0.08).timeout.connect(_barrel_boom.bind(b))
+
+
+func _barrel_boom(b: Dictionary) -> void:
+	var p: Vector2 = b.p
+	var p3 := v3(p)
+	var r: float = b.r
+	match b.el:
+		D.FIRE:
+			fx.explosion(p3, r)
+			fx.explosion(p3 + Vector3(1.5, 0, -1.2), r * 0.7)
+			pools.append({"p": p, "r": r * 0.7, "t": 5.0, "dps": 30.0 * stage.power, "el": D.FIRE, "tick": 0.0})
+			fx.zone(p3, r * 0.7, Color(1.0, 0.45, 0.1, 0.9), 5.0)
+		D.ELEC:
+			fx.shock(p3, r)
+			fx.explosion(p3 + Vector3(0, 5.0, 0), 1.6, D.EL_COL[D.ELEC], false)
+		D.ACID:
+			fx.acid_splash(p3, r, 5.0)
+			arena.stain(p.x, p.y, r * 0.8, 2, 0.9)
+			pools.append({"p": p, "r": r * 0.7, "t": 5.0, "dps": 22.0 * stage.power, "el": D.ACID, "tick": 0.0})
+	arena.stain(p.x, p.y, r, 1, 0.85)
+	Sfx.play("boom", 2.0)
+	fx.shake = 1.0
+	for z in zeds:
+		if z.state != 3 and not z.ally and z.pos.distance_to(p) < r + z.r:
+			hurt(z, 140.0 * stage.power, b.el, (z.pos - p).normalized(), true)
+			z.knock += (z.pos - p).normalized() * 8.0
+	if hpos.distance_to(p) < r * 0.6:
+		hurt_hero(18.0, p)
+	if b.node and b.name != "env_powerpole":
+		for m: MeshInstance3D in b.node.find_children("*", "MeshInstance3D", true, false):
+			var mat: ShaderMaterial = m.material_override.duplicate()
+			mat.set_shader_parameter("tint", Color(0.22, 0.2, 0.2))
+			m.material_override = mat
+
+
+func _pools(dt: float) -> void:
+	var i := 0
+	while i < pools.size():
+		var q: Dictionary = pools[i]
+		if q.t < 0.0:
+			# a pool that is still on its way (a warning circle shows it)
+			q.t += dt
+			if q.t >= 0.0:
+				q.t = q.get("life", 3.0)
+				fx.acid_splash(v3(q.p), q.r, q.t)
+				if q.get("foe", false) and hpos.distance_to(q.p) < q.r:
+					hurt_hero(q.dps, q.p)
+			i += 1
+			continue
+		q.t -= dt
+		q.tick -= dt
+		if q.tick <= 0.0:
+			q.tick = 0.4
+			if q.get("foe", false):
+				if hpos.distance_to(q.p) < q.r:
+					hurt_hero(q.dps * 0.25, q.p)
+			else:
+				for z in zeds:
+					if z.state != 3 and not z.ally and z.pos.distance_to(q.p) < q.r + z.r:
+						hurt(z, q.dps * 0.4, q.el, Vector2.ZERO, true)
+			if q.el == D.FIRE:
+				for k in 3:
+					var a := rng.randf() * TAU
+					fx.flame(v3(q.p) + Vector3(cos(a), 0, sin(a)) * rng.randf() * q.r + Vector3(0, 0.3, 0), Vector3(0, 1.5, 0), 0.8, Color(1.0, 0.55, 0.15), 0.5)
+		if q.t <= 0.0:
+			pools.remove_at(i)
+		else:
+			i += 1
+	# mines and bombs
+	i = 0
+	while i < mines.size():
+		var m: Dictionary = mines[i]
+		m.t -= dt
+		var go: bool = m.get("bomb", false) and m.t <= 0.0
+		if not m.get("bomb", false) and _count_near(m.p, 1.3) > 0:
+			go = true
+		if go:
+			_blast(m.p, 2.4, 70.0 * hpower, m.el if m.el >= 0 else D.FIRE, true, 2.0)
+		if go or m.t <= 0.0:
+			mines.remove_at(i)
+		else:
+			i += 1
+	if decoy_t > 0.0:
+		decoy_t -= dt
+	if not turret.is_empty():
+		turret.t -= dt
+		turret.fire -= dt
+		var e := _nearest_enemy(turret.p, 9.0)
+		if e and turret.fire <= 0.0:
+			turret.fire = 0.22
+			var from: Vector3 = turret.node.position
+			var to := v3(e.pos) + Vector3(0, 1.0, 0)
+			turret.node.look_at(from - (to - from), Vector3.UP)
+			fx.tracer(from, to, el_col(turret.el), 0.08)
+			fx.muzzle(from + (to - from).normalized() * 0.5, (to - from).normalized(), el_col(turret.el), 0.7)
+			hurt(e, turret.dmg, turret.el, (e.pos - turret.p).normalized(), false)
+		if turret.t <= 0.0:
+			fx.explosion(turret.node.position, 1.2)
+			turret.node.queue_free()
+			turret = {}
+
+
+func _pickup(kind: String, at: Vector2) -> void:
+	var col: Color = {"scrap": Color(1.0, 0.7, 0.25), "blueprint": Kit.BLUE, "medkit": Kit.GREEN, "gun": Kit.GOLD}[kind]
+	var n := Sprite3D.new()
+	n.texture = Kit.tex({"scrap": "ico_scrap", "blueprint": "ico_blueprint", "medkit": "ico_medkit", "gun": "ico_chest"}[kind])
+	n.pixel_size = 0.0034 if kind == "scrap" else 0.006
+	n.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	n.shaded = false
+	n.position = v3(at) + Vector3(0, 0.5, 0)
+	add_child(n)
+	pickups.append({"k": kind, "p": at, "n": n, "t": 0.0, "col": col, "v": Vector2(rng.randf_range(-2, 2), rng.randf_range(-2, 2))})
+
+
+func _on_ground(kind: String) -> int:
+	var n := 0
+	for q: Dictionary in pickups:
+		if q.k == kind:
+			n += 1
+	return n
+
+
+func _pickups(dt: float) -> void:
+	var i := 0
+	while i < pickups.size():
+		var q: Dictionary = pickups[i]
+		q.t += dt
+		var d: float = hpos.distance_to(q.p)
+		var pull := 3.2 if q.k == "scrap" else 1.6
+		if q.t < 0.35:
+			q.p += q.v * dt
+		elif d < pull or (over and q.k == "scrap"):
+			q.p = q.p.move_toward(hpos, dt * (8.0 + q.t * 6.0))
+		q.n.position = v3(q.p) + Vector3(0, 0.45 + sin(q.t * 5.0) * 0.08, 0)
+		if d < 0.6 and q.t > 0.35:
+			match q.k:
+				"scrap":
+					stats.scrap += 1 + stage.n / 4
+					Sfx.play("coin", -10.0, 1.0 + randf() * 0.3, 0.03)
+				"blueprint":
+					stats.blueprint += 1
+					fx.pickup(v3(q.p), q.col)
+					fx.text.emit(v3(q.p) + Vector3(0, 2, 0), T.t("+1 BẢN VẼ", "+1 BLUEPRINT"), q.col, 40)
+					Sfx.play("pickup", -2.0)
+				"medkit":
+					heal(max_hp * 0.25)
+					Sfx.play("pickup", -2.0)
+				"gun":
+					temp_gun = _gun(TEMP_GUNS[rng.randi() % TEMP_GUNS.size()], 10.0)
+					_show_gun()
+					fx.pickup(v3(q.p), q.col)
+					fx.text.emit(v3(q.p) + Vector3(0, 2.2, 0), T.d(temp_gun.def).to_upper(), q.col, 48)
+					Sfx.play("pickup", 0.0)
+			q.n.queue_free()
+			pickups.remove_at(i)
+		else:
+			i += 1
+
+
+# ------------------------------------------------------------------ mission
+func _mission() -> void:
+	var zt := arena.z_top
+	match stage.mission:
+		"kill":
+			steps = [{"t": "kills", "n": 160 + stage.index * 6 + stage.region * 12}]
+		"swarm":
+			steps = [{"t": "kills", "n": 320 + stage.region * 25, "rate": 1.7}]
+		"hold":
+			steps = [{"t": "zone", "p": Vector2(0, -26), "r": 5.0, "time": 105.0, "vi": "Giữ vị trí", "en": "Hold the point", "rate": 1.3}]
+		"generator":
+			for k in 3:
+				steps.append({"t": "zone", "p": Vector2([-3.0, 3.0, 0.0][k], -24.0 - k * 36.0), "r": 3.4, "time": 14.0, "vi": "Khởi động máy phát %d/3" % (k + 1), "en": "Start generator %d/3" % (k + 1), "prop": "env_generator"})
+		"escort":
+			steps = [{"t": "escort", "to": zt + 10.0}]
+		"elite":
+			steps = [{"t": "kills", "n": 70}, {"t": "boss", "kind": "brute"}]
+		"rescue":
+			steps = [{"t": "zone", "p": Vector2(3.0, zt + 14.0), "r": 2.8, "time": 3.0, "vi": "Đứng cạnh người sống sót", "en": "Stand by the survivor", "npc": true},
+				{"t": "reach", "p": Vector2(0, 0), "r": 4.0, "vi": "Đưa người sống sót về trại", "en": "Bring the survivor back"}]
+		"flee":
+			steps = [{"t": "flee", "p": Vector2(0, zt + 6.0), "r": 4.5}]
+		"bomb":
+			steps = [{"t": "zone", "p": Vector2(0, zt + 12.0), "r": 3.4, "time": 9.0, "vi": "Gài bom vào ổ", "en": "Plant the bomb", "prop": "env_hive"},
+				{"t": "reach", "p": Vector2(0, 0), "r": 4.0, "limit": 30.0, "vi": "Rút về điểm đón", "en": "Get back to the pickup"}]
+		"alpha":
+			steps = [{"t": "boss", "kind": D.REGIONS[stage.region].alpha if D.ZEDS.has(D.REGIONS[stage.region].alpha) else "colossus"}]
+	steps.append({"t": "evac", "time": 20.0, "rate": 1.5})
+	if stage.mission == "alpha":
+		steps.pop_back()
+		steps.append({"t": "evac", "time": 6.0, "rate": 0.0})
+	hpos = Vector2(0, arena.z_bot - 4.0)
+	wall_z = arena.z_bot + 14.0
+	_goal_ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.965
+	tm.outer_radius = 1.0
+	tm.rings = 48
+	tm.ring_segments = 4
+	_goal_ring.mesh = tm
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.albedo_color = Color(1.0, 0.8, 0.25, 0.9)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_goal_ring.material_override = gm
+	_goal_ring.visible = false
+	add_child(_goal_ring)
+	_enter_step()
+
+
+func _enter_step() -> void:
+	step_t = 0.0
+	step_kills = 0
+	goal_pos = Vector2.INF
+	if step_i >= steps.size():
+		finish(true)
+		return
+	var s: Dictionary = steps[step_i]
+	match s.t:
+		"zone", "reach", "flee":
+			goal_pos = s.p
+			goal_r = s.r
+			if s.has("prop") and Arena.has_prop(s.prop):
+				arena.prop(s.prop, v3(s.p + Vector2(0, -1.2)), rng.randf() * 360.0, 1.0, 0.8)
+			if s.get("npc", false):
+				survivor = Rig.make("npc_survivor", "hero")
+				survivor.scale = Vector3.ONE * SC
+				survivor.position = v3(s.p)
+				add_child(survivor)
+				survivor.play("alert")
+		"boss":
+			var z := _spawn(s.kind, Vector2(0, hpos.y - 15.0), true, false, false)
+			z.elite = true
+			fx.text.emit(v3(z.pos) + Vector3(0, 5, 0), T.d(z.def).to_upper(), Kit.RED, 72)
+		"escort":
+			truck = arena.prop("env_escort_truck", Vector3(0, 0, arena.z_bot - 12.0), 180.0)
+			truck_z = arena.z_bot - 12.0
+			hpos = Vector2(2.6, truck_z + 2.0)
+		"evac":
+			if Arena.has_prop("env_helicopter"):
+				heli = arena.prop("env_helicopter", v3(hpos) + Vector3(0, 30, -40), 180.0)
+			Sfx.play("heli", -2.0)
+			fx.text.emit(v3(hpos) + Vector3(0, 3, 0), T.t("TRỰC THĂNG ĐANG TỚI!", "HELICOPTER INBOUND!"), Kit.GOLD, 56)
+	_goal_ring.visible = goal_pos != Vector2.INF
+	if _goal_ring.visible:
+		_goal_ring.position = v3(goal_pos) + Vector3(0, 0.08, 0)
+		_goal_ring.scale = Vector3(goal_r, 1.0, goal_r)
+
+
+func _mission_tick(dt: float) -> void:
+	if over or dead or step_i >= steps.size():
+		return
+	var s: Dictionary = steps[step_i]
+	step_t += dt
+	var inside := goal_pos != Vector2.INF and hpos.distance_to(goal_pos) < goal_r
+	match s.t:
+		"kills":
+			objective = T.t("Diệt zombie  %d/%d", "Kill the infected  %d/%d") % [mini(step_kills, s.n), s.n]
+			progress = float(step_kills) / s.n
+			if step_kills >= s.n:
+				_next()
+		"zone":
+			if inside:
+				s.acc = float(s.get("acc", 0.0)) + dt
+			objective = T.d(s)
+			progress = float(s.get("acc", 0.0)) / s.time
+			if progress >= 1.0:
+				if s.get("npc", false) and survivor:
+					survivor.play("cheer", 0.2)
+				fx.pickup(v3(goal_pos), Kit.GOLD)
+				Sfx.play("pickup", 0.0)
+				_next()
+		"reach":
+			objective = T.d(s)
+			progress = 1.0 - clampf(hpos.distance_to(goal_pos) / 90.0, 0.0, 1.0)
+			if s.has("limit"):
+				var left: float = s.limit - step_t
+				objective += "  %ds" % int(maxf(0.0, left))
+				if left <= 0.0:
+					fx.explosion(v3(hpos), 5.0)
+					hurt_hero(9999.0, hpos + Vector2(0, -1))
+			if survivor:
+				var sp := Vector2(survivor.position.x, survivor.position.z)
+				var want := hpos + Vector2(1.2, 1.4)
+				if sp.distance_to(want) > 0.4:
+					sp = sp.move_toward(want, dt * 5.2)
+					survivor.rotation.y = atan2(want.x - sp.x, want.y - sp.y)
+					survivor.play("run", 0.2, 1.1)
+				else:
+					survivor.play("idle", 0.2)
+				survivor.position = v3(sp)
+			if inside:
+				_next()
+		"flee":
+			objective = T.t("Chạy tới điểm đón!", "Run to the pickup!")
+			progress = 1.0 - clampf((hpos.y - goal_pos.y) / absf(arena.z_top), 0.0, 1.0)
+			wall_z -= dt * (2.9 + stage.region * 0.15)
+			wall_z = minf(wall_z, hpos.y + 13.0)
+			if rng.randf() < dt * 9.0:
+				var zx := rng.randf_range(-arena.half_w, arena.half_w)
+				fx.puff(Fx.K.SMOKE, Vector3(zx, 0.8, wall_z), Vector3(0, 0.6, -1), 1.5, 3.2, 1.2, Color(0.35, 0.5, 0.12, 0.6), 0.0)
+			if hpos.y > wall_z - 1.0:
+				hurt_hero(max_hp * 0.25, Vector2(hpos.x, wall_z))
+			if inside:
+				_next()
+		"escort":
+			var near := absf(hpos.y - truck_z) < 6.5
+			if near:
+				truck_z -= dt * 2.1
+				truck.position.z = truck_z
+				if rng.randf() < dt * 6.0:
+					fx.puff(Fx.K.SMOKE, Vector3(rng.randf_range(-0.8, 0.8), 0.3, truck_z + 3.4), Vector3(0, 0.8, 1.5), 0.5, 1.5, 0.7, Color(0.3, 0.3, 0.3, 0.45), 0.0)
+			objective = T.t("Hộ tống xe (đứng gần để xe chạy)", "Escort the truck (stay close)")
+			progress = clampf((arena.z_bot - 12.0 - truck_z) / (arena.z_bot - 12.0 - s.to), 0.0, 1.0)
+			if truck_z <= s.to:
+				_next()
+		"boss":
+			if boss:
+				objective = T.d(boss.def)
+				progress = 1.0 - boss.hp / boss.max_hp
+			elif step_t > 1.0:
+				_next()
+		"evac":
+			var left: float = s.time - step_t
+			objective = T.t("Trụ lại chờ trực thăng  %ds", "Hold out for the helicopter  %ds") % int(ceilf(maxf(0.0, left)))
+			progress = step_t / s.time
+			if heli:
+				var k := clampf(step_t / s.time, 0.0, 1.0)
+				k = 1.0 - (1.0 - k) * (1.0 - k)
+				heli.position = (v3(hpos) + Vector3(0, 30, -40)).lerp(v3(hpos) + Vector3(0, 9.0, -5.0), k)
+				heli.rotation.y += dt * 0.25
+				if k > 0.5 and rng.randf() < dt * 14.0:
+					var a := rng.randf() * TAU
+					fx.puff(Fx.K.SMOKE, v3(hpos) + Vector3(cos(a) * 4.0, 0.2, sin(a) * 4.0 - 4.0), Vector3(cos(a), 0.1, sin(a)) * 4.0, 0.8, 2.4, 0.7, Color(0.75, 0.7, 0.6, 0.3), 0.0)
+			if left <= 0.0:
+				_next()
+	# steady stream of infected; the rate follows the step
+	if s.t != "boss" or boss == null or true:
+		spawn_t -= dt
+		var want := int((8.0 + stage.index * 1.3 + stage.region * 2.0 + minf(time * 0.06, 7.0)) * float(s.get("rate", 1.0)))
+		if s.t == "boss":
+			want = 2 if stage.mission == "alpha" else 6
+		var alive := 0
+		for z in zeds:
+			if z.state != 3 and not z.ally:
+				alive += 1
+		if spawn_t <= 0.0 and alive < want and float(s.get("rate", 1.0)) > 0.0:
+			spawn_t = rng.randf_range(0.8, 1.5) / float(s.get("rate", 1.0))
+			_wave(mini(want - alive, rng.randi_range(2, 4)))
+	if _goal_ring.visible:
+		_goal_ring.rotation.y += dt * 0.6
+		(_goal_ring.material_override as StandardMaterial3D).albedo_color.a = 0.55 + 0.35 * sin(time * 5.0)
+
+
+func _next() -> void:
+	step_i += 1
+	_enter_step()
+
+
+func _wave(n: int) -> void:
+	var pool: Array = D.REGIONS[stage.region].zeds
+	if pool.is_empty():
+		pool = D.REGIONS[0].zeds
+	var ahead := rng.randf() < (0.75 if stage.mission != "flee" else 0.95)
+	var base := Vector2(rng.randf_range(-arena.half_w + 1.0, arena.half_w - 1.0), hpos.y - rng.randf_range(12.0, 16.0) if ahead else hpos.y + rng.randf_range(7.5, 9.0))
+	base.y = clampf(base.y, arena.z_top - 1.0, arena.z_bot)
+	if base.distance_to(hpos) < 6.5:
+		base.y = hpos.y - 13.0
+	for i in n:
+		var roll := rng.randf()
+		var kind := "walker" if rng.randf() < 0.5 else "walker_f"
+		var lv: int = stage.index + stage.region * 3
+		if lv >= 1 and roll < 0.22:
+			kind = "runner"
+		elif lv >= 2 and roll < 0.34:
+			kind = "dragger"
+		elif lv >= 3 and roll < 0.44:
+			kind = "bloater"
+		if not pool.has(kind):
+			kind = "walker"
+		var elite: bool = lv >= 2 and rng.randf() < 0.022 and kind != "bloater"
+		_spawn(kind, arena.resolve(base + Vector2(rng.randf_range(-2.2, 2.2), rng.randf_range(-2.2, 2.2)), 0.5), elite)
+
+
+func finish(win: bool) -> void:
+	if over:
+		return
+	over = true
+	var n: int = stage.n
+	var stars := 0
+	if win:
+		stars = 1 + (1 if hp >= max_hp * 0.5 else 0) + (1 if stats.reacts >= 10 else 0)
+	var first: bool = win and G.s.cleared < n
+	var scrap := int((30 + n * 6 + stats.scrap) * (1.0 if win else 0.5) * (1.0 if first or not win else 0.6))
+	var xp := int((20 + n * 5) * (1.0 if win else 0.4))
+	var res := {"win": win, "stage": n, "stars": stars, "scrap": scrap, "xp": xp, "blueprint": stats.blueprint,
+		"core": stats.core if win else 0, "kills": stats.kills, "reacts": stats.reacts, "swaps": stats.swaps,
+		"good_swaps": stats.good_swaps, "time": time, "first": first, "side": hp >= max_hp * 0.5}
+	G.add("scrap", scrap)
+	G.add("blueprint", res.blueprint)
+	G.add("core", res.core)
+	var hs: Dictionary = G.hero_state()
+	hs.xp += xp
+	while hs.lv < 60 and hs.xp >= D.level_cost(hs.lv):
+		hs.xp -= D.level_cost(hs.lv)
+		hs.lv += 1
+		res["level_up"] = hs.lv
+	G.s.stats.swaps += stats.swaps
+	G.s.stats.time += time
+	if win:
+		G.s.stars[str(n)] = maxi(G.stars(n), stars)
+		G.s.cleared = maxi(G.s.cleared, n)
+		res["unlocked"] = G.unlock_by_progress()
+		if not dead:
+			hero.hold.want = 0.0
+			hero.play("victory", 0.2, 1.0, true)
+	else:
+		G.s.stats.lost[str(n)] = int(G.s.stats.lost.get(str(n), 0)) + 1
+	G.save()
+	Sfx.play("win" if win else "lose", 0.0)
+	get_tree().create_timer(1.6 if win else 0.4, true, false, true).timeout.connect(func(): done.emit(res))
+
+
+# ------------------------------------------------------------------ frame
+func v3(p: Vector2) -> Vector3:
+	return Vector3(p.x, 0.0, p.y)
+
+
+func _process(delta: float) -> void:
+	if paused:
+		return
+	var dt := minf(delta, 0.05)
+	if _slow > 0.0:
+		_slow -= delta
+		dt *= 0.25
+	time += dt
+	if not over:
+		_hero(dt)
+	_zeds(dt)
+	_shots(dt)
+	_pools(dt)
+	_pickups(dt)
+	_mission_tick(dt)
+	_camera(1.0 - exp(-7.0 * delta))
+
+
+var _cam_focus := Vector3.ZERO
+
+
+func _camera(k: float) -> void:
+	var lead := -3.4
+	var f := Vector3(hpos.x * 0.62, 0.0, hpos.y + lead)
+	if boss and boss.state != 3:
+		f.z = lerpf(f.z, (hpos.y + boss.pos.y) * 0.5 - 1.0, 0.45)
+	_cam_focus = _cam_focus.lerp(f, k)
+	var dist := VIEW_W / (2.0 * tan(deg_to_rad(cam.fov * 0.5)))
+	var pr := deg_to_rad(PITCH)
+	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * fx.shake * fx.shake * 0.35
+	cam.position = _cam_focus + Vector3(0, sin(pr), cos(pr)) * dist + sh
+	cam.rotation = Vector3(-pr, 0, 0)
+
+
+# a simple pilot for unattended tests: keeps its distance, walks to the goal, swaps on marks
+func _pilot() -> Vector2:
+	var mv := Vector2.ZERO
+	var near := _nearest_enemy(hpos, 5.0)
+	if goal_pos != Vector2.INF and hpos.distance_to(goal_pos) > goal_r * 0.6:
+		mv = (goal_pos - hpos).normalized()
+	elif truck:
+		mv = Vector2(2.6 - hpos.x, truck_z + 1.5 - hpos.y).limit_length(1.0)
+	if near and (goal_pos == Vector2.INF or near.pos.distance_to(hpos) < 2.4):
+		mv = (mv * 0.5 + (hpos - near.pos).normalized()).normalized()
+	for q: Dictionary in pools:
+		if q.get("foe", false) and hpos.distance_to(q.p) < q.r + 0.8:
+			mv = (hpos - q.p).normalized()
+	if hp < max_hp * 0.6:
+		for q: Dictionary in pickups:
+			if q.k == "medkit" and hpos.distance_to(q.p) < 14.0:
+				mv = (q.p - hpos).normalized()
+	if boss and boss.state != 3 and hpos.distance_to(boss.pos) < boss.r + 3.6:
+		mv = (mv * 0.3 + (hpos - boss.pos).normalized()).normalized()
+	if boss and boss.state == 5 and boss.move in ["slam", "charge", "rush"]:
+		var away := hpos - (boss.move_p if boss.move == "slam" else boss.pos)
+		if away.length() < 0.3:
+			away = hpos - boss.pos
+		mv = Vector2(away.y, -away.x).normalized() if boss.move != "slam" else away.normalized()
+	if swap_cd <= 0.0 and (marked_count() >= 3 or gun().ammo <= 0 or ult >= ult_need):
+		swap()
+	return mv

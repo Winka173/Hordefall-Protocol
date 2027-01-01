@@ -1,0 +1,166 @@
+class_name Hold
+extends SkeletonModifier3D
+## How a hero holds each gun. The legs keep their clip; the arms are solved so both hands sit on the
+## grips of the gun, and the gun itself is placed by the same numbers, so hands and gun always agree.
+## Character space: +Z ahead, +Y up, -X is the hero's right. Distances are for a hero 1.8 m tall.
+
+# stance per kind of hold: where the right hand goes, how the gun is tilted, how the back leans
+const STANCE := {
+	# two guns, arms out
+	"dual": {"r": Vector3(-0.24, 1.33, 0.50), "l": Vector3(0.24, 1.33, 0.50), "pitch": 0.0, "lean": 0.06},
+	# butt in the shoulder, cheek on the stock
+	"rifle": {"r": Vector3(-0.15, 1.30, 0.20), "pitch": 0.0, "lean": 0.10},
+	# long rifle: hand further back, eye behind the scope, deep lean
+	"sniper": {"r": Vector3(-0.14, 1.36, 0.12), "pitch": 0.0, "lean": 0.16},
+	# tube resting on the shoulder
+	"launcher": {"r": Vector3(-0.19, 1.40, 0.16), "pitch": -0.06, "lean": 0.02},
+	# hose guns held low at the hip
+	"hip": {"r": Vector3(-0.27, 1.00, 0.02), "pitch": -0.04, "lean": -0.04, "yaw": 0.05},
+	# heavy gun hung low beside the thigh, left hand on the carry handle, leaning back against its weight
+	"heavy": {"r": Vector3(-0.30, 0.90, -0.16), "pitch": -0.05, "lean": -0.10, "yaw": 0.04},
+	# bow arm straight out, string hand at the cheek
+	"bow": {"l": Vector3(0.05, 1.40, 0.60), "r": Vector3(-0.10, 1.44, 0.06), "pitch": 0.0, "lean": 0.0},
+}
+# per gun: hold kind, right grip and left support point in the gun's own space (barrel along +Z, origin at its centre)
+const GUN := {
+	"smg": {"hold": "dual", "grip": Vector3(0, -0.10, -0.03)},
+	"shotgun": {"hold": "rifle", "grip": Vector3(0, -0.04, -0.20), "fore": Vector3(0, -0.05, 0.17)},
+	"rifle": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.13), "fore": Vector3(0, -0.03, 0.19)},
+	"launcher": {"hold": "launcher", "grip": Vector3(0, -0.11, -0.08), "fore": Vector3(0, -0.13, 0.17)},
+	"flamethrower": {"hold": "hip", "grip": Vector3(0, -0.02, -0.42), "fore": Vector3(0, -0.12, 0.06)},
+	"sniper": {"hold": "sniper", "grip": Vector3(0, -0.07, -0.30), "fore": Vector3(0, -0.06, 0.10)},
+	"tesla": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.30), "fore": Vector3(0, -0.10, 0.02)},
+	"cryo": {"hold": "hip", "grip": Vector3(0, -0.10, -0.32), "fore": Vector3(0, -0.12, 0.08)},
+	"minigun": {"hold": "heavy", "grip": Vector3(0, 0.02, -0.56), "fore": Vector3(0, 0.24, -0.12)},
+	"bow": {"hold": "bow", "grip": Vector3(0, 0.0, 0.0), "string": Vector3(0, 0.0, -0.42)},
+}
+
+var gun_id := ""
+var nodes: Array = []          # gun models; two for a dual hold
+var weight := 1.0              # 1 holding and aiming, 0 the clip owns the arms (roll, cheer, death)
+var want := 1.0
+var kick := 0.0                # recoil, set by the shot, fades here
+var low := 0.0                 # 1 = muzzle down and relaxed, for the base screens
+var aim_pitch := 0.0
+var _b := {}
+var _len := {}
+var _chest_rest := Vector3(0, 1.37, 0)
+var _k := 1.0
+var _gun_scale := 1.0
+
+
+func setup(sk: Skeleton3D, hero_height: float) -> void:
+	for n in ["UpperChest", "Chest", "Spine", "Head", "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
+			"LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightMiddleDistalEnd", "LeftMiddleDistalEnd"]:
+		_b[n] = sk.find_bone(n)
+	for s in ["Right", "Left"]:
+		_len[s + "1"] = sk.get_bone_global_rest(_b[s + "UpperArm"]).origin.distance_to(sk.get_bone_global_rest(_b[s + "LowerArm"]).origin)
+		_len[s + "2"] = sk.get_bone_global_rest(_b[s + "LowerArm"]).origin.distance_to(sk.get_bone_global_rest(_b[s + "Hand"]).origin)
+	_chest_rest = sk.get_bone_global_rest(_b["UpperChest"]).origin
+	_k = hero_height / 1.8
+
+
+func equip(id: String, gun_nodes: Array, gun_scale := 1.0) -> void:
+	gun_id = id
+	nodes = gun_nodes
+	_gun_scale = gun_scale
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	var sk := get_skeleton()
+	if sk == null or gun_id == "" or not GUN.has(gun_id):
+		return
+	weight = move_toward(weight, want, delta * 7.0)
+	kick = move_toward(kick, 0.0, delta * 1.4)
+	var g: Dictionary = GUN[gun_id]
+	var st: Dictionary = STANCE[g.hold]
+	var w := weight
+	# the hands ride on the chest, so breathing and steps of the clip carry through
+	var chest := sk.get_bone_global_pose(_b["UpperChest"]).origin
+	var base := chest - _chest_rest * 1.0
+	base.x *= 0.5
+	var pitch: float = st.pitch + aim_pitch - low * 0.55
+	var yaw: float = st.get("yaw", 0.0)
+	var gb := Basis.from_euler(Vector3(-pitch, yaw, 0.0))
+	var back := gb * Vector3(0, 0, -kick * 0.09)
+	var drop := Vector3(0, -0.16, 0.02) * low
+	# lean of the back
+	if w > 0.01 and absf(float(st.lean)) > 0.001:
+		var ci: int = _b["Spine"]
+		var cp := sk.get_bone_global_pose(ci)
+		cp.basis = Basis(Vector3.RIGHT, float(st.lean) * w * (1.0 - low)) * cp.basis
+		sk.set_bone_global_pose(ci, cp)
+	var r_t := Vector3.ZERO
+	var l_t := Vector3.ZERO
+	var has_l := true
+	var xf: Array = []
+	match g.hold:
+		"dual":
+			r_t = base + (st.r as Vector3) * _k + back + drop
+			l_t = base + (st.l as Vector3) * _k + back * 0.6 + drop
+			xf.append(Transform3D(gb, r_t - gb * (g.grip as Vector3) * _gun_scale))
+			xf.append(Transform3D(gb, l_t - gb * (g.grip as Vector3) * _gun_scale))
+		"bow":
+			l_t = base + (st.l as Vector3) * _k + drop
+			xf.append(Transform3D(gb, l_t - gb * (g.grip as Vector3) * _gun_scale))
+			r_t = xf[0] * ((g.string as Vector3) * _gun_scale) + Vector3(0, 0, kick * 0.2)
+		_:
+			r_t = base + (st.r as Vector3) * _k + back + drop
+			var t := Transform3D(gb, r_t - gb * (g.grip as Vector3) * _gun_scale)
+			xf.append(t)
+			l_t = t * ((g.fore as Vector3) * _gun_scale)
+	# the gun: in the hold when aiming, else it rides in the right hand
+	var hand := sk.get_bone_global_pose(_b["LeftHand" if g.hold == "bow" else "RightHand"])
+	for i in nodes.size():
+		var n: Node3D = nodes[i]
+		if not is_instance_valid(n):
+			continue
+		var held: Transform3D = xf[mini(i, xf.size() - 1)]
+		var loose := Transform3D(Basis(), (sk.get_bone_global_pose(_b["LeftHand"]) if i == 1 else hand).origin)
+		var t := loose.interpolate_with(held, w)
+		t.basis = t.basis.scaled(Vector3.ONE * _gun_scale)
+		n.global_transform = sk.global_transform * t
+	if w <= 0.01:
+		return
+	var fwd := gb * Vector3(0, 0, 1)
+	_arm(sk, "Right", r_t, Vector3(-0.5, -1.0, -0.35), fwd if g.hold != "bow" else Vector3(0.4, 0, -1).normalized(), w)
+	if has_l:
+		var ldir := (fwd + Vector3(-0.55, 0.1, 0)).normalized() if g.hold in ["rifle", "sniper", "launcher", "hip"] else fwd
+		if g.hold == "heavy":
+			ldir = Vector3(-0.8, -0.3, 0.4).normalized()
+		_arm(sk, "Left", l_t, Vector3(0.55, -1.0, -0.2), ldir, w)
+
+
+## two-bone reach: shoulder stays, elbow bends towards the pole, the wrist lands on the target
+func _arm(sk: Skeleton3D, side: String, target: Vector3, pole: Vector3, hand_dir: Vector3, w: float) -> void:
+	var iu: int = _b[side + "UpperArm"]
+	var il: int = _b[side + "LowerArm"]
+	var ih: int = _b[side + "Hand"]
+	var ie: int = _b[side + "MiddleDistalEnd"]
+	var l1: float = _len[side + "1"]
+	var l2: float = _len[side + "2"]
+	var up := sk.get_bone_global_pose(iu)
+	var a := up.origin
+	var to := target - a
+	var d := clampf(to.length(), 0.06, (l1 + l2) * 0.995)
+	var dir := to.normalized()
+	var ca := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	var pp := pole - dir * pole.dot(dir)
+	pp = pp.normalized() if pp.length() > 0.001 else Vector3.DOWN
+	var elbow := a + dir * (l1 * ca) + pp * (l1 * sqrt(maxf(0.0, 1.0 - ca * ca)))
+	var wrist := a + dir * d
+	var cur := (sk.get_bone_global_pose(il).origin - a).normalized()
+	var q := Quaternion(cur, (elbow - a).normalized())
+	up.basis = Basis(Quaternion().slerp(q, w)) * up.basis
+	sk.set_bone_global_pose(iu, up)
+	var lo := sk.get_bone_global_pose(il)
+	cur = (sk.get_bone_global_pose(ih).origin - lo.origin).normalized()
+	q = Quaternion(cur, (wrist - lo.origin).normalized())
+	lo.basis = Basis(Quaternion().slerp(q, w)) * lo.basis
+	sk.set_bone_global_pose(il, lo)
+	var h := sk.get_bone_global_pose(ih)
+	var hd := (sk.get_bone_global_pose(ie).origin - h.origin) if ie >= 0 else (h.origin - lo.origin)
+	if hd.length() > 0.0001:
+		q = Quaternion(hd.normalized(), hand_dir.normalized())
+		h.basis = Basis(Quaternion().slerp(q, w)) * h.basis
+		sk.set_bone_global_pose(ih, h)

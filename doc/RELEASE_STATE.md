@@ -27,3 +27,5 @@ Theo `C:\Users\Winka\Projects\Handy-Suite\docs\RELEASE_PLAYBOOK_FOR_AGENTS.md`, 
 - [ ] GỬI XEM XÉT (chờ chủ app đồng ý): Console > alpha > Chỉnh sửa bản phát hành > Tiếp theo > Lưu; rồi Tổng quan về việc xuất bản > gửi thay đổi đi xem xét. (Nút "Lưu" đó chưa bấm.)
 - [ ] Chưa thử bản trên Play trong emulator (C: đầy). APK universal do Play tạo: `F:\HordefallAssets\release\out\playapk\universal.apk`.
 - [ ] ID AdMob thật + app-ads.txt trước bản công khai. 12 người thử trong 14 ngày.
+- [x] 2027-01-01 ĐÃ GỬI XEM XÉT (thay dòng "GỬI XEM XÉT" ở trên): 17 thay đổi, gồm bản 1.0.0 (mã 2, tên bản vẫn ghi "1.0.0 (1)") ở alpha, trang thông tin, nội dung ứng dụng, Google Play Games trên PC (mục Cài đặt nâng cao). Cảnh báo duy nhất: không có tệp gỡ rối R8.
+- [ ] Đọc lại sau khi gửi: alpha "Đang xem xét", Tổng quan "Các thay đổi đang được xem xét", đang chạy kiểm tra nhanh (còn tối đa 14 phút, qua thì mới gửi tới Google) - mở lại Tổng quan để xác nhận không bị chặn; API: alpha completed, codes 2.

@@ -1,0 +1,17 @@
+name: Supabase keep-alive
+# A free Supabase project pauses after a week without traffic. One small call every two days keeps the cloud saves reachable.
+# The key below is the publishable key the game itself ships with.
+on:
+  schedule:
+    - cron: "41 3 */2 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call the database
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "https://eebyhdrgdijvtumbpjui.supabase.co/rest/v1/rpc/ping" -H "apikey: sb_publishable_GbfZ91S-Tbk1Toxui-Sljg_YRa0naVV" -H "Content-Type: application/json" -d "{}")
+          echo "status $code"
+          test "$code" = "200"

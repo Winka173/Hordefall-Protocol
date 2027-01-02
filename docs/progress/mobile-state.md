@@ -71,6 +71,17 @@ Chủ dự án quyết: "đưa map cũ vào luôn, đưa cả art nhà cũ vào 
 - QA mới: `qa/oldworld.gd`; `qa/play.gd` có `--open`, `--tour=T` (đi tới nhà gần nhất, nổ 4 phát, vào nhà), `--until=T`. Quay phim: thêm `--write-movie F:/HordefallAssets/video/x.avi --fixed-fps 30 --resolution 720x1280` vào phần tham số engine của `hg.sh`.
 - Còn lại: bật mặc định và quét 80 ải (tìm ải kẹt vì đường cong, vật nhiệm vụ rơi vào nhà, điểm không tới được); camera/luật gắn với hành lang (tường thịt, cưa nảy lề, cổng chắn) cần xem lại; giảm thời gian dựng; cắt file cũ không dùng (`mobile/old` 109 MB); đo trên điện thoại; âm thanh phá hủy của bản cũ đang tắt.
 
+## Phản hồi sau video đầu (2027-01-02): âm thanh, máu, nhắm theo cần
+
+Chủ dự án: "âm thanh chưa tốt, chỉ có âm bắn súng là tạm ổn… đi lấy âm nguồn free"; "bắn zombie cần máu me nhiều hơn nữa, cả dưới đường, khi bắn dính, cường độ mạnh"; "nên cho cơ chế tự nhắm bắn hướng cần luôn, hướng tự động bắn cũ giữ nguyên".
+
+- Âm thanh: 96 file CC0 (OpenGameArt, 30 gói) do agent Sonnet gom, nằm ở `mobile/sfx/f/` cùng `CREDITS.txt` và `manifest.json` (nguồn từng file). Bản gốc và gói tải ở `F:\HordefallAssets\audio_src`. `Sfx` tìm trong `sfx/f/` trước, thiếu thì dùng file cũ (`Sfx.OLD`); tiếng súng giữ file cũ. CHƯA AI NGHE: agent và tôi chỉ đo độ dài, độ lớn. Thế thân cần nghe trước: acid_sizzle, boom*, hero_hurt, dash, wind_loop. Giấy phép cần lưu ý: hai gói của qubodup (gore_burst, wood_break, collapse) và ice_freeze2 ghi CC0 trên OpenGameArt nhưng làm lại từ thư viện khác, chưa kiểm ở nguồn gốc. Bỏ một tiếng: xoá file trong `sfx/f/`.
+- Điểm phát mới trong `battle.gd`: flesh_hit (trúng), gore_splat/gore_burst (chết), zed_idle (rên định kỳ), zed_attack, spit, scream, brute_roar, step (bước chân), dash, power_ready, heal, boom_big, wind_loop (`Sfx.ambience`); `arena_open.gd`: wood_break, debris khi nhà vỡ.
+- Máu (`fx.gd`): multimesh `_stains` 640 vết nằm lại (kiểu `SPLAT` trong `shaders/fx.gdshader`), vũng loang dưới xác, vệt theo hướng đạn, giọt rơi để lại vết (`P.mark`), mảnh thịt, địch dưới 60% máu kéo vệt; trúng là văng (không còn 50%), đòn nặng văng nhiều hơn; có trần giọt mỗi giây (`_blood_left`). Theo tuỳ chọn `G.s.blood`. Khung hình PC ở ải đông giảm từ khoảng 175 xuống 113 đến 138: cần đo trên điện thoại.
+- Nhắm theo cần (`_pick_target`): khi cần đẩy quá 35%, địch trong khoảng 39 độ quanh hướng cần (`AIM_COS`) được bắn trước; không có ai ở đó hoặc cần đứng yên thì luật cũ. Bot không dùng (giữ số liệu cân bằng).
+- Sửa kèm: `d3()` cho vectơ hướng (vì `v3()` cộng cao độ ở map cũ); dấu hiệu HUD của địch sau lưng camera không còn gây lỗi vẽ đa giác.
+- Vật rơi trong trận (`_pickup`): phế liệu (bánh răng, tiền nâng cấp, tự hút trong 3,2 m), bản vẽ (xanh dương), túi cứu thương (hồi 25% máu), lõi đột biến (xanh lá, gắn đột biến ngẫu nhiên cho súng đang cầm), rương súng (vàng, súng tạm 10 giây).
+
 ## Chưa làm, chưa kiểm
 
 - Chờ chủ app quyết: build AAB mới (nội dung 80 ải) và ảnh cửa hàng giao diện mới lên kênh thử kín; nâng trần credit nếu cần thêm model.

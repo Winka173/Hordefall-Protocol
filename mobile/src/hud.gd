@@ -321,7 +321,11 @@ func hit() -> void:
 
 func to_screen(p: Vector3) -> Vector2:
 	var vp := get_viewport()
-	return battle.cam.unproject_position(battle.global_transform * p) * (vp.get_visible_rect().size / Vector2(vp.size))
+	var wp := battle.global_transform * p
+	if battle.cam.is_position_behind(wp):
+		return Vector2(-4000, -4000)     # behind the camera: far off the screen, never a mirrored or endless point
+	var sp := battle.cam.unproject_position(wp) * (vp.get_visible_rect().size / Vector2(vp.size))
+	return sp.clamp(Vector2(-4000, -4000), Vector2(8000, 8000))
 
 
 func world_text(pos: Vector3, s: String, col: Color, size: int) -> void:

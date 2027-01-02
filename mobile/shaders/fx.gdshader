@@ -58,6 +58,13 @@ void fragment() {
 		float rim = smoothstep(0.12, 0.0, abs(r - 0.93));
 		a = edge * (0.28 + 0.2 * n) + rim * 0.9;
 		a *= smoothstep(0.0, 0.08, age) * (1.0 - smoothstep(0.85, 1.0, age));
+	} else if (kind == 11) { // splat that stays on the ground: a torn pool with drops thrown around it
+		float ang = atan(p.y, p.x) / 6.28318;
+		float lobes = texture(noise, vec2(ang + seed * 7.0, seed * 3.0)).r;
+		float body = smoothstep(0.0, 0.07, 0.24 + lobes * 0.66 - r + (n - 0.5) * 0.2);
+		float drops = smoothstep(0.6, 0.68, texture(noise, UV * 2.6 + vec2(seed * 5.0, seed)).r) * smoothstep(1.0, 0.7, r);
+		a = max(body, drops * 0.85) * (1.0 - age);
+		col *= 0.55 + 0.55 * n;
 	} else { // 10: filled disc that fills from the centre (telegraph), seed = fill 0..1
 		float edge = smoothstep(1.0, 0.95, r);
 		float rim = smoothstep(0.1, 0.0, abs(r - 0.95));

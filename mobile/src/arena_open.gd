@@ -193,6 +193,9 @@ func tick(dt: float, hero: Vector2) -> void:
 ## an explosion reaches the houses, the trees and the set pieces around it
 func blast(p: Vector2, r: float, amount: float) -> void:
 	game.arena.wreckage.pressure(game, w(p), r, amount)
+	if game.arena.wreckage.dirty:      # a wall, a roof or a floor gave way
+		Sfx.play("wood_break", -3.0, 1.0, 0.12)
+		Sfx.play("debris", -6.0, 1.0, 0.25)
 
 
 ## a shot from a to b was stopped on the way: what stands there takes it
@@ -205,6 +208,8 @@ func shot_hit(a: Vector2, b: Vector2, amount: float) -> void:
 	var reach: float = game.shot_limit(wa, d / far, far)
 	if reach < far:
 		game.arena.wreckage.shot(game, wa + d / far * reach, d / far, amount)
+		if game.arena.wreckage.dirty:
+			Sfx.play("wood_break", -8.0, 1.0, 0.15)
 
 
 func stain(_x: float, _z: float, _r: float, _kind := 1, _strength := 0.85) -> void:

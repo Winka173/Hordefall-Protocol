@@ -7,8 +7,9 @@ signal text(pos: Vector3, s: String, col: Color, size: int)
 
 const SH := preload("res://shaders/fx.gdshader")
 const BOLT := preload("res://shaders/bolt.gdshader")
-const MAXP := 720
-enum K { GLOW, RING, STREAK, SMOKE, FLAME, SHARD, BLOB, STAR, CRACKLE, DISC, TELEGRAPH }
+const MAXP := 900
+const MAXS := 640       # blood that stays on the ground; the oldest marks give way
+enum K { GLOW, RING, STREAK, SMOKE, FLAME, SHARD, BLOB, STAR, CRACKLE, DISC, TELEGRAPH, SPLAT }
 
 class P:
 	var pos: Vector3
@@ -27,6 +28,7 @@ class P:
 	var grav: float
 	var drag: float
 	var stretch: float
+	var mark: float      # size of the stain a falling drop leaves where it lands, 0 for none
 
 var cam: Camera3D
 var shake := 0.0
@@ -35,6 +37,12 @@ var _parts: Array[P] = []
 var _pool: Array[P] = []
 var _bill: MultiMesh
 var _flat: MultiMesh
+var _stains: MultiMesh
+var _stain_i := 0
+var _stain_n := 0
+var _spread: Array = []      # pools still spreading: [index, pos, rot, from, to, t, life, col, stretch, seed]
+var _blood_left := 60.0      # drops that may still be thrown this moment, so rapid fire cannot choke the pool
+var ground: Callable         # height of the ground under a point, where it is not flat
 var _im: ImmediateMesh
 var _bolts: Array = []
 var _lights: Array = []
@@ -53,6 +61,7 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = SH
 	mat.set_shader_parameter("noise", nt)
+	_stains = _mm(mat)     # first, so that pools and rings are drawn over the blood
 	_bill = _mm(mat)
 	_flat = _mm(mat)
 	_im = ImmediateMesh.new()
@@ -93,15 +102,16 @@ func _mm(mat: Material) -> MultiMesh:
 
 
 func puff(kind: int, pos: Vector3, vel: Vector3, s0: float, s1: float, life: float, col: Color, add := 1.0,
-		flat := false, grav := 0.0, drag := 0.0, rot := NAN, spin := 0.0, stretch := 1.0) -> void:
+		flat := false, grav := 0.0, drag := 0.0, rot := NAN, spin := 0.0, stretch := 1.0) -> P:
 	if _parts.size() >= MAXP:
-		return
+		return null
 	var p: P = _pool.pop_back() if not _pool.is_empty() else P.new()
 	p.kind = kind; p.pos = pos; p.vel = vel; p.s0 = s0; p.s1 = s1; p.life = life; p.t = 0.0; p.col = col
 	p.add = add; p.flat = flat; p.grav = grav; p.drag = drag; p.seed = randf()
 	p.rot = randf() * TAU if is_nan(rot) else rot
-	p.spin = spin; p.stretch = stretch
+	p.spin = spin; p.stretch = stretch; p.mark = 0.0
 	_parts.append(p)
+	return p
 
 
 func _process(dt: float) -> void:
@@ -122,9 +132,15 @@ func _process(dt: float) -> void:
 		if p.drag > 0.0:
 			p.vel *= maxf(0.0, 1.0 - p.drag * dt)
 		p.pos += p.vel * dt
-		if p.grav > 0.0 and p.pos.y < 0.06:
-			p.pos.y = 0.06
-			p.vel = Vector3.ZERO
+		if p.grav > 0.0:
+			var fl := _floor(p.pos) + 0.06
+			if p.pos.y < fl:
+				p.pos.y = fl
+				p.vel = Vector3.ZERO
+				if p.mark > 0.0:
+					stain(p.pos, p.mark, p.col)
+					p.mark = 0.0
+					p.t = maxf(p.t, p.life - 0.08)
 		p.rot += p.spin * dt
 		var k := p.t / p.life
 		var e := 1.0 - (1.0 - k) * (1.0 - k)
@@ -149,6 +165,17 @@ func _process(dt: float) -> void:
 			bi += 1
 	_bill.visible_instance_count = bi
 	_flat.visible_instance_count = fi
+	_blood_left = minf(70.0, _blood_left + dt * 260.0)
+	var gi := 0
+	while gi < _spread.size():
+		var g: Array = _spread[gi]
+		g[5] = float(g[5]) + dt
+		var gk := minf(1.0, float(g[5]) / float(g[6]))
+		_put_stain(g[0], g[1], g[2], lerpf(g[3], g[4], 1.0 - (1.0 - gk) * (1.0 - gk)), g[8], g[7], g[9])
+		if gk >= 1.0:
+			_spread.remove_at(gi)
+		else:
+			gi += 1
 	for L: Dictionary in _lights:
 		if L.t < L.life:
 			L.t += dt
@@ -242,10 +269,53 @@ func hit(pos: Vector3, dir: Vector3, col: Color, n := 3) -> void:
 		puff(K.STREAK, pos, v, 0.5, 0.2, randf_range(0.1, 0.18), col, 1.0, true, 0.0, 4.0, a, 0.0, 1.6)
 
 
-func blood(pos: Vector3, dir: Vector3, n := 4, col := Color(0.55, 0.05, 0.06, 0.95)) -> void:
+func _floor(p: Vector3) -> float:
+	return float(ground.call(Vector2(p.x, p.z))) if ground.is_valid() else 0.0
+
+
+func _put_stain(i: int, pos: Vector3, rot: float, size: float, stretch: float, col: Color, seed: float) -> void:
+	var c := cos(rot)
+	var sn := sin(rot)
+	_stains.set_instance_transform(i, Transform3D(Basis(Vector3(c, 0, -sn) * size * stretch, Vector3(sn, 0, c) * size, Vector3(0, 1, 0)), pos))
+	_stains.set_instance_color(i, col)
+	_stains.set_instance_custom_data(i, Color(0.0, K.SPLAT, seed, 0.0))
+
+
+## a mark that stays on the ground. grow > 0: a pool that spreads to its size in that many seconds
+func stain(pos: Vector3, size: float, col: Color, stretch := 1.0, rot := NAN, grow := 0.0) -> void:
+	var i := _stain_i
+	_stain_i = (_stain_i + 1) % MAXS
+	_stain_n = mini(_stain_n + 1, MAXS)
+	pos.y = _floor(pos) + 0.03 + float(i % 9) * 0.0025
+	if is_nan(rot):
+		rot = randf() * TAU
+	var seed := randf()
+	var c := Color(col.r * 0.6, col.g * 0.5, col.b * 0.5, 0.84)    # darker than the drops in the air: it must not hide who stands on it
+	if grow > 0.0:
+		_spread.append([i, pos, rot, size * 0.3, size, 0.0, grow, c, stretch, seed])
+		_put_stain(i, pos, rot, size * 0.3, stretch, c, seed)
+	else:
+		_put_stain(i, pos, rot, size, stretch, c, seed)
+	_stains.visible_instance_count = _stain_n
+
+
+## blood thrown out of a body along the shot: drops that fall and mark the ground, a red mist, a streak behind
+func blood(pos: Vector3, dir: Vector3, n := 4, col := Color(0.55, 0.05, 0.06, 0.95), power := 1.0) -> void:
+	if low:
+		n = maxi(1, n / 2)
+	n = mini(n, int(_blood_left))
+	_blood_left -= n
+	var flat_dir := Vector3(dir.x, 0, dir.z)
 	for i in n:
-		var v := (dir + Vector3(randf_range(-0.6, 0.6), randf_range(0.3, 1.2), randf_range(-0.6, 0.6))) * randf_range(1.5, 3.8)
-		puff(K.BLOB, pos, v, randf_range(0.12, 0.24), 0.1, randf_range(0.35, 0.6), col, 0.0, false, 9.0)
+		var v := (dir * randf_range(0.8, 2.4) + Vector3(randf_range(-0.7, 0.7), randf_range(0.4, 1.5), randf_range(-0.7, 0.7))) * randf_range(1.8, 4.2) * power
+		var p := puff(K.BLOB, pos, v, randf_range(0.14, 0.3) * power, 0.1, randf_range(0.45, 0.8), col, 0.0, false, 11.0)
+		if p and i % 2 == 0:
+			p.mark = randf_range(0.22, 0.5) * power
+	if n > 0:
+		puff(K.SMOKE, pos, dir * 1.3 + Vector3(0, 0.5, 0), 0.35 * power, 1.15 * power, 0.32, Color(col.r, col.g, col.b, 0.5), 0.0)
+		if flat_dir.length() > 0.2 and randf() < 0.45:
+			var fd := flat_dir.normalized()
+			stain(pos + fd * randf_range(0.7, 2.0), randf_range(0.38, 0.7) * power, col, randf_range(1.5, 2.6), atan2(-fd.z, fd.x))
 
 
 func ring(pos: Vector3, r: float, col: Color, life := 0.35) -> void:
@@ -337,9 +407,27 @@ func shock(pos: Vector3, r: float, col := Color(0.45, 0.8, 1.0)) -> void:
 	light(pos, col, 3.5, 0.14, r * 3.5)
 
 
-func death(pos: Vector3, col := Color(0.5, 0.06, 0.07, 0.9)) -> void:
-	blood(pos + Vector3(0, 1.0, 0), Vector3.UP * 0.3, 6, col)
-	puff(K.SMOKE, pos + Vector3(0, 0.8, 0), Vector3(0, 0.7, 0), 0.6, 1.5, 0.5, Color(0.3, 0.08, 0.08, 0.45), 0.0)
+## a body goes down: a burst, a pool that spreads under it, drops around, a smear along the blow, pieces that fly
+func death(pos: Vector3, col := Color(0.5, 0.06, 0.07, 0.9), power := 1.0, dir := Vector3.ZERO) -> void:
+	_blood_left = maxf(_blood_left, 24.0)
+	blood(pos + Vector3(0, 1.0, 0), Vector3.UP * 0.3 + dir * 0.6, int(10.0 * power), col, 1.15)
+	puff(K.SMOKE, pos + Vector3(0, 0.8, 0), Vector3(0, 0.7, 0) + dir, 0.7 * power, 1.9 * power, 0.55, Color(col.r * 0.7, col.g * 0.7, col.b * 0.7, 0.5), 0.0)
+	var wide := 0.75 + 0.25 * power
+	stain(pos, randf_range(1.15, 1.6) * wide, col, 1.0, NAN, 0.9)
+	for i in (2 if low else 3) + int(power):
+		var a := randf() * TAU
+		stain(pos + Vector3(cos(a), 0, sin(a)) * randf_range(0.5, 1.5) * wide, randf_range(0.25, 0.6), col)
+	var fd := Vector3(dir.x, 0, dir.z)
+	if fd.length() > 0.2:
+		fd = fd.normalized()
+		stain(pos + fd * 1.2 * wide, 0.9 * wide, col, 2.4, atan2(-fd.z, fd.x))
+	var dark := Color(col.r * 0.6, col.g * 0.6, col.b * 0.6, 1.0)
+	for i in int((2.0 if low else 4.0) * power):
+		var a2 := randf() * TAU
+		var p := puff(K.BLOB, pos + Vector3(0, 0.9, 0), Vector3(cos(a2), 0, sin(a2)) * randf_range(2.0, 5.5) * power + fd * 2.5 + Vector3(0, randf_range(2.5, 5.5), 0),
+				randf_range(0.24, 0.4), 0.2, randf_range(0.8, 1.1), dark, 0.0, false, 15.0)
+		if p:
+			p.mark = randf_range(0.4, 0.7)
 
 
 func heal(pos: Vector3) -> void:

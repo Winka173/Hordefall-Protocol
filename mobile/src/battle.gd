@@ -5,6 +5,7 @@ extends Node3D
 
 signal done(result: Dictionary)
 
+const AIM_COS := 0.78     # the stick aims at what stands within about 39 degrees of where it points
 const SC := 1.15          # bodies a little larger than life, so they read on a phone
 const VIEW_W := 10.8      # metres of ground across the screen at the hero
 const PITCH := 50.0
@@ -48,6 +49,7 @@ class Zed:
 	var burn_dps := 0.0
 	var chill := 0
 	var flash := 0.0
+	var drip := 0.0
 	var elite := false
 	var weak := -1
 	var boss := false
@@ -187,6 +189,8 @@ var guns: Array[GunRt] = []
 var cur := 0
 var temp_gun: GunRt
 var swap_cd := 0.0
+var foot_t := 0.0
+var groan_t := 2.0
 var swap_bonus := 0.0
 var ult := 0
 var ult_t := 0.0
@@ -308,6 +312,9 @@ func _ready() -> void:
 		arena.setup(stage.region, length, stage.n * 31 + 5)
 	fx = Fx.new()
 	add_child(fx)
+	if arena.open:
+		fx.ground = arena.ground
+	Sfx.ambience("wind_loop")
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = 34.0
@@ -472,6 +479,7 @@ func _swap_skill(from: GunRt) -> void:
 		"dash":
 			dash_dir = drag.normalized() if drag.length() > 0.2 else Vector2(sin(hface), cos(hface))
 			dash_t = 0.26
+			Sfx.play("dash", -6.0)
 			invuln = maxf(invuln, 0.4)
 			hero.play("roll", 0.05, 2.4, true)
 			for z in zeds:
@@ -537,6 +545,7 @@ func _swap_skill(from: GunRt) -> void:
 			var fel: int = from.el if from.el >= 0 else D.FIRE
 			dash_dir = drag.normalized() if drag.length() > 0.2 else Vector2(sin(hface), cos(hface))
 			dash_t = 0.42
+			Sfx.play("dash", -6.0)
 			invuln = maxf(invuln, 0.55)
 			hero.play("roll", 0.05, 2.0, true)
 			for k in 5:
@@ -670,7 +679,8 @@ func hurt_hero(amount: float, from: Vector2) -> void:
 	invuln = 0.35
 	hero.inst("flash", Color(1, 0.2, 0.15, 0.8))
 	fx.shake = maxf(fx.shake, 0.45)
-	fx.blood(v3(hpos) + Vector3(0, 1.2, 0), v3(hpos - from).normalized(), 3)
+	if G.s.blood:
+		fx.blood(v3(hpos) + Vector3(0, 1.2, 0), d3(hpos - from).normalized(), 6)
 	hud.hit()
 	Sfx.play("hurt", -2.0)
 	if hp <= 0.0:
@@ -793,6 +803,11 @@ func _hero(dt: float) -> void:
 		fx.puff(Fx.K.SMOKE, v3(hpos) + Vector3(0, 0.3, 0), Vector3.ZERO, 0.5, 1.1, 0.3, Color(0.8, 0.75, 0.65, 0.35), 0.0)
 	else:
 		hpos += mv * speed * dt
+		if mv.length() > 0.12:
+			foot_t -= dt * speed
+			if foot_t <= 0.0:
+				foot_t = 1.9
+				Sfx.play("step", -17.0, 1.0, 0.1)
 	if pull_t > 0.0 and boss and boss.state != 3:
 		pull_t -= dt
 		hpos += (boss.pos - hpos).normalized() * 3.4 * dt     # dragged in: walk against it
@@ -905,7 +920,7 @@ func _skills(dt: float) -> void:
 		var fwd := Vector2(sin(hface), cos(hface))
 		var from3 := v3(hpos) + Vector3(0, 1.2, 0)
 		for k in 2:
-			fx.frost(from3 + v3(fwd) * 0.6, (v3(fwd) * 15.0).rotated(Vector3.UP, rng.randf_range(-0.28, 0.28)), 1.1, 0.55)
+			fx.frost(from3 + d3(fwd) * 0.6, (d3(fwd) * 15.0).rotated(Vector3.UP, rng.randf_range(-0.28, 0.28)), 1.1, 0.55)
 		if cannon_t <= 0.0:
 			cannon_t = 0.22
 			for z in zeds:
@@ -934,6 +949,11 @@ func _pick_target(g: GunRt) -> Zed:
 	var best: Zed = null
 	var bs := 1e9
 	var rng2: float = g.def.range + 0.5
+	# the stick also aims: infected that stand the way it points are shot first; with none there, or with
+	# the stick at rest, the old rule picks as before
+	var aim := drag.normalized() if not auto and drag.length() > 0.35 else Vector2.ZERO
+	var best_a: Zed = null
+	var bs_a := 1e9
 	for z in zeds:
 		if z.state == 3 or z.ally:
 			continue
@@ -951,9 +971,17 @@ func _pick_target(g: GunRt) -> Zed:
 			s -= 1.5   # a marked body waits for the other element
 		if z == target:
 			s -= 0.8
-		if s < bs and not arena.blocked(hpos, z.pos):
+		var pointed := aim != Vector2.ZERO and (z.pos - hpos).normalized().dot(aim) > AIM_COS
+		if pointed:
+			if s < bs_a and not arena.blocked(hpos, z.pos):
+				bs_a = s
+				best_a = z
+		elif s < bs and not arena.blocked(hpos, z.pos):
 			bs = s
 			best = z
+	if best_a:
+		best = best_a
+		bs = bs_a
 	# a pod or a nest is worth the shots when nothing much is nearer
 	var pd := bs + 1.5
 	var prey: Dictionary = {}
@@ -1304,7 +1332,7 @@ func _blast(p: Vector2, r: float, dmg: float, el: int, big: bool, knock := 1.0) 
 			_:
 				fx.explosion(p3, r)
 		arena.stain(p.x, p.y, r * 0.8, 1, 0.7)
-		Sfx.play("boom", -2.0, 1.0, 0.06)
+		Sfx.play("boom_big" if r > 3.3 else "boom", -2.0, 1.0, 0.06)
 	else:
 		fx.puff(Fx.K.GLOW, p3 + Vector3(0, 0.8, 0), Vector3.ZERO, r, r * 2.2, 0.16, el_col(el))
 		fx.ring(p3, r, el_col(el), 0.22)
@@ -1363,8 +1391,12 @@ func hurt(z: Zed, amount: float, el: int, dir: Vector2, silent: bool, mark_chanc
 	z.num_acc += dealt
 	if el >= 0 and (mark_chance >= 1.0 or rng.randf() < mark_chance) and int(z.def.get("el", -1)) != el:
 		_mark(z, el, amount)
-	if G.s.blood and not silent and rng.randf() < 0.5:
-		fx.blood(v3(z.pos) + Vector3(0, 1.1, 0), v3(dir), 2, _blood_col(z))
+	if not silent:
+		Sfx.play("flesh_hit", -14.0, 1.0, 0.06)
+	if G.s.blood and not silent:
+		# every hit throws blood along the shot; a hit that takes a large part of the body throws more
+		var heavy := clampf(dealt / maxf(1.0, z.max_hp) * 2.0, 0.0, 1.0)
+		fx.blood(v3(z.pos) + Vector3(0, 1.1, 0), d3(dir), 3 + int(heavy * 6.0), _blood_col(z), 0.9 + heavy * 0.7)
 	if z.hp <= 0.0:
 		_kill(z, dir, el)
 
@@ -1408,6 +1440,8 @@ func react(z: Zed, key: int, src: float) -> void:
 	G.s.stats.reacts += 1
 	if c_leech:
 		heal(max_hp * 0.015)
+	if ult == ult_need - 1:
+		Sfx.play("power_ready", -4.0)
 	ult = mini(ult_need, ult + 1)
 	var bonus := 1.5 if swap_bonus > 0.0 else 1.0
 	# what set it off counts for no more than a strong shot of the guns carried:
@@ -1563,9 +1597,12 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 	z.face = atan2(-dir.x, -dir.y) if dir.length() > 0.1 else z.face
 	z.rig.play(clip, 0.08, 1.5, true)
 	if G.s.blood:
-		fx.death(p3, _blood_col(z))
+		var gore := clampf(0.9 + z.knock.length() / 9.0 + (0.5 if z.def.get("big", false) else 0.0) + (0.9 if z.boss else 0.0), 0.9, 2.4)
+		fx.death(p3, _blood_col(z), gore, d3(dir).normalized() if dir.length() > 0.1 else Vector3.ZERO)
 		arena.stain(z.pos.x, z.pos.y, z.r * 1.8, 1, 0.5)
 	Sfx.play("zed_die", -8.0, 1.0, 0.07)
+	if G.s.blood:
+		Sfx.play("gore_burst" if z.knock.length() > 6.0 or z.boss else "gore_splat", -8.0, 1.0, 0.09)
 	if z.def.has("burst"):
 		# a bloater bursts: acid on everything around, the hero included
 		var r := 2.6
@@ -1704,6 +1741,10 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 
 
 func _zeds(dt: float) -> void:
+	groan_t -= dt
+	if groan_t <= 0.0 and not zeds.is_empty():
+		groan_t = randf_range(1.6, 3.8)
+		Sfx.play("zed_idle", -16.0 + minf(6.0, zeds.size() * 0.3))
 	var i := 0
 	while i < zeds.size():
 		var z := zeds[i]
@@ -1775,6 +1816,7 @@ func _zeds(dt: float) -> void:
 					z.state = 7
 					z.t = 0.0
 					z.rig.play("throw", 0.1, 1.5, true)
+					Sfx.play("spit", -8.0, 1.0, 0.2)
 					pools.append({"p": hpos, "r": 1.3, "t": -1.1, "dps": z.dmg * 0.7, "el": sel, "tick": 0.0, "foe": true, "life": 1.8 if sel == D.ACID else 3.0})
 					fx.telegraph(v3(hpos), 1.3, D.EL_COL[sel], 1.1)
 				elif not z.ally and z.def.has("zap") and dist < 8.5 and z.atk_cd <= 0.0:
@@ -1783,6 +1825,7 @@ func _zeds(dt: float) -> void:
 					z.state = 7
 					z.t = 0.0
 					z.rig.play("throw", 0.1, 1.5, true)
+					Sfx.play("spit", -8.0, 1.0, 0.2)
 					pools.append({"p": hpos, "r": 1.4, "t": -0.85, "dps": z.dmg * 0.9, "el": D.ELEC, "tick": 0.0, "foe": true, "life": 0.25, "jam": true})
 					fx.telegraph(v3(hpos), 1.4, D.EL_COL[D.ELEC], 0.85)
 				elif not z.ally and z.def.has("leap") and dist < 8.0 and dist > 3.0 and z.atk_cd <= 0.0:
@@ -1809,7 +1852,7 @@ func _zeds(dt: float) -> void:
 					z.t = 0.0
 					z.rig.play("scream", 0.1, 1.2, true)
 					fx.ring(v3(z.pos), 7.0, Color(1.0, 0.3, 0.25), 0.5)
-					Sfx.play("alpha_roar", -9.0, 1.5)
+					Sfx.play("scream", -6.0)
 					for o in zeds:
 						if o.state != 3 and not o.ally and o.pos.distance_to(z.pos) < 7.0:
 							o.haste = 3.0
@@ -1836,6 +1879,7 @@ func _zeds(dt: float) -> void:
 						fx.telegraph(v3(z.pos + z.move_p * (1.5 + k * 1.9)), 0.42, Color(1.0, 0.15, 0.1), 1.1)
 				elif not z.ally and dist < z.r + 0.95 and z.atk_cd <= 0.0:
 					z.state = 2
+					Sfx.play("zed_attack", -10.0, 1.0, 0.3)
 					z.t = 0.0
 					z.rig.play("attack", 0.1, 1.5, true)
 				else:
@@ -1853,6 +1897,12 @@ func _zeds(dt: float) -> void:
 								if l < m and l > 0.001:
 									push += d / l * (m - l) * 6.0 * (0.2 if z.boss and not o.boss else 1.0)
 					var v := dir * z.spd * (0.5 if z.slow > 0.0 else 1.0) * (1.25 if z.haste > 0.0 and z.kind != "runner" else 1.0)
+					if G.s.blood and z.hp < z.max_hp * 0.6 and not z.ally:
+						# the wounded leave a trail
+						z.drip -= z.spd * dt
+						if z.drip <= 0.0:
+							z.drip = rng.randf_range(0.7, 1.5)
+							fx.stain(v3(z.pos), rng.randf_range(0.2, 0.42), _blood_col(z))
 					if z.ally and dist < 1.4:
 						v = Vector2.ZERO
 					if not z.ally and (z.def.has("spit") or z.def.has("scream")) and dist < 5.5:
@@ -1876,7 +1926,7 @@ func _zeds(dt: float) -> void:
 					sh.kind = "bullet"
 					sh.pos = v3(z.pos + z.move_p * 0.8) + Vector3(0, 1.3, 0)
 					sh.prev = sh.pos
-					sh.vel = v3(z.move_p) * 36.0
+					sh.vel = d3(z.move_p) * 36.0
 					sh.dmg = z.dmg * 1.3
 					sh.el = -1
 					sh.form = -1
@@ -1885,7 +1935,7 @@ func _zeds(dt: float) -> void:
 					sh.enemy = true
 					sh.w = 0.13
 					shots.append(sh)
-					fx.muzzle(sh.pos, v3(z.move_p), Color(1.0, 0.4, 0.3), 1.2)
+					fx.muzzle(sh.pos, d3(z.move_p), Color(1.0, 0.4, 0.3), 1.2)
 					Sfx.play("shot_sniper", -7.0, 1.2)
 				if z.t > 1.6:
 					z.state = 1
@@ -1896,6 +1946,7 @@ func _zeds(dt: float) -> void:
 				if z.t > 0.7:
 					z.pos = z.pos.move_toward(z.move_p, 22.0 * dt)
 					z.rig.play("charge", 0.05, 1.8)
+					Sfx.play("brute_roar", -6.0, 1.0, 1.5)
 					if z.pos.distance_to(z.move_p) < 0.2 or z.t > 1.2:
 						if not z.hit_once and hpos.distance_to(z.pos) < 1.4:
 							hurt_hero(z.dmg * 1.1, z.pos)
@@ -2612,7 +2663,7 @@ func _pickups(dt: float) -> void:
 					Sfx.play("pickup", -2.0)
 				"medkit":
 					heal(max_hp * 0.25)
-					Sfx.play("pickup", -2.0)
+					Sfx.play("heal", -2.0)
 				"mutation":
 					var mg := guns[cur]
 					mg.mut = rng.randi() % D.MUTS.size()
@@ -3429,6 +3480,15 @@ func finish(win: bool) -> void:
 # ------------------------------------------------------------------ frame
 func v3(p: Vector2) -> Vector3:
 	return Vector3(p.x, arena.ground(p) if arena and arena.open else 0.0, p.y)
+
+
+func _exit_tree() -> void:
+	Sfx.ambience("")
+
+
+## a direction on the ground as a 3D vector (v3 is for places: it adds the height of the ground)
+func d3(v: Vector2) -> Vector3:
+	return Vector3(v.x, 0.0, v.y)
 
 
 func _process(delta: float) -> void:

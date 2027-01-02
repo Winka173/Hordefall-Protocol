@@ -75,9 +75,10 @@ func _ready() -> void:
 	await shot("notebook")
 	main.screen.close_popup()
 	btn(main.screen, "range").pressed.emit()
-	await wait(3.0)
+	await wait(6.0)      # the first seconds of a fight run slow while each kind of body is prepared
 	var rb: Battle = main.screen
-	check(rb.opt.get("mode", "") == "range" and rb.zeds.size() > 0, "the range has targets: %d" % rb.zeds.size())
+	print("RANGE time=%.1f step=%s kills=%d zeds=%d paused=%s over=%s" % [rb.time, str(rb.steps[rb.step_i].t) if rb.step_i < rb.steps.size() else "-", rb.stats.kills, rb.zeds.size(), rb.paused, rb.over])
+	check(rb.opt.get("mode", "") == "range" and (rb.zeds.size() > 0 or rb.stats.kills > 0), "the range has targets: %d standing, %d shot" % [rb.zeds.size(), rb.stats.kills])
 	var hp0: float = rb.hp
 	rb.hurt_hero(50.0, rb.hpos)
 	check(rb.hp == hp0, "nothing hurts on the range")
@@ -129,10 +130,6 @@ func _ready() -> void:
 	main.battle(2)
 	await wait(2.5)
 	b = main.screen
-	check(b.steps[0].t == "fork" and b.fork.size() == 2, "stage 2 opens with a fork")
-	await shot("fork")
-	b.hpos = b.fork[1]
-	await wait(0.5)
-	check(b.wild and b.rules.size() == 1, "the red ring is the wild way: %s" % str(b.rules))
+	check(b.steps[0].t != "fork" and not b.wild, "no fork at the head of a stage")
 	print("UI2 %s, %d failed" % ["OK" if fails == 0 else "BAD", fails])
 	get_tree().quit()

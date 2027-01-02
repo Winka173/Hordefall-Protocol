@@ -12,6 +12,12 @@ const WHAT := {
 	"flee": ["Bức tường zombie đuổi sau lưng. Bắn mở đường mà chạy.", "A wall of infected chases you. Shoot your way forward."],
 	"bomb": ["Gài bom vào ổ, rồi về điểm đón trong 30 giây.", "Plant the bomb in the hive, then get back in 30 seconds."],
 	"swarm": ["Bầy tràn. Gom chúng lại rồi kích phản ứng.", "A swarm. Bunch them up, then set off reactions."],
+	"nests": ["Năm ổ kén dọc đường. Bắn vỡ từng ổ; lửa đốt nhanh gấp đôi.", "Five nests along the road. Shoot each one down; fire burns them twice as fast."],
+	"pump": ["Xe bồn đang bơm. Hạ những con bám vào xe trước khi nó hỏng.", "The tanker is pumping. Kill what climbs on it before it breaks."],
+	"cores": ["Tắt ba lõi lò trước khi hết giờ.", "Shut three cores before the clock runs out."],
+	"survive": ["Bầy kéo tới từng đợt. Còn đứng tới khi hết giờ là thắng.", "They come in waves. Still standing when the clock ends wins."],
+	"sweep": ["Một khu đông đặc. Hạ cho đủ số, bầy tới nhanh hơn thường lệ.", "A packed block. Kill the quota; they come faster than usual."],
+	"siege": ["Bị vây bốn phía trong hai phút. Dùng phản ứng hệ để mở vòng vây.", "Surrounded for two minutes. Break the ring with reactions."],
 	"alpha": ["Alpha của vùng. Mọi đòn đều báo trước và né được bằng đi bộ.", "The region's Alpha. Every move is shown first and can be walked out of."],
 }
 
@@ -185,10 +191,6 @@ func brief(n: int) -> void:
 	var what := Kit.label(T.t(WHAT[st.mission][0], WHAT[st.mission][1]), 32, Kit.TEXT, "body")
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(what)
-	if st.mission in ["escort", "generator"]:
-		var fk := Kit.label(T.t("Đầu ải có hai lối rẽ: bước vào vòng đỏ bên phải để đi lối dữ, thêm một luật khó và gấp đôi bản vẽ.", "The stage opens with a fork: step into the red ring on the right for the wild way, one more rule and double blueprints."), 26, Kit.AMBER, "body")
-		fk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(fk)
 	var o := _opt(n)
 	if diff != "":
 		var dl := Kit.label(T.t("TINH ANH: địch mạnh hơn 45%, tinh anh nhiều gấp ba. Phế liệu +50%, lần thắng đầu +2 bản vẽ.", "ELITE: enemies 45% stronger, three times the elites. Scrap +50%, first win +2 blueprints.") if diff == "elite"

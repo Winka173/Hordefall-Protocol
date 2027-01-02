@@ -4,6 +4,7 @@ extends Node3D
 ## tracers and lightning, a few flash lights, camera shake. Everything is pooled.
 
 signal text(pos: Vector3, s: String, col: Color, size: int)
+signal number(pos: Vector3, amount: float, col: Color, tier: int)    # a damage number: tier 0 light, 1 solid, 2 heavy
 
 const SH := preload("res://shaders/fx.gdshader")
 const BOLT := preload("res://shaders/bolt.gdshader")

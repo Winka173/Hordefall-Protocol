@@ -82,6 +82,21 @@ Chủ dự án: "âm thanh chưa tốt, chỉ có âm bắn súng là tạm ổn
 - Sửa kèm: `d3()` cho vectơ hướng (vì `v3()` cộng cao độ ở map cũ); dấu hiệu HUD của địch sau lưng camera không còn gây lỗi vẽ đa giác.
 - Vật rơi trong trận (`_pickup`): phế liệu (bánh răng, tiền nâng cấp, tự hút trong 3,2 m), bản vẽ (xanh dương), túi cứu thương (hồi 25% máu), lõi đột biến (xanh lá, gắn đột biến ngẫu nhiên cho súng đang cầm), rương súng (vàng, súng tạm 10 giây).
 
+## Đợt "cảm giác chơi" (2027-01-02, đang làm)
+
+Chủ dự án, lần lượt: "bỏ cái đó, nhìn không hợp" (ngã rẽ lối êm/lối dữ); "bỏ các text như nhiều con đang dính hệ… màn đầu nên giới thiệu cơ chế và các màn sau bỏ hẳn"; "bỏ các event gây phiền toái như khởi động máy phát và các nhiệm vụ tập trung bắn zombie"; "các con số sát thương phải hiệu ứng đã mắt hơn, có màu tùy hệ"; "màu của đạn đã đúng luôn chưa"; "địch có nhiều kiểu chết, research cần thêm animation gì… hoặc làm bất kì gì tăng cảm giác chơi và chất lượng, làm hết… bạn tự do sáng tạo".
+
+Đã làm và chạy thử (bot, ẩn, 0 lỗi script; ải 3, 4, 6, 8 thắng):
+- Ngã rẽ: gỡ khỏi `_mission` (mã `fork`/`wild` còn nhưng không tới được), gỡ mô tả ở `stages.gd`, `qa/ui2.gd` kiểm "không có ngã rẽ".
+- Dòng nhắc (`hud._hints`): chỉ ải 1 khi `G.s.cleared < 1`; thêm dòng nhắm theo cần; "ĐANG NẠP…" rút gọn.
+- Nhiệm vụ (tôi hiểu: bỏ loại đứng trong vòng, đi kèm, chạy; mọi ải là bắn): `D.MISSIONS` = kill, hunt, nests, survive (Trụ vững 95 giây, không vòng), elite, sweep (Càn quét), hunt (vùng lẻ: nests), siege (Vây hãm 120 giây), swarm, alpha; vùng fill: survive → pump. Mã escort, generator, hold, rescue, flee, bomb, cores còn trong `battle.gd`; khôi phục = ghi tên vào `D.MISSIONS`. `stages.gd` `WHAT` có mô tả cho nests, pump, cores, survive, sweep, siege.
+- Số sát thương: `fx.number` → `hud.world_number`; màu `Battle.NUM_COL` (lửa cam, điện xanh đậm, băng trắng xanh, axit xanh lá), 3 cỡ theo phần máu mất, bật trắng rồi lấy màu, bay cung, cỡ lớn có "!".
+- Màu đạn: vốn đã theo hệ (`el_col(g.el)`); băng `a9ecff` gần trắng, sát màu điện `58c6ff` (chưa đổi bảng màu chung).
+- Kiểu chết (`_kill`, `Zed.end`): băng đứng sững rồi vỡ vụn; axit chìm và tan; lửa cháy đen còn bốc lửa; điện `die_shock`; lực lớn hoặc quá tay thì nổ tung (chỉ khi bật máu); còn lại theo hướng trúng đạn. Clip mới trong `tools/mobile/clips_zed.json` (33 clip, dựng lại `art/anim/zed.glb` trên `zed_walker.glb`, `big.glb` trên `zed_brute.glb` bằng `retarget.py`; bản cũ ở `F:\HordefallAssets\cache\*_anim_before.glb`): die_blown, die_slow, die_behind, die_choke, die_gut, die_dying, die_knock2, hit2, hit3, jolt.
+- Xác nằm lại 3 giây (`Zed.hold`, cấu hình thấp 1,2), quá 14 xác thì xác cũ tan sớm. Trúng đòn mất trên 18% máu thì khựng 0,2 giây (`flinch_at`). Khựng hình khi nổ tung hoặc hạ trùm (`_hitstop`). Vỏ đạn văng ra khi bắn.
+- Hiệu năng PC ở ải đông trên map cũ: 55 đến 110 khung hình (trước đợt này 140 đến 180). Lần đầu mỗi loại địch xuất hiện bị khựng vì chuẩn bị 33 clip. CHƯA đo trên điện thoại: rủi ro lớn nhất hiện nay.
+- Còn lại: quét 63 ải còn lại trên map cũ với bảng nhiệm vụ mới, bật map cũ mặc định; dọn mã nhiệm vụ không dùng nếu chủ dự án chốt.
+
 ## Chưa làm, chưa kiểm
 
 - Chờ chủ app quyết: build AAB mới (nội dung 80 ải) và ảnh cửa hàng giao diện mới lên kênh thử kín; nâng trần credit nếu cần thêm model.

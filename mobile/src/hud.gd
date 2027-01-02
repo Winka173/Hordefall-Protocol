@@ -278,7 +278,11 @@ func _process(dt: float) -> void:
 	pad.queue_redraw()
 
 
-## short lines that teach by doing: drag, swap on marks, bring the weak element. No long text boards.
+var _aim_told := 0.0
+
+
+## Short lines that teach by doing, in the first stage only and only until it has been cleared once:
+## drag, aim with the stick, swap on marks, swap when empty, bring the weak element. Later stages show none.
 func _hints(dt: float) -> void:
 	_moved += battle.hpos.distance_to(_last_pos) if _last_pos != Vector2.ZERO else 0.0
 	_last_pos = battle.hpos
@@ -293,15 +297,21 @@ func _hints(dt: float) -> void:
 			if z.state != 3 and z.elite and z.weak >= 0:
 				foe = z
 				break
-	if n == 1 and _moved < 4.0 and battle.time < 12.0:
+	var teach: bool = n == 1 and int(G.s.cleared) < 1 and battle.opt.get("mode", "") == ""
+	if not teach:
+		pass
+	elif _moved < 4.0 and battle.time < 12.0:
 		text = T.t("Kéo ngón tay để di chuyển. Súng tự bắn.", "Drag to move. The gun fires by itself.")
-	elif foe and foe.state != 3 and foe.weak >= 0 and g.el != foe.weak and o.el == foe.weak and battle.swap_cd <= 0.0 and G.s.cleared < 12:
+	elif _aim_told < 6.0 and battle.time < 40.0:
+		_aim_told += dt
+		text = T.t("Đẩy cần về phía nào, súng bắn phía đó trước.", "The gun shoots first where you push the stick.")
+	elif foe and foe.state != 3 and foe.weak >= 0 and g.el != foe.weak and o.el == foe.weak and battle.swap_cd <= 0.0:
 		text = T.t("Điểm yếu của nó là súng kia. Bấm ĐỔI SÚNG!", "Its weak point is your other gun. SWAP!")
 		col = D.EL_COL[foe.weak]
-	elif G.s.cleared < 3 and battle.swap_cd <= 0.0 and battle.marked_count() >= 3:
+	elif battle.swap_cd <= 0.0 and battle.marked_count() >= 3:
 		text = T.t("Nhiều con đang dính hệ: bấm ĐỔI SÚNG để kích nổ!", "Many are marked: SWAP to set them off!")
 		col = battle.el_col(o.el)
-	elif G.s.cleared < 2 and g.ammo <= 0:
+	elif g.ammo <= 0:
 		text = T.t("Hết đạn: đổi súng, khẩu cất đi tự nạp nhanh hơn.", "Out of ammo: swap, the stowed gun reloads faster.")
 	if text != "":
 		hint.text = text
@@ -326,6 +336,49 @@ func to_screen(p: Vector3) -> Vector2:
 		return Vector2(-4000, -4000)     # behind the camera: far off the screen, never a mirrored or endless point
 	var sp := battle.cam.unproject_position(wp) * (vp.get_visible_rect().size / Vector2(vp.size))
 	return sp.clamp(Vector2(-4000, -4000), Vector2(8000, 8000))
+
+
+var _nums: Array[Label] = []
+var _num_i := 0
+
+
+## A damage number in the colour of its element: it pops out white, takes its colour, flies up and to one
+## side in a small arc and falls a little as it fades. Heavier hits are larger, last longer and end in "!".
+func world_number(pos: Vector3, amount: float, col: Color, tier: int) -> void:
+	var l: Label
+	if _nums.size() < 44:
+		l = Kit.outline(Kit.label("", 30, Kit.TEXT, "title", HORIZONTAL_ALIGNMENT_CENTER), 10)
+		root.add_child(l)
+		root.move_child(l, 1)
+		_nums.append(l)
+	else:
+		l = _nums[_num_i]
+		_num_i = (_num_i + 1) % _nums.size()
+		if l.has_meta("tw") and (l.get_meta("tw") as Tween).is_valid():
+			(l.get_meta("tw") as Tween).kill()
+	var n := int(round(amount))
+	l.text = ("%.1fK" % (n / 1000.0) if n >= 10000 else str(n)) + ("!" if tier == 2 else "")
+	l.add_theme_font_size_override("font_size", [30, 42, 58][tier])
+	l.add_theme_color_override("font_color", Color.WHITE)
+	l.reset_size()
+	var side := randf_range(-1.0, 1.0)
+	var p := to_screen(pos) - l.size * 0.5
+	l.position = p
+	l.pivot_offset = l.size * 0.5
+	l.rotation = side * 0.14
+	l.scale = Vector2.ONE * 0.3
+	l.modulate.a = 1.0
+	var life: float = [0.55, 0.75, 1.05][tier]
+	var rise: float = [66.0, 98.0, 140.0][tier]
+	var t := l.create_tween().set_parallel()
+	l.set_meta("tw", t)
+	t.tween_property(l, "scale", Vector2.ONE * [1.0, 1.1, 1.28][tier], 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_method(func(k: float) -> void: l.add_theme_color_override("font_color", Color.WHITE.lerp(col, k)), 0.0, 1.0, 0.14)
+	t.tween_property(l, "position:x", p.x + side * [26.0, 40.0, 56.0][tier], life).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.tween_property(l, "position:y", p.y - rise, life * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(l, "position:y", p.y - rise * 0.78, life * 0.45).set_delay(life * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(l, "rotation", 0.0, life * 0.5)
+	t.tween_property(l, "modulate:a", 0.0, 0.2).set_delay(life - 0.2)
 
 
 func world_text(pos: Vector3, s: String, col: Color, size: int) -> void:
@@ -454,7 +507,7 @@ func _gun_card(ci: Control) -> void:
 	if g.ammo <= 0:
 		var rk: float = clampf(g.reload / (float(g.def.reload) * 1.25), 0.0, 1.0)
 		ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * rk, bar.size.y)), Kit.DIM)
-		ci.draw_string(Kit.font("head"), p + Vector2(0, sz.y + 56), T.t("ĐANG NẠP… đổi súng để nạp nhanh hơn", "RELOADING… swap to reload faster"), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Kit.AMBER)
+		ci.draw_string(Kit.font("head"), p + Vector2(0, sz.y + 56), T.t("ĐANG NẠP…", "RELOADING…"), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Kit.AMBER)
 	else:
 		ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * k, bar.size.y)), col)
 	if g.temp > 0.0:

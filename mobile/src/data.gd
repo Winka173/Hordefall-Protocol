@@ -181,16 +181,19 @@ const REGIONS := [
 # the ten-stage rhythm of a region
 const MISSIONS := [
 	{"id": "kill", "vi": "Diệt đủ số", "en": "Clear them out"},
-	{"id": "escort", "vi": "Hộ tống xe", "en": "Escort the truck"},
-	{"id": "generator", "vi": "Khởi động máy phát", "en": "Start the generators"},
-	{"id": "hold", "vi": "Giữ vị trí", "en": "Hold the point"},
+	{"id": "hunt", "vi": "Săn mục tiêu", "en": "Hunt the carriers"},
+	{"id": "nests", "vi": "Đốt ổ kén", "en": "Burn the nests"},
+	{"id": "survive", "vi": "Trụ vững", "en": "Hold out"},
 	{"id": "elite", "vi": "Tinh anh lớn", "en": "Big elite"},
-	{"id": "rescue", "vi": "Giải cứu", "en": "Rescue"},
-	{"id": "flee", "vi": "Chạy trốn", "en": "Run"},
-	{"id": "bomb", "vi": "Đặt bom rồi rút", "en": "Plant and leave"},
+	{"id": "sweep", "vi": "Càn quét", "en": "Sweep"},
+	{"id": "hunt", "vi": "Săn mục tiêu", "en": "Hunt the carriers"},
+	{"id": "siege", "vi": "Vây hãm", "en": "Siege"},
 	{"id": "swarm", "vi": "Bầy tràn", "en": "Swarm"},
 	{"id": "alpha", "vi": "Alpha", "en": "Alpha"},
 ]
+## Taken out of the stage table on 2027-01-02 (the owner: no events that keep one waiting in a ring or beside
+## a truck, every stage is about shooting): escort, generator, hold, rescue, flee, bomb, cores. Their steps
+## are still in battle.gd; to bring one back, name it in MISSIONS.
 const LAUNCH_REGIONS := 8
 const BUILT_STAGES := 80     # stages that have their ground and cast today
 
@@ -218,14 +221,10 @@ func stage(n: int) -> Dictionary:
 	var r := clampi((n - 1) / 10, 0, REGIONS.size() - 1)
 	var i := (n - 1) % 10
 	var m: Dictionary = MISSIONS[i]
-	if m.id == "generator" and r % 2 == 1:
-		m = {"id": "hunt", "vi": "Săn mục tiêu", "en": "Hunt the carriers"}
-	if REGIONS[r].id == "fill" and m.id == "hold":
+	if i == 6 and r % 2 == 1:
+		m = MISSIONS[2]      # every other region burns nests a second time instead of a second hunt
+	if REGIONS[r].id == "fill" and m.id == "survive":
 		m = {"id": "pump", "vi": "Giữ xe bồn", "en": "Guard the tanker"}
-	elif REGIONS[r].id == "reactor" and m.id == "generator":
-		m = {"id": "cores", "vi": "Tắt lõi lò", "en": "Shut the cores"}
-	elif REGIONS[r].id == "hive" and m.id == "hunt":
-		m = {"id": "nests", "vi": "Đốt ổ kén", "en": "Burn the nests"}
 	return {"n": n, "region": r, "index": i, "mission": m.id, "vi": m.vi, "en": m.en,
 		"power": 1.0 + (n - 1) * 0.11, "time": 300.0 if m.id == "alpha" else 180.0,
 		"kills": 40 + i * 6 + r * 8}

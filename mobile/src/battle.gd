@@ -5,6 +5,8 @@ extends Node3D
 
 signal done(result: Dictionary)
 
+## damage numbers by element: fire, shock, ice, acid. Shock is a deeper blue than its sign so it cannot be taken for ice.
+const NUM_COL := [Color("ff8a2a"), Color("4f9bff"), Color("c4f5ff"), Color("b4f03a")]
 const AIM_COS := 0.78     # the stick aims at what stands within about 39 degrees of where it points
 const SC := 1.15          # bodies a little larger than life, so they read on a phone
 const VIEW_W := 10.8      # metres of ground across the screen at the hero
@@ -60,6 +62,10 @@ class Zed:
 	var move_p := Vector2.ZERO
 	var num_t := 0.0
 	var num_acc := 0.0
+	var num_el := -1
+	var end := 0         # what the dead body does: 0 lies, 1 breaks as ice, 2 melts, 3 lies charred, 4 has burst
+	var hold := 4.2      # seconds it lies before it goes
+	var flinch_at := -9.0
 	var ally := false
 	var life := 0.0
 	var face := 0.0
@@ -190,6 +196,9 @@ var cur := 0
 var temp_gun: GunRt
 var swap_cd := 0.0
 var foot_t := 0.0
+var _dead_n := 0
+var _stop := 0.0          # a few hundredths of a second of near stillness on a heavy kill
+var _stop_at := -9.0
 var groan_t := 2.0
 var swap_bonus := 0.0
 var ult := 0
@@ -298,7 +307,7 @@ func _ready() -> void:
 	rng.seed = stage.n * 7919 + 13
 	var length: float = {"kill": 80.0, "swarm": 66.0, "hold": 56.0, "generator": 128.0, "escort": 168.0, "elite": 64.0,
 		"rescue": 136.0, "flee": 196.0, "bomb": 100.0, "alpha": 58.0, "endless": 66.0, "hunt": 170.0,
-		"pump": 56.0, "cores": 124.0, "nests": 136.0}[stage.mission]
+		"pump": 56.0, "cores": 124.0, "nests": 136.0, "survive": 60.0, "sweep": 90.0, "siege": 60.0}[stage.mission]
 	if opt.get("open", false) and ArenaOpen.known(stage.region):
 		# the stage lies on a road of the earlier game's map; this node is turned onto that road
 		var ao := ArenaOpen.new()
@@ -329,6 +338,7 @@ func _ready() -> void:
 	hud.battle = self
 	add_child(hud)
 	fx.text.connect(hud.world_text)
+	fx.number.connect(hud.world_number)
 	_camera(1.0)
 	Sfx.tune("battle")
 
@@ -1068,6 +1078,10 @@ func _fire(g: GunRt) -> void:
 				shots.append(s)
 			first_pierce = false
 			fx.muzzle(m, dir, col, 1.5 if d.kind == "shell" or d.id == "sniper" else 1.0)
+			if d.kind in ["bullet", "shell"] and not fx.low:
+				# the spent case jumps out to the side
+				fx.puff(Fx.K.SHARD, m - dir * 0.45, Vector3(dir.z, 0, -dir.x) * randf_range(1.4, 2.6) + Vector3(0, randf_range(2.0, 3.2), 0),
+						0.12, 0.1, 0.6, Color(0.95, 0.78, 0.3, 1.0), 0.0, false, 13.0, 0.0, NAN, 16.0)
 			Sfx.play("shot_" + d.id, -5.0, 1.0, 0.03)
 			if d.kind == "shell" or d.id == "sniper":
 				fx.shake = maxf(fx.shake, 0.22)
@@ -1389,6 +1403,13 @@ func hurt(z: Zed, amount: float, el: int, dir: Vector2, silent: bool, mark_chanc
 	z.hp -= dealt
 	z.flash = 0.06
 	z.num_acc += dealt
+	if el >= 0:
+		z.num_el = el
+	if not silent and z.state == 1 and not z.boss and z.hp > 0.0 and dealt > z.max_hp * 0.18 and time - z.flinch_at > 1.2:
+		# a hit that takes a good part of it makes it flinch
+		z.flinch_at = time
+		z.stun = maxf(z.stun, 0.2)
+		z.rig.play("jolt" if el == D.ELEC else ["hit", "hit2", "hit3"][randi() % 3], 0.05, 1.7, true)
 	if el >= 0 and (mark_chance >= 1.0 or rng.randf() < mark_chance) and int(z.def.get("el", -1)) != el:
 		_mark(z, el, amount)
 	if not silent:
@@ -1587,15 +1608,58 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 		gun().ammo = mini(gun().def.mag, gun().ammo + 2)
 	G.s.stats.kills += 1
 	var p3 := v3(z.pos)
+	# How it dies follows what killed it and how hard. z.end tells the body what to do afterwards:
+	# 0 lies where it fell, 1 freezes and breaks, 2 melts away, 3 lies charred, 4 bursts.
+	var force := z.knock.length()
+	var over := -z.hp / maxf(1.0, z.max_hp)
+	var behind := dir.length() > 0.1 and dir.dot(Vector2(sin(z.face), cos(z.face))) > 0.25
 	var clip := "die_back"
-	if el == D.ELEC:
+	z.end = 0
+	z.hold = 1.2 if fx.low else 3.0
+	if z.boss:
+		clip = "die_slow" if z.rig.ap and z.rig.ap.has_animation("die_slow") else "die_back"
+		_hitstop(0.12)
+	elif z.freeze > 0.0 or (el == D.ICE and randf() < 0.5):
+		z.end = 1
+		z.hold = 0.18
+		clip = ""
+	elif G.s.blood and not z.def.get("big", false) and (force > 9.5 or (over > 1.5 and randf() < 0.35)):
+		z.end = 4
+		clip = ""
+		_hitstop(0.045)
+	elif el == D.ELEC:
 		clip = "die_shock"
-	elif z.knock.length() > 5.0:
-		clip = "die_fly"
-	elif rng.randf() < 0.4:
-		clip = "die_front"
-	z.face = atan2(-dir.x, -dir.y) if dir.length() > 0.1 else z.face
-	z.rig.play(clip, 0.08, 1.5, true)
+		fx.shock(p3 + Vector3(0, 0.9, 0), 1.1)
+	elif el == D.ACID:
+		z.end = 2
+		z.hold = 0.55
+		clip = "die_choke"
+	elif el == D.FIRE or z.burn_dps > 0.0:
+		z.end = 3
+		clip = ["die_dying", "die_slow"][randi() % 2]
+	elif force > 5.0:
+		clip = ["die_fly", "die_blown", "die_knock"][randi() % 3]
+	elif behind:
+		clip = ["die_front", "die_behind"][randi() % 2]
+	else:
+		clip = ["die_back", "die_slow", "die_gut", "die_dying", "die_knock2", "die_back"][randi() % 6]
+	if clip != "" and not (z.rig.ap and z.rig.ap.has_animation(clip)):
+		clip = "die_front" if behind else "die_back"      # a library from before the new clips
+	if not behind and dir.length() > 0.1 and z.end != 1:
+		z.face = atan2(-dir.x, -dir.y)
+	match z.end:
+		1:
+			z.rig.ap.speed_scale = 0.0       # caught as it stood
+			z.rig.inst("frost", 1.0)
+		3:
+			z.rig.inst("status", Color(0.04, 0.03, 0.03, 0.82))
+		4:
+			z.rig.visible = false
+			if G.s.blood:
+				fx.death(p3, _blood_col(z), 2.3, d3(dir).normalized() if dir.length() > 0.1 else Vector3.ZERO)
+			fx.shake = maxf(fx.shake, 0.3)
+	if clip != "":
+		z.rig.play(clip, 0.08, randf_range(1.25, 1.7), true)
 	if G.s.blood:
 		var gore := clampf(0.9 + z.knock.length() / 9.0 + (0.5 if z.def.get("big", false) else 0.0) + (0.9 if z.boss else 0.0), 0.9, 2.4)
 		fx.death(p3, _blood_col(z), gore, d3(dir).normalized() if dir.length() > 0.1 else Vector3.ZERO)
@@ -1745,6 +1809,10 @@ func _zeds(dt: float) -> void:
 	if groan_t <= 0.0 and not zeds.is_empty():
 		groan_t = randf_range(1.6, 3.8)
 		Sfx.play("zed_idle", -16.0 + minf(6.0, zeds.size() * 0.3))
+	_dead_n = 0
+	for q in zeds:
+		if q.state == 3:
+			_dead_n += 1
 	var i := 0
 	while i < zeds.size():
 		var z := zeds[i]
@@ -1753,9 +1821,41 @@ func _zeds(dt: float) -> void:
 			z.knock = z.knock.move_toward(Vector2.ZERO, dt * 20.0)
 			z.pos += z.knock * dt
 			z.rig.position = v3(z.pos)
-			if z.t > 1.1:
-				z.rig.inst("fade", clampf((z.t - 1.1) / 0.7, 0.0, 1.0))
-			if z.t > 1.9:
+			var f0: float = z.hold + 1.1           # when the body starts to go
+			var f1 := 0.7                          # how long that takes
+			match z.end:
+				1:
+					f0 = 9.0
+					if z.t > z.hold and z.rig.visible:
+						# the frozen body breaks into pieces of ice
+						z.rig.visible = false
+						var c3 := v3(z.pos) + Vector3(0, 0.9, 0)
+						fx.ice_burst(c3, 1.3)
+						for k in (5 if fx.low else 11):
+							var a := randf() * TAU
+							fx.puff(Fx.K.SHARD, c3 + Vector3(0, randf_range(-0.5, 0.6), 0), Vector3(cos(a), 0, sin(a)) * randf_range(2.0, 6.0) + Vector3(0, randf_range(1.5, 5.0), 0),
+									randf_range(0.22, 0.45), 0.18, randf_range(0.6, 1.0), Color(0.75, 0.95, 1.0, 0.95), 0.6, false, 13.0, 0.0, NAN, randf_range(-9.0, 9.0))
+						Sfx.play("react_shatter", -7.0, 1.0, 0.08)
+					if z.t > z.hold + 0.3:
+						f0 = 0.0
+						f1 = 0.01
+				2:
+					f1 = 1.3
+					z.rig.position.y -= clampf(z.t - z.hold, 0.0, 1.3) * 0.5      # it sinks into its own pool
+					z.rig.inst("status", Color(0.45, 0.8, 0.1, clampf(z.t * 1.6, 0.0, 0.7)))
+					if randf() < dt * 9.0:
+						fx.puff(Fx.K.SMOKE, v3(z.pos) + Vector3(randf_range(-0.4, 0.4), 0.3, randf_range(-0.4, 0.4)), Vector3(0, 0.9, 0), 0.25, 0.7, 0.5, Color(0.6, 0.85, 0.2, 0.4), 0.0)
+				3:
+					if z.t < 3.0 and randf() < dt * 7.0:
+						fx.flame(v3(z.pos) + Vector3(randf_range(-0.4, 0.4), randf_range(0.1, 0.5), randf_range(-0.4, 0.4)), Vector3(0, 1.2, 0), 0.32)
+				4:
+					f0 = 0.0
+					f1 = 0.01
+			if _dead_n > (8 if fx.low else 14) and z.end in [0, 3]:
+				f0 = minf(f0, 1.1)                   # too many lie around: the older ones go sooner
+			if z.t > f0 and z.rig.visible:
+				z.rig.inst("fade", clampf((z.t - f0) / f1, 0.0, 1.0))
+			if z.t > f0 + f1 + 0.1:
 				z.rig.queue_free()
 				zeds[i] = zeds[-1]
 				zeds.pop_back()
@@ -2208,6 +2308,7 @@ func _zed_status(z: Zed, dt: float) -> void:
 		z.burn -= dt
 		z.hp -= z.burn_dps * dt
 		z.num_acc += z.burn_dps * dt
+		z.num_el = D.FIRE
 		if rng.randf() < dt * 7.0:
 			fx.flame(v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.5, 1.6), rng.randf_range(-0.3, 0.3)), Vector3(0, 1.4, 0), 0.45)
 		if z.hp <= 0.0:
@@ -2233,9 +2334,12 @@ func _zed_status(z: Zed, dt: float) -> void:
 	z.num_t -= dt
 	if z.num_acc >= 4.0 and z.num_t <= 0.0:
 		z.num_t = 0.14
-		var big := z.num_acc > z.max_hp * 0.3 or z.num_acc > 80.0
-		fx.text.emit(v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), z.def.h * SC * 0.9, 0), str(int(z.num_acc)), Color(1, 0.92, 0.6) if big else Color(1, 1, 1), 40 if big else 28)
+		var tier := 2 if z.num_acc > z.max_hp * 0.3 else (1 if z.num_acc > z.max_hp * 0.1 else 0)
+		if z.boss:
+			tier = 2 if z.num_acc > z.max_hp * 0.02 else (1 if z.num_acc > z.max_hp * 0.006 else 0)
+		fx.number.emit(v3(z.pos) + Vector3(randf_range(-0.3, 0.3), z.def.h * SC * 0.9, 0), z.num_acc, NUM_COL[z.num_el] if z.num_el >= 0 else Color(1.0, 0.96, 0.84), tier)
 		z.num_acc = 0.0
+		z.num_el = -1
 
 
 # the big ones: a charge for the brute; slam, acid volley and a call for the colossus.
@@ -2699,6 +2803,12 @@ func _mission() -> void:
 				steps.append({"t": "zone", "p": Vector2([-3.0, 3.0, 0.0][k], -24.0 - k * 36.0), "r": 3.4, "time": 14.0, "vi": "Khởi động máy phát %d/3" % (k + 1), "en": "Start generator %d/3" % (k + 1), "prop": "env_generator"})
 		"hunt":
 			steps = [{"t": "hunt", "rate": 0.8}]
+		"survive":
+			steps = [{"t": "zone", "p": Vector2(0, -16), "r": 9999.0, "time": 95.0, "vi": "Trụ vững", "en": "Hold out", "rate": 1.35, "free": true}]
+		"siege":
+			steps = [{"t": "zone", "p": Vector2(0, -16), "r": 9999.0, "time": 120.0, "vi": "Vây hãm", "en": "Siege", "rate": 1.7, "free": true}]
+		"sweep":
+			steps = [{"t": "kills", "n": 230 + stage.index * 6 + stage.region * 14, "rate": 1.35}]
 		"pump":
 			steps = [{"t": "pump", "p": Vector2(0, -26), "r": 6.0, "time": 90.0, "rate": 1.25}]
 		"cores":
@@ -2729,8 +2839,8 @@ func _mission() -> void:
 			steps = [{"t": "endless", "rate": 1.2}]
 	if opt.get("mode", "") == "range":
 		steps = [{"t": "range", "rate": 0.0}]
-	if stage.mission in ["escort", "generator", "hunt"] and opt.get("mode", "") in ["", "elite", "night"]:
-		steps.push_front({"t": "fork"})
+	# The fork at the head of a stage (calm ring, wild ring) was taken out on 2027-01-02: the owner found it
+	# out of place. The "fork" step and the wild way below are no longer reached.
 	steps.append({"t": "evac", "time": 20.0, "rate": 1.5})
 	if stage.mission == "endless" or opt.get("mode", "") == "range":
 		steps.pop_back()
@@ -2768,6 +2878,8 @@ func _enter_step() -> void:
 		"zone", "reach", "flee":
 			goal_pos = s.p
 			goal_r = s.r
+			if s.get("free", false):
+				goal_pos = Vector2.INF     # nowhere to stand: the clock runs wherever the hero fights
 			if s.has("prop") and Arena.has_prop(s.prop):
 				arena.prop(s.prop, v3(s.p + Vector2(0, -1.2)), rng.randf() * 360.0, 1.0, 0.8)
 			if s.get("npc", false):
@@ -2909,7 +3021,7 @@ func _region_rule(dt: float) -> void:
 			hero_lamp.light_energy = 2.6 * dark
 		"lockdown":
 			# barred gates across the road open and shut on a beat
-			if gates.is_empty() and Arena.has_prop("env_lock_gate") and not stage.mission in ["flee", "alpha", "hold", "endless", "swarm"]:
+			if gates.is_empty() and Arena.has_prop("env_lock_gate") and not stage.mission in ["flee", "alpha", "hold", "endless", "swarm", "survive", "siege"]:
 				var gz := arena.z_bot - 30.0
 				while gz > arena.z_top + 16.0:
 					var gn := arena.prop("env_lock_gate", Vector3(0, 0, gz), 0.0)
@@ -3236,9 +3348,11 @@ func _mission_tick(dt: float) -> void:
 			if left == 0:
 				_next()
 		"zone":
-			if inside:
+			if inside or s.get("free", false):
 				s.acc = float(s.get("acc", 0.0)) + dt
 			objective = T.d(s)
+			if s.get("free", false):
+				objective += "  %ds" % int(ceilf(maxf(0.0, float(s.time) - float(s.get("acc", 0.0)))))
 			if s.has("limit_all"):
 				# the cores of the reactor: all three before the clock runs out
 				core_t += dt
@@ -3482,6 +3596,13 @@ func v3(p: Vector2) -> Vector3:
 	return Vector3(p.x, arena.ground(p) if arena and arena.open else 0.0, p.y)
 
 
+## the fight holds its breath for a moment; never twice within a short while
+func _hitstop(sec: float) -> void:
+	if time - _stop_at > 0.6:
+		_stop = sec
+		_stop_at = time
+
+
 func _exit_tree() -> void:
 	Sfx.ambience("")
 
@@ -3495,6 +3616,9 @@ func _process(delta: float) -> void:
 	if paused:
 		return
 	var dt := minf(delta, 0.05)
+	if _stop > 0.0:
+		_stop -= delta
+		dt *= 0.06
 	if _slow > 0.0:
 		_slow -= delta
 		dt *= 0.25

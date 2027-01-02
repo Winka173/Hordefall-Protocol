@@ -175,6 +175,9 @@ const ZEDS := {
 	"colossus": {"vi": "Khổng Thú", "en": "The Colossus", "model": "alpha_colossus", "hp": 4800.0, "spd": 1.5, "dmg": 16.5, "walk": "heavy", "r": 1.5, "h": 4.2, "xp": 200, "big": true, "alpha": true, "el": ACID},
 	# the weekly boss: takes another element at each third of its health (its move and its weak point change with it)
 	"zero": {"vi": "Bệnh Nhân Số 0", "en": "Patient Zero", "model": "alpha_zero", "hp": 2400.0, "spd": 1.6, "dmg": 14.5, "walk": "heavy", "r": 1.4, "h": 4.0, "xp": 200, "big": true, "alpha": true, "el": FIRE, "sig": "blaze", "shift": true},
+	# the other weekly boss: it does not move. It breeds, lobs acid and whips the ground at its foot; one of its five
+	# acid sacs bursts at every fifth of its health
+	"spire": {"vi": "Tháp Tổ", "en": "The Hive Spire", "model": "boss_hive", "hp": 3600.0, "spd": 0.0, "dmg": 14.0, "walk": "heavy", "r": 1.9, "h": 6.5, "xp": 200, "big": true, "alpha": true, "el": ACID, "tower": true, "steady": true, "size": 0.93, "yaw": 0.0},
 	# the boss of endless: gets back up once, and knows one more move each time it returns
 	"deathless": {"vi": "Kẻ Không Chết", "en": "The Deathless", "model": "alpha_deathless", "hp": 1800.0, "spd": 1.8, "dmg": 16.0, "walk": "heavy", "r": 1.4, "h": 4.0, "xp": 200, "big": true, "alpha": true, "cleave": true, "undying": true},
 	# region 6
@@ -249,12 +252,16 @@ func hero(id: String) -> Dictionary:
 ## The swordsman's second slot: one of three blades. Not in GUNS: nobody else carries them and they are not bought
 ## or levelled on their own. "need" is the swordsman's level that opens the blade.
 const SWORD := {"id": "sword", "vi": "Kiếm Phế Liệu", "en": "Scrap Blade", "role_vi": "Chém vạt rộng trước mặt", "role_en": "Wide cut in front", "need": 1,
-	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 34.0, "rate": 2.6, "mag": 999, "reload": 0.1, "range": 2.7, "spread": 150.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.0, "knock": 2.0}
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 34.0, "rate": 2.6, "mag": 999, "reload": 0.1, "range": 2.7, "spread": 150.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.44, "knock": 2.0, "swings": ["slash_r", "slash_l"]}
 const KATANA := {"id": "katana", "vi": "Katana", "en": "Katana", "role_vi": "Chém hẹp, xa, con gần nhất ăn đòn nặng", "role_en": "Narrow long cut, the nearest takes it hard", "need": 6,
-	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 56.0, "rate": 1.9, "mag": 999, "reload": 0.1, "range": 3.3, "spread": 75.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.15, "knock": 1.0, "focus": 1.7}
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 56.0, "rate": 1.9, "mag": 999, "reload": 0.1, "range": 3.3, "spread": 75.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.58, "knock": 1.0, "focus": 1.7, "swings": ["chop", "slash_r"]}
 const KNIVES := {"id": "knives", "vi": "Song Dao", "en": "Twin Knives", "role_vi": "Đâm rất nhanh, tầm ngắn, chạy nhanh hơn", "role_en": "Very fast stabs, short reach, faster feet", "need": 12,
-	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 15.0, "rate": 6.5, "mag": 999, "reload": 0.1, "range": 2.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": true, "len": 0.42, "knock": 0.3, "light": 1.1}
-const BLADES := [SWORD, KATANA, KNIVES]
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 15.0, "rate": 6.5, "mag": 999, "reload": 0.1, "range": 2.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": true, "len": 0.66, "knock": 0.3, "light": 1.1, "swings": ["slash_r", "thrust", "slash_l"]}
+const AXE := {"id": "axe", "vi": "Rìu Cứu Hỏa", "en": "Fire Axe", "role_vi": "Bổ chậm, rất nặng, hất văng và làm choáng", "role_en": "Slow heavy chop, throws them back and stuns", "need": 16,
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 100.0, "rate": 1.15, "mag": 999, "reload": 0.1, "range": 3.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 4.5, "stun": 0.6, "swings": ["chop"]}
+const SPEAR := {"id": "spear", "vi": "Giáo Phế Liệu", "en": "Scrap Spear", "role_vi": "Đâm thẳng, rất xa, xuyên cả hàng", "role_en": "Straight thrust, very long, through the whole line", "need": 20,
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 44.0, "rate": 2.3, "mag": 999, "reload": 0.1, "range": 4.8, "spread": 26.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 2.1, "knock": 1.2, "thrust": true, "swings": ["thrust"]}
+const BLADES := [SWORD, KATANA, KNIVES, AXE, SPEAR]
 
 
 func gun(id: String) -> Dictionary:
@@ -517,6 +524,7 @@ const NOTES := {
 	"welder": ["Phun nón lửa tầm ngắn, có vòng báo trước. Giữ khoảng cách.", "A short cone of fire with a warning. Keep your distance."],
 	"glow": ["Vầng sáng làm bầy xung quanh nhanh hơn. Hạ nó trước.", "Its glow speeds up the pack around it. Kill it first."],
 	"conductor": ["Hai con nối nhau bằng dây điện chắn ngang đường. Hạ một con là đứt.", "Two of them link with a live wire across the road. Kill one and it breaks."],
+	"spire": ["Trùm tuần thứ hai, không di chuyển. Đẻ ấu trùng, phun axit vào chỗ bạn đứng và quật đất quanh chân: thấy vòng đỏ thì lùi ra. Mỗi 20% máu một túi axit vỡ, nó choáng vài giây và đổi điểm yếu.", "The second weekly boss. It does not move. It breeds hatchlings, lobs acid where you stand and whips the ground at its foot: back off when the red ring shows. A sac bursts at every fifth of its health: it reels for a moment and its weak point changes."],
 	"hatchling": ["Nhỏ, nhanh, tràn ra từng bầy. Đạn lan và nổ dọn sạch nhanh nhất.", "Small, fast, in packs. Spread and blasts clear them quickest."],
 	"brood": ["Đẻ kén. Kén nở thành Ấu Trùng nếu không phá kịp.", "Lays pods. A pod hatches into Hatchlings unless you break it in time."],
 	"mender": ["Hồi máu cho con bị thương nặng nhất gần nó bằng một tia hồng.", "Heals the most wounded one near it with a pink beam."],

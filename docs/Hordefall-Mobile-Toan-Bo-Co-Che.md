@@ -172,6 +172,10 @@ Kiếm Sĩ chỉ chọn được một súng theo ý mình. Ô súng thứ hai l
 | Kiếm Phế Liệu | 1 | 34 | 2,6 | 2,7 m | 150° | Đẩy lùi mạnh |
 | Katana | 6 | 56 | 1,9 | 3,3 m | 75° | Con gần nhất ăn x1,7 |
 | Song Dao | 12 | 15 | 6,5 | 2,0 m | 120° | Chạy nhanh hơn 10%, dính hệ nhanh vì nhiều nhát |
+| Rìu Cứu Hỏa | 16 | 100 | 1,15 | 3,0 m | 120° | Hất văng mạnh, làm choáng 0,6 giây (trừ trùm) |
+| Giáo Phế Liệu | 20 | 44 | 2,3 | 4,8 m | 26° | Đâm thẳng, xuyên cả hàng |
+
+Mỗi nhát chém có hoạt ảnh: thân trên lấy đoạn ra đòn của một clip chém trong kho `F:\RigLibrary` (chém phải, chém trái, bổ, đâm), chân vẫn chạy theo clip di chuyển, lưỡi kiếm bám theo bàn tay. Chiều dài lưỡi trong game: Kiếm Phế Liệu 1,44 m, Katana 1,58 m, Song Dao 0,66 m, Rìu 1,25 m, Giáo 2,1 m. Chọn lưỡi ở màn Tướng, nút LƯỠI.
 
 | Chỉ số | Giá trị |
 |---|---|
@@ -471,6 +475,7 @@ Dưới nửa máu ra đòn nhanh hơn. Cứ mất một phần ba máu rơi m�
 | Lõi Bão | storm | 7 | 11000 | 1,6 | 17,5 | Điện | Sàn phóng điện kiểu bàn cờ, rồi hút tướng về phía nó 2,4 giây |
 | Mẹ Tổ Omega | omega | 8 | 4600 | 1,6 | 16,5 | Đổi | Trùm cuối: đổi hệ mỗi phần ba máu (đòn riêng đổi theo), đẻ 2 kén (mỗi kén 4 Ấu Trùng) |
 | Bệnh Nhân Số 0 | zero | Trùm tuần | 2400 | 1,6 | 14,5 | Đổi | Mỗi phần ba máu đổi hệ, đổi đòn và điểm yếu. Hệ khởi đầu thay đổi theo tuần |
+| Tháp Tổ | spire | Trùm tuần (tuần lẻ) | 3600 | 0 | 14 | Axit | Không di chuyển. Đẻ 3 đến 5 ấu trùng mỗi 6,5 giây; phun ba bãi axit vào chỗ tướng đứng; tướng tới gần 6,5 m thì quật đất quanh chân (vòng đỏ báo trước 1,15 giây). Mỗi 20% máu một túi axit vỡ: sáu bãi axit văng ra, choáng 2,4 giây và đổi điểm yếu. Còn 2 túi thì ra đòn nhanh hơn 25% |
 | Kẻ Không Chết | deathless | Vô tận | 1800 | 1,8 | 16 | | Chém ba vòng; đứng dậy một lần với 40% máu; mỗi lần quay lại học thêm một đòn: sét, gai băng, mây dịch, vòng lửa |
 
 Đòn **vòng lửa** (của trùm đổi hệ): vòng vây quanh tướng chừa một khe, sau đó giữa vòng bùng lên.
@@ -617,7 +622,7 @@ Ngoài ra ở trại có: Sổ tay (mô tả địch) và Bãi thử súng (bia 
 | Tinh Anh | Qua đủ 10 ải của vùng | Địch mạnh hơn 45%, sát thương +20%, tinh anh x3 | Lần đầu +2 bản vẽ |
 | Ác Mộng | Qua đủ 10 ải Tinh Anh của vùng | Địch mạnh gấp đôi, sát thương +45%, tinh anh x4, thêm 1 luật | Lần đầu +3 bản vẽ |
 | Thử thách ngày | Qua ải 3 | Một ải đã qua, 2 luật của ngày | Lần thắng đầu trong ngày +2 bản vẽ |
-| Trùm tuần | Qua ải 10 | Bệnh Nhân Số 0, mạnh hơn 30%, 2 luật của tuần | Lần thắng đầu trong tuần thêm 2 lõi |
+| Trùm tuần | Qua ải 10 | Tuần chẵn Bệnh Nhân Số 0, tuần lẻ Tháp Tổ; mạnh hơn 30%, 2 luật của tuần | Lần thắng đầu trong tuần thêm 2 lõi |
 | Vô tận | Qua ải 10 | Mỗi 30 giây máu địch +17%, sát thương +10%; Kẻ Không Chết tới ở giây 75 rồi cách khoảng 100 giây; thẻ mỗi 35 giây | Phế liệu theo thời gian trụ, lưu kỷ lục |
 
 **Chín luật biến thể**: bầy đông hơn 40%; máu địch +50%; địch nhanh hơn 25%; tinh anh x4; tướng nhận thêm 40% sát thương; đổi súng hồi 5 giây; không rơi túi máu; dấu hệ còn 2 giây; 30% zombie thành Kẻ Trương.
@@ -639,9 +644,9 @@ Ngoài ra ở trại có: Sổ tay (mô tả địch) và Bãi thử súng (bia 
 
 ## 11. Đã duyệt nhưng CHƯA có trong game
 
-- **Trùm**: Quạ Chúa, Trực Thăng Nhiễm, Tháp Tổ, Ong Chúa.
+- **Trùm**: Quạ Chúa, Trực Thăng Nhiễm, Ong Chúa.
 
-Chủ dự án đã hoãn bốn trùm này, và không còn credit tạo 3D cho chúng.
+Chủ dự án đã hoãn các trùm này. Credit tạo 3D đã dùng hết (2027-01-02) và không nạp thêm được; Tháp Tổ là model cuối cùng dựng được, đã vào game.
 
 ## 12. Chỗ chưa chắc và chỗ dữ liệu lệch với mã
 

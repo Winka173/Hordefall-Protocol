@@ -262,12 +262,16 @@ func mode_brief(kind: String) -> void:
 			var own: bool = Arena.has_model(D.ZEDS.zero.model)
 			if own:
 				who = "zero"     # the weekly fight has its own boss; the ground still turns with the weeks
+			if wk % 2 == 1 and Arena.has_model(D.ZEDS.spire.model):
+				who = "spire"    # every other week the Hive Spire stands on that ground instead
 			n = pick[1]
 			o = {"mode": "weekly", "rules": D.rules_of(wk, 2), "boss": who}
 			title = T.t("TRÙM TUẦN", "WEEKLY BOSS")
 			text = T.t("%s mạnh hơn 30%% với hai luật của tuần. Lần thắng đầu trong tuần: 2 lõi Alpha.", "%s, 30%% stronger, under this week's two rules. First win of the week: 2 Alpha cores.") % T.d(D.ZEDS[who])
 			if own:
 				text = T.t("%s chỉ xuất hiện ở đây. Cứ mất một phần ba máu nó đổi hệ: đòn lớn và điểm yếu đổi theo, hãy đổi súng. Mạnh hơn 30%%, kèm hai luật của tuần. Lần thắng đầu trong tuần: 2 lõi Alpha.", "%s is met only here. Every third of its health it takes another element: its big move and its weak point change, so swap guns. 30%% stronger, under this week's two rules. First win of the week: 2 Alpha cores.") % T.d(D.ZEDS[who])
+			if who == "spire":
+				text = T.t("%s chỉ xuất hiện ở đây và không di chuyển. Nó đẻ ấu trùng, phun axit và quật đất quanh chân. Mỗi 20%% máu một túi axit vỡ: nó choáng vài giây và đổi điểm yếu. Mạnh hơn 30%%, kèm hai luật của tuần. Lần thắng đầu trong tuần: 2 lõi Alpha.", "%s is only found here and does not move. It breeds hatchlings, lobs acid and whips the ground at its foot. A sac bursts at every fifth of its health: it reels and its weak point changes. 30%% stronger, under this week's two rules. First win of the week: 2 Alpha cores.") % T.d(D.ZEDS[who])
 		"endless":
 			n = clampi(int(G.s.cleared) / 10 - 1, 0, D.BUILT_STAGES / 10 - 1) * 10 + 9
 			o = {"mode": "endless"}

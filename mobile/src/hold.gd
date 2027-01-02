@@ -37,9 +37,11 @@ const GUN := {
 	"launcher": {"hold": "launcher", "grip": Vector3(0, -0.11, -0.08), "fore": Vector3(0, -0.13, 0.17)},
 	"bazooka": {"hold": "launcher", "grip": Vector3(0, -0.10, 0.03), "fore": Vector3(0, -0.03, 0.27)},
 	"pistols": {"hold": "dual", "grip": Vector3(0, -0.10, -0.03)},
-	"sword": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.43), "fore": Vector3(0, 0.0, -0.31)},
-	"katana": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.50), "fore": Vector3(0, 0.0, -0.37)},
-	"knives": {"hold": "dual", "grip": Vector3(0, 0.0, -0.12)},
+	"sword": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.43), "fore": Vector3(0, 0.0, -0.31), "blade": true, "scale": 1.15, "stretch": 1.25},
+	"katana": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.50), "fore": Vector3(0, 0.0, -0.37), "blade": true, "scale": 1.1, "stretch": 1.25},
+	"knives": {"hold": "dual", "grip": Vector3(0, 0.0, -0.12), "blade": true, "scale": 1.2, "stretch": 1.3},
+	"axe": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.48), "fore": Vector3(0, 0.0, -0.16), "blade": true},
+	"spear": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.62), "fore": Vector3(0, 0.0, -0.18), "blade": true},
 	"ricochet": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.13), "fore": Vector3(0, -0.03, 0.19)},
 	"sonic": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.30), "fore": Vector3(0, -0.10, 0.02)},
 	"mortar": {"hold": "launcher", "grip": Vector3(0, -0.11, -0.08), "fore": Vector3(0, -0.13, 0.17)},
@@ -60,6 +62,10 @@ const GUN := {
 	"acid": {"hold": "spray", "grip": Vector3(0, -0.12, -0.36), "fore": Vector3(0, -0.05, 0.12)},
 }
 
+## how much of a slash clip each bone takes during a cut
+const UPPER := {"Spine": 0.5, "Chest": 0.7, "UpperChest": 0.85, "RightShoulder": 1.0, "RightUpperArm": 1.0, "RightLowerArm": 1.0, "RightHand": 1.0,
+	"LeftShoulder": 1.0, "LeftUpperArm": 1.0, "LeftLowerArm": 1.0, "LeftHand": 1.0}
+
 var gun_id := ""
 var nodes: Array = []          # gun models; two for a dual hold
 var weight := 1.0              # 1 holding and aiming, 0 the clip owns the arms (roll, cheer, death)
@@ -71,7 +77,14 @@ var _b := {}
 var _len := {}
 var _chest_rest := Vector3(0, 1.37, 0)
 var _k := 1.0
-var _gun_scale := 1.0
+var _gun_sv := Vector3.ONE     # size of the model in the hands; z is its length
+var _rest_inv := {}            # hand bone -> the turn that undoes its rest pose
+var _sw_anim: Animation        # the slash clip a cut borrows its upper body from
+var _sw_t := 0.0
+var _sw_len := 0.0
+var _sw := 0.0                 # how far the cut owns the upper body
+var _sw_q := {}                # bone -> rotation easing towards the clip
+static var _win := {}          # clip -> [time of the strike, {bone name: track}]
 
 
 func setup(sk: Skeleton3D, hero_height: float) -> void:
@@ -82,13 +95,57 @@ func setup(sk: Skeleton3D, hero_height: float) -> void:
 		_len[s + "1"] = sk.get_bone_global_rest(_b[s + "UpperArm"]).origin.distance_to(sk.get_bone_global_rest(_b[s + "LowerArm"]).origin)
 		_len[s + "2"] = sk.get_bone_global_rest(_b[s + "LowerArm"]).origin.distance_to(sk.get_bone_global_rest(_b[s + "Hand"]).origin)
 	_chest_rest = sk.get_bone_global_rest(_b["UpperChest"]).origin
+	for n in ["RightHand", "LeftHand"]:
+		_rest_inv[n] = sk.get_bone_global_rest(_b[n]).basis.orthonormalized().inverse()
 	_k = hero_height / 1.8
 
 
-func equip(id: String, gun_nodes: Array, gun_scale := 1.0) -> void:
+func equip(id: String, gun_nodes: Array, gun_scale := 1.0, stretch := 1.0) -> void:
 	gun_id = id
 	nodes = gun_nodes
-	_gun_scale = gun_scale
+	_gun_sv = Vector3(gun_scale, gun_scale, gun_scale * stretch)
+	_sw_anim = null
+	_sw = 0.0
+	_sw_q.clear()
+
+
+## A cut with a blade: for `dur` seconds the strike of a slash clip owns spine and arms, the legs keep their clip.
+func swing(a: Animation, dur: float) -> void:
+	if a == null:
+		return
+	_sw_anim = a
+	_sw_t = 0.0
+	_sw_len = maxf(0.08, dur)
+
+
+## where the strike sits in a slash clip: the moment arm and chest turn fastest
+static func _window(a: Animation) -> Array:
+	if _win.has(a):
+		return _win[a]
+	var tr := {}
+	for t in a.get_track_count():
+		if a.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			tr[a.track_get_path(t).get_concatenated_subnames()] = t
+	var speeds: Array[float] = []
+	var prev := {}
+	for i in int(a.length * 30.0) + 1:
+		var sum := 0.0
+		for b: String in ["RightUpperArm", "RightLowerArm", "UpperChest"]:
+			if tr.has(b):
+				var q: Quaternion = a.rotation_track_interpolate(tr[b], i / 30.0)
+				if prev.has(b):
+					sum += (prev[b] as Quaternion).angle_to(q)
+				prev[b] = q
+		speeds.append(sum)
+	var peak := a.length * 0.5
+	var best := 0.0
+	for i in range(1, speeds.size() - 1):
+		var v := speeds[i - 1] + speeds[i] * 2.0 + speeds[i + 1]
+		if v > best:
+			best = v
+			peak = i / 30.0
+	_win[a] = [peak, tr]
+	return _win[a]
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -99,7 +156,26 @@ func _process_modification_with_delta(delta: float) -> void:
 	kick = move_toward(kick, 0.0, delta * 1.4)
 	var g: Dictionary = GUN[gun_id]
 	var st: Dictionary = STANCE[g.hold]
-	var w := weight
+	if _sw_anim != null:
+		_sw_t += delta
+		var p := _sw_t / _sw_len
+		_sw = move_toward(_sw, 1.0 if p < 0.72 else 0.0, delta * (14.0 if p < 0.72 else 9.0))
+		if p >= 1.0 and _sw <= 0.0:
+			_sw_anim = null
+			_sw_q.clear()
+		else:
+			var win := _window(_sw_anim)
+			var peak: float = win[0]
+			var ct := lerpf(maxf(0.0, peak - minf(0.24, _sw_len * 0.7)), minf(_sw_anim.length, peak + minf(0.30, _sw_len * 0.9)), clampf(p, 0.0, 1.0))
+			for bn: String in UPPER:
+				var bi: int = _b.get(bn, -1)
+				if bi < 0 or not win[1].has(bn):
+					continue
+				var q: Quaternion = _sw_anim.rotation_track_interpolate(win[1][bn], ct)
+				var have: Quaternion = (_sw_q.get(bi, q) as Quaternion).slerp(q, minf(1.0, delta * 26.0))
+				_sw_q[bi] = have
+				sk.set_bone_pose_rotation(bi, sk.get_bone_pose_rotation(bi).slerp(have, _sw * float(UPPER[bn])))
+	var w := weight * (1.0 - _sw)
 	# the hands ride on the chest, so breathing and steps of the clip carry through
 	var chest := sk.get_bone_global_pose(_b["UpperChest"]).origin
 	var base := chest - _chest_rest * 1.0
@@ -123,17 +199,17 @@ func _process_modification_with_delta(delta: float) -> void:
 		"dual":
 			r_t = base + (st.r as Vector3) * _k + back + drop
 			l_t = base + (st.l as Vector3) * _k + back * 0.6 + drop
-			xf.append(Transform3D(gb, r_t - gb * (g.grip as Vector3) * _gun_scale))
-			xf.append(Transform3D(gb, l_t - gb * (g.grip as Vector3) * _gun_scale))
+			xf.append(Transform3D(gb, r_t - gb * ((g.grip as Vector3) * _gun_sv)))
+			xf.append(Transform3D(gb, l_t - gb * ((g.grip as Vector3) * _gun_sv)))
 		"bow":
 			l_t = base + (st.l as Vector3) * _k + drop
-			xf.append(Transform3D(gb, l_t - gb * (g.grip as Vector3) * _gun_scale))
-			r_t = xf[0] * ((g.string as Vector3) * _gun_scale) + Vector3(0, 0, kick * 0.2)
+			xf.append(Transform3D(gb, l_t - gb * ((g.grip as Vector3) * _gun_sv)))
+			r_t = xf[0] * ((g.string as Vector3) * _gun_sv) + Vector3(0, 0, kick * 0.2)
 		_:
 			r_t = base + (st.r as Vector3) * _k + back + drop
-			var t := Transform3D(gb, r_t - gb * (g.grip as Vector3) * _gun_scale)
+			var t := Transform3D(gb, r_t - gb * ((g.grip as Vector3) * _gun_sv))
 			xf.append(t)
-			l_t = t * ((g.fore as Vector3) * _gun_scale)
+			l_t = t * ((g.fore as Vector3) * _gun_sv)
 	# the gun: in the hold when aiming, else it rides in the right hand
 	var hand := sk.get_bone_global_pose(_b["LeftHand" if g.hold == "bow" else "RightHand"])
 	for i in nodes.size():
@@ -141,9 +217,14 @@ func _process_modification_with_delta(delta: float) -> void:
 		if not is_instance_valid(n):
 			continue
 		var held: Transform3D = xf[mini(i, xf.size() - 1)]
-		var loose := Transform3D(Basis(), (sk.get_bone_global_pose(_b["LeftHand"]) if i == 1 else hand).origin)
+		var hb: Transform3D = sk.get_bone_global_pose(_b["LeftHand"]) if i == 1 else hand
+		var loose := Transform3D(Basis(), hb.origin)
+		if g.has("blade"):
+			# a blade follows the turn of the fist, its handle in the palm
+			var lb: Basis = hb.basis.orthonormalized() * (_rest_inv["LeftHand" if i == 1 else "RightHand"] as Basis)
+			loose = Transform3D(lb, hb.origin - lb * ((g.grip as Vector3) * _gun_sv))
 		var t := loose.interpolate_with(held, w)
-		t.basis = t.basis.scaled(Vector3.ONE * _gun_scale)
+		t.basis = t.basis * Basis.from_scale(_gun_sv)
 		n.transform = t
 	if w <= 0.01:
 		return

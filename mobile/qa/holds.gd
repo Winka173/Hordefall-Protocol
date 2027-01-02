@@ -7,6 +7,7 @@ var shot := 0
 var cam: Camera3D
 var view := "front"
 var only := PackedStringArray()
+var swing := ""              # --swing=clip: the pictures are taken in the middle of a cut
 
 
 func _ready() -> void:
@@ -16,6 +17,8 @@ func _ready() -> void:
 			hero = a.trim_prefix("--hero=")
 		elif a.begins_with("--view="):
 			view = a.trim_prefix("--view=")
+		elif a.begins_with("--swing="):
+			swing = a.trim_prefix("--swing=")
 		elif a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
 	var arena := Arena.new()
@@ -32,6 +35,8 @@ func _ready() -> void:
 		add_child(r)
 		r.play("idle")
 		r.equip(g.id, D.hero(hero).h)
+		if swing != "":
+			r.swing(swing, 2.0)
 		if D.hero(hero).has("guard"):
 			r.add_child(Battle.shield_model())
 		var lb := Label3D.new()

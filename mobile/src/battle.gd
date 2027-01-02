@@ -52,6 +52,10 @@ class Zed:
 	var slow := 0.0
 	var freeze := 0.0
 	var stun := 0.0
+	var anchor := Vector2.INF      # a thing that stands where it was put (the Hive Spire)
+	var sacs := 5                  # acid sacs the Spire still has
+	var brood_t := 3.0
+	var size0 := 1.0
 	var brittle := 0.0
 	var burn := 0.0
 	var burn_dps := 0.0
@@ -171,6 +175,7 @@ var over := false
 var paused := false
 signal _revive_answer(ok: bool)
 signal _card_answer(id: String)
+const OPEN_MODES := ["", "elite", "night", "daily", "weekly", "endless"]    # the range keeps the straight road
 var opt := {}                     # {"mode": "", "rules": [...], "wild": bool (the pilot's choice)}
 var rules: Array = []
 var wild := false
@@ -360,7 +365,8 @@ func _ready() -> void:
 	var length: float = {"kill": 80.0, "swarm": 66.0, "hold": 56.0, "generator": 128.0, "escort": 168.0, "elite": 64.0,
 		"rescue": 136.0, "flee": 196.0, "bomb": 100.0, "alpha": 58.0, "endless": 66.0, "hunt": 170.0,
 		"pump": 56.0, "cores": 124.0, "nests": 136.0, "survive": 60.0, "sweep": 90.0, "siege": 60.0}[stage.mission]
-	if opt.get("open", false) and ArenaOpen.known(stage.region):
+	# the modes in OPEN_MODES are played on the earlier game's map; {"open": false} forces the straight road
+	if opt.get("open", OPEN_MODES.has(opt.get("mode", ""))) and ArenaOpen.known(stage.region):
 		# the stage lies on a road of the earlier game's map; this node is turned onto that road
 		var ao := ArenaOpen.new()
 		arena = ao
@@ -1307,6 +1313,7 @@ func _skills(dt: float) -> void:
 		storm_t -= dt
 		if storm_t <= 0.0:
 			storm_t = 0.25
+			hero.swing("slash_l" if int(time * 4.0) % 2 == 0 else "slash_r", 0.25)
 			var sr := 4.6 if ub == 2 else 3.4
 			fx.ring(v3(hpos), sr, el_col(gun().el), 0.22)
 			var a0 := time * 9.0
@@ -1708,17 +1715,24 @@ func _fire(g: GunRt) -> void:
 				fx.hit(v3(z.pos) + Vector3(0, 1.1 * SC, 0), dir, col, 3)
 				# a blade with focus puts its weight on the body nearest the edge
 				hurt(z, dmg * (float(d.get("focus", 1.0)) if z == first else 1.0), g.el, to, false)
+				if d.has("stun") and not z.boss:
+					z.stun = maxf(z.stun, float(d.stun))
 			_hit_barrels(hpos + md * 1.4, 1.5, dmg, g.el)
 			var side := 1.0 if alt % 2 == 0 else -1.0
 			var mc := v3(hpos) + Vector3(0, 1.15, 0)
 			var msw: float = deg_to_rad(d.spread) * 0.5
 			var mwide: float = 0.1 + 0.0018 * float(d.dmg)
 			var mprev := mc + dir.rotated(Vector3.UP, -side * msw) * mreach * 0.9
-			for k in 6:
+			if d.has("thrust"):
+				# a thrust: one straight streak to the end of the reach
+				fx.bolt(mc + dir * 0.6, mc + dir * mreach, col.lerp(Color(1, 1, 1), 0.6), mwide * 1.3, 0.13, 0.0)
+			for k in (0 if d.has("thrust") else 6):
 				var mp := mc + dir.rotated(Vector3.UP, -side * msw + side * 2.0 * msw * (k + 1) / 6.0) * mreach * 0.9
 				fx.bolt(mprev, mp, col.lerp(Color(1, 1, 1), 0.6), mwide, 0.13, 0.0)
 				mprev = mp
 			fx.shake = maxf(fx.shake, 0.03 + 0.0015 * float(d.dmg))
+			var swings: Array = d.get("swings", ["slash_r", "slash_l"])
+			hero.swing(swings[alt % swings.size()], minf(0.5, 0.95 / float(d.rate)))
 			Sfx.play("shot_sword", -5.0 - 0.6 * float(d.rate), randf_range(0.9, 1.25) * (0.75 + 0.15 * float(d.rate)), 0.08)
 		"laser":
 			# one steady ray: it bites harder the longer it stays on the same body
@@ -2397,7 +2411,16 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 	var clip := "die_back"
 	z.end = 0
 	z.hold = 1.2 if fx.low else 3.0
-	if z.boss:
+	if z.def.has("tower"):
+		# the Spire comes down into its own acid
+		z.end = 2
+		z.hold = 0.5
+		clip = ""
+		_hitstop(0.14)
+		fx.acid_splash(p3, 6.0, 5.0)
+		fx.ring(p3, 8.0, D.EL_COL[D.ACID], 0.7)
+		fx.shake = maxf(fx.shake, 0.7)
+	elif z.boss:
 		clip = "die_slow" if z.rig.ap and z.rig.ap.has_animation("die_slow") else "die_back"
 		_hitstop(0.12)
 	elif z.freeze > 0.0 or (el == D.ICE and randf() < 0.5):
@@ -2538,11 +2561,17 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 	z.def = def
 	var big: bool = def.get("big", false)
 	z.rig = Rig.make(def.model, "big" if big else "zed")
-	var s := SC * (1.6 if def.get("alpha", false) else float(def.get("size", 1.0))) * (1.22 if elite and not def.has("size") else 1.0) * rng.randf_range(0.95, 1.06)
+	if z.rig.ap == null:
+		# a body without bones: an empty player keeps the shared code simple
+		z.rig.ap = AnimationPlayer.new()
+		z.rig.add_child(z.rig.ap)
+	var s := SC * float(def.get("size", 1.6 if def.get("alpha", false) else 1.0)) * (1.22 if elite and not def.has("size") else 1.0) * rng.randf_range(0.95, 1.06)
 	z.lay = rng.randf_range(1.5, 4.0)
 	z.rig.scale = Vector3.ONE * s
 	add_child(z.rig)
 	z.pos = at
+	z.anchor = at
+	z.size0 = s
 	z.boss = big
 	z.elite = elite or big
 	var pw: float = stage.power
@@ -2622,7 +2651,9 @@ func _zeds(dt: float) -> void:
 						f1 = 0.01
 				2:
 					f1 = 1.3
-					z.rig.position.y -= clampf(z.t - z.hold, 0.0, 1.3) * 0.5      # it sinks into its own pool
+					z.rig.position.y -= clampf(z.t - z.hold, 0.0, 1.3) * (4.2 if z.def.has("tower") else 0.5)      # it sinks into its own pool
+					if z.def.has("tower") and z.t < 1.8 and randf() < dt * 10.0:
+						fx.acid_splash(v3(z.pos) + Vector3(randf_range(-1.6, 1.6), randf_range(0.5, 4.5), randf_range(-1.6, 1.6)), randf_range(1.2, 2.2))
 					z.rig.inst("status", Color(0.45, 0.8, 0.1, clampf(z.t * 1.6, 0.0, 0.7)))
 					if randf() < dt * 9.0:
 						fx.puff(Fx.K.SMOKE, v3(z.pos) + Vector3(randf_range(-0.4, 0.4), 0.3, randf_range(-0.4, 0.4)), Vector3(0, 0.9, 0), 0.25, 0.7, 0.5, Color(0.6, 0.85, 0.2, 0.4), 0.0)
@@ -2646,6 +2677,9 @@ func _zeds(dt: float) -> void:
 		i += 1
 		_zed_status(z, dt)
 		if z.state == 3:
+			continue
+		if z.def.has("tower"):
+			_tower(z, dt)
 			continue
 		var frozen := z.freeze > 0.0
 		z.rig.ap.speed_scale = 0.0 if frozen else (0.55 if z.slow > 0.0 else 1.0) * (z.rig.ap.speed_scale if z.rig.ap.speed_scale > 1.2 else 1.0)
@@ -3129,6 +3163,71 @@ func _zed_status(z: Zed, dt: float) -> void:
 
 # the big ones: a charge for the brute; slam, acid volley and a call for the colossus.
 # Every move shows where it lands first and can be walked out of. A hit with the weak element stops it.
+## The Hive Spire does not walk. It breeds, lobs acid at the hero and whips the ground at its foot; one of its five
+## sacs bursts at every fifth of its health, which costs it a moment and changes its weak point.
+func _tower(z: Zed, dt: float) -> void:
+	z.knock = Vector2.ZERO
+	z.pos = z.anchor
+	var swell := 1.0 + 0.012 * sin(time * 2.2) + 0.03 * maxf(0.0, z.stun) * sin(time * 38.0)
+	z.rig.position = v3(z.pos)
+	z.rig.rotation.y = deg_to_rad(float(z.def.get("yaw", 0.0)))
+	z.rig.scale = Vector3(z.size0 * swell, z.size0 / swell, z.size0 * swell)
+	var to_h := hpos - z.pos
+	var dist := to_h.length()
+	if dist < z.r + 0.6 and dist > 0.01:
+		hpos = z.pos + to_h / dist * (z.r + 0.6)      # nobody walks through it
+	var p3 := v3(z.pos)
+	var left := clampi(int(ceilf(5.0 * z.hp / z.max_hp)), 0, 5)
+	if left < z.sacs:
+		z.sacs = left
+		z.stun = maxf(z.stun, 2.4)
+		_set_weak(z)
+		fx.acid_splash(p3 + Vector3(0, 2.6, 0), 2.6)
+		fx.ring(p3, 6.0, D.EL_COL[D.ACID], 0.6)
+		fx.shake = maxf(fx.shake, 0.45)
+		fx.text.emit(p3 + Vector3(0, z.def.h * SC + 1.0, 0), T.t("TÚI AXIT VỠ · CÒN %d", "ACID SAC BURST · %d LEFT") % left, D.EL_COL[D.ACID], 56)
+		Sfx.play("alpha_roar", -3.0, 1.25)
+		for k in 6:
+			var a := k * TAU / 6.0 + rng.randf() * 0.6
+			var pp := z.pos + Vector2(cos(a), sin(a)) * rng.randf_range(4.2, 7.5)
+			var wait := 0.9 + k * 0.08
+			pools.append({"p": pp, "r": 1.5, "t": -wait, "dps": z.dmg * 0.8, "el": D.ACID, "tick": 0.0, "foe": true, "life": 4.0})
+			fx.telegraph(v3(pp), 1.5, D.EL_COL[D.ACID], wait)
+	if z.freeze > 0.0 or z.stun > 0.0:
+		return
+	var rage := 0.75 if z.sacs <= 2 else 1.0
+	z.brood_t -= dt
+	if z.brood_t <= 0.0:
+		z.brood_t = 6.5 * rage
+		if zeds.size() - _dead_n < (16 if fx.low else 26):
+			var kid := "hatchling" if Arena.has_model(D.ZEDS.hatchling.model) else "runner"
+			for k in (3 if z.sacs > 2 else 5):
+				var a := rng.randf() * TAU
+				_spawn(kid, z.pos + Vector2(cos(a), sin(a)) * (z.r + 1.2))
+			fx.ring(p3, z.r + 1.5, Color(0.8, 0.3, 0.25), 0.4)
+			Sfx.play("zed_idle", -6.0, 0.7)
+	z.move_t -= dt
+	if z.move_t > 0.0:
+		return
+	if dist < 6.5:
+		# the tendons whip the ground all round it
+		z.move_t = 3.4 * rage
+		pools.append({"p": z.pos, "r": 6.5, "t": -1.15, "dps": z.dmg * 1.6, "el": D.ACID, "tick": 0.0, "foe": true, "life": 0.3})
+		fx.telegraph(p3, 6.5, Color(1.0, 0.25, 0.15), 1.15)
+		Sfx.play("alpha_roar", -8.0, 0.8)
+	else:
+		# three gobs: where the hero stands and where the hero is heading
+		z.move_t = 2.8 * rage
+		var lead: Vector2 = drag.normalized() * 2.6 if drag.length() > 0.2 else Vector2.ZERO
+		for k in 3:
+			var pp: Vector2 = hpos + lead * k + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * (0.0 if k == 0 else 1.0)
+			var wait := 1.2 + k * 0.18
+			pools.append({"p": pp, "r": 1.7, "t": -wait, "dps": z.dmg * 0.8, "el": D.ACID, "tick": 0.0, "foe": true, "life": 2.5})
+			fx.telegraph(v3(pp), 1.7, D.EL_COL[D.ACID], wait)
+			fx.bolt(p3 + Vector3(0, z.def.h * SC * 0.8, 0), v3(pp) + Vector3(0, 0.3, 0), D.EL_COL[D.ACID], 0.09, 0.25, 0.0)
+		Sfx.play("spit", -4.0, 0.7, 0.1)
+
+
 func _boss_think(z: Zed, dt: float, dist: float) -> bool:
 	z.move_t -= dt
 	if z.move_t > 0.0:

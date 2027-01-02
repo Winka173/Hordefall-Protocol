@@ -25,9 +25,9 @@ func _ready() -> void:
 		G.s.cleared = 30
 		G.unlock_by_progress()
 		G.s.hero = "blade"
-		G.s.heroes.blade.lv = 8
+		G.s.heroes.blade.lv = 17
 		G.s["blade"] = "katana"
-		pages = ["heroes", "home"]
+		pages = ["heroes", "blades", "home"]
 	_open()
 
 
@@ -40,7 +40,9 @@ func _open() -> void:
 		main.screen.camp_sheet()
 	else:
 		main.go("shell", "heroes")
-		if p.begins_with("tree"):
+		if p == "blades":
+			main.screen.page_node._blades()
+		elif p.begins_with("tree"):
 			main.screen.page_node._tree(int(p.trim_prefix("tree")))
 
 

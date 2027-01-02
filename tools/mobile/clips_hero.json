@@ -14,4 +14,9 @@
  {"name":"slam","file":"Fighting/0127-Charged Ground Slam.glb","strip":true},
  {"name":"throw","file":"Fighting/0239-Crouch Pull and Throw.glb","strip":true},
  {"name":"gesture","file":"DailyActions/0292-Gesture with Hand on Gun.glb","strip":true},
- {"name":"alert","file":"DailyActions/0002-Alert.glb","strip":true}]
+ {"name":"alert","file":"DailyActions/0002-Alert.glb","strip":true},
+ {"name":"slash_r","file":"Fighting/0219-Right-hand Sword Slash.glb","strip":true},
+ {"name":"slash_l","file":"Fighting/0097-Left Slash.glb","strip":true},
+ {"name":"thrust","file":"Fighting/0240-Thrust Slash.glb","strip":true},
+ {"name":"chop","file":"Fighting/0242-Charged Slash.glb","strip":true},
+ {"name":"spin","file":"Fighting/0091-Double Blade Spin.glb","strip":true}]

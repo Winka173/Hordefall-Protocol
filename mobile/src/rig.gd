@@ -159,4 +159,10 @@ func equip(gun_id: String, hero_height := 1.8) -> void:
 		var n := gun_model(gun_id)
 		skel.add_child(n)
 		gun_nodes.append(n)
-	hold.equip(gun_id, gun_nodes)
+	hold.equip(gun_id, gun_nodes, float(Hold.GUN[gun_id].get("scale", 1.0)), float(Hold.GUN[gun_id].get("stretch", 1.0)))
+
+
+## a cut with the blade in hand: spine and arms follow the strike of a slash clip, the legs keep their own clip
+func swing(clip: String, dur: float) -> void:
+	if hold and ap and ap.has_animation(clip):
+		hold.swing(ap.get_animation(clip), dur)

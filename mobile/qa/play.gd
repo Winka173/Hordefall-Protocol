@@ -34,7 +34,7 @@ func _ready() -> void:
 			G.s.hero = a.trim_prefix("--hero=")
 		elif a.begins_with("--blade="):
 			G.s["blade"] = a.trim_prefix("--blade=")
-			G.s.heroes.blade.lv = maxi(int(G.s.heroes.blade.lv), 12)
+			G.s.heroes.blade.lv = maxi(int(G.s.heroes.blade.lv), 20)
 		elif a.begins_with("--guns="):
 			G.s.guns = Array(a.trim_prefix("--guns=").split(","))
 		elif a.begins_with("--shots="):
@@ -64,6 +64,8 @@ func _ready() -> void:
 			until = float(a.trim_prefix("--until="))
 		elif a == "--open":
 			opt["open"] = true
+		elif a == "--corridor":
+			opt["open"] = false
 		elif a == "--wild":
 			opt["wild"] = true
 		elif a.begins_with("--speed="):

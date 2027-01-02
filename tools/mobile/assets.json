@@ -970,6 +970,14 @@
    "size": 0.95,
    "by": "width",
    "tris": 5000
+  },
+  "boss_hive": {
+   "kind": "prop",
+   "dir": "chars",
+   "file": "F:/HordefallAssets/cache/tripo_gen/boss_hive/boss_hive_tex.glb",
+   "tex": 1024,
+   "size": 7.0,
+   "tris": 16000
   }
  }
 }

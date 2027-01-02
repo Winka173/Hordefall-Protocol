@@ -59,4 +59,8 @@ func _process(dt: float) -> void:
 		shot = 1
 	elif t > 1.2 and shot == 1:
 		get_viewport().get_texture().get_image().save_png("%s/holds_%s_1.png" % [out, view])
+		_place(2)
+		shot = 2
+	elif t > 1.6 and shot == 2:
+		get_viewport().get_texture().get_image().save_png("%s/holds_%s_2.png" % [out, view])
 		get_tree().quit()

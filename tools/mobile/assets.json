@@ -571,6 +571,269 @@
    "kind": "char",
    "file": "hero_ghost_s1_rig_meshy_rig.glb",
    "tex": 1024
+  },
+  "alpha_zero": {
+   "kind": "char",
+   "file": "alpha_zero_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "alpha_deathless": {
+   "kind": "char",
+   "file": "alpha_deathless_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_chemist": {
+   "kind": "char",
+   "file": "hero_chemist_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_pilot": {
+   "kind": "char",
+   "file": "hero_pilot_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_courier": {
+   "kind": "char",
+   "file": "hero_courier_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_firefighter": {
+   "kind": "char",
+   "file": "hero_firefighter_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "alpha_gasking": {
+   "kind": "char",
+   "file": "alpha_gasking_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "alpha_storm": {
+   "kind": "char",
+   "file": "alpha_storm_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "alpha_omega": {
+   "kind": "char",
+   "file": "alpha_omega_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "alpha_twin_fire": {
+   "kind": "char",
+   "file": "alpha_twin_fire_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "alpha_twin_ice": {
+   "kind": "char",
+   "file": "alpha_twin_ice_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "zed_leaker": {
+   "kind": "char",
+   "file": "zed_leaker_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_welder": {
+   "kind": "char",
+   "file": "zed_welder_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_glow": {
+   "kind": "char",
+   "file": "zed_glow_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_conductor": {
+   "kind": "char",
+   "file": "zed_conductor_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_hatchling": {
+   "kind": "char",
+   "file": "zed_hatchling_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_brood": {
+   "kind": "char",
+   "file": "zed_brood_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_mender": {
+   "kind": "char",
+   "file": "zed_mender_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "zed_marksman": {
+   "kind": "char",
+   "file": "zed_marksman_rig_meshy_rig.glb",
+   "tex": 512
+  },
+  "gun_nailgun": {
+   "kind": "gun",
+   "file": "gun_nailgun_meshy_image.glb",
+   "tex": 512,
+   "size": 0.95
+  },
+  "gun_sawgun": {
+   "kind": "gun",
+   "file": "gun_sawgun_meshy_image.glb",
+   "tex": 512,
+   "size": 1.0
+  },
+  "gun_railgun": {
+   "kind": "gun",
+   "file": "gun_railgun_meshy_image.glb",
+   "tex": 512,
+   "size": 1.45
+  },
+  "gun_acid": {
+   "kind": "gun",
+   "file": "gun_acid_meshy_image.glb",
+   "tex": 512,
+   "size": 1.05
+  },
+  "env_fill_station": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_fill_station_meshy_image.glb",
+   "tex": 1024,
+   "size": 14.0,
+   "by": "length"
+  },
+  "env_fill_tanks": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_fill_tanks_meshy_image.glb",
+   "tex": 1024,
+   "size": 8.0,
+   "by": "height"
+  },
+  "env_fill_diner": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_fill_diner_meshy_image.glb",
+   "tex": 1024,
+   "size": 14.0,
+   "by": "length"
+  },
+  "env_fill_pump": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_fill_pump_meshy_image.glb",
+   "tex": 512,
+   "size": 2.2,
+   "by": "height"
+  },
+  "env_fill_tires": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_fill_tires_meshy_image.glb",
+   "tex": 512,
+   "size": 1.9,
+   "by": "height"
+  },
+  "env_fill_sign": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_fill_sign_meshy_image.glb",
+   "tex": 512,
+   "size": 7.5,
+   "by": "height"
+  },
+  "env_reac_tower": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_reac_tower_meshy_image.glb",
+   "tex": 1024,
+   "size": 15.0,
+   "by": "height"
+  },
+  "env_reac_hall": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_reac_hall_meshy_image.glb",
+   "tex": 1024,
+   "size": 9.5,
+   "by": "height"
+  },
+  "env_reac_pylon": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_reac_pylon_meshy_image.glb",
+   "tex": 1024,
+   "size": 11.0,
+   "by": "height"
+  },
+  "env_reac_core": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_reac_core_meshy_image.glb",
+   "tex": 512,
+   "size": 2.6,
+   "by": "height"
+  },
+  "env_reac_pipes": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_reac_pipes_meshy_image.glb",
+   "tex": 512,
+   "size": 5.0,
+   "by": "length"
+  },
+  "env_reac_loader": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_reac_loader_meshy_image.glb",
+   "tex": 512,
+   "size": 3.6,
+   "by": "length"
+  },
+  "env_hive_spire": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_hive_spire_meshy_image.glb",
+   "tex": 1024,
+   "size": 11.0,
+   "by": "height"
+  },
+  "env_hive_wall": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_hive_wall_meshy_image.glb",
+   "tex": 1024,
+   "size": 6.4,
+   "by": "length"
+  },
+  "env_hive_ruin": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_hive_ruin_meshy_image.glb",
+   "tex": 1024,
+   "size": 8.5,
+   "by": "height"
+  },
+  "env_hive_pod": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_hive_pod_meshy_image.glb",
+   "tex": 512,
+   "size": 1.7,
+   "by": "height"
+  },
+  "env_hive_tendril": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_hive_tendril_meshy_image.glb",
+   "tex": 512,
+   "size": 2.3,
+   "by": "height"
+  },
+  "env_hive_bones": {
+   "kind": "prop",
+   "dir": "env",
+   "file": "env_hive_bones_meshy_image.glb",
+   "tex": 512,
+   "size": 3.4,
+   "by": "length"
   }
  }
 }

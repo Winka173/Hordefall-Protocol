@@ -20,6 +20,14 @@ const STANCE := {
 	"heavy": {"r": Vector3(-0.30, 0.90, -0.16), "pitch": -0.05, "lean": -0.10, "yaw": 0.04},
 	# bow arm straight out, string hand at the cheek
 	"bow": {"l": Vector3(0.05, 1.40, 0.60), "r": Vector3(-0.10, 1.44, 0.06), "pitch": 0.0, "lean": 0.0},
+	# power tool at the chest, elbows tucked in, looking over the top of it
+	"nail": {"r": Vector3(-0.17, 1.20, 0.24), "pitch": -0.03, "lean": 0.06},
+	# carried low across the body like a chainsaw, left hand on the top handle
+	"saw": {"r": Vector3(-0.29, 0.98, -0.02), "pitch": -0.03, "lean": -0.06, "yaw": 0.08},
+	# long gun clamped under the right arm like a lance, weight forward
+	"lance": {"r": Vector3(-0.23, 1.05, -0.08), "pitch": 0.0, "lean": 0.14, "yaw": 0.03},
+	# sprayer: tank at the ribs, the lance pointed a little down
+	"spray": {"r": Vector3(-0.26, 1.00, 0.08), "pitch": -0.11, "lean": 0.02, "yaw": 0.04},
 }
 # per gun: hold kind, right grip and left support point in the gun's own space (barrel along +Z, origin at its centre)
 const GUN := {
@@ -33,6 +41,10 @@ const GUN := {
 	"cryo": {"hold": "hip", "grip": Vector3(0, -0.10, -0.32), "fore": Vector3(0, -0.12, 0.08)},
 	"minigun": {"hold": "heavy", "grip": Vector3(0, 0.02, -0.56), "fore": Vector3(0, 0.24, -0.12)},
 	"bow": {"hold": "bow", "grip": Vector3(0, 0.0, 0.0), "string": Vector3(0, 0.0, -0.42)},
+	"nailgun": {"hold": "nail", "grip": Vector3(0, -0.09, -0.16), "fore": Vector3(0, -0.03, 0.12)},
+	"sawgun": {"hold": "saw", "grip": Vector3(0, -0.02, -0.36), "fore": Vector3(0, 0.16, 0.08)},
+	"railgun": {"hold": "lance", "grip": Vector3(0, -0.10, -0.40), "fore": Vector3(0, -0.09, 0.02)},
+	"acid": {"hold": "spray", "grip": Vector3(0, -0.12, -0.36), "fore": Vector3(0, -0.05, 0.12)},
 }
 
 var gun_id := ""
@@ -125,8 +137,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var fwd := gb * Vector3(0, 0, 1)
 	_arm(sk, "Right", r_t, Vector3(-0.5, -1.0, -0.35), fwd if g.hold != "bow" else Vector3(0.4, 0, -1).normalized(), w)
 	if has_l:
-		var ldir := (fwd + Vector3(-0.55, 0.1, 0)).normalized() if g.hold in ["rifle", "sniper", "launcher", "hip"] else fwd
-		if g.hold == "heavy":
+		var ldir := (fwd + Vector3(-0.55, 0.1, 0)).normalized() if g.hold in ["rifle", "sniper", "launcher", "hip", "nail", "lance", "spray"] else fwd
+		if g.hold in ["heavy", "saw"]:
 			ldir = Vector3(-0.8, -0.3, 0.4).normalized()
 		_arm(sk, "Left", l_t, Vector3(0.55, -1.0, -0.2), ldir, w)
 

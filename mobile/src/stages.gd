@@ -55,7 +55,7 @@ func _fill() -> void:
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(Kit.label(str(r + 1), 40, Kit.TEXT if built else Kit.DIM, "title", HORIZONTAL_ALIGNMENT_CENTER))
-		var gl := Glyph.make("el" if built else "lock", reg.el, 34, col if built else Kit.DIM, false)
+		var gl := Glyph.make("el" if built else "lock", reg.el if reg.el >= 0 else D.FIRE, 34, col if built else Kit.DIM, false)
 		gl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(gl)
 		b.add_child(v)
@@ -257,16 +257,21 @@ func mode_brief(kind: String) -> void:
 					list.append([al, r * 10 + 10])
 			var pick: Array = list[wk % list.size()]
 			var who: String = pick[0]
+			var own: bool = Arena.has_model(D.ZEDS.zero.model)
+			if own:
+				who = "zero"     # the weekly fight has its own boss; the ground still turns with the weeks
 			n = pick[1]
 			o = {"mode": "weekly", "rules": D.rules_of(wk, 2), "boss": who}
 			title = T.t("TRÙM TUẦN", "WEEKLY BOSS")
 			text = T.t("%s mạnh hơn 30%% với hai luật của tuần. Lần thắng đầu trong tuần: 2 lõi Alpha.", "%s, 30%% stronger, under this week's two rules. First win of the week: 2 Alpha cores.") % T.d(D.ZEDS[who])
+			if own:
+				text = T.t("%s chỉ xuất hiện ở đây. Cứ mất một phần ba máu nó đổi hệ: đòn lớn và điểm yếu đổi theo, hãy đổi súng. Mạnh hơn 30%%, kèm hai luật của tuần. Lần thắng đầu trong tuần: 2 lõi Alpha.", "%s is met only here. Every third of its health it takes another element: its big move and its weak point change, so swap guns. 30%% stronger, under this week's two rules. First win of the week: 2 Alpha cores.") % T.d(D.ZEDS[who])
 		"endless":
 			n = clampi(int(G.s.cleared) / 10 - 1, 0, D.BUILT_STAGES / 10 - 1) * 10 + 9
 			o = {"mode": "endless"}
 			title = T.t("VÔ TẬN", "ENDLESS")
 			var best := int(G.s.best_endless)
-			text = T.t("Bầy mạnh dần mỗi 30 giây, trùm tới định kỳ, cứ 35 giây chọn một thẻ. Trụ càng lâu càng nhiều phế liệu. Kỷ lục: %d:%02d", "The pack grows every 30 seconds, bosses come by, a card every 35 seconds. The longer you hold, the more scrap. Best: %d:%02d") % [best / 60, best % 60]
+			text = T.t("Bầy mạnh dần mỗi 30 giây, Kẻ Không Chết quay lại định kỳ và mỗi lần biết thêm một đòn, cứ 35 giây chọn một thẻ. Trụ càng lâu càng nhiều phế liệu. Kỷ lục: %d:%02d", "The pack grows every 30 seconds, the Deathless keeps coming back with one more move each time, a card every 35 seconds. The longer you hold, the more scrap. Best: %d:%02d") % [best / 60, best % 60]
 	var v: VBoxContainer = shell.sheet(title)
 	var tl := Kit.label(text, 30, Kit.TEXT, "body")
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -1,4 +1,4 @@
-# Bản mobile: trạng thái làm việc (cập nhật 2027-01-01, khuya)
+# Bản mobile: trạng thái làm việc (cập nhật 2027-01-02)
 
 Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `docs/Hordefall Protocol hướng thiết kế bản mobile.md`; về content "cho bạn mọi quyền"; chạy thử phải ẩn cửa sổ; KHÔNG làm battle pass, thẻ tháng, mùa; "ui ux element … chưa hợp theme" (đã làm lại, xem mục Giao diện). Ổ C gần đầy: đồ nặng để ổ F hoặc G.
 
@@ -19,7 +19,7 @@ Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `
 ## Công cụ
 
 - Chạy thử ẨN: `sh /f/HordefallAssets/qa/hg.sh <giây> <tên log> "<tham số engine> -- --qa=<tên> --save=<tên>" [ENV=1]`. QA: `play` (`--stage --lv --tier --els=a,b --speed --mode=elite|night|daily|weekly|endless|range --rules --wild`), `ui`, `ui2`, `ads`, `boot`, `holds`, `menu_hold`, `cast`, `newcast`, `props`. Chạy nhiều ải: `sh /f/HordefallAssets/qa/runset.sh 13 18 20`; tất cả: `sh /f/HordefallAssets/qa/checks.sh`. `HF_HURT=1` in từng đòn trúng tướng. Ảnh menu: thêm `--resolution 900x1600`.
-- Meshy: `sh /f/HordefallAssets/tools/c3d.sh <meshy_img|batch3d|cloud3d> ...`, chiến dịch `hordefall_mobile`, đã tiêu khoảng 3.720 trên trần tự đặt 3.900.
+- Meshy: `sh /f/HordefallAssets/tools/c3d.sh <meshy_img|batch3d|cloud3d> ...`, chiến dịch `hordefall_mobile`, đã tiêu 3.811 trên trần tự đặt 3.900 (mỗi nhân vật khoảng 44: ảnh 4, dựng 35, xương 5).
 - Đóng gói model: `tools/mobile/pack.py` + `assets.json`; clip: `retarget.py`. Blender 4.5.9 và Godot ở `C:\Users\Winka\.cache\runavelle-tools\`.
 - Ảnh thử: `F:\HordefallAssets\qa`. Ảnh cửa hàng: `F:\HordefallAssets\store\<ngôn ngữ>\phoneScreenshots` (junction, không vào git).
 
@@ -29,8 +29,24 @@ Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `
 
 ## Nội dung đã có
 
-- 8 tướng + 6 ngoại hình, 10 súng, 5 vùng × 10 ải, 19 loại zombie, 5 Alpha (Khổng Thú, Đồ Tể, Cai Ngục, Quân Vương Băng, Chúa Dịch Bệnh), luật riêng mỗi vùng, nhiệm vụ "Săn mục tiêu".
-- Thẻ trong trận, lối rẽ, đột biến súng, đặc tính tinh anh, luật biến thể, Tinh anh, Ác mộng, thử thách ngày, trùm tuần, Vô tận, bãi thử, điểm danh + nhiệm vụ + rương sao, trại trú ẩn, sổ tay, nhánh chiêu cuối, Súng Sống, hồi sinh và nhân đôi bằng quảng cáo.
+- (Trước đợt 2027-01-02) 8 tướng + 6 ngoại hình, 10 súng, 5 vùng × 10 ải, 19 loại zombie, 5 Alpha (Khổng Thú, Đồ Tể, Cai Ngục, Quân Vương Băng, Chúa Dịch Bệnh), luật riêng mỗi vùng, nhiệm vụ "Săn mục tiêu".
+- Trùm riêng (2027-01-02, CHƯA commit): `zero` Bệnh Nhân Số 0 cho trùm tuần (đổi hệ mỗi phần ba máu, đòn lửa mới `blaze`, `D.SIG_OF`), `deathless` Kẻ Không Chết cho Vô tận (đứng dậy một lần với 40% máu, mỗi lần quay lại học thêm một đòn). Bot: trùm tuần thắng 2/2 sau chỉnh (máu 3.000), Vô tận trụ hơn 390 giây, 0 lỗi. Chưa xem ảnh trong trận của đòn mới.
+## Đợt nội dung 2027-01-02 (duyệt: "duyệt hết, nâng trần credit lên 5.500, bỏ súng pháo sáng"; CHƯA commit)
+
+- Tướng (4): `chemist` Nhà Hóa Học (`flask`; chiêu: mọi con dính hệ nổ phản ứng), `pilot` Phi Công (`flare`; trực thăng `strafes`), `courier` Người Đưa Tin (`slide`; chậm cả bầy, bắn và nạp gấp đôi), `firefighter` Lính Cứu Hỏa (`foam`; vòi rồng). Mở ở ải 15, 25, 45, 50. Kỹ năng kéo dài nằm trong `battle.gd::_skills`.
+- Súng (4): `nailgun` (đinh `z.nails`, nổ khi đổi súng), `acid` (dòng + vũng, hệ axit), `sawgun` (`Shot.saw`, nảy mép đường), `railgun` (`kind: rail`, `GunRt.charge`). Tư thế riêng trong `hold.gd`: `nail`, `spray`, `saw`, `lance`. Mở ở ải 12, 45, 50, 75.
+- Địch (8): `leaker` (vệt xăng `fuel`, `_ignite`), `welder` (nón lửa), `glow` (tăng tốc bầy), `conductor` (dây điện giữa hai con), `hatchling` (bầy 6), `brood` (đẻ kén `_lay_pod`), `mender` (hồi máu), `marksman` (ngắm rồi bắn, trạng thái 10). Logic riêng: `_zed_own`, `_things`.
+- Trùm: `gasking` (đòn `fuel`), `storm` (đòn `grid` + `pull_t`), `omega` (đổi hệ như `zero`, đẻ kén), `twin_fire` + `twin_ice` (tinh anh lớn vùng 6 đến 8; `twin_wait` 7 giây).
+- Vùng 6 `fill` (thùng nổ dây chuyền trong `_barrel_boom`; nhiệm vụ `pump`), 7 `reactor` (dải điện mỗi 9 giây; nhiệm vụ `cores`, hạn 170 giây), 8 `hive` (`squeeze`: tường khép, mỗi phản ứng đẩy lùi 0,45 m; nhiệm vụ `nests`). `D.BUILT_STAGES = 80`. Kén và ổ là phần tử của `barrels` có cờ `prey`.
+- Meshy: chiến dịch đã tiêu 5.465 trên trần 5.500 (còn 35: KHÔNG tạo thêm model khi chưa hỏi). Bốn model phải gắn xương bằng `cloud3d rig --model <file>` vì tài khoản gốc hết credit.
+- `art2d.py` ghi đè 20 chân dung cũ: sau khi chạy phải `git checkout` lại các file bị sửa trong `mobile/art/ui`.
+- Bản vá dùng `scratchpad/gp.py` (giữ kiểu xuống dòng từng file; `hold.gd`, `arena.gd` là CRLF, `battle.gd`, `data.gd` là LF).
+- AAB: tài nguyên game nằm trong gói cài kèm (`assetPackInstallTime`, 134,5 MB ở bản mã 3), phần gốc chỉ khoảng 60 MB, nên mốc 200 MB không phải là vấn đề như đã lo.
+- Sửa cân bằng chung (ảnh hưởng mọi vùng): `react()` giới hạn `src` ở 1,5 lần một phát của súng mạnh nhất (trước đó vũng của phản ứng tự nuôi phản ứng kế, ra đòn hơn 1 triệu ở cấp cao); trùm chỉ chịu một vũng mỗi nhịp (`Zed.pool_t`). Gỡ lỗi: `HF_BOSS=1` in từng đòn trúng trùm.
+- Kết quả `sh /f/HordefallAssets/qa/checks.sh` (đã mở rộng: menu, `weekly`, `endless`, ải 1 đến 80) sau mọi sửa: 0 lỗi script; `boot`, `ads`, `ui`, `ui2` (vi, en), `uikit`, `menu_hold` qua; bot thắng 76/80 (thua 10, 31, 35, 80). Ải Tinh anh lớn dao động (15, 45, 65 có lượt thua, chạy lại thì 15 và 65 thắng). Omega (ải 80) thắng 1/3. Trùm tuần `zero` hạ xuống máu 2.400, sát thương 14,5: bot thắng 1/3. Lõi Bão 11.000 máu, Omega 4.600.
+- Thời gian hạ Alpha phụ thuộc mạnh cặp hệ của bot: ải 60 với băng+điện 63 giây, với lửa+axit 226 giây; ải 70 với băng+điện thua ở 360 giây (trước khi tăng máu), với lửa+axit 41 giây.
+- Đã xem ảnh: concept, model trong game (một phần), mặt đất ba vùng, tư thế cầm bốn súng mới (`holds_new.jpg`). CHƯA xem ảnh: nhà và cảnh hai bên đường ba vùng mới (hướng quay), hiệu ứng kỹ năng bốn tướng, tường thịt, dải điện, vệt xăng cháy, màn tướng và kho súng với 12 tướng và 14 súng.
+- KHÔNG commit, KHÔNG tải lên Play khi chưa được bảo.
 
 ## Cân bằng và kết quả chạy thử (bot, cấp tướng = số ải, chạy ẩn)
 

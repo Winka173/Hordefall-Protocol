@@ -240,6 +240,18 @@ const THEME := {
 		"mid": ["env_marsh_reeds", "env_marsh_reeds", "env_marsh_boat"], "mid_n": 0.85,
 		"lane": [["env_marsh_boat", 1.8, 1.1, false], ["env_marsh_reeds", 0.3, 0.8, true], ["env_barricade", 1.3, 0.8, true]],
 		"dash": false, "scorch": 10, "glow": 26, "patch": 90},
+	"fill": {"tex": "fill", "road": 5.0, "walk": 7.4, "big": ["env_fill_station", "env_fill_tanks", "env_fill_diner"], "big_x": 17.0, "lot": 21.0,
+		"mid": ["env_fill_tires", "env_fill_sign", "env_fill_tires"], "mid_n": 0.75,
+		"lane": [["env_car_pickup", 1.2, 1.0, false], ["env_fill_tires", 0.8, 0.9, true], ["env_barricade", 1.3, 0.8, true], ["env_car_sedan", 1.2, 1.0, false]],
+		"dash": true, "scorch": 52, "glow": 0, "patch": 50},
+	"reactor": {"tex": "reac", "road": 4.8, "walk": 7.2, "big": ["env_reac_hall", "env_reac_tower", "env_reac_pylon"], "big_x": 18.0, "lot": 20.0,
+		"mid": ["env_reac_pipes", "env_reac_loader", "env_reac_pipes"], "mid_n": 0.7,
+		"lane": [["env_reac_loader", 1.3, 1.0, false], ["env_barricade", 1.3, 0.8, true], ["env_lock_fence", 1.2, 0.5, true], ["env_reac_pipes", 1.4, 0.9, true]],
+		"dash": false, "scorch": 22, "glow": 0, "patch": 36},
+	"hive": {"tex": "hive", "road": 4.4, "walk": 6.4, "big": ["env_hive_ruin", "env_hive_spire", "env_hive_ruin", "env_hive_spire"], "big_x": 15.0, "lot": 16.0,
+		"mid": ["env_hive_tendril", "env_hive_bones", "env_hive_pod"], "mid_n": 0.85,
+		"lane": [["env_hive_bones", 1.1, 0.8, true], ["env_hive_tendril", 0.7, 0.8, true], ["env_car_sedan", 1.2, 1.0, false]],
+		"dash": false, "scorch": 14, "glow": 0, "patch": 90},
 }
 
 

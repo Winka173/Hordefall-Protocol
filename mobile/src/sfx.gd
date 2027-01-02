@@ -5,7 +5,7 @@ extends Node
 const MAP := {
 	"shot_smg": "gun_smg", "shot_shotgun": "gun_shotgun", "shot_rifle": "gun_rifle", "shot_launcher": "gun_launcher",
 	"shot_flamethrower": "flame", "shot_sniper": "gun_sniper", "shot_tesla": "gun_energy", "shot_cryo": "gun_cryo",
-	"shot_minigun": "gun_heavy", "shot_bow": "gun_bow", "swap": "dash", "zed_die": "die",
+	"shot_minigun": "gun_heavy", "shot_bow": "gun_bow", "shot_nailgun": "gun_rifle", "shot_sawgun": "gun_launcher", "shot_railgun": "gun_energy", "shot_acid": "gun_cryo", "swap": "dash", "zed_die": "die",
 	"react_overload": "re_overload", "react_steam": "re_steam", "react_chemical": "re_chem", "react_shatter": "re_shatter",
 	"react_liveacid": "re_live", "react_brittle": "re_brittle", "ult": "pw_power", "coin": "pw_coin", "heli": "rotor",
 	"alpha_roar": "voice_mutant", "interrupt": "crit", "star": "find", "ui_tap": "click", "levelup": "pw_heal",

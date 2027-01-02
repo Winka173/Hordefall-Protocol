@@ -61,9 +61,21 @@ const HEROES := [
 	{"id": "necromancer", "vi": "Chiêu Hồn", "en": "Soul Caller", "col": Color("a56be0"), "swap": "raise", "unlock": 70,
 		"hp": 100, "spd": 5.3, "ult": "Quân Đoàn Xác Sống", "ult_en": "Legion of the Dead",
 		"swap_vi": "Dựng zombie vừa hạ thành tay sai", "swap_en": "Raises the last kills as minions", "h": 1.72},
+	{"id": "chemist", "vi": "Nhà Hóa Học", "en": "Chemist", "col": Color("b9e34f"), "swap": "flask", "unlock": 15,
+		"hp": 100, "spd": 5.4, "ult": "Phản Ứng Dây Chuyền", "ult_en": "Chain Reaction",
+		"swap_vi": "Ném bình mang hệ của súng vừa cất", "swap_en": "Throws a flask of the stowed element", "h": 1.7},
+	{"id": "pilot", "vi": "Phi Công", "en": "Pilot", "col": Color("8fb35a"), "swap": "flare", "unlock": 25,
+		"hp": 110, "spd": 5.3, "ult": "Yểm Trợ Trên Không", "ult_en": "Air Support",
+		"swap_vi": "Pháo hiệu: vùng đó dính hệ rồi bị dội bom", "swap_en": "A flare: the spot is marked, then bombed", "h": 1.8},
+	{"id": "courier", "vi": "Người Đưa Tin", "en": "Courier", "col": Color("ffe44d"), "swap": "slide", "unlock": 45,
+		"hp": 90, "spd": 6.2, "ult": "Giờ Chết", "ult_en": "Dead Time",
+		"swap_vi": "Trượt dài, để lại vệt mang hệ vừa cất", "swap_en": "A long slide that leaves a trail of the stowed element", "h": 1.68},
+	{"id": "firefighter", "vi": "Lính Cứu Hỏa", "en": "Firefighter", "col": Color("d9b380"), "swap": "foam", "unlock": 50,
+		"hp": 165, "spd": 4.8, "ult": "Vòi Rồng", "ult_en": "Water Cannon",
+		"swap_vi": "Phun bọt: dập vũng của địch, làm chậm zombie", "swap_en": "Foam: puts out enemy pools and slows the infected", "h": 1.9},
 ]
 
-# kind: bullet, shell (pellets), arc (lobbed, bursts), stream (cone), beam (chain lightning), arrow (returns)
+# kind: bullet, shell (pellets), arc (lobbed, bursts), stream (cone), beam (chain lightning), arrow (returns), rail (a line through everything)
 const GUNS := [
 	{"id": "smg", "vi": "Tiểu Liên Đôi", "en": "Twin SMGs", "role_vi": "Bắn nhanh, phủ hệ lên nhiều con", "role_en": "Fast, spreads an element wide",
 		"unlock": 0, "innate": -1, "kind": "bullet", "dmg": 6.0, "rate": 13.0, "mag": 56, "reload": 1.5, "range": 10.5, "spread": 7.0, "speed": 40.0, "pellets": 1, "dual": true, "len": 0.62, "knock": 0.2},
@@ -85,6 +97,14 @@ const GUNS := [
 		"unlock": 55, "innate": -1, "kind": "bullet", "dmg": 8.0, "rate": 7.0, "mag": 220, "reload": 3.0, "range": 12.0, "spread": 5.0, "speed": 46.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 0.3, "ramp": 3.0},
 	{"id": "bow", "vi": "Cung Thu Hồi", "en": "Recall Bow", "role_vi": "Tên bay về trúng lần nữa", "role_en": "Arrows fly back and hit again",
 		"unlock": 65, "innate": -1, "kind": "arrow", "dmg": 42.0, "rate": 1.7, "mag": 12, "reload": 1.6, "range": 14.0, "spread": 0.0, "speed": 34.0, "pellets": 1, "dual": false, "len": 1.1, "knock": 0.8, "pierce": 3},
+	{"id": "nailgun", "vi": "Súng Bắn Đinh", "en": "Nail Gun", "role_vi": "Ghim địch lại; đổi súng thì mọi đinh nổ", "role_en": "Pins them down; a swap blows every nail",
+		"unlock": 12, "innate": -1, "kind": "bullet", "dmg": 11.0, "rate": 5.5, "mag": 24, "reload": 1.6, "range": 11.5, "spread": 3.0, "speed": 44.0, "pellets": 1, "dual": false, "len": 0.95, "knock": 0.1, "pin": true},
+	{"id": "acid", "vi": "Súng Phun Axit", "en": "Acid Sprayer", "role_vi": "Dòng axit để lại vũng, hệ axit có sẵn", "role_en": "A stream that leaves pools, built-in acid",
+		"unlock": 45, "innate": 3, "kind": "stream", "dmg": 3.5, "rate": 17.0, "mag": 105, "reload": 2.2, "range": 7.2, "spread": 20.0, "speed": 17.0, "pellets": 1, "dual": false, "len": 1.05, "knock": 0.0, "puddle": true},
+	{"id": "sawgun", "vi": "Súng Cưa Đĩa", "en": "Saw Launcher", "role_vi": "Lưỡi cưa nảy giữa hai mép đường, càng nảy càng mạnh", "role_en": "Blades bounce between the kerbs and hit harder each time",
+		"unlock": 50, "innate": -1, "kind": "bullet", "dmg": 34.0, "rate": 1.5, "mag": 8, "reload": 2.1, "range": 26.0, "spread": 0.0, "speed": 19.0, "pellets": 1, "dual": false, "len": 1.0, "knock": 0.6, "pierce": 6, "saw": true},
+	{"id": "railgun", "vi": "Pháo Ray", "en": "Railgun", "role_vi": "Tích điện khi không bắn, một phát xuyên cả làn", "role_en": "Charges while it is not firing; one shot goes through the whole lane",
+		"unlock": 75, "innate": -1, "kind": "rail", "dmg": 52.0, "rate": 0.7, "mag": 6, "reload": 2.4, "range": 22.0, "spread": 0.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.45, "knock": 1.0, "charge": 4.0},
 ]
 
 # anim: walk clip, speed of the clip at scale 1 (m/s the feet cover), lib
@@ -112,7 +132,32 @@ const ZEDS := {
 	"plaguelord": {"vi": "Chúa Dịch Bệnh", "en": "The Plague Lord", "model": "alpha_plaguelord", "hp": 6200.0, "spd": 1.3, "dmg": 17.0, "walk": "heavy", "r": 1.6, "h": 4.0, "xp": 200, "big": true, "alpha": true, "el": ACID, "sig": "cloud"},
 	"brute": {"vi": "Thợ Đập Công Trường", "en": "Site Brute", "model": "zed_brute", "hp": 900.0, "spd": 1.7, "dmg": 18.0, "walk": "heavy", "r": 0.85, "h": 2.5, "xp": 25, "big": true},
 	"colossus": {"vi": "Khổng Thú", "en": "The Colossus", "model": "alpha_colossus", "hp": 4800.0, "spd": 1.5, "dmg": 16.5, "walk": "heavy", "r": 1.5, "h": 4.2, "xp": 200, "big": true, "alpha": true, "el": ACID},
+	# the weekly boss: takes another element at each third of its health (its move and its weak point change with it)
+	"zero": {"vi": "Bệnh Nhân Số 0", "en": "Patient Zero", "model": "alpha_zero", "hp": 2400.0, "spd": 1.6, "dmg": 14.5, "walk": "heavy", "r": 1.4, "h": 4.0, "xp": 200, "big": true, "alpha": true, "el": FIRE, "sig": "blaze", "shift": true},
+	# the boss of endless: gets back up once, and knows one more move each time it returns
+	"deathless": {"vi": "Kẻ Không Chết", "en": "The Deathless", "model": "alpha_deathless", "hp": 1800.0, "spd": 1.8, "dmg": 16.0, "walk": "heavy", "r": 1.4, "h": 4.0, "xp": 200, "big": true, "alpha": true, "cleave": true, "undying": true},
+	# region 6
+	"leaker": {"vi": "Kẻ Rò Xăng", "en": "Leaker", "model": "zed_leaker", "hp": 55.0, "spd": 1.5, "dmg": 9.0, "walk": "walk", "r": 0.42, "h": 1.8, "xp": 3, "el": FIRE, "fuel": true},
+	"welder": {"vi": "Thợ Hàn", "en": "Welder", "model": "zed_welder", "hp": 80.0, "spd": 1.3, "dmg": 12.0, "walk": "walk", "r": 0.45, "h": 1.85, "xp": 4, "el": FIRE, "torch": true},
+	"gasking": {"vi": "Vua Xăng", "en": "The Gas King", "model": "alpha_gasking", "hp": 6600.0, "spd": 1.5, "dmg": 17.5, "walk": "heavy", "r": 1.5, "h": 4.1, "xp": 200, "big": true, "alpha": true, "el": FIRE, "sig": "fuel"},
+	# region 7
+	"glow": {"vi": "Kẻ Nhiễm Xạ", "en": "Irradiated", "model": "zed_glow", "hp": 70.0, "spd": 1.3, "dmg": 9.0, "walk": "stagger", "r": 0.45, "h": 1.85, "xp": 4, "aura": true},
+	"conductor": {"vi": "Xác Dẫn Điện", "en": "Conductor", "model": "zed_conductor", "hp": 75.0, "spd": 1.4, "dmg": 9.0, "walk": "unsteady", "r": 0.4, "h": 2.0, "xp": 4, "el": ELEC, "tether": true},
+	"storm": {"vi": "Lõi Bão", "en": "The Storm Core", "model": "alpha_storm", "hp": 11000.0, "spd": 1.6, "dmg": 17.5, "walk": "heavy", "r": 1.5, "h": 4.1, "xp": 200, "big": true, "alpha": true, "el": ELEC, "sig": "grid"},
+	# region 8
+	"hatchling": {"vi": "Ấu Trùng", "en": "Hatchling", "model": "zed_hatchling", "hp": 12.0, "spd": 3.3, "dmg": 5.0, "walk": "run", "r": 0.28, "h": 1.1, "xp": 1, "pack": 6},
+	"brood": {"vi": "Kẻ Ấp Trứng", "en": "Brood Carrier", "model": "zed_brood", "hp": 160.0, "spd": 1.0, "dmg": 12.0, "walk": "stagger", "r": 0.65, "h": 1.8, "xp": 5, "brood": true},
+	"omega": {"vi": "Mẹ Tổ Omega", "en": "Omega, the Hive Mother", "model": "alpha_omega", "hp": 4600.0, "spd": 1.6, "dmg": 16.5, "walk": "heavy", "r": 1.6, "h": 4.3, "xp": 300, "big": true, "alpha": true, "el": FIRE, "sig": "blaze", "shift": true, "hatch": true},
+	# met in several regions
+	"mender": {"vi": "Kẻ Chữa Thương", "en": "Mender", "model": "zed_mender", "hp": 60.0, "spd": 1.4, "dmg": 7.0, "walk": "walk", "r": 0.4, "h": 1.8, "xp": 4, "mend": true},
+	"marksman": {"vi": "Xạ Thủ Xác", "en": "Dead Marksman", "model": "zed_marksman", "hp": 45.0, "spd": 1.3, "dmg": 14.0, "walk": "walk", "r": 0.4, "h": 1.8, "xp": 4, "shoot": true},
+	# the big elite of regions 6 to 8: two of them, one bar of health
+	"twin_fire": {"vi": "Song Sinh", "en": "The Twins", "model": "alpha_twin_fire", "hp": 1500.0, "spd": 1.9, "dmg": 16.0, "walk": "heavy", "r": 1.0, "h": 3.0, "xp": 100, "big": true, "el": FIRE, "twin": "twin_ice", "size": 1.25},
+	"twin_ice": {"vi": "Song Sinh", "en": "The Twins", "model": "alpha_twin_ice", "hp": 1500.0, "spd": 1.6, "dmg": 16.0, "walk": "heavy", "r": 1.0, "h": 3.0, "xp": 100, "big": true, "el": ICE, "twin": "twin_fire", "size": 1.25},
 }
+
+## The big move that goes with each element (fire, shock, ice, acid).
+const SIG_OF := ["blaze", "bars", "spikes", "cloud"]
 
 const REGIONS := [
 	{"id": "suburb", "name": "Dead Suburb", "vi": "Ngoại Ô Chết", "el": ACID, "alpha": "colossus", "rule_vi": "Không có luật riêng", "rule_en": "No special rule", "sky": Color("f4b27a"), "zeds": ["walker", "walker_f", "runner", "dragger", "bloater", "spitter", "riot", "screamer"],
@@ -120,14 +165,17 @@ const REGIONS := [
 	{"id": "mall", "name": "Dead Mall", "vi": "Thương Xá Chết", "el": FIRE, "alpha": "butcher", "rule_vi": "Mất điện từng khu, đạn lửa soi sáng", "rule_en": "Blackouts; fire rounds light the way", "sky": Color("e08a5a"), "zeds": ["walker", "walker_f", "runner", "burner", "riot", "leaper", "bloater"],
 		"mix": [["runner", 0, 0.15, 0], ["burner", 0, 0.12, 6], ["riot", 1, 0.06, 3], ["leaper", 2, 0.08, 3], ["bloater", 5, 0.05, 0]]},
 	{"id": "lockdown", "name": "Lockdown", "vi": "Khu Phong Tỏa", "el": ELEC, "alpha": "warden", "rule_vi": "Cửa song sắt đóng mở theo nhịp", "rule_en": "Gates open and close on a beat", "sky": Color("8fb4d9"), "zeds": ["walker", "walker_f", "runner", "dragger", "armored", "charger", "sparky"],
-		"mix": [["runner", 0, 0.12, 0], ["dragger", 1, 0.10, 0], ["armored", 0, 0.06, 3], ["charger", 2, 0.05, 2], ["sparky", 3, 0.05, 2]]},
+		"mix": [["runner", 0, 0.12, 0], ["dragger", 1, 0.10, 0], ["armored", 0, 0.06, 3], ["charger", 2, 0.05, 2], ["sparky", 3, 0.05, 2], ["marksman", 6, 0.03, 2]]},
 	{"id": "silence", "name": "White Silence", "vi": "Lặng Trắng", "el": ICE, "alpha": "iceking", "rule_vi": "Đứng yên lâu bị cóng", "rule_en": "Stand still too long and you freeze", "sky": Color("cfe6f5"), "zeds": ["walker", "walker_f", "runner", "dragger", "frostspit", "iceshell", "burrower"],
-		"mix": [["runner", 0, 0.12, 0], ["frostspit", 0, 0.06, 3], ["iceshell", 1, 0.07, 4], ["burrower", 2, 0.07, 3], ["dragger", 3, 0.08, 0]]},
+		"mix": [["runner", 0, 0.12, 0], ["frostspit", 0, 0.06, 3], ["iceshell", 1, 0.07, 4], ["burrower", 2, 0.07, 3], ["dragger", 3, 0.08, 0], ["marksman", 4, 0.03, 2]]},
 	{"id": "marsh", "name": "Toxic Marsh", "vi": "Đầm Độc", "el": ACID, "alpha": "plaguelord", "rule_vi": "Vũng độc lan dần", "rule_en": "Toxic pools spread", "sky": Color("a9c26a"), "zeds": ["walker", "walker_f", "runner", "bloater", "spitter", "plague", "screamer", "riot"],
-		"mix": [["runner", 0, 0.14, 0], ["bloater", 0, 0.10, 0], ["spitter", 0, 0.06, 3], ["plague", 1, 0.07, 3], ["screamer", 3, 0.03, 1], ["riot", 5, 0.04, 2]]},
-	{"id": "fill", "name": "Last Fill", "vi": "Trạm Xăng Cuối", "el": FIRE, "alpha": "gasking", "rule_vi": "Xe bồn nổ dây chuyền", "rule_en": "Tankers chain-explode", "sky": Color("f09a4a"), "zeds": [], "mix": []},
-	{"id": "reactor", "name": "Reactor Zero", "vi": "Lò Số Không", "el": ELEC, "alpha": "storm", "rule_vi": "Sàn phóng điện theo nhịp", "rule_en": "Floors discharge on a beat", "sky": Color("7aa0e0"), "zeds": [], "mix": []},
-	{"id": "hive", "name": "Hive Territory", "vi": "Lãnh Địa Tổ", "el": -1, "alpha": "omega", "rule_vi": "Tường thịt khép dần lối đi", "rule_en": "Flesh walls close the paths", "sky": Color("c06a8a"), "zeds": [], "mix": []},
+		"mix": [["runner", 0, 0.14, 0], ["bloater", 0, 0.10, 0], ["spitter", 0, 0.06, 3], ["plague", 1, 0.07, 3], ["screamer", 3, 0.03, 1], ["riot", 5, 0.04, 2], ["mender", 2, 0.04, 2], ["marksman", 6, 0.03, 2]]},
+	{"id": "fill", "name": "Last Fill", "vi": "Trạm Xăng Cuối", "el": FIRE, "alpha": "gasking", "rule_vi": "Xe bồn nổ dây chuyền", "rule_en": "Tankers chain-explode", "sky": Color("f09a4a"), "zeds": ["walker", "walker_f", "runner", "burner", "leaker", "welder", "charger", "marksman"],
+		"mix": [["runner", 0, 0.13, 0], ["leaker", 0, 0.10, 5], ["burner", 1, 0.08, 5], ["welder", 2, 0.06, 3], ["marksman", 3, 0.04, 2], ["charger", 5, 0.04, 2]]},
+	{"id": "reactor", "name": "Reactor Zero", "vi": "Lò Số Không", "el": ELEC, "alpha": "storm", "rule_vi": "Sàn phóng điện theo nhịp", "rule_en": "Floors discharge on a beat", "sky": Color("7aa0e0"), "zeds": ["walker", "walker_f", "runner", "sparky", "glow", "conductor", "armored", "mender"],
+		"mix": [["runner", 0, 0.12, 0], ["glow", 0, 0.06, 3], ["conductor", 1, 0.07, 4], ["sparky", 2, 0.05, 3], ["mender", 3, 0.04, 2], ["armored", 5, 0.05, 3]]},
+	{"id": "hive", "name": "Hive Territory", "vi": "Lãnh Địa Tổ", "el": -1, "alpha": "omega", "rule_vi": "Tường thịt khép dần lối đi", "rule_en": "Flesh walls close the paths", "sky": Color("c06a8a"), "zeds": ["walker", "walker_f", "runner", "hatchling", "brood", "plague", "leaper", "mender", "marksman"],
+		"mix": [["hatchling", 0, 0.14, 18], ["runner", 0, 0.10, 0], ["brood", 1, 0.05, 2], ["leaper", 2, 0.07, 3], ["plague", 3, 0.05, 3], ["mender", 4, 0.04, 2], ["marksman", 6, 0.03, 2]]},
 ]
 
 # the ten-stage rhythm of a region
@@ -143,8 +191,8 @@ const MISSIONS := [
 	{"id": "swarm", "vi": "Bầy tràn", "en": "Swarm"},
 	{"id": "alpha", "vi": "Alpha", "en": "Alpha"},
 ]
-const LAUNCH_REGIONS := 5
-const BUILT_STAGES := 50     # stages that have their ground and cast today
+const LAUNCH_REGIONS := 8
+const BUILT_STAGES := 80     # stages that have their ground and cast today
 
 
 func hero(id: String) -> Dictionary:
@@ -172,6 +220,12 @@ func stage(n: int) -> Dictionary:
 	var m: Dictionary = MISSIONS[i]
 	if m.id == "generator" and r % 2 == 1:
 		m = {"id": "hunt", "vi": "Săn mục tiêu", "en": "Hunt the carriers"}
+	if REGIONS[r].id == "fill" and m.id == "hold":
+		m = {"id": "pump", "vi": "Giữ xe bồn", "en": "Guard the tanker"}
+	elif REGIONS[r].id == "reactor" and m.id == "generator":
+		m = {"id": "cores", "vi": "Tắt lõi lò", "en": "Shut the cores"}
+	elif REGIONS[r].id == "hive" and m.id == "hunt":
+		m = {"id": "nests", "vi": "Đốt ổ kén", "en": "Burn the nests"}
 	return {"n": n, "region": r, "index": i, "mission": m.id, "vi": m.vi, "en": m.en,
 		"power": 1.0 + (n - 1) * 0.11, "time": 300.0 if m.id == "alpha" else 180.0,
 		"kills": 40 + i * 6 + r * 8}
@@ -251,6 +305,10 @@ const ULT_BRANCH := {
 	"ghost": [["Để lại thêm một mồi nhử", "Leaves one more decoy"], ["Sát thương +45% khi chiêu chạy", "Damage +45% while it runs"]],
 	"demolitionist": [["Bom rơi xa và nhiều hơn", "More bombs, over a wider field"], ["Mỗi quả nổ hai lần", "Every bomb goes off twice"]],
 	"necromancer": [["Thêm 4 tay sai", "Four more minions"], ["Trói trùm 3 giây", "Binds a boss for 3 seconds"]],
+	"chemist": [["Phản ứng mạnh hơn 50% khi chiêu chạy", "Reactions 50% stronger while it runs"], ["Mỗi lần đổi súng ném hai bình", "Every swap throws two flasks"]],
+	"pilot": [["Trực thăng bay thêm một lượt", "The helicopter makes a second pass"], ["Bom để lại lửa cháy 4 giây", "The bombs leave fire for 4 seconds"]],
+	"courier": [["Chiêu kéo dài thêm 3 giây", "It lasts 3 seconds longer"], ["3 giây đầu không thể bị thương", "No damage for the first 3 seconds"]],
+	"firefighter": [["Vòi rồng hồi 25% máu", "The cannon heals 25%"], ["Địch bị đẩy đóng băng 2 giây", "What it pushes freezes for 2 seconds"]],
 }
 
 # a gun of the Gold tier is alive: one of two hungers
@@ -311,6 +369,20 @@ const NOTES := {
 	"warden": ["Alpha của Khu Phong Tỏa. Ba hàng sét lần lượt giáng ngang đường.", "Alpha of the Lockdown. Three rows of lightning fall across the road in turn."],
 	"iceking": ["Alpha của Lặng Trắng. Ba đường gai băng tỏa ra từ nó.", "Alpha of the White Silence. Three lines of ice spikes run out from it."],
 	"plaguelord": ["Alpha của Đầm Độc. Rải cả một bãi dịch và gọi xác bò ra.", "Alpha of the Toxic Marsh. Lays a field of plague and calls things out of it."],
+	"zero": ["Trùm tuần. Cứ mất một phần ba máu là đổi hệ: đòn lớn và điểm yếu đổi theo, nên phải đổi súng.", "The weekly boss. Every third of its health it takes another element: its big move and its weak point change, so swap guns."],
+	"deathless": ["Trùm của Vô tận. Ngã một lần rồi đứng dậy với 40% máu. Mỗi lần quay lại biết thêm một đòn của các Alpha.", "The boss of Endless. Falls once, then gets back up at 40% health. Each return it knows one more Alpha move."],
+	"leaker": ["Để lại vệt xăng. Bắn lửa vào là cả vệt cháy, đốt luôn bầy đứng trên. Đừng đứng trên vệt.", "Leaves a trail of fuel. Fire lights the whole trail under the pack. Keep off it."],
+	"welder": ["Phun nón lửa tầm ngắn, có vòng báo trước. Giữ khoảng cách.", "A short cone of fire with a warning. Keep your distance."],
+	"glow": ["Vầng sáng làm bầy xung quanh nhanh hơn. Hạ nó trước.", "Its glow speeds up the pack around it. Kill it first."],
+	"conductor": ["Hai con nối nhau bằng dây điện chắn ngang đường. Hạ một con là đứt.", "Two of them link with a live wire across the road. Kill one and it breaks."],
+	"hatchling": ["Nhỏ, nhanh, tràn ra từng bầy. Đạn lan và nổ dọn sạch nhanh nhất.", "Small, fast, in packs. Spread and blasts clear them quickest."],
+	"brood": ["Đẻ kén. Kén nở thành Ấu Trùng nếu không phá kịp.", "Lays pods. A pod hatches into Hatchlings unless you break it in time."],
+	"mender": ["Hồi máu cho con bị thương nặng nhất gần nó bằng một tia hồng.", "Heals the most wounded one near it with a pink beam."],
+	"marksman": ["Đứng xa, ngắm một đường đỏ rồi bắn. Bước ngang khỏi đường ngắm.", "Stands far off, aims a red line, then fires. Step out of the line."],
+	"gasking": ["Alpha của Trạm Xăng Cuối. Phun vệt xăng rồi châm lửa, kích nổ xe bồn gần đó.", "Alpha of the Last Fill. Sprays a line of fuel, lights it and sets off the tankers nearby."],
+	"storm": ["Alpha của Lò Số Không. Sàn phóng điện theo ô, rồi hút bạn về phía nó.", "Alpha of Reactor Zero. The floor discharges in squares, then it pulls you in."],
+	"omega": ["Trùm cuối. Đổi hệ theo từng phần ba máu, dùng đòn của mọi Alpha và đẻ Ấu Trùng.", "The last boss. Another element each third of its health, every Alpha's move, and Hatchlings."],
+	"twin_fire": ["Song Sinh chung một thanh máu. Hạ một con mà để con kia sống quá 7 giây thì nó đứng dậy.", "The Twins share one bar. Drop one and leave the other alive for 7 seconds, and it gets back up."],
 }
 
 

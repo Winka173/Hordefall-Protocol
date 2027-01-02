@@ -23,6 +23,7 @@ class GunRt:
 	var branch := -1    # a living gun: 0 ravenous, 1 symbiote
 	var mut := -1       # a mutation picked up in this stage
 	var fresh := 0      # shots left of the boost after a swap
+	var charge := 0.0   # a railgun fills while it is not firing
 
 class Zed:
 	var kind: String
@@ -63,6 +64,11 @@ class Zed:
 	var charging := false
 	var hit_once := false
 	var phase := 0
+	var revived := false      # the Deathless has already got back up
+	var nails := 0            # nails waiting for the swap
+	var pool_t := -9.0        # when a pool last hurt it (big ones take one pool at a time)
+	var lay := 0.0            # time to the next thing it does by itself (heal, lay, aim)
+	var learned: Array = []   # big moves the Deathless has picked up
 	var perk := ""
 	var shield := false
 	var haste := 0.0
@@ -95,6 +101,8 @@ class Shot:
 	var node: Node3D
 	var enemy := false
 	var w := 0.09
+	var pin := false    # a nail: stays in the body until the next swap
+	var saw := false    # a blade: bounces off the kerbs
 
 var stage: Dictionary
 var arena: Arena
@@ -122,6 +130,22 @@ var e_dmg := 1.0
 var wave_lv := 0
 var boss_at := 75.0
 var n_boss := 0
+var foam_p := Vector2.ZERO        # the firefighter's foam
+var foam_t := 0.0
+var strafes: Array = []           # the pilot's helicopter passes
+var cannon_t := 0.0
+var fuel: Array = []              # puddles of fuel that wait for a flame
+var pull_t := 0.0                 # the Storm Core drags the hero in
+var tether_cd := 0.0
+var core_t := 0.0                 # reactor: time since the first core
+var tank_hp := 100.0              # the tanker being filled
+var tank_node: Node3D
+var twin_wait := 0.0              # one twin is down: time left to drop the other
+var twin_down: Dictionary = {}
+var rule_n := 0
+var squeeze := 0.0                # hive: how far the flesh walls have closed in
+var _reacts_seen := -1
+var wall_nodes: Array = []
 var carrier_at := 22.0
 var mark_time := D.MARK_TIME
 var c_med := 1.0
@@ -269,7 +293,8 @@ func _add_rule(id: String) -> void:
 func _ready() -> void:
 	rng.seed = stage.n * 7919 + 13
 	var length: float = {"kill": 80.0, "swarm": 66.0, "hold": 56.0, "generator": 128.0, "escort": 168.0, "elite": 64.0,
-		"rescue": 136.0, "flee": 196.0, "bomb": 100.0, "alpha": 58.0, "endless": 66.0, "hunt": 170.0}[stage.mission]
+		"rescue": 136.0, "flee": 196.0, "bomb": 100.0, "alpha": 58.0, "endless": 66.0, "hunt": 170.0,
+		"pump": 56.0, "cores": 124.0, "nests": 136.0}[stage.mission]
 	arena = Arena.new()
 	add_child(arena)
 	arena.setup(stage.region, length, stage.n * 31 + 5)
@@ -323,6 +348,8 @@ func _make_hero() -> void:
 	elif hdef.id == "ghost" and ub == 2:
 		ult_dmg = 1.25 * 1.45
 	elif hdef.id == "sniper" and ub == 2:
+		ult_len += 3.0
+	elif hdef.id == "courier" and ub == 1:
 		ult_len += 3.0
 	hp = max_hp
 	hero = Rig.make(G.hero_model(hdef.id), "hero", true, "chars", true)
@@ -417,6 +444,12 @@ func swap() -> void:
 				hurt(z, 22.0 * hpower, guns[cur].el, (z.pos - hpos).normalized(), true)
 	Sfx.play("swap", -2.0)
 	var golden := ult >= ult_need
+	if from.def.has("pin"):
+		for z in zeds:
+			if z.state != 3 and z.nails > 0:
+				var nn := z.nails
+				z.nails = 0
+				_blast(z.pos, 1.6, from.def.dmg * from.power * 0.9 * nn, from.el, false)
 	_swap_skill(from)
 	if golden:
 		_ultimate()
@@ -468,6 +501,43 @@ func _swap_skill(from: GunRt) -> void:
 				var mp := hpos + Vector2(cos(a), sin(a)) * rng.randf_range(1.2, 2.6)
 				mines.append({"p": mp, "t": 12.0, "el": from.el})
 				fx.zone(v3(mp), 0.5, Color(1.0, 0.45, 0.1, 0.9), 12.0)
+		"flask":
+			# a flask of the stowed element: a blast, then a pool that keeps marking
+			var fel: int = from.el if from.el >= 0 else D.FIRE
+			var tz := _nearest_enemy(hpos, 11.0)
+			for k in (2 if ub == 2 else 1):
+				var tp: Vector2 = (tz.pos if tz else hpos + Vector2(sin(hface), cos(hface)) * 5.0) + Vector2(k * 2.2, k * 0.8)
+				mines.append({"p": tp, "t": 0.35 + k * 0.2, "el": fel, "bomb": true})
+				fx.telegraph(v3(tp), 2.4, Color(el_col(fel), 0.7), 0.35 + k * 0.2)
+				pools.append({"p": tp, "r": 2.2, "t": -(0.4 + k * 0.2), "dps": 16.0 * hpower, "el": fel, "tick": 0.0, "life": 3.0})
+		"flare":
+			# a flare marks a spot with the stowed element, then three bombs fall on it
+			var fel: int = from.el if from.el >= 0 else D.FIRE
+			var tz := _nearest_enemy(hpos, 12.0)
+			var tp: Vector2 = tz.pos if tz else hpos + Vector2(sin(hface), cos(hface)) * 6.0
+			fx.zone(v3(tp), 3.2, Color(1.0, 0.3, 0.2, 0.8), 1.1)
+			fx.telegraph(v3(tp), 3.2, Color(1.0, 0.3, 0.2), 1.1)
+			fx.tracer(p3 + Vector3(0, 1.4, 0), v3(tp) + Vector3(0, 6.0, 0), Color(1.0, 0.4, 0.3), 0.12)
+			for z in zeds:
+				if z.state != 3 and not z.ally and z.pos.distance_to(tp) < 3.2 + z.r:
+					_mark(z, fel, 20.0 * hpower)
+			for k in 3:
+				mines.append({"p": tp + Vector2((k - 1) * 1.8, 0), "t": 1.1 + k * 0.12, "el": -1, "bomb": true})
+		"slide":
+			# a long slide; the way it came is left burning, frozen, live or eaten by acid
+			var fel: int = from.el if from.el >= 0 else D.FIRE
+			dash_dir = drag.normalized() if drag.length() > 0.2 else Vector2(sin(hface), cos(hface))
+			dash_t = 0.42
+			invuln = maxf(invuln, 0.55)
+			hero.play("roll", 0.05, 2.0, true)
+			for k in 5:
+				pools.append({"p": hpos + dash_dir * (1.0 + k * 1.45), "r": 1.3, "t": -(0.05 + k * 0.07), "dps": 20.0 * hpower, "el": fel, "tick": 0.0, "life": 3.2})
+		"foam":
+			# foam: what the infected left on the ground goes out, and they wade through it slowly
+			foam_p = hpos
+			foam_t = 4.0
+			fx.ring(p3, 4.4, Color(0.92, 0.96, 1.0), 0.4)
+			fx.zone(p3, 4.4, Color(0.9, 0.95, 1.0, 0.55), 4.0)
 		"raise":
 			var n := 0
 			for z in zeds:
@@ -501,6 +571,29 @@ func _ultimate() -> void:
 				_spawn("walker", hpos + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)), false, true)
 		"ghost":
 			invuln = 3.0
+		"chemist":
+			# every marked body in sight reacts at once; the rest take the element in hand
+			for z in zeds:
+				if z.state != 3 and not z.ally and z.pos.distance_to(hpos) < 18.0:
+					if z.mark >= 0:
+						hurt(z, 30.0 * hpower, (z.mark + 1 + rng.randi() % 3) % 4, Vector2.ZERO, true)
+					elif gun().el >= 0:
+						_mark(z, gun().el, 20.0 * hpower)
+		"pilot":
+			for k in (2 if ub == 1 else 1):
+				strafes.append({"x": clampf(hpos.x, -2.0, 2.0), "z": hpos.y + 5.0, "from": hpos.y + 5.0, "t": -0.5 - k * 2.2, "next": hpos.y + 3.0, "node": null})
+			Sfx.play("heli", 0.0)
+		"courier":
+			if ub == 2:
+				invuln = 3.0
+		"firefighter":
+			cannon_t = 0.0
+			if ub == 1:
+				heal(max_hp * 0.25)
+			if ub == 2:
+				for z in zeds:
+					if z.state != 3 and not z.ally and z.pos.distance_to(hpos) < 9.0:
+						z.freeze = maxf(z.freeze, 0.8 if z.boss else 2.0)
 	var blast := 45.0
 	match [hdef.id, ub]:
 		["engineer", 1]:
@@ -661,16 +754,21 @@ func _hero(dt: float) -> void:
 		if temp_gun.temp <= 0.0 or temp_gun.ammo <= 0:
 			_drop_temp()
 			g = gun()
+	_skills(dt)
+	var quick: bool = ult_t > 0.0 and hdef.id == "courier"
+	var rl := dt * (2.0 if quick else 1.0)
 	# the stowed gun reloads on its own and faster than the one in hand
 	for i in guns.size():
 		var q := guns[i]
+		if q.def.has("charge"):
+			q.charge = minf(q.def.charge, q.charge + dt)
 		if q.ammo < q.def.mag and (i != cur or temp_gun != null):
-			q.reload += dt
+			q.reload += rl
 			if q.reload >= q.def.reload * 0.6 * c_reload * (0.5 if q.mut == 2 else 1.0):
 				q.ammo = q.def.mag
 				q.reload = 0.0
 	if g.ammo <= 0 and g.temp <= 0.0:
-		g.reload += dt
+		g.reload += rl
 		if g.reload >= g.def.reload * 1.25 * c_reload * (0.5 if g.mut == 2 else 1.0):
 			g.ammo = g.def.mag
 			g.reload = 0.0
@@ -678,7 +776,7 @@ func _hero(dt: float) -> void:
 	var mv := drag
 	if auto:
 		mv = _pilot()
-	var speed: float = hdef.spd * (1.25 if ult_t > 0.0 and hdef.id == "ghost" else 1.0) * (0.6 if chill_t > 0.0 else 1.0)
+	var speed: float = hdef.spd * (1.25 if ult_t > 0.0 and hdef.id == "ghost" else 1.0) * (1.15 if quick else 1.0) * (0.6 if chill_t > 0.0 else 1.0)
 	chill_t = maxf(0.0, chill_t - dt)
 	if dash_t > 0.0:
 		dash_t -= dt
@@ -686,6 +784,13 @@ func _hero(dt: float) -> void:
 		fx.puff(Fx.K.SMOKE, v3(hpos) + Vector3(0, 0.3, 0), Vector3.ZERO, 0.5, 1.1, 0.3, Color(0.8, 0.75, 0.65, 0.35), 0.0)
 	else:
 		hpos += mv * speed * dt
+	if pull_t > 0.0 and boss and boss.state != 3:
+		pull_t -= dt
+		hpos += (boss.pos - hpos).normalized() * 3.4 * dt     # dragged in: walk against it
+		if rng.randf() < dt * 20.0:
+			fx.bolt(v3(boss.pos) + Vector3(0, 3.0, 0), v3(hpos) + Vector3(0, 1.2, 0), D.EL_COL[D.ELEC], 0.08, 0.1, 0.5)
+	if squeeze > 0.0:
+		hpos.x = clampf(hpos.x, -arena.half_w + squeeze + 0.5, arena.half_w - squeeze - 0.5)
 	hpos = arena.resolve(hpos, 0.42)
 	hpos = _gate_push(hpos, 0.5)
 	# aim
@@ -718,7 +823,7 @@ func _hero(dt: float) -> void:
 	# fire
 	fire_t -= dt
 	if target and g.ammo > 0 and dash_t <= 0.0 and absf(wrapf(want - hface, -PI, PI)) < 0.5:
-		var rate: float = g.def.rate * (1.0 + g.ramp) * (1.35 if ult_t > 0.0 and hdef.id == "striker" else 1.0) * c_rate * (1.3 if g.mut == 0 else 1.0) * (0.7 if still_t > 2.5 else 1.0)
+		var rate: float = g.def.rate * (1.0 + g.ramp) * (1.35 if ult_t > 0.0 and hdef.id == "striker" else 1.0) * (2.0 if quick else 1.0) * c_rate * (1.3 if g.mut == 0 else 1.0) * (0.7 if still_t > 2.5 else 1.0)
 		if g.def.has("ramp"):
 			g.ramp = minf(g.def.ramp, g.ramp + dt * 0.9)
 		var n := 0
@@ -729,6 +834,68 @@ func _hero(dt: float) -> void:
 	else:
 		g.ramp = maxf(0.0, g.ramp - dt * 2.0)
 		fire_t = maxf(fire_t, 0.0)
+
+
+## Skills that last: foam, the helicopter, dead time, the water cannon.
+func _skills(dt: float) -> void:
+	if foam_t > 0.0:
+		foam_t -= dt
+		for q: Dictionary in pools:
+			if q.get("foe", false) and foam_p.distance_to(q.p) < 4.4 + float(q.r) * 0.5:
+				if q.t > 0.0:
+					q.t = 0.001
+				else:
+					q.dps = 0.0      # one still on its way lands as nothing
+					q.r = 0.05
+		for z in zeds:
+			if z.state != 3 and not z.ally and z.pos.distance_to(foam_p) < 4.4:
+				z.slow = maxf(z.slow, 0.4)
+	var i := 0
+	while i < strafes.size():
+		var h: Dictionary = strafes[i]
+		h.t += dt
+		if h.t >= 0.0:
+			if h.node == null and Arena.has_prop("env_helicopter"):
+				h.node = arena.prop("env_helicopter", Vector3(h.x, 9.0, h.z + 4.0), 0.0)
+			h.z -= 24.0 * dt
+			if h.node:
+				h.node.position = Vector3(h.x, 9.0, h.z + 4.0)
+			while float(h.next) > float(h.z):
+				for side: float in [-1.7, 1.7]:
+					var bp := Vector2(h.x + side + rng.randf_range(-0.5, 0.5), h.next)
+					fx.tracer(Vector3(h.x, 8.5, h.z + 4.0), v3(bp), Color(1.0, 0.85, 0.5), 0.1)
+					_blast(bp, 2.3, 62.0 * hpower, gun().el if gun().el >= 0 else D.FIRE, true, 1.5)
+					if ub == 2:
+						pools.append({"p": bp, "r": 1.6, "t": 4.0, "dps": 18.0 * hpower, "el": D.FIRE, "tick": 0.0})
+						fx.zone(v3(bp), 1.6, Color(1.0, 0.45, 0.1, 0.9), 4.0)
+				h.next = float(h.next) - 2.6
+			if float(h.z) < float(h.from) - 34.0:
+				if h.node:
+					h.node.queue_free()
+				strafes.remove_at(i)
+				continue
+		i += 1
+	if ult_t > 0.0 and hdef.id == "courier":
+		for z in zeds:
+			if z.state != 3 and not z.ally:
+				z.slow = maxf(z.slow, 0.3)     # the whole pack wades while the chosen one sprints
+	if ult_t > 0.0 and hdef.id == "firefighter":
+		# the water cannon: everything in front is driven back, again and again
+		cannon_t -= dt
+		var fwd := Vector2(sin(hface), cos(hface))
+		var from3 := v3(hpos) + Vector3(0, 1.2, 0)
+		for k in 2:
+			fx.frost(from3 + v3(fwd) * 0.6, (v3(fwd) * 15.0).rotated(Vector3.UP, rng.randf_range(-0.28, 0.28)), 1.1, 0.55)
+		if cannon_t <= 0.0:
+			cannon_t = 0.22
+			for z in zeds:
+				if z.state == 3 or z.ally:
+					continue
+				var to := z.pos - hpos
+				if to.length() - z.r < 9.0 and absf(wrapf(atan2(to.x, to.y) - hface, -PI, PI)) < 0.6:
+					z.knock += to.normalized() * (1.2 if z.boss else 7.0)
+					hurt(z, 11.0 * hpower, -1, to.normalized(), true)
+					z.stun = maxf(z.stun, 0.25)
 
 
 func _aim_guns(_g: GunRt) -> void:
@@ -767,10 +934,26 @@ func _pick_target(g: GunRt) -> Zed:
 		if s < bs and not arena.blocked(hpos, z.pos):
 			bs = s
 			best = z
+	# a pod or a nest is worth the shots when nothing much is nearer
+	var pd := bs + 1.5
+	var prey: Dictionary = {}
+	for b: Dictionary in barrels:
+		if b.hp > 0.0 and b.has("prey"):
+			var d: float = b.p.distance_to(hpos)
+			if d < rng2 and d < pd and not arena.blocked(hpos, b.p):
+				pd = d
+				prey = b
+	if not prey.is_empty():
+		var zp := Zed.new()
+		zp.pos = prey.p
+		zp.r = 0.6
+		zp.state = 1
+		zp.move = "barrel"
+		return zp
 	if best == null:
 		for b: Dictionary in barrels:
 			# a barrel is worth a shot when a pack stands around it
-			if b.hp > 0.0 and b.p.distance_to(hpos) < rng2 and b.p.distance_to(hpos) > b.r * 0.8 and _count_near(b.p, b.r) >= 3:
+			if b.hp > 0.0 and not b.has("prey") and b.p.distance_to(hpos) < rng2 and b.p.distance_to(hpos) > b.r * 0.8 and _count_near(b.p, b.r) >= 3:
 				var zb := Zed.new()
 				zb.pos = b.p
 				zb.r = 0.6
@@ -791,7 +974,7 @@ func _count_near(p: Vector2, r: float) -> int:
 func _fire(g: GunRt) -> void:
 	g.ammo -= 1
 	var d: Dictionary = g.def
-	hero.hold.kick = minf(1.0, hero.hold.kick + {"bullet": 0.25, "shell": 1.0, "arrow": 1.0, "arc": 0.9, "stream": 0.05, "beam": 0.3}[d.kind] * (2.0 if d.id == "sniper" else 1.0))
+	hero.hold.kick = minf(1.0, hero.hold.kick + {"bullet": 0.25, "shell": 1.0, "arrow": 1.0, "arc": 0.9, "stream": 0.05, "beam": 0.3, "rail": 1.0}[d.kind] * (2.0 if d.id == "sniper" else 1.0))
 	var col := el_col(g.el)
 	var m := muzzle(g, alt)
 	alt += 1
@@ -823,6 +1006,11 @@ func _fire(g: GunRt) -> void:
 				s.col = col
 				s.knock = d.knock
 				s.w = 0.07 if d.kind == "shell" else (0.16 if d.id == "sniper" else 0.1)
+				s.pin = d.has("pin")
+				if d.has("saw"):
+					s.saw = true
+					s.w = 0.3
+					s.life = 3.2
 				if ult_t > 0.0 and ub == 1 and hdef.id == "sniper":
 					s.pierce += 8
 				if first_pierce:
@@ -875,7 +1063,38 @@ func _fire(g: GunRt) -> void:
 			_hit_barrels(hpos + Vector2(dir.x, dir.z) * reach * 0.6, reach * 0.5, dmg, g.el)
 			if alt % 3 == 0:
 				fx.light(m + dir * 2.0, col, 1.6, 0.12, 7.0)
+			if d.has("puddle") and alt % 14 == 0:
+				# what the stream leaves on the ground keeps eating at whatever walks in
+				var pp := hpos + Vector2(dir.x, dir.z).rotated(rng.randf_range(-cone, cone) * 0.5) * reach * rng.randf_range(0.45, 0.95)
+				pools.append({"p": pp, "r": 1.4, "t": 2.8, "dps": dmg * 6.0, "el": g.el, "tick": 0.0})
+				fx.acid_splash(v3(pp), 1.4, 2.8)
 			Sfx.play("shot_" + d.id, -7.0, 1.0, 0.09)
+		"rail":
+			# one line through everything in the lane; the longer it waited, the harder it hits
+			var k: float = 1.0 + minf(g.charge, d.charge) * 0.75
+			g.charge = 0.0
+			var d2 := Vector2(dir.x, dir.z)
+			var a2 := Vector2(m.x, m.z)
+			var b2: Vector2 = a2 + d2 * d.range
+			for z in zeds:
+				if z.state != 3 and not z.ally and _seg_dist(a2, b2, z.pos) < z.r + 0.45:
+					fx.hit(v3(z.pos) + Vector3(0, 1.1, 0), dir, col, 3)
+					z.knock += d2 * d.knock * (0.15 if z.boss or z.elite else 1.0)
+					hurt(z, dmg * k, g.el, d2, false)
+					if g.form == 3:
+						_blast(z.pos, 1.3, dmg * k * 0.35, g.el, false)
+			for b: Dictionary in barrels:
+				if b.hp > 0.0 and _seg_dist(a2, b2, b.p) < 0.9:
+					_hit_barrels(b.p, 0.5, dmg * k, g.el)
+			var end: Vector3 = m + dir * d.range
+			fx.bolt(m, end, col, 0.1 + 0.06 * k, 0.24, 0.04)
+			fx.bolt(m, end, Color(1, 1, 1), 0.05, 0.16, 0.0)
+			fx.muzzle(m, dir, col, 1.2 + 0.3 * k)
+			fx.light(m, col, 2.0 + k, 0.14, 8.0)
+			fx.shake = maxf(fx.shake, 0.12 + 0.06 * k)
+			if k > 3.4:
+				fx.text.emit(m + Vector3(0, 1.2, 0), T.t("ĐẦY ĐIỆN!", "FULL CHARGE!"), col, 40)
+			Sfx.play("shot_railgun", -3.0)
 		"beam":
 			var chain: int = d.chain + (2 if g.form == 0 else 0)
 			var from := m
@@ -935,8 +1154,20 @@ func _shots(dt: float) -> void:
 			var tail := s.pos - s.vel.normalized() * minf(1.6, s.vel.length() * 0.035)
 			fx.tracer(tail, s.pos, s.col, s.w)
 			var p2 := Vector2(s.pos.x, s.pos.z)
+			if s.saw:
+				fx.puff(Fx.K.GLOW, s.pos, Vector3.ZERO, 0.45, 0.2, 0.1, Color(0.9, 0.9, 0.95))
+				if absf(s.pos.x) > arena.half_w - 0.4 and s.vel.x * s.pos.x > 0.0:
+					# off the kerb and back across the road, a little meaner
+					s.vel.x = -s.vel.x
+					s.bounce += 1
+					s.dmg *= 1.3
+					s.pierce = maxi(s.pierce, 4)
+					s.hit.clear()
+					fx.hit(s.pos, Vector3(-signf(s.pos.x), 0, 0), Color(1, 0.85, 0.5), 4)
+					if s.bounce > 5:
+						gone = true
 			if s.enemy:
-				if p2.distance_to(hpos) < 0.6:
+				if _seg_dist(Vector2(s.prev.x, s.prev.z), p2, hpos) < 0.6:
 					hurt_hero(s.dmg, p2 - Vector2(s.vel.x, s.vel.z))
 					gone = true
 			else:
@@ -970,7 +1201,7 @@ func _shots(dt: float) -> void:
 				s.vel = home.normalized() * s.vel.length()
 				if home.length() < 0.8:
 					gone = true
-			if not gone and not s.back and arena.blocked(Vector2(s.prev.x, s.prev.z), p2):
+			if not gone and not s.back and not s.saw and arena.blocked(Vector2(s.prev.x, s.prev.z), p2):
 				fx.hit(s.pos, s.vel.normalized(), Color(1, 0.85, 0.6), 2)
 				gone = true
 		if gone:
@@ -995,6 +1226,13 @@ func _shot_hit(s: Shot, z: Zed) -> void:
 	fx.hit(at, s.vel.normalized(), s.col, 2)
 	z.knock += dir * s.knock * (0.15 if z.boss or z.elite else 1.0)
 	hurt(z, s.dmg, s.el, dir, false)
+	if s.pin and z.state != 3:
+		z.nails = mini(z.nails + 1, 8)
+		z.slow = maxf(z.slow, 0.8)      # nailed to the road for a moment
+	if s.saw and s.bounce == 0 and absf(s.vel.x) < s.vel.length() * 0.4:
+		# the first body turns the blade towards the nearer kerb
+		var sp := s.vel.length()
+		s.vel = Vector3((1.0 if s.pos.x >= 0.0 else -1.0) * 0.72, 0.0, signf(s.vel.z) * 0.69 if s.vel.z != 0.0 else -0.69) * sp
 	match s.form:
 		0:   # bounce: on to the nearest other body
 			if s.bounce < 2:
@@ -1062,6 +1300,10 @@ func _blast(p: Vector2, r: float, dmg: float, el: int, big: bool, knock := 1.0) 
 func hurt(z: Zed, amount: float, el: int, dir: Vector2, silent: bool, mark_chance := 1.0) -> void:
 	if z.state == 3 or z.move == "barrel":
 		return
+	if el == D.FIRE and not fuel.is_empty():
+		_ignite(z.pos)
+	if z.boss and OS.has_environment("HF_BOSS"):
+		print("BOSSHIT %.0f el=%d t=%.1f hp=%.0f/%.0f" % [amount, el, time, z.hp, z.max_hp])
 	var m := 1.0
 	if z.brittle > 0.0:
 		m *= 1.6
@@ -1146,7 +1388,13 @@ func react(z: Zed, key: int, src: float) -> void:
 		heal(max_hp * 0.015)
 	ult = mini(ult_need, ult + 1)
 	var bonus := 1.5 if swap_bonus > 0.0 else 1.0
-	var base := (26.0 + src * 1.1) * hpower * bonus * gun().power * react_mult
+	# what set it off counts for no more than a strong shot of the guns carried:
+	# the pool a reaction leaves must not feed the next reaction with its own damage
+	var cap: float = gun().def.dmg * gun().power
+	for q in guns:
+		cap = maxf(cap, q.def.dmg * q.power)
+	src = minf(src, cap * 1.5)
+	var base := (26.0 + src * 1.1) * hpower * bonus * gun().power * react_mult * (1.5 if ult_t > 0.0 and ub == 1 and hdef.id == "chemist" else 1.0)
 	var p := z.pos
 	var p3 := v3(p)
 	var info: Dictionary = D.REACT[key]
@@ -1227,6 +1475,25 @@ func _interrupt(z: Zed) -> void:
 func _kill(z: Zed, dir: Vector2, el: int) -> void:
 	if z.state == 3:
 		return
+	if z.def.has("undying") and not z.revived and not z.ally:
+		z.revived = true
+		z.hp = z.max_hp * 0.4
+		z.state = 5
+		z.move = "roar"
+		z.move_t = 2.0
+		z.charging = false
+		z.stun = 0.0
+		z.freeze = 0.0
+		z.burn = 0.0
+		z.rig.play("taunt", 0.1, 1.0, true)
+		var up := v3(z.pos)
+		fx.explosion(up, 3.0, Color(1.0, 0.15, 0.1), false)
+		fx.ring(up, 5.0, Color(1.0, 0.15, 0.1), 0.7)
+		fx.text.emit(up + Vector3(0, z.def.h * SC + 1.2, 0), T.t("NÓ ĐỨNG DẬY LẠI!", "IT GETS BACK UP!"), Kit.RED, 64)
+		fx.shake = maxf(fx.shake, 0.7)
+		Sfx.play("alpha_roar", 0.0)
+		_pickup("medkit", z.pos + (hpos - z.pos).normalized() * (z.r + 2.5))
+		return
 	z.state = 3
 	z.t = 0.0
 	z.charging = false
@@ -1305,17 +1572,68 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 		fx.explosion(p3, 4.0, Color(0.8, 1.0, 0.3))
 		_slow = 0.9
 		boss = null
+		twin_wait = 0.0
+		if z.def.has("twin"):
+			for o in zeds:
+				if o != z and o.state != 3 and o.kind == z.def.twin:
+					# one twin down: the other must follow quickly or this one gets back up
+					boss = o
+					twin_wait = 7.0
+					twin_down = {"kind": z.kind, "p": z.pos}
+					_slow = 0.0
+					fx.text.emit(p3 + Vector3(0, 4.2, 0), T.t("HẠ CON KIA TRONG 7 GIÂY!", "DROP THE OTHER ONE IN 7 SECONDS!"), Kit.AMBER, 56)
 
 
 # ------------------------------------------------------------------ infected
+## The element that breaks its moves: one the player owns, never its own.
+func _set_weak(z: Zed) -> void:
+	var own := int(z.def.get("el", D.REGIONS[stage.region].el))
+	var pick: Array = []
+	for e in 4:
+		if e != own and e != z.weak and (e in G.s.elements):
+			pick.append(e)
+	if pick.is_empty():
+		for e in 4:
+			if e != own and (e in G.s.elements):
+				pick.append(e)
+	z.weak = pick[rng.randi() % pick.size()] if not pick.is_empty() else -1
+	z.rig.inst("edge", Color(el_col(z.weak), 0.9))
+
+
+## Patient Zero takes the next element: its big move and its weak point change with it.
+func _shift(z: Zed) -> void:
+	var el := (int(z.def.el) + 1) % 4
+	z.def.el = el
+	z.def.sig = D.SIG_OF[el]
+	_set_weak(z)
+	z.stun = maxf(z.stun, 1.6)    # the change costs it a moment: a window to hit the new weak point
+	var p3 := v3(z.pos)
+	fx.shock(p3, 3.2, D.EL_COL[el])
+	fx.ring(p3, 4.5, D.EL_COL[el], 0.6)
+	fx.zone(p3, z.r + 0.8, Color(D.EL_COL[el], 0.8), 1.6)
+	fx.text.emit(p3 + Vector3(0, z.def.h * SC + 1.2, 0), T.t("ĐỘT BIẾN · HỆ %s", "MUTATION · %s") % el_name(el).to_upper(), D.EL_COL[el], 64)
+	fx.shake = maxf(fx.shake, 0.5)
+	Sfx.play("alpha_roar", -2.0)
+
+
+func el_name(e: int) -> String:
+	return [T.t("Lửa", "Fire"), T.t("Điện", "Shock"), T.t("Băng", "Ice"), T.t("Axit", "Acid")][e]
+
+
 func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := true) -> Zed:
 	var def: Dictionary = D.ZEDS[kind]
 	var z := Zed.new()
 	z.kind = kind
+	if def.has("shift") or def.has("undying"):
+		def = def.duplicate()    # this one changes as the fight goes on
+		if def.has("shift"):
+			def.el = int(opt.get("el0", absi(hash(G.week())) / 7 % 4))
+			def.sig = D.SIG_OF[def.el]
 	z.def = def
 	var big: bool = def.get("big", false)
 	z.rig = Rig.make(def.model, "big" if big else "zed")
-	var s := SC * (1.6 if def.get("alpha", false) else 1.0) * (1.22 if elite else 1.0) * rng.randf_range(0.95, 1.06)
+	var s := SC * (1.6 if def.get("alpha", false) else float(def.get("size", 1.0))) * (1.22 if elite and not def.has("size") else 1.0) * rng.randf_range(0.95, 1.06)
+	z.lay = rng.randf_range(1.5, 4.0)
 	z.rig.scale = Vector3.ONE * s
 	add_child(z.rig)
 	z.pos = at
@@ -1332,13 +1650,7 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 	z.drops = not ally
 	z.face = rng.randf() * TAU
 	if z.elite:
-		var own := int(def.get("el", D.REGIONS[stage.region].el))
-		var pick: Array = []
-		for e in 4:
-			if e != own and (e in G.s.elements):
-				pick.append(e)
-		z.weak = pick[rng.randi() % pick.size()] if not pick.is_empty() else -1
-		z.rig.inst("edge", Color(el_col(z.weak), 0.9))
+		_set_weak(z)
 		if elite and not big and not ally and (stage.n >= 4 or opt.has("mode")):
 			var tr: Dictionary = D.TRAITS[rng.randi() % D.TRAITS.size()]
 			z.perk = tr.id
@@ -1423,6 +1735,8 @@ func _zeds(dt: float) -> void:
 			_zed_ally(z, e, dt)
 		var to := goal - z.pos
 		var dist := to.length()
+		if not z.ally and z.state != 0:
+			_zed_own(z, dt)
 		match z.state:
 			0:
 				if z.t > z.rig.length("arise") / 1.8 - 0.1:
@@ -1475,6 +1789,27 @@ func _zeds(dt: float) -> void:
 					for o in zeds:
 						if o.state != 3 and not o.ally and o.pos.distance_to(z.pos) < 7.0:
 							o.haste = 3.0
+				elif not z.ally and z.def.has("torch") and dist < 5.0 and z.atk_cd <= 0.0:
+					# a cone of flame straight ahead
+					z.atk_cd = 4.5
+					z.state = 7
+					z.t = 0.0
+					z.rig.play("throw", 0.1, 1.3, true)
+					var td := to / maxf(dist, 0.001)
+					for k in 3:
+						var tp := z.pos + td * (1.4 + k * 1.5)
+						pools.append({"p": tp, "r": 0.9 + k * 0.3, "t": -0.75, "dps": z.dmg * 0.8, "el": D.FIRE, "tick": 0.0, "foe": true, "life": 0.9})
+						fx.telegraph(v3(tp), 0.9 + k * 0.3, D.EL_COL[D.FIRE], 0.75)
+				elif not z.ally and z.def.has("shoot") and dist < 16.0 and dist > 5.0 and z.atk_cd <= 0.0 and not arena.blocked(z.pos, hpos):
+					# a red line first, then the shot along it
+					z.atk_cd = 5.5
+					z.state = 10
+					z.t = 0.0
+					z.move_p = to / maxf(dist, 0.001)
+					z.hit_once = false
+					z.rig.play("throw", 0.1, 0.8, true)
+					for k in 9:
+						fx.telegraph(v3(z.pos + z.move_p * (1.5 + k * 1.9)), 0.42, Color(1.0, 0.15, 0.1), 1.1)
 				elif not z.ally and dist < z.r + 0.95 and z.atk_cd <= 0.0:
 					z.state = 2
 					z.t = 0.0
@@ -1496,6 +1831,8 @@ func _zeds(dt: float) -> void:
 						v = Vector2.ZERO
 					if not z.ally and (z.def.has("spit") or z.def.has("scream")) and dist < 5.5:
 						v = Vector2.ZERO     # these two hang back
+					if not z.ally and (z.def.has("shoot") or z.def.has("mend")) and dist < 8.0:
+						v = Vector2.ZERO     # so do the marksman and the mender
 					z.pos += (v + push + z.knock) * dt
 					z.face = lerp_angle(z.face, atan2(dir.x, dir.y), 1.0 - exp(-8.0 * dt))
 					var clip: String = z.def.walk if v != Vector2.ZERO else "idle"
@@ -1503,6 +1840,28 @@ func _zeds(dt: float) -> void:
 			7:
 				z.face = lerp_angle(z.face, atan2(to.x, to.y), 1.0 - exp(-10.0 * dt))
 				if z.t > 0.8:
+					z.state = 1
+			10:
+				# the marksman holds its aim, then fires along the line it showed
+				z.face = lerp_angle(z.face, atan2(z.move_p.x, z.move_p.y), 1.0 - exp(-12.0 * dt))
+				if z.t > 1.1 and not z.hit_once:
+					z.hit_once = true
+					var sh := Shot.new()
+					sh.kind = "bullet"
+					sh.pos = v3(z.pos + z.move_p * 0.8) + Vector3(0, 1.3, 0)
+					sh.prev = sh.pos
+					sh.vel = v3(z.move_p) * 36.0
+					sh.dmg = z.dmg * 1.3
+					sh.el = -1
+					sh.form = -1
+					sh.life = 0.55
+					sh.col = Color(1.0, 0.3, 0.2)
+					sh.enemy = true
+					sh.w = 0.13
+					shots.append(sh)
+					fx.muzzle(sh.pos, v3(z.move_p), Color(1.0, 0.4, 0.3), 1.2)
+					Sfx.play("shot_sniper", -7.0, 1.2)
+				if z.t > 1.6:
 					z.state = 1
 			8:
 				# a leap: a crouch, then through the air onto the marked spot
@@ -1551,6 +1910,144 @@ func _zeds(dt: float) -> void:
 		z.pos = arena.resolve(z.pos, minf(z.r, 0.9), false)
 		z.rig.position = v3(z.pos)
 		z.rig.rotation.y = z.face
+
+
+## What some of the later infected do on their own while they walk: leak, glow, heal, lay.
+func _zed_own(z: Zed, dt: float) -> void:
+	var d: Dictionary = z.def
+	if not (d.has("fuel") or d.has("aura") or d.has("mend") or d.has("brood")):
+		return
+	z.lay -= dt
+	if z.lay > 0.0:
+		return
+	if d.has("fuel"):
+		z.lay = 0.5
+		if fuel.size() < 70:
+			fuel.append({"p": z.pos, "t": 16.0})
+			arena.stain(z.pos.x, z.pos.y, 0.75, 1, 0.45)
+	elif d.has("aura"):
+		z.lay = 1.0
+		fx.ring(v3(z.pos), 5.0, Color(0.3, 1.0, 0.75), 0.5)
+		for o in zeds:
+			if o != z and o.state != 3 and not o.ally and o.pos.distance_to(z.pos) < 5.0:
+				o.haste = maxf(o.haste, 1.3)
+	elif d.has("mend"):
+		z.lay = 0.5
+		var worst: Zed = null
+		var wk := 0.95
+		for o in zeds:
+			if o != z and o.state != 3 and not o.ally and o.pos.distance_to(z.pos) < 7.0 and o.hp / o.max_hp < wk:
+				wk = o.hp / o.max_hp
+				worst = o
+		if worst:
+			worst.hp = minf(worst.max_hp, worst.hp + worst.max_hp * (0.006 if worst.boss else 0.05))
+			fx.bolt(v3(z.pos) + Vector3(0, 1.3, 0), v3(worst.pos) + Vector3(0, 1.1, 0), Color(1.0, 0.3, 0.8), 0.07, 0.4, 0.25)
+			fx.puff(Fx.K.GLOW, v3(worst.pos) + Vector3(0, 1.2, 0), Vector3.ZERO, 0.8, 1.4, 0.3, Color(1.0, 0.4, 0.85))
+	elif d.has("brood"):
+		z.lay = 7.5
+		z.rig.play("scream", 0.1, 1.2, true)
+		_lay_pod(arena.resolve(z.pos + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)), 0.5), 4.5, 3)
+
+
+## A pod on the road: break it, or it hatches.
+func _lay_pod(at: Vector2, wait: float, n: int) -> void:
+	var node: Node3D = arena.prop("env_hive_pod", v3(at), rng.randf() * 360.0, 0.42) if Arena.has_prop("env_hive_pod") else null
+	barrels.append({"p": at, "r": 1.1, "hp": 26.0 * pow(stage.power, 1.25), "el": -2, "node": node, "name": "pod", "prey": true, "egg": wait, "n": n})
+	fx.telegraph(v3(at), 1.1, Color(1.0, 0.7, 0.2), wait)
+
+
+## Pods hatch, nests keep breeding, a live wire hangs between two conductors, fuel dries out.
+func _things(dt: float) -> void:
+	for b: Dictionary in barrels:
+		if b.hp <= 0.0 or not b.has("prey"):
+			continue
+		if b.has("egg"):
+			b.egg -= dt
+			if b.egg <= 0.0:
+				b.hp = 0.0
+				fx.acid_splash(v3(b.p), 1.2)
+				if b.node:
+					b.node.queue_free()
+				for k in int(b.n):
+					_spawn("hatchling" if Arena.has_model("zed_hatchling") else "runner", arena.resolve(b.p + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8)), 0.3))
+		elif b.has("nest") and b.p.distance_to(hpos) < 17.0:
+			b.breed -= dt
+			if b.breed <= 0.0:
+				b.breed = 6.5
+				fx.ring(v3(b.p), 1.8, Color(1.0, 0.7, 0.2), 0.4)
+				for k in 2:
+					_spawn("hatchling" if Arena.has_model("zed_hatchling") else "runner", arena.resolve(b.p + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(0.8, 2.0)), 0.3))
+	# conductors pair up in the order they came
+	var last: Zed = null
+	tether_cd -= dt
+	for z in zeds:
+		if z.state == 3 or z.ally or not z.def.has("tether"):
+			continue
+		if last == null:
+			last = z
+			continue
+		if last.pos.distance_to(z.pos) < 13.0:
+			if rng.randf() < dt * 14.0:
+				fx.bolt(v3(last.pos) + Vector3(0, 1.5, 0), v3(z.pos) + Vector3(0, 1.5, 0), D.EL_COL[D.ELEC], 0.09, 0.12, 0.4)
+			if tether_cd <= 0.0 and _seg_dist(last.pos, z.pos, hpos) < 0.55:
+				tether_cd = 0.8
+				hurt_hero(z.dmg * 0.7, hpos + Vector2(0, -1))
+				fx.shock(v3(hpos), 1.2)
+		last = null
+	var i := 0
+	while i < fuel.size():
+		fuel[i].t -= dt
+		if fuel[i].t <= 0.0:
+			fuel.remove_at(i)
+		else:
+			i += 1
+	if twin_wait > 0.0:
+		twin_wait -= dt
+		if twin_wait <= 0.0 and boss and boss.state != 3 and not twin_down.is_empty():
+			# too slow: the one that fell is back on its feet
+			var keep := boss
+			var tz := _spawn(twin_down.kind, twin_down.p, true, false, false)
+			tz.elite = true
+			tz.hp = tz.max_hp * 0.5
+			boss = keep
+			fx.text.emit(v3(tz.pos) + Vector3(0, 4.2, 0), T.t("SONG SINH ĐỨNG DẬY!", "THE TWIN IS BACK UP!"), Kit.RED, 60)
+			twin_down = {}
+
+
+## Fire reaches fuel: the whole trail goes up, under the pack and under the hero alike.
+func _ignite(p: Vector2, r := 1.3) -> void:
+	var todo: Array = [p]
+	var n := 0
+	while not todo.is_empty() and n < 80:
+		var c: Vector2 = todo.pop_back()
+		var i := 0
+		while i < fuel.size():
+			var f: Dictionary = fuel[i]
+			if c.distance_to(f.p) < (r if n == 0 else 1.5):
+				fuel.remove_at(i)
+				todo.append(f.p)
+				pools.append({"p": f.p, "r": 1.15, "t": 3.5, "dps": 24.0 * stage.power, "el": D.FIRE, "tick": 0.0})
+				pools.append({"p": f.p, "r": 1.0, "t": 3.5, "dps": 10.0 * (1.15 + (stage.n - 1) * 0.045), "el": D.FIRE, "tick": 0.0, "foe": true})
+				fx.zone(v3(f.p), 1.15, Color(1.0, 0.45, 0.1, 0.9), 3.5)
+			else:
+				i += 1
+		n += 1
+
+
+func _nests_all() -> int:
+	var n := 0
+	for b: Dictionary in barrels:
+		if b.has("nest"):
+			n += 1
+	return n
+
+
+func _nests_done() -> int:
+	var n := 0
+	for b: Dictionary in barrels:
+		if b.has("nest") and b.hp <= 0.0:
+			n += 1
+	return n
 
 
 func _trait_tick(z: Zed, dt: float) -> void:
@@ -1676,6 +2173,8 @@ func _boss_think(z: Zed, dt: float, dist: float) -> bool:
 	z.state = 5
 	z.t = 0.0
 	z.charging = true
+	if not z.learned.is_empty():
+		z.def.sig = z.learned[rng.randi() % z.learned.size()]
 	if not alpha or (roll < 0.34 and dist > 4.0):
 		z.move = "charge"
 		z.move_p = (hpos - z.pos).normalized()
@@ -1693,8 +2192,48 @@ func _boss_think(z: Zed, dt: float, dist: float) -> bool:
 		z.move = "sig"
 		z.move_t = 1.6
 		z.rig.play("scream" if z.def.sig != "spikes" else "smash", 0.15, 1.0, true)
-		var bel: int = int(z.def.el)
+		var bel: int = int(z.def.get("el", D.SIG_OF.find(z.def.sig)))
 		match z.def.sig:
+			"fuel":
+				# a line of fuel from the King to the hero, lit from his end; what holds fuel near him goes off too
+				var fd := (hpos - z.pos).normalized()
+				var fl := minf(z.pos.distance_to(hpos) + 5.0, 22.0)
+				var c := 0
+				while z.r + 1.0 + c * 1.7 < fl:
+					var fp: Vector2 = z.pos + fd * (z.r + 1.0 + c * 1.7)
+					var wait := 1.0 + c * 0.07
+					pools.append({"p": fp, "r": 1.4, "t": -wait, "dps": z.dmg * 0.7, "el": bel, "tick": 0.0, "foe": true, "life": 3.2})
+					fx.telegraph(v3(fp), 1.4, D.EL_COL[bel], wait)
+					c += 1
+				for o: Dictionary in barrels:
+					if o.hp > 0.0 and not o.has("prey") and o.p.distance_to(z.pos) < 11.0:
+						o.hp = 0.0
+						fx.telegraph(v3(o.p), o.r, Color(1.0, 0.35, 0.1), 1.3)
+						get_tree().create_timer(1.3).timeout.connect(_barrel_boom.bind(o))
+			"grid":
+				# the floor goes live in squares, one colour of the board and then the other; then it pulls
+				for half in 2:
+					for ix in range(-2, 3):
+						for iy in range(-2, 3):
+							if posmod(ix + iy, 2) != half:
+								continue
+							var gp := Vector2(ix * 3.0, snappedf(hpos.y, 3.0) + iy * 3.0)
+							var wait := 0.95 + half * 0.85
+							pools.append({"p": gp, "r": 1.45, "t": -wait, "dps": z.dmg * 0.9, "el": bel, "tick": 0.0, "foe": true, "life": 0.3})
+							fx.telegraph(v3(gp), 1.45, D.EL_COL[bel], wait)
+				pull_t = 2.4
+			"blaze":
+				# a ring of fire closes around the hero with one way out, then the middle goes up
+				var out := PI * 0.5 if hpos.y < arena.z_top + 14.0 or (rng.randf() < 0.5 and hpos.y < arena.z_bot - 14.0) else -PI * 0.5
+				for c in 10:
+					var a := out + (c + 0.5) * TAU / 10.0
+					if c == 0 or c == 9:
+						continue     # the gap, up or down the road
+					var fp := hpos + Vector2(cos(a), sin(a)) * 4.4
+					pools.append({"p": fp, "r": 1.35, "t": -0.85, "dps": z.dmg * 0.6, "el": bel, "tick": 0.0, "foe": true, "life": 2.8})
+					fx.telegraph(v3(fp), 1.35, D.EL_COL[bel], 0.85)
+				pools.append({"p": hpos, "r": 2.5, "t": -2.1, "dps": z.dmg * 0.9, "el": bel, "tick": 0.0, "foe": true, "life": 1.2})
+				fx.telegraph(v3(hpos), 2.5, D.EL_COL[bel], 2.1)
 			"bars":
 				# three rows of lightning across the road, one after another
 				for row in 3:
@@ -1797,8 +2336,12 @@ func _boss_move(z: Zed, dt: float) -> void:
 				_boss_rest(z, 2.6)
 		"call":
 			if z.move_t <= 0.0:
-				for k in 4:
-					_spawn("runner" if k % 2 == 0 else "walker", z.pos + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)))
+				if z.def.has("hatch") and Arena.has_model("zed_hatchling"):
+					for k in 2:
+						_lay_pod(arena.resolve(z.pos + Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4)), 0.5), 3.5, 4)
+				else:
+					for k in 4:
+						_spawn("runner" if k % 2 == 0 else "walker", z.pos + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)))
 				_boss_rest(z, 3.0)
 
 
@@ -1811,6 +2354,8 @@ func _boss_rest(z: Zed, pause: float) -> void:
 	var third := 3 - int(ceil(z.hp / z.max_hp * 3.0))
 	if z.def.get("alpha", false) and third > z.phase:
 		z.phase = third
+		if z.def.has("shift"):
+			_shift(z)
 		_pickup("medkit", z.pos + (hpos - z.pos).normalized() * (z.r + 2.5))
 
 
@@ -1822,6 +2367,9 @@ func _barrels() -> void:
 		"lockdown": [["env_lock_transformer", D.ELEC, 1.1, 4.2], ["env_lock_transformer", D.ELEC, 1.1, 4.2], ["env_tanker", D.FIRE, 3.6, 4.5]],
 		"silence": [["env_snow_cryotank", D.ICE, 1.0, 4.2], ["env_snow_cryotank", D.ICE, 1.0, 4.2], ["env_tanker", D.FIRE, 3.6, 4.5]],
 		"marsh": [["env_marsh_barrels", D.ACID, 1.2, 4.0], ["env_acidtank", D.ACID, 1.3, 3.6], ["env_marsh_barrels", D.ACID, 1.2, 4.0]],
+		"fill": [["env_fill_pump", D.FIRE, 1.0, 4.4], ["env_tanker", D.FIRE, 3.6, 5.0], ["env_fill_pump", D.FIRE, 1.0, 4.4]],
+		"reactor": [["env_reac_core", D.ELEC, 1.0, 4.4], ["env_lock_transformer", D.ELEC, 1.1, 4.2], ["env_reac_core", D.ELEC, 1.0, 4.4]],
+		"hive": [["env_marsh_barrels", D.ACID, 1.2, 4.0], ["env_tanker", D.FIRE, 3.6, 4.5], ["env_snow_cryotank", D.ICE, 1.0, 4.2]],
 	}.get(D.REGIONS[stage.region].id, [["env_tanker", D.FIRE, 3.6, 4.5], ["env_powerpole", D.ELEC, 0.4, 4.0], ["env_acidtank", D.ACID, 1.3, 3.6]])
 	var z := arena.z_bot - 20.0
 	while z > arena.z_top + 12.0:
@@ -1837,14 +2385,16 @@ func _barrels() -> void:
 			else:
 				n = arena.prop(k[0], v3(p), rng.randf() * 360.0, 1.0, k[2])
 			barrels.append({"p": p, "r": k[3], "hp": 60.0 * stage.power, "el": k[1], "node": n, "name": k[0]})
-		z -= rng.randf_range(20.0, 30.0)
+		z -= rng.randf_range(20.0, 30.0) * (0.62 if D.REGIONS[stage.region].id == "fill" else 1.0)
 	var _unused := el
 
 
 func _hit_barrels(p: Vector2, r: float, dmg: float, _el: int) -> void:
 	for b: Dictionary in barrels:
 		if b.hp > 0.0 and b.p.distance_to(p) < r + 1.2:
-			b.hp -= dmg
+			b.hp -= dmg * (2.0 if _el == D.FIRE and b.has("prey") else 1.0)    # pods and nests burn
+			if b.has("prey"):
+				fx.hit(v3(b.p) + Vector3(0, 0.8, 0), Vector3.UP, Color(1.0, 0.7, 0.2), 2)
 			if b.hp <= 0.0:
 				get_tree().create_timer(0.08).timeout.connect(_barrel_boom.bind(b))
 
@@ -1852,6 +2402,22 @@ func _hit_barrels(p: Vector2, r: float, dmg: float, _el: int) -> void:
 func _barrel_boom(b: Dictionary) -> void:
 	var p: Vector2 = b.p
 	var p3 := v3(p)
+	if b.has("prey"):
+		fx.explosion(p3, 1.6 if b.has("egg") else 3.0, Color(1.0, 0.7, 0.2), b.has("nest"))
+		fx.acid_splash(p3, 1.2)
+		Sfx.play("boom", -5.0, 1.3)
+		if b.node:
+			b.node.queue_free()
+		if b.has("nest"):
+			fx.text.emit(p3 + Vector3(0, 3, 0), T.t("ĐÃ ĐỐT %d/%d", "BURNT %d/%d") % [_nests_done(), _nests_all()], Kit.GOLD, 48)
+		return
+	if D.REGIONS[stage.region].id == "fill":
+		# the rule of the Last Fill: one goes, and everything that holds fuel near it follows
+		for o: Dictionary in barrels:
+			if o != b and o.hp > 0.0 and not o.has("prey") and o.p.distance_to(p) < 15.0:
+				o.hp = 0.0
+				fx.telegraph(v3(o.p), o.r, Color(1.0, 0.35, 0.1), 0.5)
+				get_tree().create_timer(0.5).timeout.connect(_barrel_boom.bind(o))
 	var r: float = b.r
 	match b.el:
 		D.FIRE:
@@ -1926,6 +2492,11 @@ func _pools(dt: float) -> void:
 			else:
 				for z in zeds:
 					if z.state != 3 and not z.ally and z.pos.distance_to(q.p) < q.r + z.r:
+						if z.boss:
+							# pools piled under a big one count as one: it cannot be melted by standing still
+							if time - z.pool_t < 0.35:
+								continue
+							z.pool_t = time
 						hurt(z, q.dps * 0.4, q.el, Vector2.ZERO, true)
 			if q.el == D.FIRE:
 				for k in 3:
@@ -2051,6 +2622,13 @@ func _mission() -> void:
 				steps.append({"t": "zone", "p": Vector2([-3.0, 3.0, 0.0][k], -24.0 - k * 36.0), "r": 3.4, "time": 14.0, "vi": "Khởi động máy phát %d/3" % (k + 1), "en": "Start generator %d/3" % (k + 1), "prop": "env_generator"})
 		"hunt":
 			steps = [{"t": "hunt", "rate": 0.8}]
+		"pump":
+			steps = [{"t": "pump", "p": Vector2(0, -26), "r": 6.0, "time": 90.0, "rate": 1.25}]
+		"cores":
+			for k in 3:
+				steps.append({"t": "zone", "p": Vector2([-3.0, 3.0, 0.0][k], -24.0 - k * 34.0), "r": 3.4, "time": 9.0, "vi": "Tắt lõi lò %d/3" % (k + 1), "en": "Shut core %d/3" % (k + 1), "prop": "env_reac_core", "limit_all": 170.0})
+		"nests":
+			steps = [{"t": "nests", "n": 5, "rate": 0.9}]
 		"escort":
 			steps = [{"t": "escort", "to": zt + 10.0}]
 		"elite":
@@ -2058,6 +2636,8 @@ func _mission() -> void:
 			if stage.region > 0 and Arena.has_model(D.ZEDS[D.REGIONS[stage.region - 1].alpha].model):
 				big_one = D.REGIONS[stage.region - 1].alpha    # the Alpha of the region before comes back, smaller
 			steps = [{"t": "kills", "n": 70}, {"t": "boss", "kind": big_one, "mini": stage.region > 0}]
+			if stage.region >= 5 and Arena.has_model("alpha_twin_fire") and Arena.has_model("alpha_twin_ice"):
+				steps[1] = {"t": "boss", "kind": "twin_fire"}     # from the Last Fill on, the big elite is a pair
 		"rescue":
 			steps = [{"t": "zone", "p": Vector2(3.0, zt + 14.0), "r": 2.8, "time": 3.0, "vi": "Đứng cạnh người sống sót", "en": "Stand by the survivor", "npc": true},
 				{"t": "reach", "p": Vector2(0, 0), "r": 4.0, "vi": "Đưa người sống sót về trại", "en": "Bring the survivor back"}]
@@ -2119,9 +2699,27 @@ func _enter_step() -> void:
 				survivor.position = v3(s.p)
 				add_child(survivor)
 				survivor.play("alert")
+		"pump":
+			goal_pos = s.p
+			goal_r = s.r
+			tank_hp = 100.0
+			var tp: Vector2 = s.p + Vector2(3.4, -1.0)
+			tank_node = arena.prop("env_tanker", v3(tp), 6.0)
+			arena.solid_line(tp - Vector2(0, 4.2), tp + Vector2(0, 4.2), 1.6)
+			arena.prop("env_fill_pump", v3(s.p + Vector2(1.2, -3.0)), 0.0, 1.0, 0.8)
+		"nests":
+			for k in int(s.n):
+				var np := arena.resolve(Vector2([-3.6, 3.6][k % 2], -22.0 - k * 22.0), 1.0)
+				var nn: Node3D = arena.prop("env_hive_pod", v3(np), rng.randf() * 360.0, 1.0, 1.0) if Arena.has_prop("env_hive_pod") else arena.prop("env_hive", v3(np), 0.0, 0.7, 1.0)
+				barrels.append({"p": np, "r": 1.6, "hp": 330.0 * pow(stage.power, 1.25), "el": -2, "node": nn, "name": "nest", "prey": true, "nest": true, "breed": 3.0})
 		"boss":
 			var z := _spawn(s.kind, Vector2(0, hpos.y - 15.0), true, false, false)
 			z.elite = true
+			if z.def.has("twin"):
+				z.pos.x = -3.2
+				var z2 := _spawn(z.def.twin, Vector2(3.2, hpos.y - 15.0), true, false, false)
+				z2.elite = true
+				boss = z
 			if s.get("mini", false):
 				z.max_hp *= 0.5
 				z.hp = z.max_hp
@@ -2260,6 +2858,33 @@ func _region_rule(dt: float) -> void:
 				still_t = 3.5
 				hurt_hero(max_hp * 0.05, hpos + Vector2(0, 1))
 				fx.text.emit(v3(hpos) + Vector3(0, 2.8, 0), T.t("CÓNG! ĐI ĐI!", "FREEZING! MOVE!"), D.EL_COL[D.ICE], 44)
+		"reactor":
+			# the floor discharges in bands across the road, on a beat; stand between two bands
+			if rule_t > 9.0 and not stage.mission in ["alpha"]:
+				rule_t = 0.0
+				rule_n += 1
+				var z0 := snappedf(hpos.y, 6.0) + (3.0 if rule_n % 2 == 1 else 0.0)
+				for row in range(-2, 3):
+					for c in 6:
+						var bp := Vector2(-6.75 + c * 2.7, z0 + row * 6.0)
+						pools.append({"p": bp, "r": 1.4, "t": -1.6, "dps": 11.0 * (1.15 + (stage.n - 1) * 0.045), "el": D.ELEC, "tick": 0.0, "foe": true, "life": 0.35})
+						fx.telegraph(v3(bp), 1.4, D.EL_COL[D.ELEC], 1.6)
+				Sfx.play("swap", -6.0, 0.7)
+		"hive":
+			# the flesh walls creep in from both sides; every reaction drives them back
+			if _reacts_seen < 0:
+				_reacts_seen = stats.reacts
+			if stats.reacts > _reacts_seen:
+				squeeze = maxf(0.0, squeeze - 0.45 * (stats.reacts - _reacts_seen))
+				_reacts_seen = stats.reacts
+			squeeze = minf(3.3, squeeze + dt * (0.05 if stage.mission == "alpha" else 0.075))
+			if wall_nodes.is_empty() and Arena.has_prop("env_hive_wall"):
+				for k in 12:
+					wall_nodes.append(arena.prop("env_hive_wall", Vector3.ZERO, 90.0 if k % 2 == 0 else -90.0))
+			var zs := snappedf(hpos.y, 6.0)
+			for k in wall_nodes.size():
+				var side := -1.0 if k % 2 == 0 else 1.0
+				(wall_nodes[k] as Node3D).position = Vector3(side * (arena.half_w + 1.5 - squeeze), 0.0, zs + (k / 2 - 3) * 6.0)
 		"marsh":
 			# toxic pools keep opening around the hero
 			if rule_t > 8.0 and not stage.mission in ["alpha"]:
@@ -2482,18 +3107,69 @@ func _mission_tick(dt: float) -> void:
 			if time >= boss_at and (boss == null or boss.state == 3):
 				boss_at = time + 100.0
 				n_boss += 1
-				var bz := _spawn(["brute", "butcher", "colossus"][(n_boss - 1) % 3] if Arena.has_model("alpha_butcher") else ("colossus" if n_boss % 3 == 0 else "brute"), Vector2(0, hpos.y - 15.0), true, false, false)
+				var own_boss := Arena.has_model("alpha_deathless")
+				var bz := _spawn("deathless" if own_boss else (["brute", "butcher", "colossus"][(n_boss - 1) % 3] if Arena.has_model("alpha_butcher") else ("colossus" if n_boss % 3 == 0 else "brute")), Vector2(0, hpos.y - 15.0), true, false, false)
+				if own_boss:
+					bz.learned = ["bars", "spikes", "cloud", "blaze"].slice(0, mini(n_boss - 1, 4))
 				bz.elite = true
-				fx.text.emit(v3(bz.pos) + Vector3(0, 5, 0), T.d(bz.def).to_upper(), Kit.RED, 72)
+				fx.text.emit(v3(bz.pos) + Vector3(0, 5, 0), T.d(bz.def).to_upper() + (T.t(" · LẦN %d", " · RETURN %d") % n_boss if own_boss and n_boss > 1 else ""), Kit.RED, 72)
 		"kills":
 			objective = T.t("Diệt zombie  %d/%d", "Kill the infected  %d/%d") % [mini(step_kills, s.n), s.n]
 			progress = float(step_kills) / s.n
 			if step_kills >= s.n:
 				_next()
+		"pump":
+			# fuel flows while the hero stands by; everything that reaches the tanker tears at it
+			if inside:
+				s.acc = float(s.get("acc", 0.0)) + dt
+			var tp: Vector2 = s.p + Vector2(3.4, -1.0)
+			var at := 0
+			for z in zeds:
+				if z.state != 3 and not z.ally and absf(z.pos.x - tp.x) < 3.0 and absf(z.pos.y - tp.y) < 6.0:
+					at += 1
+			tank_hp -= dt * 0.3 * mini(at, 6)
+			objective = T.t("Giữ xe bồn lúc bơm · xe còn %d%%", "Guard the tanker while it fills · tanker %d%%") % int(maxf(tank_hp, 0.0))
+			progress = float(s.get("acc", 0.0)) / s.time
+			if tank_hp <= 0.0:
+				fx.explosion(v3(tp), 7.0)
+				Sfx.play("boom", 3.0)
+				fx.text.emit(v3(tp) + Vector3(0, 4, 0), T.t("XE BỒN NỔ!", "THE TANKER BLEW!"), Kit.RED, 64)
+				hurt_hero(9999.0, tp)
+			elif progress >= 1.0:
+				fx.pickup(v3(goal_pos), Kit.GOLD)
+				Sfx.play("pickup", 0.0)
+				_next()
+		"nests":
+			var left := 0
+			var nd := 1e9
+			goal_pos = Vector2.INF
+			for b: Dictionary in barrels:
+				if b.has("nest") and b.hp > 0.0:
+					left += 1
+					if b.p.distance_to(hpos) < nd:
+						nd = b.p.distance_to(hpos)
+						goal_pos = b.p
+			goal_r = 7.0
+			objective = T.t("Đốt ổ kén  %d/%d", "Burn the nests  %d/%d") % [int(s.n) - left, int(s.n)]
+			progress = float(int(s.n) - left) / float(s.n)
+			_goal_ring.visible = goal_pos != Vector2.INF
+			if _goal_ring.visible:
+				_goal_ring.position = v3(goal_pos) + Vector3(0, 0.08, 0)
+				_goal_ring.scale = Vector3(2.2, 1.0, 2.2)
+			if left == 0:
+				_next()
 		"zone":
 			if inside:
 				s.acc = float(s.get("acc", 0.0)) + dt
 			objective = T.d(s)
+			if s.has("limit_all"):
+				# the cores of the reactor: all three before the clock runs out
+				core_t += dt
+				var cl: float = float(s.limit_all) - core_t
+				objective += "  %ds" % int(maxf(0.0, cl))
+				if cl <= 0.0:
+					fx.explosion(v3(hpos), 6.0, D.EL_COL[D.ELEC])
+					hurt_hero(9999.0, hpos + Vector2(0, -1))
 			progress = float(s.get("acc", 0.0)) / s.time
 			if progress >= 1.0:
 				if s.get("npc", false) and survivor:
@@ -2548,8 +3224,17 @@ func _mission_tick(dt: float) -> void:
 				_next()
 		"boss":
 			if boss:
-				objective = T.d(boss.def)
+				objective = T.d(boss.def) + (T.t(" · hệ %s", " · %s") % el_name(int(boss.def.el)) if boss.def.has("shift") else "")
 				progress = 1.0 - boss.hp / boss.max_hp
+				if boss.def.has("twin"):
+					# one bar for the two of them
+					var sum := 0.0
+					for z in zeds:
+						if z.state != 3 and z.def.has("twin"):
+							sum += z.hp
+					progress = 1.0 - sum / (boss.max_hp * 2.0)
+					if twin_wait > 0.0:
+						objective += "  %ds" % int(ceilf(twin_wait))
 			elif step_t > 1.0:
 				_next()
 		"evac":
@@ -2628,6 +3313,9 @@ func _wave(n: int) -> void:
 			at = arena.resolve(hpos + Vector2(cos(a), sin(a)) * rng.randf_range(3.6, 5.6), 0.5)
 			fx.telegraph(v3(at), 0.9, Color(0.75, 0.6, 0.4), 1.0)
 		_spawn(kind, at, elite)
+		for k in int(D.ZEDS[kind].get("pack", 1)) - 1:
+			if _alive_kind(kind) < 18:
+				_spawn(kind, arena.resolve(at + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6)), 0.3), false)
 
 
 func finish(win: bool) -> void:
@@ -2730,6 +3418,7 @@ func _process(delta: float) -> void:
 	_zeds(dt)
 	_shots(dt)
 	_pools(dt)
+	_things(dt)
 	_pickups(dt)
 	_mission_tick(dt)
 	if _card_due():

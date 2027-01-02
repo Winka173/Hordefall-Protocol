@@ -10,6 +10,8 @@ var i := 0
 var end_at := 0.0
 var opt := {}
 var els: Array = []
+var demo := -1.0                  # --demo=T: swap at T, full-charge swap at T+6, with pictures after each
+var demo_i := 0
 
 
 func _ready() -> void:
@@ -28,6 +30,9 @@ func _ready() -> void:
 			G.s.guns = Array(a.trim_prefix("--guns=").split(","))
 		elif a.begins_with("--shots="):
 			marks = Array(a.trim_prefix("--shots=").split(",")).map(func(x): return float(x))
+		elif a.begins_with("--demo="):
+			demo = float(a.trim_prefix("--demo="))
+			marks = [demo + 0.5, demo + 1.4, demo + 6.5, demo + 7.5, demo + 9.0, demo + 11.0]
 		elif a.begins_with("--name="):
 			label = a.trim_prefix("--name=")
 		elif a.begins_with("--lang="):
@@ -71,6 +76,12 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	t += dt
+	if demo >= 0.0 and not b.over and ((demo_i == 0 and t >= demo) or (demo_i == 1 and t >= demo + 6.0)):
+		if demo_i == 1:
+			b.ult = b.ult_need
+		b.swap_cd = 0.0
+		b.swap()
+		demo_i += 1
 	if i < marks.size() and t >= marks[i]:
 		get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [out, label, i])
 		print("SHOT %d t=%.1f hp=%d kills=%d reacts=%d swaps=%d zeds=%d fps=%d obj=%s" % [i, t, b.hp, b.stats.kills, b.stats.reacts, b.stats.swaps, b.zeds.size(), Engine.get_frames_per_second(), b.objective])

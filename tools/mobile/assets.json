@@ -713,7 +713,8 @@
    "file": "env_fill_diner_meshy_image.glb",
    "tex": 1024,
    "size": 14.0,
-   "by": "length"
+   "by": "length",
+   "yaw": 180
   },
   "env_fill_pump": {
    "kind": "prop",

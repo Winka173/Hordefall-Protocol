@@ -805,6 +805,17 @@ func _hero(dt: float) -> void:
 		want = atan2(to.x, to.y)
 	elif moving:
 		want = atan2(mv.x, mv.y)
+	if target == null and ult_t > 0.0 and hdef.id == "firefighter":
+		# the water cannon reaches further than a short gun: turn it on the nearest body, not on the way one runs
+		var best := 11.0
+		for z in zeds:
+			if z.state == 3 or z.ally:
+				continue
+			var dz: float = z.pos.distance_to(hpos) - z.r
+			if dz < best:
+				best = dz
+				var tz: Vector2 = z.pos - hpos
+				want = atan2(tz.x, tz.y)
 	hface = lerp_angle(hface, want, 1.0 - exp(-16.0 * dt))
 	hero.position = v3(hpos)
 	hero.rotation.y = hface

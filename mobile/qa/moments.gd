@@ -70,7 +70,7 @@ func _rich() -> void:
 
 
 func _menus() -> void:
-	for p: String in ["home", "brief", "heroes", "armory", "result"]:
+	for p: String in ["home", "brief", "heroes", "armory", "settings", "result"]:
 		if not only.is_empty() and not p in only:
 			continue
 		_rich()

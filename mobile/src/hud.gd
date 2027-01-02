@@ -388,11 +388,12 @@ func hit() -> void:
 
 
 func to_screen(p: Vector3) -> Vector2:
-	var vp := get_viewport()
 	var wp := battle.global_transform * p
 	if battle.cam.is_position_behind(wp):
 		return Vector2(-4000, -4000)     # behind the camera: far off the screen, never a mirrored or endless point
-	var sp := battle.cam.unproject_position(wp) * (vp.get_visible_rect().size / Vector2(vp.size))
+	# the camera already answers in the units of the interface (1080 wide), whatever the phone has:
+	# scaling once more put every number and arrow off its place on any other screen
+	var sp := battle.cam.unproject_position(wp)
 	return sp.clamp(Vector2(-4000, -4000), Vector2(8000, 8000))
 
 

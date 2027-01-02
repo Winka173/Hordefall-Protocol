@@ -321,7 +321,7 @@ func hit() -> void:
 
 func to_screen(p: Vector3) -> Vector2:
 	var vp := get_viewport()
-	return battle.cam.unproject_position(p) * (vp.get_visible_rect().size / Vector2(vp.size))
+	return battle.cam.unproject_position(battle.global_transform * p) * (vp.get_visible_rect().size / Vector2(vp.size))
 
 
 func world_text(pos: Vector3, s: String, col: Color, size: int) -> void:

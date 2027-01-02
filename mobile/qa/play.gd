@@ -12,6 +12,11 @@ var opt := {}
 var els: Array = []
 var demo := -1.0                  # --demo=T: swap at T, full-charge swap at T+6, with pictures after each
 var demo_i := 0
+var tour := -1.0                  # --tour=T (open stages): at T the hero leaves the road for the nearest house, blows a way in, then the pilot plays on
+var tour_i := 0
+var until := 420.0                # --until=T: stop at T, for a film of a fixed length
+var tour_t := 0.0
+var house := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -49,6 +54,12 @@ func _ready() -> void:
 			opt["mode"] = a.trim_prefix("--mode=")
 		elif a.begins_with("--rules="):
 			opt["rules"] = Array(a.trim_prefix("--rules=").split(","))
+		elif a.begins_with("--tour="):
+			tour = float(a.trim_prefix("--tour="))
+		elif a.begins_with("--until="):
+			until = float(a.trim_prefix("--until="))
+		elif a == "--open":
+			opt["open"] = true
 		elif a == "--wild":
 			opt["wild"] = true
 		elif a.begins_with("--speed="):
@@ -82,11 +93,60 @@ func _process(dt: float) -> void:
 		b.swap_cd = 0.0
 		b.swap()
 		demo_i += 1
+	if tour >= 0.0 and b.arena.open and not b.over:
+		_tour(dt)
 	if i < marks.size() and t >= marks[i]:
 		get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [out, label, i])
 		print("SHOT %d t=%.1f hp=%d kills=%d reacts=%d swaps=%d zeds=%d fps=%d obj=%s" % [i, t, b.hp, b.stats.kills, b.stats.reacts, b.stats.swaps, b.zeds.size(), Engine.get_frames_per_second(), b.objective])
 		i += 1
-	if (end_at > 0.0 and t > end_at) or t > 420.0:
+	if (end_at > 0.0 and t > end_at) or t > until:
 		if end_at == 0.0:
 			print("TIMEOUT step=%d obj=%s hp=%d kills=%d zeds=%d" % [b.step_i, b.objective, b.hp, b.stats.kills, b.zeds.size()])
 		get_tree().quit()
+
+
+## a walk for the camera: to the nearest standing house, four charges against its wall, inside, then the pilot again
+func _tour(dt: float) -> void:
+	var ao := b.arena as ArenaOpen
+	match tour_i:
+		0:
+			if t >= tour:
+				var best := 1e9
+				for w: Dictionary in ao.game.arena.wreckage.targets:
+					if w.kind != "house" or not w.intact:
+						continue
+					var q := ao.l(w.pos)
+					if absf(q.x) < ArenaOpen.ROAM - 4.0 and q.y > ao.z_top and q.distance_to(b.hpos) < best:
+						best = q.distance_to(b.hpos)
+						house = q
+				print("TOUR house at ", house.snapped(Vector2(0.1, 0.1)), " hero ", b.hpos.snapped(Vector2(0.1, 0.1)), " dist ", snappedf(best, 0.1))
+				b.auto = false
+				tour_i = 1 if best < 1e8 else 9
+				tour_t = 0.0
+		1:
+			tour_t += dt
+			b.drag = b.hpos.direction_to(house)
+			if b.hpos.distance_to(house) < 9.5 or tour_t > 9.0:
+				tour_i = 2
+				tour_t = 0.0
+				b.drag = Vector2.ZERO
+		2, 3, 4, 5:
+			tour_t += dt
+			if tour_t > 0.9:
+				tour_t = 0.0
+				var side := house.direction_to(b.hpos)
+				b._blast(house + side * 3.4 + side.orthogonal() * (float(tour_i) - 3.5) * 1.6, 3.4, 75.0, D.FIRE, true)
+				tour_i += 1
+		6:
+			tour_t += dt
+			b.drag = b.hpos.direction_to(house)
+			if b.hpos.distance_to(house) < 1.5 or tour_t > 5.0:
+				print("TOUR inside dist ", snappedf(b.hpos.distance_to(house), 0.1))
+				b.drag = Vector2.ZERO
+				tour_i = 7
+				tour_t = 0.0
+		7:
+			tour_t += dt
+			if tour_t > 2.0:
+				b.auto = true
+				tour_i = 9

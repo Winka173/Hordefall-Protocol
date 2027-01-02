@@ -58,6 +58,19 @@ Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `
 
 - Bản 1.0.0 mã 2 đã gửi duyệt ở kênh thử kín. Bản tiếp theo phải là mã 3 (`mobile/export_presets.cfg`), build bằng `python -X utf8 tools/play/build.py aab`. KHÔNG tải lên hay gửi duyệt khi chủ app chưa bảo. Ảnh cửa hàng trên Play còn là giao diện cũ.
 
+## Đưa map cũ vào mobile (bắt đầu 2027-01-02)
+
+Chủ dự án quyết: "đưa map cũ vào luôn, đưa cả art nhà cũ vào luôn, làm luôn quay video tôi coi thử"; "thay hẳn 80 ải đường thẳng, các map cũ có thể cắt 1 khu ra làm ải". Giữ màn hình dọc (tôi tự chọn, chưa được trả lời).
+
+- Cách làm: bản cũ (`game/`, giữ nguyên làm kho) được chép sang `mobile/old/` bằng `python -X utf8 tools/mobile/port_old.py` (đổi mọi `res://` thành `res://old/`; từ nay `mobile/old` là bản sống). 8 shader global của bản cũ đã thêm vào `mobile/project.godot`.
+- Bản cũ làm "máy chủ thế giới": tạo `res://old/main.tscn` với `preview=true` (không đọc save, `_process` dừng sớm), `start(false,"expedition")`, đặt `op.s.map`, `begin(120)`. Dùng lại `game.resolve`, `game.shot_limit`, `game.flow`/`nav_cell`/`follow_flow`, `arena.wreckage.shot/pressure/update`, `arena.walls` (hộp xoay `[tâm, yaw, nửa cỡ]`). Thử bằng `mobile/qa/oldworld.gd` (`--qa=oldworld --map=7`).
+- Chỉ số khu cũ cho 8 vùng mobile: suburb 0, mall 3, lockdown 5, silence 16, marsh 14, fill 7, reactor 22, hive 28. Mỗi ải = một quận (`DISTRICTS`) của khu.
+- ĐÃ CHẠY (2027-01-02): `mobile/src/arena_open.gd` (`ArenaOpen extends Arena`) đặt trận đấu lên một đoạn đường gần thẳng của khu cũ. Nút `Battle` được xoay và dời vào đoạn đường đó (`transform = ao.frame3`), nên toàn bộ nhiệm vụ, trùm, luật vùng giữ nguyên toạ độ "x ngang đường, -z dọc đường"; bản cũ đứng yên ở toạ độ thế giới (`top_level`). `ArenaOpen` đổi điểm qua lại (`w()`, `l()`) và trả lời: `resolve` (tường bản cũ + biên ±30 m quanh đường), `blocked`/`shot_hit` (đạn dừng ở tường, tường nhận sát thương), `blast` (nổ → `wreckage.pressure`), `steer` (địch theo `flow`), `spot` (điểm thả địch phải tới được), `ground` (cao độ), `tick` (đồng bộ người chơi cũ, `follow_flow`, `update_effects`, ẩn mái). `Arena` gốc có sẵn các hàm này ở dạng rỗng. Bật bằng `opt.open` (QA: `--open`); CHƯA bật mặc định cho 80 ải.
+- `old/main.gd` có thêm `hosted_map` (đặt khu trước `begin`). Trời: ép quang đãng 13 giờ qua `op.weather`.
+- Đã thử (bot, ẩn): ải 51 trên Interstate North (Last Fill) thắng 111 giây; ải 3 trên Maple Avenue (Dead Suburb) thắng 85 giây; đi vào nhà, nổ tường, mái ẩn: 0 lỗi script. Dựng thế giới mất khoảng 8 giây trên PC (chủ yếu nạp 321 script lần đầu), chưa đo trên điện thoại.
+- QA mới: `qa/oldworld.gd`; `qa/play.gd` có `--open`, `--tour=T` (đi tới nhà gần nhất, nổ 4 phát, vào nhà), `--until=T`. Quay phim: thêm `--write-movie F:/HordefallAssets/video/x.avi --fixed-fps 30 --resolution 720x1280` vào phần tham số engine của `hg.sh`.
+- Còn lại: bật mặc định và quét 80 ải (tìm ải kẹt vì đường cong, vật nhiệm vụ rơi vào nhà, điểm không tới được); camera/luật gắn với hành lang (tường thịt, cưa nảy lề, cổng chắn) cần xem lại; giảm thời gian dựng; cắt file cũ không dùng (`mobile/old` 109 MB); đo trên điện thoại; âm thanh phá hủy của bản cũ đang tắt.
+
 ## Chưa làm, chưa kiểm
 
 - Chờ chủ app quyết: build AAB mới (nội dung 80 ải) và ảnh cửa hàng giao diện mới lên kênh thử kín; nâng trần credit nếu cần thêm model.

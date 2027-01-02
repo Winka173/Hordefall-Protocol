@@ -23,6 +23,7 @@ var _splat_tex: ImageTexture
 var _marks_tex: ImageTexture
 var _marks_dirty := false
 var region := 0
+var open := false       # true for a stage cut from a map of the earlier game, see arena_open.gd
 
 static var _props := {}
 static var _noise: NoiseTexture2D
@@ -137,6 +138,35 @@ func _process(_dt: float) -> void:
 	if _marks_dirty:
 		_marks_dirty = false
 		_marks_tex.update(marks)
+
+
+# ------------------------------------------------------------------ what an open stage answers differently
+## height of the ground under a point
+func ground(_p: Vector2) -> float:
+	return 0.0
+
+
+## the way a body at p should walk to reach the hero
+func steer(_p: Vector2, dir: Vector2, _dist: float) -> Vector2:
+	return dir
+
+
+## the nearest place to p from where the hero can be reached
+func spot(p: Vector2) -> Vector2:
+	return p
+
+
+func tick(_dt: float, _hero: Vector2) -> void:
+	pass
+
+
+func blast(_p: Vector2, _r: float, _amount: float) -> void:
+	pass
+
+
+## a shot from a to b was stopped on the way: what stands there takes it
+func shot_hit(_a: Vector2, _b: Vector2, _amount: float) -> void:
+	pass
 
 
 func _px(x: float, z: float, k := PPM) -> Vector2i:

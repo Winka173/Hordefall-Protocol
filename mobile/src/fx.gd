@@ -105,7 +105,7 @@ func puff(kind: int, pos: Vector3, vel: Vector3, s0: float, s1: float, life: flo
 
 
 func _process(dt: float) -> void:
-	var cb := cam.global_basis if cam else Basis()
+	var cb := cam.basis if cam else Basis()    # the camera's turn inside the battle's own frame
 	var bi := 0
 	var fi := 0
 	var i := 0

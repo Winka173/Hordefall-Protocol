@@ -295,9 +295,17 @@ func _ready() -> void:
 	var length: float = {"kill": 80.0, "swarm": 66.0, "hold": 56.0, "generator": 128.0, "escort": 168.0, "elite": 64.0,
 		"rescue": 136.0, "flee": 196.0, "bomb": 100.0, "alpha": 58.0, "endless": 66.0, "hunt": 170.0,
 		"pump": 56.0, "cores": 124.0, "nests": 136.0}[stage.mission]
-	arena = Arena.new()
-	add_child(arena)
-	arena.setup(stage.region, length, stage.n * 31 + 5)
+	if opt.get("open", false) and ArenaOpen.known(stage.region):
+		# the stage lies on a road of the earlier game's map; this node is turned onto that road
+		var ao := ArenaOpen.new()
+		arena = ao
+		add_child(arena)
+		ao.setup_open(stage.region, length, stage.n * 31 + 5, stage.index)
+		transform = ao.frame3
+	else:
+		arena = Arena.new()
+		add_child(arena)
+		arena.setup(stage.region, length, stage.n * 31 + 5)
 	fx = Fx.new()
 	add_child(fx)
 	cam = Camera3D.new()
@@ -305,6 +313,7 @@ func _ready() -> void:
 	cam.fov = 34.0
 	cam.far = 120.0
 	add_child(cam)
+	cam.make_current()       # the earlier world brings cameras of its own
 	fx.cam = cam
 	_make_hero()
 	_mission()
@@ -918,7 +927,7 @@ func muzzle(g: GunRt, i := 0) -> Vector3:
 	if hero.gun_nodes.is_empty():
 		return hero.position + Vector3(0, 1.3, 0)
 	var n: Node3D = hero.gun_nodes[i % hero.gun_nodes.size()]
-	return n.global_position + n.global_basis.z.normalized() * g.def.len * 0.5 * SC
+	return to_local(n.global_position + n.global_basis.z.normalized() * g.def.len * 0.5 * SC)
 
 
 func _pick_target(g: GunRt) -> Zed:
@@ -1214,6 +1223,7 @@ func _shots(dt: float) -> void:
 					gone = true
 			if not gone and not s.back and not s.saw and arena.blocked(Vector2(s.prev.x, s.prev.z), p2):
 				fx.hit(s.pos, s.vel.normalized(), Color(1, 0.85, 0.6), 2)
+				arena.shot_hit(Vector2(s.prev.x, s.prev.z), p2, s.dmg)
 				gone = true
 		if gone:
 			shots[i] = shots[-1]
@@ -1281,6 +1291,7 @@ func _shot_hit(s: Shot, z: Zed) -> void:
 
 func _blast(p: Vector2, r: float, dmg: float, el: int, big: bool, knock := 1.0) -> void:
 	var p3 := v3(p)
+	arena.blast(p, r, minf(dmg, 80.0) * (1.5 if big else 0.8))
 	if big:
 		match el:
 			D.ICE:
@@ -1633,6 +1644,8 @@ func el_name(e: int) -> String:
 
 func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := true) -> Zed:
 	var def: Dictionary = D.ZEDS[kind]
+	if arena.open and not ally:
+		at = arena.spot(at)
 	var z := Zed.new()
 	z.kind = kind
 	if def.has("shift") or def.has("undying"):
@@ -1827,6 +1840,8 @@ func _zeds(dt: float) -> void:
 					z.rig.play("attack", 0.1, 1.5, true)
 				else:
 					var dir := to / maxf(dist, 0.001)
+					if arena.open and goal == hpos:
+						dir = arena.steer(z.pos, dir, dist)
 					# keep apart from the others
 					var push := Vector2.ZERO
 					for o in zeds:
@@ -3413,7 +3428,7 @@ func finish(win: bool) -> void:
 
 # ------------------------------------------------------------------ frame
 func v3(p: Vector2) -> Vector3:
-	return Vector3(p.x, 0.0, p.y)
+	return Vector3(p.x, arena.ground(p) if arena and arena.open else 0.0, p.y)
 
 
 func _process(delta: float) -> void:
@@ -3426,6 +3441,7 @@ func _process(delta: float) -> void:
 	time += dt
 	if not over:
 		_hero(dt)
+	arena.tick(dt, hpos)
 	_zeds(dt)
 	_shots(dt)
 	_pools(dt)
@@ -3448,11 +3464,12 @@ var _cam_focus := Vector3.ZERO
 
 func _camera(k: float) -> void:
 	var lead := -3.4
-	var f := Vector3(hpos.x * 0.62, 0.0, hpos.y + lead)
+	var kx := 1.0 if arena.open else 0.62      # on an open map the camera stays over the hero
+	var f := Vector3(hpos.x * kx, v3(hpos).y, hpos.y + lead)
 	if boss and boss.state != 3:
 		# a boss fight frames both of them, wherever the boss stands, and never loses the hero
 		f.z = clampf((hpos.y + boss.pos.y) * 0.5 - 0.6, hpos.y - 7.5, hpos.y + 6.0)
-		f.x = clampf((hpos.x + boss.pos.x) * 0.5, hpos.x - 2.2, hpos.x + 2.2) * 0.62
+		f.x = clampf((hpos.x + boss.pos.x) * 0.5, hpos.x - 2.2, hpos.x + 2.2) * kx
 	_cam_focus = _cam_focus.lerp(f, k)
 	var dist := VIEW_W / (2.0 * tan(deg_to_rad(cam.fov * 0.5)))
 	var pr := deg_to_rad(PITCH)

@@ -8,7 +8,7 @@ Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `
 - Art: ảnh concept (Meshy text-to-image) → Meshy image-to-3D → rig `unity_humanoid` → clip từ `F:\RigLibrary\01-Meshy` chuyển bằng Blender. Ảnh concept dùng làm ảnh 2D của UI.
 - Súng là con của Skeleton3D (`rig.equip`), `Hold` đặt `n.transform` trong hệ khung xương. Đừng quay lại `top_level`.
 - GDScript: `trait` và tên lớp gốc (`Skin`) không dùng làm tên được. Thêm file có `class_name` thì chạy `--headless --import` một lần.
-- Năm vùng đã xây (`D.BUILT_STAGES = 50`). Vùng 6 đến 8 chưa có.
+- Tám vùng đã xây (`D.BUILT_STAGES = 80`).
 
 ## Giao diện (làm lại: "đồ nghề khu cách ly")
 
@@ -30,8 +30,8 @@ Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `
 ## Nội dung đã có
 
 - (Trước đợt 2027-01-02) 8 tướng + 6 ngoại hình, 10 súng, 5 vùng × 10 ải, 19 loại zombie, 5 Alpha (Khổng Thú, Đồ Tể, Cai Ngục, Quân Vương Băng, Chúa Dịch Bệnh), luật riêng mỗi vùng, nhiệm vụ "Săn mục tiêu".
-- Trùm riêng (2027-01-02, CHƯA commit): `zero` Bệnh Nhân Số 0 cho trùm tuần (đổi hệ mỗi phần ba máu, đòn lửa mới `blaze`, `D.SIG_OF`), `deathless` Kẻ Không Chết cho Vô tận (đứng dậy một lần với 40% máu, mỗi lần quay lại học thêm một đòn). Bot: trùm tuần thắng 2/2 sau chỉnh (máu 3.000), Vô tận trụ hơn 390 giây, 0 lỗi. Chưa xem ảnh trong trận của đòn mới.
-## Đợt nội dung 2027-01-02 (duyệt: "duyệt hết, nâng trần credit lên 5.500, bỏ súng pháo sáng"; CHƯA commit)
+- Trùm riêng (2027-01-02, commit `f0a6239`): `zero` Bệnh Nhân Số 0 cho trùm tuần (đổi hệ mỗi phần ba máu, đòn lửa mới `blaze`, `D.SIG_OF`), `deathless` Kẻ Không Chết cho Vô tận (đứng dậy một lần với 40% máu, mỗi lần quay lại học thêm một đòn). Bot: trùm tuần thắng 2/2 sau chỉnh (máu 3.000), Vô tận trụ hơn 390 giây, 0 lỗi. Chưa xem ảnh trong trận của đòn mới.
+## Đợt nội dung 2027-01-02 (duyệt: "duyệt hết, nâng trần credit lên 5.500, bỏ súng pháo sáng"; commit `f0a6239`, đã push)
 
 - Tướng (4): `chemist` Nhà Hóa Học (`flask`; chiêu: mọi con dính hệ nổ phản ứng), `pilot` Phi Công (`flare`; trực thăng `strafes`), `courier` Người Đưa Tin (`slide`; chậm cả bầy, bắn và nạp gấp đôi), `firefighter` Lính Cứu Hỏa (`foam`; vòi rồng). Mở ở ải 15, 25, 45, 50. Kỹ năng kéo dài nằm trong `battle.gd::_skills`.
 - Súng (4): `nailgun` (đinh `z.nails`, nổ khi đổi súng), `acid` (dòng + vũng, hệ axit), `sawgun` (`Shot.saw`, nảy mép đường), `railgun` (`kind: rail`, `GunRt.charge`). Tư thế riêng trong `hold.gd`: `nail`, `spray`, `saw`, `lance`. Mở ở ải 12, 45, 50, 75.
@@ -46,7 +46,7 @@ Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `
 - Kết quả `sh /f/HordefallAssets/qa/checks.sh` (đã mở rộng: menu, `weekly`, `endless`, ải 1 đến 80) sau mọi sửa: 0 lỗi script; `boot`, `ads`, `ui`, `ui2` (vi, en), `uikit`, `menu_hold` qua; bot thắng 76/80 (thua 10, 31, 35, 80). Ải Tinh anh lớn dao động (15, 45, 65 có lượt thua, chạy lại thì 15 và 65 thắng). Omega (ải 80) thắng 1/3. Trùm tuần `zero` hạ xuống máu 2.400, sát thương 14,5: bot thắng 1/3. Lõi Bão 11.000 máu, Omega 4.600.
 - Thời gian hạ Alpha phụ thuộc mạnh cặp hệ của bot: ải 60 với băng+điện 63 giây, với lửa+axit 226 giây; ải 70 với băng+điện thua ở 360 giây (trước khi tăng máu), với lửa+axit 41 giây.
 - Đã xem ảnh: concept, model trong game (một phần), mặt đất ba vùng, tư thế cầm bốn súng mới (`holds_new.jpg`). CHƯA xem ảnh: nhà và cảnh hai bên đường ba vùng mới (hướng quay), hiệu ứng kỹ năng bốn tướng, tường thịt, dải điện, vệt xăng cháy, màn tướng và kho súng với 12 tướng và 14 súng.
-- KHÔNG commit, KHÔNG tải lên Play khi chưa được bảo.
+- Commit và push: chủ dự án cho làm luôn, không cần hỏi (2027-01-02). KHÔNG tải lên Play khi chưa được bảo.
 
 ## Cân bằng và kết quả chạy thử (bot, cấp tướng = số ải, chạy ẩn)
 
@@ -60,5 +60,9 @@ Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `
 
 ## Chưa làm, chưa kiểm
 
-- Vùng 6 đến 8. Chưa thử điện thoại thật, FPS Android, quảng cáo thật, mua thật, đăng nhập Google trọn vòng.
-- Bot chưa phải người: độ khó vùng 2 đến 5 cần người thật thử.
+- Chờ chủ app quyết: build AAB mới (nội dung 80 ải) và ảnh cửa hàng giao diện mới lên kênh thử kín; nâng trần credit nếu cần thêm model.
+- Chưa xem ảnh: hướng nhà và cảnh hai bên đường vùng 6 đến 8, hiệu ứng kỹ năng bốn tướng mới, tường thịt, dải điện, vệt xăng cháy, màn chọn tướng và kho súng với 12 tướng, 14 súng; model leaker, welder, glow, conductor, mender, marksman, twin_ice trong game.
+- Cân bằng: bot thua ải 10, 31, 35, 80; Omega và trùm tuần khoảng 1/3; ải tinh anh dao động. Cần người thật thử cả 8 vùng.
+- Chưa thử điện thoại thật, FPS Android, quảng cáo thật, mua thật, đăng nhập Google trọn vòng, bản Play trong emulator.
+- Trước bản công khai: ID AdMob thật + app-ads.txt (hỏi trước), 12 người thử trong 14 ngày.
+- Không làm: battle pass, thẻ tháng, mùa, Súng Pháo Sáng.

@@ -183,6 +183,7 @@ var hunt_wait := 0.0
 var fork_nodes: Array = []
 var drag := Vector2.ZERO
 var auto := false                 # test pilot plays by itself
+var auto_cards := false           # a scripted walk for the camera takes the first card, so the film never waits
 
 # hero
 var hdef: Dictionary
@@ -3114,7 +3115,7 @@ func _offer_cards() -> void:
 	var three: Array = []
 	while three.size() < 3 and not pool.is_empty():
 		three.append(pool.pop_at(rng.randi() % pool.size()))
-	if auto:
+	if auto or auto_cards:
 		_take_card(three[0].id)
 		return
 	paused = true

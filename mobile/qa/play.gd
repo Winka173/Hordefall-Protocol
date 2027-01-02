@@ -94,6 +94,7 @@ func _process(dt: float) -> void:
 		b.swap()
 		demo_i += 1
 	if tour >= 0.0 and b.arena.open and not b.over:
+		b.auto_cards = true
 		_tour(dt)
 	if i < marks.size() and t >= marks[i]:
 		get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [out, label, i])
@@ -116,7 +117,9 @@ func _tour(dt: float) -> void:
 					if w.kind != "house" or not w.intact:
 						continue
 					var q := ao.l(w.pos)
-					if absf(q.x) < ArenaOpen.ROAM - 4.0 and q.y > ao.z_top and q.distance_to(b.hpos) < best:
+					# only a house the hero can walk straight up to: nothing in the way until seven metres short of it
+					var near := q + q.direction_to(b.hpos) * 7.0
+					if absf(q.x) < ArenaOpen.ROAM - 4.0 and q.y > ao.z_top and q.distance_to(b.hpos) < best and q.distance_to(b.hpos) > 8.0 and not ao.blocked(b.hpos, near):
 						best = q.distance_to(b.hpos)
 						house = q
 				print("TOUR house at ", house.snapped(Vector2(0.1, 0.1)), " hero ", b.hpos.snapped(Vector2(0.1, 0.1)), " dist ", snappedf(best, 0.1))
@@ -126,7 +129,12 @@ func _tour(dt: float) -> void:
 		1:
 			tour_t += dt
 			b.drag = b.hpos.direction_to(house)
-			if b.hpos.distance_to(house) < 9.5 or tour_t > 9.0:
+			if tour_t > 9.0 and b.hpos.distance_to(house) > 12.0:
+				print("TOUR gave up, dist ", snappedf(b.hpos.distance_to(house), 0.1))
+				b.drag = Vector2.ZERO
+				b.auto = true
+				tour_i = 9
+			elif b.hpos.distance_to(house) < 9.5 or tour_t > 9.0:
 				tour_i = 2
 				tour_t = 0.0
 				b.drag = Vector2.ZERO

@@ -145,6 +145,20 @@ var pals_made := false
 var taunt_p := Vector2.INF     # where the robot stands: the infected near it go for it
 var taunt_t := 0.0
 var storm_t := 0.0
+# what the skill tree gives (see D.TREE)
+var t_pierce := 0
+var t_med := 1.0
+var t_hurt := 1.0
+var t_inv := 0.0
+var t_will := false
+var will_used := false
+var t_window := false
+var t_skill := 1.0
+var t_pal := 1.0
+var t_steady := 0.0
+var t_boom := 1.0
+var t_flow := false
+var _sac_at := -9.0
 var shield_node: Node3D
 var stage: Dictionary
 var arena: Arena
@@ -385,27 +399,51 @@ func _ready() -> void:
 func _make_hero() -> void:
 	hdef = D.hero(G.s.hero)
 	var st: Dictionary = G.hero_state()
-	hpower = D.hero_power(st.lv)
-	max_hp = hdef.hp * hpower
-	var nd: Array = st.nodes
-	var spd_k := 1.0
-	if st.lv >= 10:
-		n_elite = 1.12 if int(nd[0]) == 0 else 1.0
-		n_low = 1.12 if int(nd[0]) == 1 else 1.0
-	if st.lv >= 30:
-		max_hp *= 1.15 if int(nd[1]) == 0 else 1.0
-		spd_k = 1.08 if int(nd[1]) == 1 else 1.0
-	if st.lv >= 50:
-		swap_cd_max -= 0.5 if int(nd[2]) == 0 else 0.0
-		react_mult = 1.2 if int(nd[2]) == 1 else 1.0
-	if st.lv >= 70:
-		ult_need = 10 if int(nd[3]) == 0 else D.ULT_NEED
-		ult_len = 8.0 if int(nd[3]) == 1 else 6.0
+	# The level gives health only. What the hero's own moves hit for follows the guns carried (set once they are made).
+	hpower = 1.0
+	max_hp = hdef.hp * D.hero_hp(st.lv)
+	var saved: Dictionary = st.get("tree", {})
+	var left: int = D.tree_points(int(st.lv))      # never more ranks than the level has points for
+	var rk := {}
+	for nd: Dictionary in D.TREE:
+		var r: int = mini(mini(int(saved.get(nd.id, 0)), int(nd.max)), left)
+		left -= r
+		rk[nd.id] = r
+	c_dmg *= 1.0 + 0.04 * rk.a1
+	c_rate *= 1.0 + 0.04 * rk.a2
+	n_elite = 1.0 + 0.08 * rk.a3
+	n_low = 1.0 + 0.08 * rk.a4
+	c_reload *= 1.0 - 0.06 * rk.a5
+	t_pierce = rk.a6
+	max_hp *= 1.0 + 0.06 * rk.b1
+	var spd_k: float = 1.0 + 0.03 * rk.b2
+	t_med = 1.0 + 0.1 * rk.b3
+	t_hurt = 1.0 - 0.04 * rk.b4
+	t_inv = 0.15 * rk.b5
+	t_will = rk.b6 > 0
+	swap_cd_max -= 0.2 * rk.c1
+	react_mult *= 1.0 + 0.07 * rk.c2
+	mark_time += 0.6 * rk.c3
+	ult_need = maxi(4, ult_need - int(rk.c4))
+	ult_len += 1.0 * rk.c5
+	t_window = rk.c6 > 0
+	t_skill = 1.0 + 0.12 * rk.d1
+	if D.PAL_HEROES.has(hdef.id):
+		t_pal = 1.0 + 0.12 * rk.d2
+	else:
+		t_steady = 0.15 * rk.d2
+	t_boom = 1.0 + 0.25 * rk.d3
+	t_flow = rk.d4 > 0
 	hdef = hdef.duplicate()
 	hdef.spd = hdef.spd * spd_k
 	ub = int(st.get("ult", 0)) if int(st.rank) >= 2 else 0
-	if G.camp(1):
-		max_hp *= 1.08
+	# the shelter's rooms
+	max_hp *= 1.0 + G.room_v("infirmary") * 0.01
+	t_med += G.room_v("kitchen") * 0.01
+	react_mult *= 1.0 + G.room_v("lab") * 0.01
+	c_reload *= 1.0 - G.room_v("depot") * 0.01
+	t_pal *= 1.0 + G.room_v("kennel") * 0.01
+	n_elite *= 1.0 + G.room_v("radio") * 0.01
 	if hdef.id == "medic":
 		ult_guard = 0.6 if ub == 1 else 1.0
 		ult_dmg = 1.25 * (1.3 if ub == 2 else 1.0)
@@ -430,6 +468,10 @@ func _make_hero() -> void:
 	if hdef.has("guard"):
 		shield_node = shield_model()
 		hero.add_child(shield_node)
+	var glv := 0.0
+	for id: String in G.s.guns:
+		glv += float(G.gun_state(id).lv) / maxf(1.0, float(G.s.guns.size()))
+	hpower = D.skill_power(glv)
 	_show_gun()
 
 
@@ -439,12 +481,12 @@ func _gun(id: String, temp := 0.0) -> GunRt:
 	var st: Dictionary = G.gun_state(id)
 	g.el = g.def.innate if g.def.innate >= 0 else int(st.el)
 	g.form = int(st.form)
-	g.power = D.gun_power(st.lv, st.tier) * hpower
+	g.power = D.gun_power(st.lv, st.tier)
 	g.branch = int(st.get("branch", -1)) if int(st.tier) >= 3 else -1
 	g.ammo = g.def.mag
 	g.temp = temp
 	if temp > 0.0:
-		g.power = D.gun_power(maxi(1, G.gun_state(G.s.guns[0]).lv), 1) * hpower * 1.3
+		g.power = D.gun_power(maxi(1, G.gun_state(G.s.guns[0]).lv), 1) * 1.3
 	return g
 
 
@@ -497,8 +539,11 @@ func swap() -> void:
 	var marked := marked_count()
 	var from := guns[cur]
 	cur = 1 - cur
-	swap_cd = swap_cd_max
-	swap_bonus = 1.4
+	swap_cd = maxf(0.6, swap_cd_max - (1.0 if from.mut == 8 or guns[cur].mut == 8 else 0.0))
+	swap_bonus = 2.2 if t_window else 1.4
+	if t_flow and ult_t > 0.0:
+		swap_cd = minf(swap_cd, 0.8)
+	invuln = maxf(invuln, t_steady)
 	fire_t = 0.0
 	stats.swaps += 1
 	if marked >= 3:
@@ -521,7 +566,10 @@ func swap() -> void:
 				var nn := z.nails
 				z.nails = 0
 				_blast(z.pos, 1.6, from.def.dmg * from.power * 0.9 * nn, from.el, false)
+	var keep := hpower      # the tree can make the swap skill hit harder
+	hpower *= t_skill
 	_swap_skill(from)
+	hpower = keep
 	if golden:
 		_ultimate()
 	hud.swapped(golden)
@@ -547,10 +595,10 @@ func _swap_skill(from: GunRt) -> void:
 			n.scale = Vector3.ONE * SC * 1.1
 			n.position = p3 + Vector3(0, 0.9, 0)
 			add_child(n)
-			turret = {"p": hpos, "t": 9.0, "fire": 0.0, "el": from.el, "dmg": from.def.dmg * from.power * 0.55, "node": n}
+			turret = {"p": hpos, "t": 9.0, "fire": 0.0, "el": from.el, "dmg": from.def.dmg * from.power * 0.55 * t_pal * t_skill, "node": n}
 			fx.ring(p3, 1.2, Kit.AMBER, 0.4)
 		"heal":
-			var amount := max_hp * (0.04 + 0.012 * mini(stats.reacts, 12))
+			var amount := max_hp * (0.04 + 0.012 * mini(stats.reacts, 12)) * t_skill
 			heal(amount)
 		"push":
 			fx.ring(p3, 4.2, Color(0.6, 0.8, 1.0), 0.35)
@@ -564,14 +612,14 @@ func _swap_skill(from: GunRt) -> void:
 			first_pierce = true
 		"decoy":
 			decoy = hpos
-			decoy_t = 4.5
+			decoy_t = 4.5 * t_skill
 			fx.ring(p3, 1.4, Color(0.3, 0.9, 1.0), 0.4)
 			fx.zone(p3, 1.2, Color(0.3, 0.9, 1.0, 0.8), 4.5)
 		"mines":
 			for i in 4:
 				var a := rng.randf() * TAU
 				var mp := hpos + Vector2(cos(a), sin(a)) * rng.randf_range(1.2, 2.6)
-				mines.append({"p": mp, "t": 12.0, "el": from.el})
+				mines.append({"p": mp, "t": 12.0, "el": from.el, "k": t_skill})
 				fx.zone(v3(mp), 0.5, Color(1.0, 0.45, 0.1, 0.9), 12.0)
 		"flask":
 			# a flask of the stowed element: a blast, then a pool that keeps marking
@@ -579,7 +627,7 @@ func _swap_skill(from: GunRt) -> void:
 			var tz := _nearest_enemy(hpos, 11.0)
 			for k in (2 if ub == 2 else 1):
 				var tp: Vector2 = (tz.pos if tz else hpos + Vector2(sin(hface), cos(hface)) * 5.0) + Vector2(k * 2.2, k * 0.8)
-				mines.append({"p": tp, "t": 0.35 + k * 0.2, "el": fel, "bomb": true})
+				mines.append({"p": tp, "t": 0.35 + k * 0.2, "el": fel, "bomb": true, "k": t_skill})
 				fx.telegraph(v3(tp), 2.4, Color(el_col(fel), 0.7), 0.35 + k * 0.2)
 				pools.append({"p": tp, "r": 2.2, "t": -(0.4 + k * 0.2), "dps": 16.0 * hpower, "el": fel, "tick": 0.0, "life": 3.0})
 		"flare":
@@ -594,7 +642,7 @@ func _swap_skill(from: GunRt) -> void:
 				if z.state != 3 and not z.ally and z.pos.distance_to(tp) < 3.2 + z.r:
 					_mark(z, fel, 20.0 * hpower)
 			for k in 3:
-				mines.append({"p": tp + Vector2((k - 1) * 1.8, 0), "t": 1.1 + k * 0.12, "el": -1, "bomb": true})
+				mines.append({"p": tp + Vector2((k - 1) * 1.8, 0), "t": 1.1 + k * 0.12, "el": -1, "bomb": true, "k": t_skill})
 		"slide":
 			# a long slide; the way it came is left burning, frozen, live or eaten by acid
 			var fel: int = from.el if from.el >= 0 else D.FIRE
@@ -608,18 +656,18 @@ func _swap_skill(from: GunRt) -> void:
 		"foam":
 			# foam: what the infected left on the ground goes out, and they wade through it slowly
 			foam_p = hpos
-			foam_t = 4.0
+			foam_t = 4.0 * t_skill
 			fx.ring(p3, 4.4, Color(0.92, 0.96, 1.0), 0.4)
 			fx.zone(p3, 4.4, Color(0.9, 0.95, 1.0, 0.55), 4.0)
 		"drones":
 			for p in pals:
 				if p.kind == "drone":
-					p.boost = 4.0
+					p.boost = 4.0 * t_skill
 			fx.ring(p3, 2.2, hdef.col, 0.4)
 		"volley":
 			for p in pals:
 				if p.kind == "soldier":
-					p.boost = 3.0
+					p.boost = 3.0 * t_skill
 					p.fire = 0.0
 					p.el = from.el
 			fx.ring(p3, 2.6, hdef.col, 0.4)
@@ -766,7 +814,7 @@ func _ultimate() -> void:
 				for z in zeds:
 					if z.state != 3 and not z.ally and z.pos.distance_to(hpos) < 9.0:
 						z.freeze = maxf(z.freeze, 0.8 if z.boss else 2.0)
-	var blast := 45.0
+	var blast := 45.0 * t_boom
 	match [hdef.id, ub]:
 		["engineer", 1]:
 			invuln = maxf(invuln, 3.0)
@@ -882,7 +930,7 @@ func _pals(dt: float) -> void:
 			_pal({"droner": "drone", "captain": "soldier", "handler": "dog", "mechanic": "robot"}[hdef.id])
 	taunt_t = maxf(0.0, taunt_t - dt)
 	taunt_p = Vector2.INF
-	var squad := 1.5 if ult_t > 0.0 and ub == 2 and hdef.id == "captain" else 1.0
+	var squad := (1.5 if ult_t > 0.0 and ub == 2 and hdef.id == "captain" else 1.0) * t_pal
 	var i := 0
 	while i < pals.size():
 		var p := pals[i]
@@ -911,7 +959,7 @@ func _pals(dt: float) -> void:
 						var to := v3(e.pos) + Vector3(0, 1.0, 0)
 						fx.tracer(from, to, el_col(el), 0.07)
 						fx.muzzle(from + (to - from).normalized() * 0.4, (to - from).normalized(), el_col(el), 0.5)
-						hurt(e, 4.5 * hpower, el, (e.pos - p.pos).normalized(), false, 0.35)
+						hurt(e, 4.5 * hpower * t_pal, el, (e.pos - p.pos).normalized(), false, 0.35)
 						Sfx.play("shot_smg", -15.0, 1.5, 0.09)
 				p.node.rotation.y = p.face
 			"soldier":
@@ -963,11 +1011,11 @@ func _pals(dt: float) -> void:
 						p.lunge = false
 						z.stun = maxf(z.stun, 0.6 if z.boss else 2.0)
 						fx.hit(v3(z.pos) + Vector3(0, 0.9, 0), d3(gap).normalized(), el_col(p.el), 4)
-						hurt(z, 60.0 * hpower, p.el, gap.normalized(), false)
+						hurt(z, 60.0 * hpower * t_pal * t_skill, p.el, gap.normalized(), false)
 					else:
 						z.slow = maxf(z.slow, 0.6)
 						fx.hit(v3(z.pos) + Vector3(0, 0.8, 0), d3(gap).normalized(), Color(1.0, 0.9, 0.8), 2)
-						hurt(z, 13.0 * hpower, -1, gap.normalized(), true)
+						hurt(z, 13.0 * hpower * t_pal, -1, gap.normalized(), true)
 					if ult_t > 0.0 and ub == 2 and hdef.id == "handler":
 						hp = minf(max_hp, hp + max_hp * 0.01)
 					Sfx.play("zed_attack", -8.0, 1.5, 0.1)
@@ -994,7 +1042,7 @@ func _pals(dt: float) -> void:
 					if p.fire <= 0.0:
 						p.fire = 1.5 if p.boost <= 0.0 else 0.65
 						var r := 2.6 if p.boost <= 0.0 else 3.4
-						_blast(p.pos, r, 24.0 * hpower, gun().el if p.boost > 0.0 else -1, false, 1.5)
+						_blast(p.pos, r, 24.0 * hpower * t_pal, gun().el if p.boost > 0.0 else -1, false, 1.5)
 						fx.ring(v3(p.pos), r, hdef.col, 0.25)
 						fx.shake = maxf(fx.shake, 0.14)
 						p.rig.play("cast", 0.05, 2.2, true)
@@ -1006,6 +1054,11 @@ func _pals(dt: float) -> void:
 				p.rig.position = v3(p.pos)
 				p.rig.rotation.y = p.face
 				taunt_p = p.pos
+
+
+## What a magazine holds: the marrow mutation makes it half as large again.
+func _mag(g: GunRt) -> int:
+	return int(g.def.mag * (1.5 if g.mut == 6 else 1.0))
 
 
 func _drop_temp() -> void:
@@ -1038,12 +1091,18 @@ func hurt_hero(amount: float, from: Vector2) -> void:
 			amount *= float(hdef.guard)
 			fx.sparks(v3(hpos) + Vector3(0, 1.2, 0) + d3(fw) * 0.6, d3(fw), 3, 1.0, Color(1.0, 0.9, 0.6), 9.0)
 			Sfx.play("bullet_wall", -10.0, 1.0, 0.15)
-	amount *= r_hurt * (ult_guard if ult_t > 0.0 else 1.0)
+	amount *= r_hurt * t_hurt * (ult_guard if ult_t > 0.0 else 1.0)
 	hp -= amount
+	if hp <= 0.0 and t_will and not will_used:
+		# the tree's last gift on the survival side: once a stage the killing blow does not kill
+		will_used = true
+		hp = max_hp * 0.15
+		fx.ring(v3(hpos), 3.0, Kit.GOLD, 0.5)
+		fx.text.emit(v3(hpos) + Vector3(0, 2.4, 0), T.t("Ý CHÍ!", "WILL!"), Kit.GOLD, 52)
 	stats.hurt += amount
 	if OS.has_environment("HF_HURT"):
 		print("HURT %.1f t=%.1f hp=%.0f boss=%s alive=%d bosshp=%.2f" % [amount, time, hp, (boss.move if boss else "-"), zeds.size(), (boss.hp / boss.max_hp if boss else 0.0)])
-	invuln = 0.35
+	invuln = (2.0 if will_used and hp == max_hp * 0.15 else 0.35 + t_inv)
 	hero.inst("flash", Color(1, 0.2, 0.15, 0.8))
 	fx.shake = maxf(fx.shake, 0.45)
 	if G.s.blood:
@@ -1148,15 +1207,15 @@ func _hero(dt: float) -> void:
 		var q := guns[i]
 		if q.def.has("charge"):
 			q.charge = minf(q.def.charge, q.charge + dt)
-		if q.ammo < q.def.mag and (i != cur or temp_gun != null):
+		if q.ammo < _mag(q) and (i != cur or temp_gun != null):
 			q.reload += rl
 			if q.reload >= q.def.reload * 0.6 * c_reload * (0.5 if q.mut == 2 else 1.0):
-				q.ammo = q.def.mag
+				q.ammo = _mag(q)
 				q.reload = 0.0
 	if g.ammo <= 0 and g.temp <= 0.0:
 		g.reload += rl
 		if g.reload >= g.def.reload * 1.25 * c_reload * (0.5 if g.mut == 2 else 1.0):
-			g.ammo = g.def.mag
+			g.ammo = _mag(g)
 			g.reload = 0.0
 			Sfx.play("reload", -6.0)
 	var mv := drag
@@ -1467,7 +1526,7 @@ func _fire(g: GunRt) -> void:
 				s.el = g.el
 				s.form = g.form
 				s.life = d.range / d.speed * 1.12
-				s.pierce = int(d.get("pierce", 0)) + (2 if g.form == 2 else 0)
+				s.pierce = int(d.get("pierce", 0)) + (2 if g.form == 2 else 0) + t_pierce
 				s.col = col
 				s.knock = d.knock
 				s.w = 0.07 if d.kind == "shell" else (0.16 if d.id == "sniper" else 0.1)
@@ -1488,7 +1547,7 @@ func _fire(g: GunRt) -> void:
 					s.pierce += 8
 				if first_pierce:
 					s.pierce += 8
-					s.dmg *= 2.5
+					s.dmg *= 2.5 * t_skill
 					s.w = 0.2
 				shots.append(s)
 			first_pierce = false
@@ -2064,6 +2123,8 @@ func _blast(p: Vector2, r: float, dmg: float, el: int, big: bool, knock := 1.0) 
 func hurt(z: Zed, amount: float, el: int, dir: Vector2, silent: bool, mark_chance := 1.0) -> void:
 	if z.state == 3 or z.move == "barrel":
 		return
+	if gun().mut == 5 and not z.boss:      # tendrils cling to whatever is hit
+		z.slow = maxf(z.slow, 1.2)
 	if el == D.FIRE and not fuel.is_empty():
 		_ignite(z.pos)
 	if z.boss and OS.has_environment("HF_BOSS"):
@@ -2164,14 +2225,14 @@ func react(z: Zed, key: int, src: float) -> void:
 	if ult == ult_need - 1:
 		Sfx.play("power_ready", -4.0)
 	ult = mini(ult_need, ult + 1)
-	var bonus := 1.5 if swap_bonus > 0.0 else 1.0
+	var bonus := (1.875 if t_window else 1.5) if swap_bonus > 0.0 else 1.0
 	# what set it off counts for no more than a strong shot of the guns carried:
 	# the pool a reaction leaves must not feed the next reaction with its own damage
 	var cap: float = gun().def.dmg * gun().power
 	for q in guns:
 		cap = maxf(cap, q.def.dmg * q.power)
 	src = minf(src, cap * 1.5)
-	var base := (26.0 + src * 1.1) * hpower * bonus * gun().power * react_mult * (1.5 if ult_t > 0.0 and ub == 1 and hdef.id == "chemist" else 1.0)
+	var base := (26.0 + src * 1.1) * hpower * bonus * gun().power * react_mult * (1.35 if gun().mut == 7 else 1.0) * (1.5 if ult_t > 0.0 and ub == 1 and hdef.id == "chemist" else 1.0)
 	var p := z.pos
 	var p3 := v3(p)
 	var info: Dictionary = D.REACT[key]
@@ -2283,6 +2344,12 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 		return
 	stats.kills += 1
 	step_kills += 1
+	if gun().mut == 3:      # the maw feeds
+		hp = minf(max_hp, hp + max_hp * 0.01)
+	elif gun().mut == 4 and time - _sac_at > 0.1:      # the sac: what this gun kills goes off among the others
+		_sac_at = time
+		fx.puff(Fx.K.GLOW, v3(z.pos) + Vector3(0, 0.8, 0), Vector3.ZERO, 1.0, 2.6, 0.18, Color("ffb02e"))
+		_blast(z.pos, 2.0, gun().def.dmg * gun().power * 2.5, gun().el, false)
 	G.s.seen[z.kind] = int(G.s.seen.get(z.kind, 0)) + 1
 	if z.perk == "burst":
 		pools.append({"p": z.pos, "r": 2.4, "t": -0.9, "dps": z.dmg * 0.8, "el": D.ACID, "tick": 0.0, "foe": true, "life": 1.6})
@@ -2303,9 +2370,9 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 		for k in 2:
 			_spawn("walker", arena.resolve(z.pos + Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2)), 0.5))
 	if ult_t > 0.0 and ub == 1 and hdef.id == "striker":
-		gun().ammo = gun().def.mag
+		gun().ammo = _mag(gun())
 	if gun().branch == 0:
-		gun().ammo = mini(gun().def.mag, gun().ammo + 2)
+		gun().ammo = mini(_mag(gun()), gun().ammo + 2)
 	G.s.stats.kills += 1
 	var p3 := v3(z.pos)
 	# How it dies follows what killed it and how hard. z.end tells the body what to do afterwards:
@@ -2483,7 +2550,7 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 				z.ward = z.max_hp * 0.35
 			fx.text.emit(v3(at) + Vector3(0, 3.2, 0), T.d(tr).to_upper(), Kit.AMBER, 38)
 	if ally:
-		z.life = 12.0
+		z.life = 12.0 * (t_skill if hdef.swap == "raise" else 1.0)      # the practised move keeps the raised on their feet longer
 		z.max_hp *= 0.6
 		z.hp = z.max_hp
 		z.rig.inst("ghost", 1.0)
@@ -2993,7 +3060,7 @@ func _zed_ally(z: Zed, e: Zed, _dt: float) -> void:
 	if e and z.atk_cd <= 0.0 and e.pos.distance_to(z.pos) < z.r + e.r + 0.9:
 		z.atk_cd = 0.8
 		z.rig.play("attack", 0.1, 1.6, true)
-		hurt(e, 16.0 * hpower, -1, (e.pos - z.pos).normalized(), true)
+		hurt(e, 16.0 * hpower * t_pal, -1, (e.pos - z.pos).normalized(), true)
 
 
 func _zed_status(z: Zed, dt: float) -> void:
@@ -3400,7 +3467,7 @@ func _pools(dt: float) -> void:
 		if not m.get("bomb", false) and _count_near(m.p, 1.3) > 0:
 			go = true
 		if go:
-			_blast(m.p, 2.4, 70.0 * hpower, m.el if m.el >= 0 else D.FIRE, true, 2.0)
+			_blast(m.p, 2.4, 70.0 * hpower * float(m.get("k", 1.0)), m.el if m.el >= 0 else D.FIRE, true, 2.0)
 		if go or m.t <= 0.0:
 			mines.remove_at(i)
 		else:
@@ -3470,11 +3537,13 @@ func _pickups(dt: float) -> void:
 					fx.text.emit(v3(q.p) + Vector3(0, 2, 0), T.t("+1 BẢN VẼ", "+1 BLUEPRINT"), q.col, 40)
 					Sfx.play("pickup", -2.0)
 				"medkit":
-					heal(max_hp * 0.25)
+					heal(max_hp * 0.25 * t_med)
 					Sfx.play("heal", -2.0)
 				"mutation":
 					var mg := guns[cur]
 					mg.mut = rng.randi() % D.MUTS.size()
+					if mg.mut == 6:
+						mg.ammo = _mag(mg)
 					var mu: Dictionary = D.MUTS[mg.mut]
 					_show_gun()
 					fx.pickup(v3(q.p), q.col)
@@ -4241,7 +4310,7 @@ func finish(win: bool) -> void:
 			first = win and not G.weekly_done()
 		"endless":
 			first = false
-	var scrap := int((30 + n * 6 + stats.scrap) * (1.0 if win else 0.5) * (1.0 if first or not win else 0.6) * c_scrap * (1.5 if mode != "" else 1.0))
+	var scrap := int((30 + n * 6 + stats.scrap) * (1.0 if win else 0.5) * (1.0 if first or not win else 0.6) * c_scrap * (1.5 if mode != "" else 1.0) * (1.0 + G.room_v("tower") * 0.01))
 	if mode == "endless":
 		scrap = int((stats.scrap + time * 1.5) * c_scrap)
 	if wild:
@@ -4250,7 +4319,7 @@ func finish(win: bool) -> void:
 		stats.blueprint += 3 if mode == "night" else 2
 	if first and mode == "weekly":
 		stats.core += 2
-	var xp := int((20 + n * 5) * (1.0 if win else 0.4))
+	var xp := int((20 + n * 5) * (1.0 if win else 0.4) * (1.0 + G.room_v("yard") * 0.01))
 	var res := {"win": win, "stage": n, "stars": stars, "scrap": scrap, "xp": xp, "blueprint": stats.blueprint,
 		"core": stats.core if win else 0, "kills": stats.kills, "reacts": stats.reacts, "swaps": stats.swaps,
 		"good_swaps": stats.good_swaps, "time": time, "first": first, "side": hp >= max_hp * 0.5,

@@ -1,8 +1,8 @@
 # Hordefall Protocol (mobile): toàn bộ cơ chế và nội dung
 
-Ngày lập: 2027-01-02. Lấy từ mã nguồn hiện tại (kể cả phần chưa commit). Chưa chạy game để kiểm tra lại.
+Ngày lập: 2027-01-02, cập nhật lần hai 2027-01-02. Lấy từ mã nguồn hiện tại (kể cả phần chưa commit). Chưa chạy game để kiểm tra lại.
 
-Số lượng: 12 tướng, 24 súng, 4 hệ, 6 phản ứng, 5 dạng đạn, 38 mục địch (24 loại thường, 1 tinh anh lớn, 10 trùm, cặp Song Sinh; Kẻ Lang Thang có 2 model), 8 vùng, 80 ải, 14 thẻ, 3 đột biến, 10 đặc tính tinh anh, 9 luật biến thể, 0 trang bị.
+Số lượng: 18 tướng, 24 súng (cộng thanh kiếm riêng của Kiếm Sĩ), 4 hệ, 6 phản ứng, 5 dạng đạn, 38 mục địch (24 loại thường, 1 tinh anh lớn, 10 trùm, cặp Song Sinh; Kẻ Lang Thang có 2 model), 8 vùng, 80 ải, 14 thẻ, 9 đột biến, 10 đặc tính tinh anh, 9 luật biến thể, cây kỹ năng 4 nhánh 22 nút, 10 phòng trại, 0 trang bị.
 
 ## 1. Tổng quan vòng chơi
 
@@ -52,7 +52,7 @@ Mỗi lần đổi súng:
 
 ### Sáu phản ứng
 
-Sức cơ bản của phản ứng (gọi là **S**) = (26 + 1,1 x sát thương đòn kích) x sức mạnh tướng x sức mạnh súng đang cầm. "Sát thương đòn kích" bị chặn ở 1,5 lần một phát của súng mạnh nhất đang mang. Nhân thêm 1,5 nếu vừa đổi súng, và nhân các điểm cộng phản ứng (kỹ năng, thẻ).
+Sức cơ bản của phản ứng (gọi là **S**) = (26 + 1,1 x sát thương đòn kích) x sức mạnh chiêu (theo cấp hai súng, mục 6) x sức mạnh súng đang cầm. "Sát thương đòn kích" bị chặn ở 1,5 lần một phát của súng mạnh nhất đang mang. Nhân thêm 1,5 nếu vừa đổi súng, và nhân các điểm cộng phản ứng (kỹ năng, thẻ).
 
 | Phản ứng | Cặp hệ | Bán kính | Tác dụng |
 |---|---|---|---|
@@ -88,7 +88,7 @@ Mỗi súng gắn một hệ và một dạng (súng có hệ sẵn thì không 
 | Dòng phun | Xuyên (tầm +25%), Lan (góc +50%) |
 | Súng Điện | Nảy (nhảy thêm 2 con), Nổ |
 | Pháo Ray | Chỉ Nổ |
-| Rocket, laser, sóng âm, hố đen | Không dạng nào |
+| Rocket, laser, sóng âm, hố đen, kiếm | Không dạng nào |
 
 ### Tên kết hợp hệ x dạng (hiện ở màn súng)
 
@@ -108,7 +108,7 @@ Mỗi súng gắn một hệ và một dạng (súng có hệ sẵn thì không 
 | Tím | 45 | 40 bản vẽ |
 | Vàng | 60 | hết |
 
-Sát thương súng = gốc x (1 + 4,5% mỗi cấp) x (1 + 22% mỗi bậc) x sức mạnh tướng.
+Sát thương súng = gốc x (1 + 4,5% mỗi cấp súng) x (1 + 3,5% mỗi cấp súng) x (1 + 22% mỗi bậc). Cấp tướng không còn cộng sát thương.
 
 ### Súng Sống (bậc Vàng, chọn 1 trong 2, đổi tự do)
 
@@ -121,7 +121,7 @@ Sát thương súng = gốc x (1 + 4,5% mỗi cấp) x (1 + 22% mỗi bậc) x s
 
 Số liệu cấp 1, bậc Trắng. "Tốc độ" là số phát mỗi giây. "Nạp" là thời gian gốc tính bằng giây. "Ải mở" 0 nghĩa là có sẵn; số khác nghĩa là mở sau khi qua ải đó (hoặc mua sớm bằng kim cương: 40 + 3 x số ải).
 
-(*) = mới thêm 2027-01-02, đang dùng tạm hình súng cũ. Bazooka cũng mới, có model riêng.
+(*) = mới thêm 2027-01-02. Chín khẩu này và Bazooka (cũng mới) đều đã có model và ảnh trong menu riêng.
 
 | Tên | id | Ải mở | Kiểu bắn | Sát thương | Tốc độ | Băng | Nạp | Tầm (m) | Điểm riêng | Dạng ăn |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -163,22 +163,78 @@ Vũ khí nổ của người chơi không làm tướng mất máu. Thùng nổ 
 
 Rương vàng rơi từ zombie (khoảng 0,6% mỗi lần hạ, không rơi ở ải Alpha) cho Súng Máy hoặc Súng Phun Lửa trong 10 giây, mạnh hơn 30%.
 
-## 6. Tướng (12 người)
+### Kiếm của Kiếm Sĩ
 
-Máu và tốc độ ở cấp 1. Máu và sát thương tăng 3,5% mỗi cấp.
+Kiếm Sĩ chỉ chọn được một súng theo ý mình. Ô súng thứ hai luôn thành **Kiếm Phế Liệu**, không mua và không nâng riêng được.
+
+| Chỉ số | Giá trị |
+|---|---|
+| Sát thương | 34 mỗi nhát, trúng mọi con trong vạt chém |
+| Tốc độ | 2,6 nhát mỗi giây |
+| Tầm | 2,7 m, vạt 150 độ trước mặt |
+| Đẩy lùi | 2 (tinh anh và trùm chỉ bị đẩy 15%) |
+| Nạp đạn | Coi như không cần |
+| Hệ, cấp, bậc | Lấy theo khẩu đã đặt ở ô thứ hai |
+| Dạng đạn | Không có tác dụng |
+
+## 6. Tướng (18 người)
+
+Máu và tốc độ ở cấp 1. Cấp tướng chỉ tăng máu, 3,5% mỗi cấp.
 
 ### Cơ chế chung
 
-**Chiêu cuối**: cần 12 phản ứng, kéo dài 6 giây. Với mọi tướng, khi tung: zombie trong 7 m nhận 45 sát thương (hệ súng đang cầm), choáng 1 giây; sát thương súng +25% suốt thời gian chiêu chạy.
+**Lên cấp tướng**: chỉ được thêm máu, không thêm sát thương. Cứ 3 cấp được 1 điểm cho cây kỹ năng (cấp 80 được 26 điểm).
 
-**Kỹ năng nội tại theo cấp** (mọi tướng giống nhau, mỗi mốc chọn 1 trong 2, đổi miễn phí):
+**Sức mạnh chiêu**: chiêu đổi súng, chiêu cuối, quân đi theo và tay sai mạnh theo **cấp trung bình của hai súng mang theo**: 1 + 3,5% x (cấp trung bình - 1). Riêng ụ súng của Kỹ Sư lấy theo sát thương của khẩu vừa cất.
 
-| Mốc | Lựa chọn A | Lựa chọn B |
-|---|---|---|
-| Cấp 10 | +12% sát thương lên tinh anh | +12% sát thương lên địch dưới nửa máu |
-| Cấp 30 | +15% máu | +8% tốc độ chạy |
-| Cấp 50 | Hồi đổi súng nhanh hơn 0,5 giây | Phản ứng mạnh hơn 20% |
-| Cấp 70 | Chiêu cuối chỉ cần 10 phản ứng (chữ trong game ghi "nạp nhanh hơn 20%") | Chiêu cuối kéo dài thêm 2 giây |
+**Chiêu cuối**: cần 12 phản ứng, kéo dài 6 giây. Với mọi tướng, khi tung: zombie trong 7 m nhận 45 sát thương x sức mạnh chiêu (hệ súng đang cầm), choáng 1 giây; sát thương súng +25% suốt thời gian chiêu chạy.
+
+**Cây kỹ năng**: mọi tướng dùng chung một cây 4 nhánh. Vào màn Tướng, bấm **CÂY KỸ NĂNG**, chọn nhánh, bấm một ô để thêm một bậc. Lấy lại điểm (ĐẶT LẠI) miễn phí. Tổng cộng có 55 bậc nên không thể lấy hết. Cột "Cần" là số điểm đã tiêu trong chính nhánh đó thì ô mới mở.
+
+Nhánh HỎA LỰC
+
+| Nút | Bậc | Mỗi bậc | Cần |
+|---|---|---|---|
+| Đạn nặng | 3 | Sát thương súng +4% | 0 |
+| Tay nhanh | 3 | Bắn nhanh hơn 4% | 0 |
+| Thợ săn | 3 | Tinh anh và trùm nhận thêm 8% | 0 |
+| Kết liễu | 3 | Địch dưới nửa máu nhận thêm 8% | 2 |
+| Nạp liền tay | 3 | Nạp đạn nhanh hơn 6% | 2 |
+| Đạn xuyên | 1 | Mọi viên đạn xuyên thêm một con (chỉ súng bắn đạn, đạn ghém, tên) | 6 |
+
+Nhánh SINH TỒN
+
+| Nút | Bậc | Mỗi bậc | Cần |
+|---|---|---|---|
+| Da dày | 3 | Máu +6% | 0 |
+| Chân nhẹ | 3 | Chạy nhanh hơn 3% | 0 |
+| Sơ cứu | 3 | Túi cứu thương hồi thêm 10% | 0 |
+| Giáp lót | 3 | Nhận ít hơn 4% sát thương | 2 |
+| Phản xạ | 3 | Sau khi trúng đòn, không thể bị thương thêm 0,15 giây | 2 |
+| Ý chí | 1 | Mỗi ải một lần: đòn chí tử chỉ để lại 15% máu và 2 giây không thể bị thương | 6 |
+
+Nhánh CHIẾN THUẬT
+
+| Nút | Bậc | Mỗi bậc | Cần |
+|---|---|---|---|
+| Cổ tay dẻo | 3 | Đổi súng hồi nhanh hơn 0,2 giây | 0 |
+| Chất xúc tác | 3 | Phản ứng mạnh hơn 7% | 0 |
+| Dấu bám lâu | 3 | Dấu hệ giữ thêm 0,6 giây | 0 |
+| Nạp chiêu | 2 | Chiêu cuối cần ít hơn 1 phản ứng (cộng cả thẻ, thấp nhất là 4) | 2 |
+| Kéo dài | 2 | Chiêu cuối dài thêm 1 giây | 2 |
+| Cửa sổ vàng | 1 | Sau khi đổi súng, phản ứng được cộng sức trong 2,2 giây thay vì 1,4, mức cộng tăng từ 50% lên 87,5% | 6 |
+
+Nhánh SỞ TRƯỜNG
+
+| Nút | Bậc | Mỗi bậc | Cần |
+|---|---|---|---|
+| Chiêu thuần thục | 3 | Chiêu khi đổi súng mạnh hơn 12%: sát thương, lượng hồi, hoặc thời gian tác dụng, tùy chiêu của tướng | 0 |
+| Đồng đội (tướng có quân đi theo) | 3 | Quân đi theo, ụ súng mạnh hơn 12% (chữ trong game ghi cả tay sai) | 0 |
+| Bền bỉ (thay cho Đồng đội ở tướng khác) | 3 | Sau khi đổi súng, không thể bị thương 0,15 giây | 0 |
+| Sóng chiêu cuối | 2 | Vụ nổ khi tung chiêu cuối mạnh hơn 25% | 2 |
+| Nhịp dồn | 1 | Khi chiêu cuối đang chạy, đổi súng chỉ hồi 0,8 giây | 4 |
+
+Tướng được tính là có quân đi theo: Kỹ Sư, Chiêu Hồn, Điều Khiển Drone, Đội Trưởng, Huấn Luyện Thú, Thợ Máy.
 
 **Nhánh chiêu cuối**: mở ở lần đột phá thứ hai (cấp 40), chọn 1 trong 2.
 
@@ -270,9 +326,59 @@ Vai trò: trâu, khống chế. Máu 165, tốc độ 4,8. Mở sau ải 50.
 - Chiêu cuối "Vòi Rồng": phun nước phía trước (9 m), đẩy lùi liên tục, 11 sát thương mỗi 0,22 giây.
 - Nhánh A: hồi 25% máu. Nhánh B: địch trong 9 m đóng băng 2 giây.
 
+Các số sát thương ở 6.13 đến 6.18 là số gốc, còn nhân với sức mạnh chiêu. Quân đi theo không thể bị thương. Riêng sát thương của chúng còn được nút Đồng đội và phòng Chuồng và Xưởng Máy cộng thêm.
+
+### 6.13 Lính Khiên (Shield Trooper)
+
+Vai trò: đỡ đòn phía trước. Máu 170, tốc độ 4,7. Mở sau ải 18.
+- Luôn có: sát thương đến từ phía trước (cung khoảng 150 độ) giảm một nửa.
+- Đổi súng: húc khiên phía trước (3,6 m), 30 sát thương mang hệ khẩu vừa cất, hất lùi, choáng 0,8 giây (trùm 0,3 giây).
+- Chiêu cuối "Tường Khiên": chặn hoàn toàn đòn từ phía trước khi chiêu chạy.
+- Nhánh A: chặn mọi phía. Nhánh B: kẻ đứng sát (1,6 m) nơi phát ra đòn bị chặn nhận 40 sát thương.
+
+### 6.14 Kiếm Sĩ (Swordsman)
+
+Vai trò: cận chiến. Máu 115, tốc độ 5,8. Mở sau ải 28.
+- Một súng tự chọn và thanh kiếm (mục 5).
+- Đổi súng: lướt chém 6,5 m, trúng mọi con cách đường lướt dưới 2 m, 45 sát thương mang hệ vừa cất, bất tử 0,45 giây.
+- Chiêu cuối "Bão Kiếm": cứ 0,25 giây chém một vòng 3,4 m quanh mình, 22 sát thương mang hệ đang cầm (đang cầm súng vẫn chém).
+- Nhánh A: mỗi con bị chém trúng hồi 0,4% máu. Nhánh B: vòng rộng 4,6 m.
+
+### 6.15 Huấn Luyện Thú (Handler)
+
+Vai trò: đi cùng một con chó. Máu 105, tốc độ 5,6. Mở sau ải 35.
+- Chó: cắn 13 sát thương mỗi 0,55 giây, làm chậm, không mang hệ. Tự tìm địch trong 10 m quanh chủ, ưu tiên tinh anh và trùm.
+- Đổi súng: chó lao vào con mạnh nhất trong 13 m (trùm trước, rồi tinh anh, rồi con nhiều máu), cắn 60 sát thương mang hệ vừa cất, giữ 2 giây (trùm 0,6 giây).
+- Chiêu cuối "Bầy Chó Săn": thêm 5 con chó trong 10 giây.
+- Nhánh A: thêm 3 con nữa (tổng 8 con thêm). Nhánh B: khi chiêu chạy, mỗi cú cắn hồi cho chủ 1% máu.
+
+### 6.16 Điều Khiển Drone (Drone Operator)
+
+Vai trò: hai drone bay quanh. Máu 95, tốc độ 5,5. Mở sau ải 55.
+- Drone: mỗi con bắn 4,5 sát thương mỗi 0,42 giây, tầm 9,5 m, mang hệ của súng đang cất (35% mỗi viên gắn dấu).
+- Đổi súng: drone bắn dồn trong 4 giây (mỗi 0,16 giây).
+- Chiêu cuối "Bầy Drone Cảm Tử": 8 drone lao xuống địch gần nhất trong 16 m, mỗi quả nổ 70 sát thương, vùng 2,4 m, mang hệ đang cầm (không có hệ thì Lửa).
+- Nhánh A: thêm 4 drone cảm tử. Nhánh B: thêm 2 drone bắn trong khoảng 8 giây.
+
+### 6.17 Đội Trưởng (Captain)
+
+Vai trò: dẫn đội lính. Máu 125, tốc độ 5,1. Mở sau ải 65.
+- Ba lính đi theo: mỗi người bắn 7 sát thương mỗi 0,55 giây, tầm 10 m, mang hệ súng đang cầm (40% gắn dấu), không bắn xuyên vật chắn.
+- Đổi súng: cả đội xả dồn trong 3 giây (mỗi 0,16 giây) bằng hệ vừa cất.
+- Chiêu cuối "Tiếp Viện": thêm 4 lính trong 12 giây.
+- Nhánh A: lính tiếp viện ở lại 20 giây. Nhánh B: cả đội bắn mạnh hơn 50% khi chiêu chạy.
+
+### 6.18 Thợ Máy (Mechanic)
+
+Vai trò: robot chắn đòn. Máu 135, tốc độ 4,9. Mở sau ải 75.
+- Robot: đứng chắn giữa chủ và địch. Zombie trong 5,5 m quanh nó quay sang đánh nó (trùm không bị). Cứ 1,5 giây nện một cú 24 sát thương, vùng 2,6 m, không mang hệ.
+- Đổi súng: robot nện đất 40 sát thương mang hệ vừa cất, vùng 3,8 m, choáng 0,8 giây, kéo địch từ 9 m trong 4 giây.
+- Chiêu cuối "Quá Tải": trong 8 giây robot nện mỗi 0,65 giây, vùng 3,4 m, mang hệ đang cầm.
+- Nhánh A: sau 8 giây robot phát nổ (260 sát thương, 5,5 m). Nhánh B: chủ nhận ít hơn 40% sát thương khi chiêu chạy.
+
 ### Ngoại hình (150 kim cương, chỉ đổi dáng)
 
-Xung Kích: Kẻ Cướp Hoang Mạc. Kỹ Sư: Kỹ Thuật Hiểm Họa. Quân Y: Bác Sĩ Chiến Trường. Thiết Giáp: Giáp Công Thành. Bắn Tỉa: Thợ Săn Tuyết. Bóng Ma: Bóng Đỏ. Sáu tướng sau chưa có.
+Xung Kích: Kẻ Cướp Hoang Mạc. Kỹ Sư: Kỹ Thuật Hiểm Họa. Quân Y: Bác Sĩ Chiến Trường. Thiết Giáp: Giáp Công Thành. Bắn Tỉa: Thợ Săn Tuyết. Bóng Ma: Bóng Đỏ. Mười hai tướng còn lại chưa có.
 
 ## 7. Địch, tinh anh, trùm
 
@@ -431,6 +537,14 @@ Từ ải 3 (không có ở ải Alpha), một Kẻ Mang Đồ xuất hiện sau
 | Tim đập | Bắn nhanh hơn 30% |
 | Gai xương | Sát thương +30% |
 | Móng vuốt | Nạp nhanh gấp đôi |
+| Hàm răng | Mỗi lần hạ địch hồi 1% máu |
+| Túi nổ | Địch bị hạ thì phát nổ: vùng 2 m, bằng 2,5 lần một phát của súng (tối đa một vụ mỗi 0,1 giây) |
+| Xúc tu | Địch trúng đòn bị chậm 1,2 giây (trừ trùm) |
+| Tủy sống | Băng đạn lớn hơn 50% |
+| Mật đắng | Phản ứng mạnh hơn 35% |
+| Dây thần kinh | Đổi súng hồi nhanh hơn 1 giây |
+
+Hàm răng, Túi nổ, Xúc tu, Mật đắng chỉ chạy khi đang cầm khẩu bị đột biến. Dây thần kinh chạy cho cả hai chiều đổi.
 
 ### 9.3 Vật rơi
 
@@ -448,33 +562,44 @@ Từ ải 3 (không có ở ải Alpha), một Kẻ Mang Đồ xuất hiện sau
 
 | Tiền | Kiếm từ | Dùng để |
 |---|---|---|
-| Phế liệu | Thắng/thua ải, nhặt, rương sao, quảng cáo, mua gói | Nâng cấp súng và tướng |
+| Phế liệu | Thắng/thua ải, nhặt, rương sao, quảng cáo, mua gói | Nâng cấp súng và tướng, xây phòng trại |
 | Bản vẽ | Tinh anh, rương sao, thử thách, ải khó | Đột phá súng |
 | Lõi Alpha | Hạ Alpha (thắng ải), trùm tuần | Đột phá tướng |
 | Kim cương | Điểm danh, nhiệm vụ, quảng cáo, mua | Mua sớm tướng/súng, ngoại hình |
 
 Bắt đầu với 120 phế liệu và 20 kim cương.
 
-- Phế liệu một ải = (30 + 6 x số ải + phế liệu nhặt) ; thua còn 50%; thắng lại ải cũ còn 60%; chế độ khác x1,5.
+- Phế liệu một ải = (30 + 6 x số ải + phế liệu nhặt) ; thua còn 50%; thắng lại ải cũ còn 60%; chế độ khác x1,5; Tháp Canh cộng thêm tới 18% (Vô tận tính riêng, không được cộng).
 - Thua vẫn giữ bản vẽ và một nửa phế liệu. Lõi chỉ nhận khi thắng.
 
 ### 10.2 Nâng cấp và mở khóa
 
-- Tướng: lên cấp bằng điểm kinh nghiệm (mỗi ải 20 + 5 x số ải, thua còn 40%, tự lên tới cấp 60) hoặc trả phế liệu. Đột phá bằng lõi Alpha.
-- Súng: lên cấp bằng phế liệu (giá bằng 80% giá cấp tướng), đột phá bằng bản vẽ.
+- Tướng: lên cấp bằng điểm kinh nghiệm (mỗi ải 20 + 5 x số ải, thua còn 40%, Sân Tập cộng tới 45%, tự lên tới cấp 60) hoặc trả phế liệu. Đột phá bằng lõi Alpha.
+- Máu tướng = máu gốc x (1 + 3,5% x (cấp - 1)), rồi nhân điểm cộng của cây kỹ năng và Trạm Y Tế. Cấp tướng không cộng sát thương.
+- Súng: lên cấp bằng phế liệu (giá bằng 80% giá cấp tướng, Xưởng Súng giảm tới 15%), đột phá bằng bản vẽ.
+- Sức súng = (1 + 4,5% x (cấp - 1)) x (1 + 3,5% x (cấp - 1)) x (1 + 22% x bậc). Phần 3,5% trước đây thuộc cấp tướng nay nằm ở cấp súng.
 - Giá một cấp: 30 + 14 x cấp + 0,9 x cấp x cấp.
 - Mở khóa tướng, súng, hệ, dạng theo ải đã qua. Tướng mua sớm: 60 + 4 x số ải kim cương.
 - **Không có trang bị** (giáp, phụ kiện). Chỉ có tướng, súng, hệ, dạng.
 
 ### 10.3 Trại
 
-| Phòng | Cần số người cứu | Tác dụng |
-|---|---|---|
-| Xưởng súng | 1 | Nâng cấp súng rẻ hơn 10% |
-| Trạm y tế | 3 | Máu +8% |
-| Bàn nhiệm vụ | 5 | Mỗi nhiệm vụ ngày thêm 1 kim cương |
+Ở màn chính bấm **TRẠI** (số trong ngoặc là tổng số cấp phòng đã xây). Mỗi phòng có 3 cấp, xây và nâng bằng phế liệu. Phòng mở khi đã qua đủ số ải.
 
-Người được cứu chỉ đến từ nhiệm vụ Giải cứu, mà nhiệm vụ này đã gỡ: **hiện người chơi mới không mở được phòng nào**.
+| Phòng | Mở sau ải | Giá cấp 1 / 2 / 3 | Mỗi cấp | Tối đa |
+|---|---|---|---|---|
+| Xưởng Súng | 0 | 400 / 1.000 / 2.400 | Nâng cấp súng rẻ hơn 5% | 15% |
+| Trạm Y Tế | 3 | 500 / 1.250 / 3.000 | Mọi tướng +4% máu | 12% |
+| Bàn Nhiệm Vụ | 6 | 600 / 1.500 / 3.600 | Mỗi nhiệm vụ ngày thêm 1 kim cương | 3 kim cương |
+| Bếp Ăn | 10 | 700 / 1.750 / 4.200 | Túi cứu thương hồi thêm 10% | 30% |
+| Tháp Canh | 15 | 800 / 2.000 / 4.800 | Phế liệu mỗi ải +6% | 18% |
+| Phòng Thí Nghiệm | 20 | 1.000 / 2.500 / 6.000 | Phản ứng mạnh hơn 4% | 12% |
+| Kho Đạn | 30 | 1.200 / 3.000 / 7.200 | Nạp đạn nhanh hơn 4% | 12% |
+| Sân Tập | 40 | 1.400 / 3.500 / 8.400 | Kinh nghiệm tướng +15% | 45% |
+| Chuồng và Xưởng Máy | 50 | 1.600 / 4.000 / 9.600 | Quân đi theo, ụ súng mạnh hơn 8% (chữ trong game ghi cả tay sai) | 24% |
+| Đài Phát Thanh | 60 | 2.000 / 5.000 / 12.000 | Tinh anh và trùm nhận thêm 3% sát thương | 9% |
+
+Xây kín cả trại tốn 96.900 phế liệu.
 
 Ngoài ra ở trại có: Sổ tay (mô tả địch) và Bãi thử súng (bia đứng yên, không mất máu).
 
@@ -508,21 +633,24 @@ Ngoài ra ở trại có: Sổ tay (mô tả địch) và Bãi thử súng (bia 
 
 ## 11. Đã duyệt nhưng CHƯA có trong game
 
-- **Tướng**: Điều Khiển Drone, Đội Trưởng, Huấn Luyện Thú, Thợ Máy, Lính Khiên (một tay cầm khiên đỡ đòn giảm sát thương), Kiếm Sĩ (một ô vũ khí cố định là kiếm để chém).
 - **Trùm**: Quạ Chúa, Trực Thăng Nhiễm, Tháp Tổ, Ong Chúa.
+
+Chủ dự án đã hoãn bốn trùm này, và không còn credit tạo 3D cho chúng.
 
 ## 12. Chỗ chưa chắc và chỗ dữ liệu lệch với mã
 
-1. Chín súng mới: file model và ảnh trong thư mục hình lúc viết tài liệu này là bản chép tạm từ súng cũ. Model riêng đang được tạo dần (Tên Lửa Hủy Diệt và Súng Cối đã có), ảnh concept riêng của cả chín đã có.
-2. Trại không mở được phòng nào vì nhiệm vụ Giải cứu đã gỡ (mục 10.3).
-3. Dạng đạn không có tác dụng trên rocket, laser, sóng âm, hố đen, và chỉ một phần trên súng phun, lựu, cối, điện, ray. Màn súng vẫn cho chọn và hiện tên kết hợp.
-4. Chiêu đổi súng và nhánh xuyên của Bắn Tỉa không có tác dụng khi cầm súng không bắn đạn hay tên.
-5. Chiêu cuối của Kỹ Sư và Bắn Tỉa không có gì riêng nếu chưa chọn nhánh.
-6. Phá nhà và bắn tường chỉ có trên bản đồ cũ, chưa bật mặc định.
-7. Kỹ năng cấp 70 ghi "nạp nhanh hơn 20%" nhưng thực tế giảm từ 12 xuống 10 phản ứng (khoảng 17%).
-8. Luật Thương Xá ghi "đạn lửa soi sáng" nhưng không thấy xử lý riêng cho đạn lửa; chỉ thấy đèn của tướng và ánh sáng hiệu ứng chung.
-9. Dữ liệu ải có số "hạ cần thiết" và "thời gian" (180 hoặc 300 giây) nhưng trận đấu không dùng; số thật lấy từ bảng nhiệm vụ ở mục 8.2.
-10. Vai trò của tướng không có trong dữ liệu; dòng "Vai trò" ở mục 6 là tôi tóm tắt từ bộ chiêu.
-11. Ngoại hình chỉ có cho 6 tướng đầu.
-12. Chưa ai chơi thử trên điện thoại thật; các con số cân bằng mới chỉ chạy bằng bot. Không rõ lần chạy thử gần nhất có bao gồm chín súng mới không.
-13. Chưa đọc phần mã giao diện đầy đủ, nên có thể còn chi tiết hiển thị (màn kết quả, đăng nhập, lưu đám mây) chưa được liệt kê.
+1. Dạng đạn không có tác dụng trên rocket, laser, sóng âm, hố đen, kiếm, và chỉ một phần trên súng phun, lựu, cối, điện, ray. Màn súng vẫn cho chọn và hiện tên kết hợp.
+2. Chiêu đổi súng và nhánh xuyên của Bắn Tỉa không có tác dụng khi cầm súng không bắn đạn hay tên. Nút Đạn xuyên trong cây kỹ năng cũng vậy.
+3. Chiêu cuối của Kỹ Sư và Bắn Tỉa không có gì riêng nếu chưa chọn nhánh.
+4. Phá nhà và bắn tường chỉ có trên bản đồ cũ, chưa bật mặc định.
+5. Luật Thương Xá ghi "đạn lửa soi sáng" nhưng không thấy xử lý riêng cho đạn lửa; chỉ thấy đèn của tướng và ánh sáng hiệu ứng chung.
+6. Dữ liệu ải có số "hạ cần thiết" và "thời gian" (180 hoặc 300 giây) nhưng trận đấu không dùng; số thật lấy từ bảng nhiệm vụ ở mục 8.2.
+7. Vai trò của tướng không có trong dữ liệu; dòng "Vai trò" ở mục 6 là tôi tóm tắt từ bộ chiêu.
+8. Ngoại hình chỉ có cho 6 tướng đầu.
+9. Nút Kéo dài không kéo dài những thứ có giờ riêng: bất tử của Thiết Giáp và Bóng Ma, quân được gọi thêm, 8 giây quá tải của robot.
+10. Chó không có xương khớp: nó "phi" bằng cách lắc người và nhấc khỏi mặt đất.
+11. Áo khoác dài của Kiếm Sĩ lộ mặt trong tối màu khi nhìn gần.
+12. Sáu tướng mới, chín súng mới, cây kỹ năng và trại chưa ai chơi tay, mới chỉ có bot chạy theo kịch bản.
+13. Chưa đo lại cân bằng sau khi chuyển phần sát thương theo cấp tướng sang cấp súng.
+14. Chưa ai chơi thử trên điện thoại thật; các con số cân bằng mới chỉ chạy bằng bot.
+15. Chưa đọc phần mã giao diện đầy đủ, nên có thể còn chi tiết hiển thị (màn kết quả, đăng nhập, lưu đám mây) chưa được liệt kê.

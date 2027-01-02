@@ -132,7 +132,7 @@ func _fill() -> void:
 		var act := Kit.hbox(12)
 		var cap: int = TIER_CAP[st.tier]
 		if st.lv < cap:
-			var cost := int(D.level_cost(st.lv) * 0.8 * (0.9 if G.camp(0) else 1.0))
+			var cost := int(D.level_cost(st.lv) * 0.8 * (1.0 - G.room_v("workshop") * 0.01))
 			var up := Kit.button(T.t("NÂNG CẤP · %s", "LEVEL UP · %s") % Kit.fmt(cost), "green", 32)
 			up.icon = Kit.tex("ico_scrap")
 			up.expand_icon = true

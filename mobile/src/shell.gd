@@ -193,7 +193,7 @@ func _home() -> Control:
 	qb.name = "quests"
 	qb.pressed.connect(func(): Quests.open(self))
 	root.add_child(qb)
-	var more := [["camp", T.t("TRẠI (%d)", "SHELTER (%d)") % G.survivors(), camp_sheet], ["notes", T.t("SỔ TAY", "NOTEBOOK"), notebook],
+	var more := [["camp", T.t("TRẠI (%d)", "SHELTER (%d)") % G.rooms_built(), camp_sheet], ["notes", T.t("SỔ TAY", "NOTEBOOK"), notebook],
 		["range", T.t("BÃI THỬ", "RANGE"), func(): main.battle(1, {"mode": "range"})]]
 	for i in more.size():
 		var mb := Kit.button(more[i][1], "dark", 28, Vector2(220, 74))
@@ -412,31 +412,53 @@ func settings() -> void:
 	v.add_child(Kit.label("Hordefall Protocol %s" % ProjectSettings.get_setting("application/config/version"), 24, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
 
 
-## The shelter: everyone rescued lives here, and each few of them open a room.
+## The shelter: rooms built and raised with scrap. Each opens once enough stages are cleared, and has three levels.
 func camp_sheet() -> void:
 	var v: VBoxContainer = sheet(T.t("TRẠI TRÚ ẨN", "THE SHELTER"))
-	var n := G.survivors()
-	var info := Kit.label(T.t("Đã cứu %d người. Mỗi ải Giải cứu thắng lần đầu (ở mỗi mức khó) đưa thêm một người về trại.", "%d people rescued. Each Rescue stage won for the first time (on each difficulty) brings one more home.") % n, 28, Kit.TEXT, "body")
+	var info := Kit.label(T.t("Xây và nâng phòng bằng phế liệu. Phòng mới mở dần theo số ải đã qua. Bạn có %d phế liệu.", "Build and raise rooms with scrap. More rooms open as stages are cleared. You have %d scrap.") % int(G.s.scrap), 26, Kit.DIM, "body")
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(info)
-	var rooms := [[T.t("XƯỞNG SÚNG", "WORKSHOP"), T.t("Nâng cấp súng rẻ hơn 10%", "Gun levels cost 10% less"), "ico_scrap"],
-		[T.t("TRẠM Y TẾ", "INFIRMARY"), T.t("Mọi tướng thêm 8% máu", "Every hero has 8% more health"), "ico_medkit"],
-		[T.t("BÀN NHIỆM VỤ", "JOB BOARD"), T.t("Mỗi nhiệm vụ ngày thêm 1 kim cương", "Each daily job pays 1 more gem"), "ico_gem"]]
-	for i in rooms.size():
-		var open: bool = G.camp(i)
-		var p := Kit.panel(Color(0.186, 0.192, 0.162, 0.95) if open else Color(0.109, 0.112, 0.095, 0.95), 20, 3, Kit.GREEN if open else Kit.LINE)
-		var h := Kit.hbox(18)
-		p.add_child(Kit.margin(h, 22, 14, 22, 16))
-		var pic := Kit.pic(rooms[i][2], Vector2(84, 84))
-		pic.modulate = Color.WHITE if open else Color(0.35, 0.37, 0.42)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 1180)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var list := Kit.vbox(10)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(list)
+	for r: Dictionary in D.ROOMS:
+		var lv := G.room_lv(r.id)
+		var open: bool = int(G.s.cleared) >= int(r.open)
+		var built := lv > 0
+		var p := Kit.panel(Color(0.186, 0.192, 0.162, 0.95) if built else Color(0.109, 0.112, 0.095, 0.95), 20, 3, Kit.GREEN if built else Kit.LINE)
+		var h := Kit.hbox(16)
+		p.add_child(Kit.margin(h, 20, 12, 20, 14))
+		var pic := Kit.pic(r.ico, Vector2(76, 76))
+		pic.modulate = Color.WHITE if built else Color(0.45, 0.47, 0.5)
 		h.add_child(pic)
 		var tv := Kit.vbox(0)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_child(Kit.label(rooms[i][0], 38, Kit.TEXT if open else Kit.DIM, "title"))
-		tv.add_child(Kit.label(rooms[i][1], 26, Kit.TEXT if open else Kit.DIM, "body"))
+		tv.add_child(Kit.label("%s  %s" % [T.d(r), T.t("CẤP %d/%d", "LV %d/%d") % [lv, D.ROOM_MAX]], 32, Kit.TEXT if open else Kit.DIM, "title"))
+		var now := T.d(r, "d") % (int(r.v) * maxi(lv, 1))
+		var line := Kit.label(now if lv == 0 or lv >= D.ROOM_MAX else "%s  →  %d" % [now, int(r.v) * (lv + 1)], 24, Kit.TEXT if open else Kit.DIM, "body")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tv.add_child(line)
 		h.add_child(tv)
-		h.add_child(Kit.label(T.t("ĐANG MỞ", "OPEN") if open else T.t("Cần %d người", "Needs %d people") % G.CAMP_NEED[i], 28, Kit.GREEN if open else Kit.AMBER, "title"))
-		v.add_child(p)
+		if not open:
+			h.add_child(Kit.label(T.t("Mở sau\nải %d", "After\nstage %d") % int(r.open), 24, Kit.AMBER, "title", HORIZONTAL_ALIGNMENT_RIGHT))
+		elif lv >= D.ROOM_MAX:
+			h.add_child(Kit.label(T.t("TỐI ĐA", "MAX"), 28, Kit.GREEN, "title", HORIZONTAL_ALIGNMENT_RIGHT))
+		else:
+			var cost := D.room_cost(r, lv)
+			var b := Kit.button("%s\n%d" % [T.t("XÂY", "BUILD") if lv == 0 else T.t("NÂNG", "RAISE"), cost], "go" if G.can_pay("scrap", cost) else "dark", 26, Vector2(170, 96))
+			b.disabled = not G.can_pay("scrap", cost)
+			b.pressed.connect(func():
+				G.add("scrap", -cost)
+				G.s.camp[r.id] = lv + 1
+				G.save()
+				Sfx.play("levelup", -4.0)
+				camp_sheet())
+			h.add_child(b)
+		list.add_child(p)
 
 
 ## The notebook: every kind met so far, with a line on how to deal with it.

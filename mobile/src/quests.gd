@@ -85,7 +85,7 @@ static func open(shell: Control) -> void:
 		var list: Array = part[1]
 		var have: Dictionary = part[2]
 		var claimed: Dictionary = part[3]
-		var gem: int = int(part[4]) + (1 if part[5] == "d" and G.camp(2) else 0)
+		var gem: int = int(part[4]) + (G.room_lv("board") if part[5] == "d" else 0)
 		for i in list.size():
 			var job: Dictionary = list[i]
 			var got: int = mini(int(have.get(job.k, 0)), job.n)

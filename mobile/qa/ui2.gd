@@ -69,7 +69,10 @@ func _ready() -> void:
 	main.screen.close_popup()
 	btn(main.screen, "camp").pressed.emit()
 	await shot("camp")
-	check(G.camp(0) and G.camp(1) and not G.camp(2), "three rescued: workshop and infirmary open, job board shut")
+	var before := int(G.s.scrap)
+	G.s.camp = {"workshop": 1}
+	check(G.room_lv("workshop") == 1 and G.room_lv("lab") == 0 and is_equal_approx(G.room_v("workshop"), 5.0), "a built workshop gives 5%, a room not built gives nothing")
+	check(int(G.s.scrap) == before, "looking at the shelter costs nothing")
 	main.screen.close_popup()
 	btn(main.screen, "notes").pressed.emit()
 	await shot("notebook")

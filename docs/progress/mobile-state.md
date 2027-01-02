@@ -125,7 +125,12 @@ Duyệt: súng Laser, Cối, Hố Đen, Đạn Chùm, Đạn Nảy, Sóng Âm, S
   1. "Đột biến súng thêm vài loại" (hiện 3: Tim đập, Gai xương, Móng vuốt).
   2. "trại cũng nên đa dạng hơn nữa" (hiện 3 phòng, và không mở được vì nhiệm vụ Giải cứu đã gỡ).
   3. "tướng lên cấp không cho sát thương, chỉ máu, nhưng mỗi vài cấp sẽ cho điểm kỹ năng, làm lại cây kỹ năng to hơn, đa dạng hơn, nhiều build hơn".
-- Tài liệu cho chủ dự án: `docs/Hordefall-Mobile-Toan-Bo-Co-Che.md` (agent Sonnet viết 2027-01-02, 528 dòng).
+- BA YÊU CẦU TRÊN ĐÃ LÀM (2027-01-02, chưa ai chơi tay):
+  1. Đột biến 9 loại (`D.MUTS`, mã theo chỉ số: 3 maw, 4 sac, 5 tendril, 6 marrow qua `_mag()`, 7 bile, 8 nerve).
+  2. Cây kỹ năng: `D.TREE` (22 nút, 55 bậc), `D.BRANCHES`, 1 điểm mỗi 3 cấp (`D.tree_points`), lưu `heroes[id].tree`, `G.tree_of/tree_spent/tree_left`; áp trong `battle._make_hero` (biến `t_*`); màn hình `heroes._tree`. Cấp tướng chỉ cho máu (`D.hero_hp`); 3,5%/cấp sát thương dồn vào `D.gun_power`; `hpower` = `D.skill_power(cấp súng trung bình)`. Nút d1 (`t_skill`) tác dụng lên mọi chiêu đổi súng (sát thương, lượng hồi hoặc thời gian), d2 (`t_pal`) gồm cả tay sai Chiêu Hồn và ụ súng.
+  3. Trại: `D.ROOMS` 10 phòng x 3 cấp, giá 1 / 2,5 / 6 lần giá gốc, mở theo `cleared`; lưu `s.camp`; `G.room_lv/room_v/rooms_built`; hiệu lực ở `battle._make_hero`, phần thưởng ải, `armory`, `quests`; màn hình `shell.camp_sheet`. Bỏ `G.camp(i)` và điều kiện người được cứu.
+- Kiểm tra sau ba thay đổi: `checks.sh` 0 lỗi script; `ui2` vi/en qua; bot thắng 75/80 (thua 10, 31, 35, 48, 80; mốc trước đó 76/80, thua 10, 31, 35, 80; ải 10 chạy lại thắng 1 thua 1, ải 80 thua cả 2). Ảnh màn cây và trại: `qa/tree.gd` → `F:\HordefallAssets\qa\tree.jpg`. Video tướng và súng mới: `F:\HordefallAssets\video\hordefall_v6.mp4`.
+- Tài liệu `docs/Hordefall-Mobile-Toan-Bo-Co-Che.md` đã cập nhật lần hai (18 tướng, cây, trại, 9 đột biến).
 
 ## Chưa làm, chưa kiểm
 

@@ -282,12 +282,87 @@ func level_cost(lv: int) -> int:
 	return int(30 + lv * 14 + lv * lv * 0.9)
 
 
+## A gun's level carries what a hero's level used to add to damage (3.5% a level), so the sums come out as before.
 func gun_power(lv: int, tier: int) -> float:
-	return (1.0 + (lv - 1) * 0.045) * (1.0 + tier * 0.22)
+	return (1.0 + (lv - 1) * 0.045) * (1.0 + (lv - 1) * 0.035) * (1.0 + tier * 0.22)
+
+
+## A hero's level gives health and nothing else; every third level gives a point for the tree.
+func hero_hp(lv: int) -> float:
+	return 1.0 + (lv - 1) * 0.035
 
 
 func hero_power(lv: int) -> float:
-	return 1.0 + (lv - 1) * 0.035
+	return hero_hp(lv)
+
+
+## What the hero's own moves (swap skill, ultimate, followers) hit for: it follows the level of the guns carried.
+func skill_power(gun_lv: float) -> float:
+	return 1.0 + (gun_lv - 1.0) * 0.035
+
+
+const TREE_EVERY := 3
+const PAL_HEROES := ["engineer", "necromancer", "droner", "captain", "handler", "mechanic"]
+const BRANCHES := [["HỎA LỰC", "FIREPOWER", Color("ff8a3a")], ["SINH TỒN", "SURVIVAL", Color("6fd36f")], ["CHIẾN THUẬT", "TACTICS", Color("5cb8ff")], ["SỞ TRƯỜNG", "SPECIALTY", Color("e0b84a")]]
+# br: branch; max: ranks; need: points already in the branch before it opens. The last of each branch is its prize.
+const TREE := [
+	{"id": "a1", "br": 0, "max": 3, "need": 0, "vi": "Đạn nặng", "en": "Heavy rounds", "d_vi": "Sát thương súng +4% mỗi bậc", "d_en": "Gun damage +4% a rank"},
+	{"id": "a2", "br": 0, "max": 3, "need": 0, "vi": "Tay nhanh", "en": "Quick hands", "d_vi": "Bắn nhanh hơn 4% mỗi bậc", "d_en": "Fires 4% faster a rank"},
+	{"id": "a3", "br": 0, "max": 3, "need": 0, "vi": "Thợ săn", "en": "Hunter", "d_vi": "Tinh anh và trùm nhận thêm 8% mỗi bậc", "d_en": "Elites and bosses take 8% more a rank"},
+	{"id": "a4", "br": 0, "max": 3, "need": 2, "vi": "Kết liễu", "en": "Finisher", "d_vi": "Địch dưới nửa máu nhận thêm 8% mỗi bậc", "d_en": "Enemies below half health take 8% more a rank"},
+	{"id": "a5", "br": 0, "max": 3, "need": 2, "vi": "Nạp liền tay", "en": "Fast reload", "d_vi": "Nạp đạn nhanh hơn 6% mỗi bậc", "d_en": "Reloads 6% faster a rank"},
+	{"id": "a6", "br": 0, "max": 1, "need": 6, "vi": "Đạn xuyên", "en": "Through and through", "d_vi": "Mọi viên đạn xuyên thêm một con", "d_en": "Every round goes through one more body"},
+	{"id": "b1", "br": 1, "max": 3, "need": 0, "vi": "Da dày", "en": "Thick skin", "d_vi": "Máu +6% mỗi bậc", "d_en": "Health +6% a rank"},
+	{"id": "b2", "br": 1, "max": 3, "need": 0, "vi": "Chân nhẹ", "en": "Light feet", "d_vi": "Chạy nhanh hơn 3% mỗi bậc", "d_en": "Runs 3% faster a rank"},
+	{"id": "b3", "br": 1, "max": 3, "need": 0, "vi": "Sơ cứu", "en": "First aid", "d_vi": "Túi cứu thương hồi thêm 10% mỗi bậc", "d_en": "Medkits heal 10% more a rank"},
+	{"id": "b4", "br": 1, "max": 3, "need": 2, "vi": "Giáp lót", "en": "Padding", "d_vi": "Nhận ít hơn 4% sát thương mỗi bậc", "d_en": "Takes 4% less damage a rank"},
+	{"id": "b5", "br": 1, "max": 3, "need": 2, "vi": "Phản xạ", "en": "Reflexes", "d_vi": "Sau khi trúng đòn, không thể bị thương thêm 0,15 giây mỗi bậc", "d_en": "After a hit, 0.15 s longer without harm a rank"},
+	{"id": "b6", "br": 1, "max": 1, "need": 6, "vi": "Ý chí", "en": "Will", "d_vi": "Mỗi ải một lần: đòn chí tử chỉ để lại 15% máu và 2 giây không thể bị thương", "d_en": "Once a stage: a killing blow leaves 15% health and 2 s without harm"},
+	{"id": "c1", "br": 2, "max": 3, "need": 0, "vi": "Cổ tay dẻo", "en": "Loose wrists", "d_vi": "Đổi súng hồi nhanh hơn 0,2 giây mỗi bậc", "d_en": "Swap comes back 0.2 s sooner a rank"},
+	{"id": "c2", "br": 2, "max": 3, "need": 0, "vi": "Chất xúc tác", "en": "Catalyst", "d_vi": "Phản ứng mạnh hơn 7% mỗi bậc", "d_en": "Reactions 7% stronger a rank"},
+	{"id": "c3", "br": 2, "max": 3, "need": 0, "vi": "Dấu bám lâu", "en": "Lasting marks", "d_vi": "Dấu hệ giữ thêm 0,6 giây mỗi bậc", "d_en": "Marks last 0.6 s longer a rank"},
+	{"id": "c4", "br": 2, "max": 2, "need": 2, "vi": "Nạp chiêu", "en": "Quick charge", "d_vi": "Chiêu cuối cần ít hơn 1 phản ứng mỗi bậc", "d_en": "The ultimate needs 1 reaction fewer a rank"},
+	{"id": "c5", "br": 2, "max": 2, "need": 2, "vi": "Kéo dài", "en": "Drawn out", "d_vi": "Chiêu cuối dài thêm 1 giây mỗi bậc", "d_en": "The ultimate lasts 1 s longer a rank"},
+	{"id": "c6", "br": 2, "max": 1, "need": 6, "vi": "Cửa sổ vàng", "en": "Golden window", "d_vi": "Sau khi đổi súng, phản ứng được cộng sức trong 2,2 giây thay vì 1,4, và mạnh thêm 25%", "d_en": "After a swap reactions are boosted for 2.2 s instead of 1.4, and 25% more"},
+	{"id": "d1", "br": 3, "max": 3, "need": 0, "vi": "Chiêu thuần thục", "en": "Practised move", "d_vi": "Chiêu khi đổi súng mạnh hơn 12% mỗi bậc", "d_en": "The swap skill hits 12% harder a rank"},
+	{"id": "d2", "br": 3, "max": 3, "need": 0, "vi": "Đồng đội", "en": "Company", "d_vi": "Quân đi theo, ụ súng và tay sai mạnh hơn 12% mỗi bậc", "d_en": "Followers, turrets and minions hit 12% harder a rank",
+		"alt_vi": "Bền bỉ", "alt_en": "Steady", "altd_vi": "Sau khi đổi súng, không thể bị thương 0,15 giây mỗi bậc", "altd_en": "After a swap, 0.15 s without harm a rank"},
+	{"id": "d3", "br": 3, "max": 2, "need": 2, "vi": "Sóng chiêu cuối", "en": "Shockwave", "d_vi": "Vụ nổ khi tung chiêu cuối mạnh hơn 25% mỗi bậc", "d_en": "The blast of the ultimate is 25% stronger a rank"},
+	{"id": "d4", "br": 3, "max": 1, "need": 4, "vi": "Nhịp dồn", "en": "Flow", "d_vi": "Khi chiêu cuối đang chạy, đổi súng chỉ hồi 0,8 giây", "d_en": "While the ultimate runs, a swap comes back in 0.8 s"},
+]
+
+
+func tree_points(lv: int) -> int:
+	return lv / TREE_EVERY
+
+
+# The shelter. Rooms are built and raised with scrap, three levels each; a room can be built once that many stages are cleared.
+# v: what one level gives (the %d of its line); cost: scrap for the first level, then 2.5 and 6 times that.
+const ROOM_MAX := 3
+const ROOMS := [
+	{"id": "workshop", "vi": "XƯỞNG SÚNG", "en": "WORKSHOP", "ico": "ico_scrap", "open": 0, "cost": 400, "v": 5, "d_vi": "Nâng cấp súng rẻ hơn %d%%", "d_en": "Gun levels cost %d%% less"},
+	{"id": "infirmary", "vi": "TRẠM Y TẾ", "en": "INFIRMARY", "ico": "ico_medkit", "open": 3, "cost": 500, "v": 4, "d_vi": "Mọi tướng thêm %d%% máu", "d_en": "Every hero has %d%% more health"},
+	{"id": "board", "vi": "BÀN NHIỆM VỤ", "en": "JOB BOARD", "ico": "ico_gem", "open": 6, "cost": 600, "v": 1, "d_vi": "Mỗi nhiệm vụ ngày thêm %d kim cương", "d_en": "Each daily job pays %d more gems"},
+	{"id": "kitchen", "vi": "BẾP ĂN", "en": "KITCHEN", "ico": "ico_medkit", "open": 10, "cost": 700, "v": 10, "d_vi": "Túi cứu thương hồi thêm %d%%", "d_en": "Medkits heal %d%% more"},
+	{"id": "tower", "vi": "THÁP CANH", "en": "WATCHTOWER", "ico": "ico_chest", "open": 15, "cost": 800, "v": 6, "d_vi": "Phế liệu mỗi ải thêm %d%%", "d_en": "%d%% more scrap from every stage"},
+	{"id": "lab", "vi": "PHÒNG THÍ NGHIỆM", "en": "LAB", "ico": "ico_core", "open": 20, "cost": 1000, "v": 4, "d_vi": "Phản ứng mạnh hơn %d%%", "d_en": "Reactions %d%% stronger"},
+	{"id": "depot", "vi": "KHO ĐẠN", "en": "AMMO DEPOT", "ico": "ico_blueprint", "open": 30, "cost": 1200, "v": 4, "d_vi": "Nạp đạn nhanh hơn %d%%", "d_en": "Reloads %d%% faster"},
+	{"id": "yard", "vi": "SÂN TẬP", "en": "TRAINING YARD", "ico": "ico_xp", "open": 40, "cost": 1400, "v": 15, "d_vi": "Kinh nghiệm của tướng thêm %d%%", "d_en": "%d%% more hero experience"},
+	{"id": "kennel", "vi": "CHUỒNG VÀ XƯỞNG MÁY", "en": "KENNEL AND BAY", "ico": "ico_star", "open": 50, "cost": 1600, "v": 8, "d_vi": "Quân đi theo, ụ súng và tay sai mạnh hơn %d%%", "d_en": "Followers, turrets and minions %d%% stronger"},
+	{"id": "radio", "vi": "ĐÀI PHÁT THANH", "en": "RADIO ROOM", "ico": "ico_star", "open": 60, "cost": 2000, "v": 3, "d_vi": "Tinh anh và trùm nhận thêm %d%% sát thương", "d_en": "Elites and bosses take %d%% more damage"},
+]
+
+
+func room(id: String) -> Dictionary:
+	for r: Dictionary in ROOMS:
+		if r.id == id:
+			return r
+	return ROOMS[0]
+
+
+## scrap to raise a room that stands at lv (0 to ROOM_MAX - 1)
+func room_cost(r: Dictionary, lv: int) -> int:
+	return int(float(r.cost) * [1.0, 2.5, 6.0][clampi(lv, 0, 2)])
 
 
 # ------------------------------------------------------------------ variant rules: wild path, daily, weekly, nightmare
@@ -340,6 +415,13 @@ const MUTS := [
 	{"id": "heart", "vi": "Tim đập", "en": "Beating heart", "d_vi": "Bắn nhanh hơn 30%", "d_en": "Fires 30% faster", "col": Color("ff4a5a")},
 	{"id": "spikes", "vi": "Gai xương", "en": "Bone spikes", "d_vi": "Sát thương +30%", "d_en": "Damage +30%", "col": Color("f2e6c8")},
 	{"id": "claw", "vi": "Móng vuốt", "en": "Claws", "d_vi": "Nạp đạn nhanh gấp đôi", "d_en": "Reloads twice as fast", "col": Color("a8e62e")},
+	# six more (2027-01-02). battle.gd knows them by their place in this list: do not reorder.
+	{"id": "maw", "vi": "Hàm răng", "en": "Maw", "d_vi": "Mỗi lần hạ địch hồi 1% máu", "d_en": "Every kill heals 1%", "col": Color("d8342b")},
+	{"id": "sac", "vi": "Túi nổ", "en": "Burst sac", "d_vi": "Địch bị hạ thì phát nổ", "d_en": "What it kills bursts", "col": Color("ffb02e")},
+	{"id": "tendril", "vi": "Xúc tu", "en": "Tendrils", "d_vi": "Địch trúng đòn bị chậm lại", "d_en": "What is hit is slowed", "col": Color("9a6be0")},
+	{"id": "marrow", "vi": "Tủy sống", "en": "Marrow", "d_vi": "Băng đạn lớn hơn 50%", "d_en": "Magazine 50% larger", "col": Color("ff8fb8")},
+	{"id": "bile", "vi": "Mật đắng", "en": "Bile", "d_vi": "Phản ứng mạnh hơn 35%", "d_en": "Reactions 35% stronger", "col": Color("c9e23a")},
+	{"id": "nerve", "vi": "Dây thần kinh", "en": "Nerves", "d_vi": "Đổi súng hồi nhanh hơn 1 giây", "d_en": "Swaps come back 1 second sooner", "col": Color("5ce0ff")},
 ]
 
 # the two ways of an ultimate, chosen at the breakthrough of level 40
@@ -360,7 +442,7 @@ const ULT_BRANCH := {
 	"handler": [["Thêm 3 con chó", "Three more dogs"], ["Chó cắn thì hồi máu cho chủ", "Bites heal the handler"]],
 	"droner": [["Thêm 4 drone cảm tử", "Four more kamikaze drones"], ["Thêm 2 drone bắn trong lúc chiêu chạy", "Two more gun drones while it runs"]],
 	"captain": [["Tiếp viện ở lại 20 giây", "Reinforcements stay 20 seconds"], ["Cả đội bắn mạnh hơn 50% khi chiêu chạy", "The squad hits 50% harder while it runs"]],
-	"mechanic": [["Hết quá tải robot phát nổ rồi dựng lại", "When it ends the robot blows up, then is rebuilt"], ["Chủ nhận ít hơn 40% sát thương khi chiêu chạy", "The mechanic takes 40% less while it runs"]],
+	"mechanic": [["Hết quá tải robot xả một vụ nổ lớn", "When it ends the robot lets off a great blast"], ["Chủ nhận ít hơn 40% sát thương khi chiêu chạy", "The mechanic takes 40% less while it runs"]],
 	"firefighter": [["Vòi rồng hồi 25% máu", "The cannon heals 25%"], ["Địch bị đẩy đóng băng 2 giây", "What it pushes freezes for 2 seconds"]],
 }
 

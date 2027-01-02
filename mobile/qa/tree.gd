@@ -1,0 +1,46 @@
+extends Node
+## Pictures of the hero screen, the skill tree and the camp. Uses a test save.
+
+var out := "F:/HordefallAssets/qa"
+var pages := ["heroes", "tree0", "tree1", "tree3", "camp"]
+var i := 0
+var t := 0.0
+var main: Node
+
+
+func _ready() -> void:
+	main = get_parent()
+	G.s = G.fresh()
+	G.s.cleared = 26
+	G.s.scrap = 18450
+	G.s.blueprint = 12
+	G.s.core = 2
+	G.s.gem = 129
+	G.unlock_by_progress()
+	G.s.heroes.striker.lv = 31
+	G.s.heroes.striker.rank = 1
+	G.s.heroes.striker.tree = {"a1": 3, "a2": 2, "a4": 1, "b1": 2}
+	_open()
+
+
+func _open() -> void:
+	var p: String = pages[i]
+	if p == "camp":
+		main.go("shell", "home")
+		main.screen.camp_sheet()
+	else:
+		main.go("shell", "heroes")
+		if p.begins_with("tree"):
+			main.screen.page_node._tree(int(p.trim_prefix("tree")))
+
+
+func _process(dt: float) -> void:
+	t += dt
+	if t > 1.4:
+		get_viewport().get_texture().get_image().save_png("%s/tree_%s.png" % [out, pages[i]])
+		i += 1
+		t = 0.0
+		if i >= pages.size():
+			get_tree().quit()
+		else:
+			_open()

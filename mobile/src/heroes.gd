@@ -1,5 +1,5 @@
 extends Control
-## Heroes: pick one, raise his level with scrap, break through with Alpha cores, choose the four skills.
+## Heroes: pick one, raise his level with scrap (health, and a tree point every third level), break through with Alpha cores.
 
 const NODE_LV := [10, 30, 50, 70]
 const RANK_CAP := [20, 40, 60, 70, 80]
@@ -145,30 +145,12 @@ func _fill() -> void:
 			_fill())
 		sk.add_child(alt)
 		info.add_child(sk)
-	# four choices
-	var nodes := Kit.hbox(12)
-	for i in 4:
-		var open: bool = st.own and st.lv >= NODE_LV[i]
-		var chosen: int = int(st.nodes[i])
-		var nb := Kit.button("", "dark", 24, Vector2(0, 150))
-		nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var nv := Kit.vbox(2)
-		nv.set_anchors_preset(Control.PRESET_FULL_RECT)
-		nv.offset_left = 10
-		nv.offset_right = -10
-		nv.offset_top = 6
-		nv.offset_bottom = -14
-		nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nv.add_child(Kit.label(T.t("CẤP %d", "LV %d") % NODE_LV[i], 24, Kit.AMBER if open else Kit.DIM, "title", HORIZONTAL_ALIGNMENT_CENTER))
-		var tx := Kit.label(T.t(NODES[i][maxi(chosen, 0)][0], NODES[i][maxi(chosen, 0)][1]) if open and chosen >= 0 else (T.t("Chạm để chọn", "Tap to choose") if open else T.t("Khóa", "Locked")), 21, Kit.TEXT if open else Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER)
-		tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tx.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		nv.add_child(tx)
-		nb.add_child(nv)
-		nb.disabled = not open
-		nb.pressed.connect(_choose.bind(i))
-		nodes.add_child(nb)
-	info.add_child(nodes)
+	# the skill tree: a point every third level
+	var left := G.tree_left(pick)
+	var tb := Kit.button((T.t("CÂY KỸ NĂNG  ·  còn %d điểm", "SKILL TREE  ·  %d to spend") % left) if left > 0 else (T.t("CÂY KỸ NĂNG  ·  đã dùng %d điểm", "SKILL TREE  ·  %d spent") % G.tree_spent(pick)), "go" if left > 0 and st.own else "dark", 34, Vector2(0, 116))
+	tb.disabled = not st.own
+	tb.pressed.connect(_tree.bind(0))
+	info.add_child(tb)
 	# actions
 	var act := Kit.hbox(14)
 	if st.own:
@@ -241,16 +223,64 @@ func _line(tag: String, text: String, col: Color) -> Control:
 	return h
 
 
-## a node is one of two; changing it is free
-func _choose(i: int) -> void:
-	var st: Dictionary = G.s.heroes[pick]
-	var v: VBoxContainer = shell.sheet(T.t("KỸ NĂNG CẤP %d", "SKILL AT LEVEL %d") % NODE_LV[i])
-	for k in 2:
-		var b := Kit.button(T.t(NODES[i][k][0], NODES[i][k][1]), "go" if int(st.nodes[i]) == k else "dark", 32, Vector2(0, 120))
-		b.pressed.connect(func():
-			st.nodes[i] = k
+## The tree: four branches, more ranks than there are points, so every hero is built one way or another.
+## Taking the points back is free.
+func _tree(br: int) -> void:
+	var tr := G.tree_of(pick)
+	var v: VBoxContainer = shell.sheet(T.t("CÂY KỸ NĂNG", "SKILL TREE"))
+	v.add_child(Kit.label(T.t("Cứ %d cấp tướng được 1 điểm. Còn %d điểm.", "One point every %d hero levels. %d left.") % [D.TREE_EVERY, G.tree_left(pick)], 28, Kit.AMBER, "body", HORIZONTAL_ALIGNMENT_CENTER))
+	var tabs := Kit.hbox(8)
+	for i in D.BRANCHES.size():
+		var b := Kit.button("%s\n%d" % [T.t(D.BRANCHES[i][0], D.BRANCHES[i][1]), G.tree_spent(pick, i)], "go" if i == br else "dark", 24, Vector2(0, 104))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_tree.bind(i))
+		tabs.add_child(b)
+	v.add_child(tabs)
+	var in_br := G.tree_spent(pick, br)
+	for nd: Dictionary in D.TREE:
+		if int(nd.br) != br:
+			continue
+		var r: int = mini(int(tr.get(nd.id, 0)), int(nd.max))
+		var alt: bool = nd.has("alt_vi") and not D.PAL_HEROES.has(pick)
+		var open: bool = in_br >= int(nd.need)
+		var can: bool = open and r < int(nd.max) and G.tree_left(pick) > 0
+		var nb := Kit.button("", "go" if can else "dark", 24, Vector2(0, 124))
+		var row := Kit.hbox(14)
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 22
+		row.offset_right = -22
+		row.offset_top = 8
+		row.offset_bottom = -16
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tx := Kit.vbox(0)
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tx.add_child(Kit.label((T.t(nd.alt_vi, nd.alt_en) if alt else T.t(nd.vi, nd.en)).to_upper(), 28, Color(0.12, 0.1, 0.06) if can else (D.BRANCHES[br][2] if open else Kit.DIM), "title"))
+		var ds := Kit.label(T.t(nd.altd_vi, nd.altd_en) if alt else T.t(nd.d_vi, nd.d_en), 22, Color(0.12, 0.1, 0.06) if can else (Kit.TEXT if open else Kit.DIM), "body")
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tx.add_child(ds)
+		row.add_child(tx)
+		row.add_child(Kit.label(("%d/%d" % [r, int(nd.max)]) if open else T.t("cần %d điểm\ntrong nhánh", "needs %d\nin this branch") % int(nd.need), 34 if open else 20, Color(0.12, 0.1, 0.06) if can else (Kit.GOLD if r > 0 else Kit.DIM), "num", HORIZONTAL_ALIGNMENT_RIGHT))
+		nb.add_child(row)
+		nb.disabled = not can
+		nb.pressed.connect(func():
+			tr[nd.id] = r + 1
 			G.save()
-			shell.close_popup()
-			_fill())
-		v.add_child(b)
-	v.add_child(Kit.label(T.t("Đổi lại lúc nào cũng được, không mất gì.", "Change it any time, for free."), 26, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
+			Sfx.play("levelup", -6.0)
+			_tree(br))
+		v.add_child(nb)
+	var foot := Kit.hbox(12)
+	var reset := Kit.button(T.t("ĐẶT LẠI (miễn phí)", "RESET (free)"), "dark", 28, Vector2(0, 96))
+	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reset.pressed.connect(func():
+		tr.clear()
+		G.save()
+		_tree(br))
+	foot.add_child(reset)
+	var done := Kit.button(T.t("XONG", "DONE"), "go", 32, Vector2(0, 96))
+	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	done.pressed.connect(func():
+		shell.close_popup()
+		_fill())
+	foot.add_child(done)
+	v.add_child(foot)

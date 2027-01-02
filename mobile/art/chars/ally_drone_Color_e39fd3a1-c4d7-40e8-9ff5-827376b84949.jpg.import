@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvawt6eno8nwo"
-path="res://.godot/imported/ally_drone_Color_e39fd3a1-c4d7-40e8-9ff5-827376b84949.jpg-1deb8c993f72a7ca7bacfb95c082a67d.ctex"
+path.s3tc="res://.godot/imported/ally_drone_Color_e39fd3a1-c4d7-40e8-9ff5-827376b84949.jpg-1deb8c993f72a7ca7bacfb95c082a67d.s3tc.ctex"
+path.etc2="res://.godot/imported/ally_drone_Color_e39fd3a1-c4d7-40e8-9ff5-827376b84949.jpg-1deb8c993f72a7ca7bacfb95c082a67d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5400bb3217b0de53a3b062dca4cbe422"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/ally_drone_Color_e39fd3a1-c4d7-40e8-9ff5-827376b84949.jpg"
-dest_files=["res://.godot/imported/ally_drone_Color_e39fd3a1-c4d7-40e8-9ff5-827376b84949.jpg-1deb8c993f72a7ca7bacfb95c082a67d.ctex"]
+dest_files=["res://.godot/imported/ally_drone_Color_e39fd3a1-c4d7-40e8-9ff5-827376b84949.jpg-1deb8c993f72a7ca7bacfb95c082a67d.s3tc.ctex", "res://.godot/imported/ally_drone_Color_e39fd3a1-c4d7-40e8-9ff5-827376b84949.jpg-1deb8c993f72a7ca7bacfb95c082a67d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

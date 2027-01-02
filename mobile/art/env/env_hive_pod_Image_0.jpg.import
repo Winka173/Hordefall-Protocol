@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsm8guptuld44"
-path="res://.godot/imported/env_hive_pod_Image_0.jpg-b59c70a9645d2132d9af9e9342077719.ctex"
+path.s3tc="res://.godot/imported/env_hive_pod_Image_0.jpg-b59c70a9645d2132d9af9e9342077719.s3tc.ctex"
+path.etc2="res://.godot/imported/env_hive_pod_Image_0.jpg-b59c70a9645d2132d9af9e9342077719.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cb2e5c0a5657e00c61c4d648c1d1a3e9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_hive_pod_Image_0.jpg"
-dest_files=["res://.godot/imported/env_hive_pod_Image_0.jpg-b59c70a9645d2132d9af9e9342077719.ctex"]
+dest_files=["res://.godot/imported/env_hive_pod_Image_0.jpg-b59c70a9645d2132d9af9e9342077719.s3tc.ctex", "res://.godot/imported/env_hive_pod_Image_0.jpg-b59c70a9645d2132d9af9e9342077719.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

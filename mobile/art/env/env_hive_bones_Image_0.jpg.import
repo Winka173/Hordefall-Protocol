@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5x42ec06vy0r"
-path="res://.godot/imported/env_hive_bones_Image_0.jpg-a8246c6ae2da5d404ecd51a36dac3c6f.ctex"
+path.s3tc="res://.godot/imported/env_hive_bones_Image_0.jpg-a8246c6ae2da5d404ecd51a36dac3c6f.s3tc.ctex"
+path.etc2="res://.godot/imported/env_hive_bones_Image_0.jpg-a8246c6ae2da5d404ecd51a36dac3c6f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7968263d1ae3c2c934beced2c550e2d3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_hive_bones_Image_0.jpg"
-dest_files=["res://.godot/imported/env_hive_bones_Image_0.jpg-a8246c6ae2da5d404ecd51a36dac3c6f.ctex"]
+dest_files=["res://.godot/imported/env_hive_bones_Image_0.jpg-a8246c6ae2da5d404ecd51a36dac3c6f.s3tc.ctex", "res://.godot/imported/env_hive_bones_Image_0.jpg-a8246c6ae2da5d404ecd51a36dac3c6f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

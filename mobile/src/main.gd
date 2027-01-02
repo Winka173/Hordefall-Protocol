@@ -3,6 +3,7 @@ extends Node
 
 var screen: Node
 var ui: CanvasLayer
+var waiting: Wait      # the picture shown while a stage is built
 
 
 func _ready() -> void:
@@ -23,6 +24,13 @@ func _ready() -> void:
 			add_child(q)
 			return
 	go("title")
+	read_ahead()
+
+
+## The old maps come with a large pile of scripts: they are read behind the menu, so the first stage does not wait
+## for them.
+func read_ahead() -> void:
+	ResourceLoader.load_threaded_request("res://old/main.tscn", "", false)
 
 
 func go(what: String, arg = null) -> void:
@@ -41,8 +49,20 @@ func go(what: String, arg = null) -> void:
 
 
 func battle(n: int, o := {}) -> void:
+	if waiting:
+		return
+	waiting = Wait.new()
+	waiting.n = n
+	waiting.opt = o
+	add_child(waiting)
+	while ResourceLoader.load_threaded_get_status("res://old/main.tscn") == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	for i in 3:      # the picture has to be on the screen before the build holds everything up
+		await get_tree().process_frame
 	go("battle", [n, o])
 	(screen as Battle).done.connect(_result)
+	waiting.leave()
+	waiting = null
 
 
 func _result(res: Dictionary) -> void:

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drnm3v61tvs47"
-path="res://.godot/imported/hero_chemist_Image_0.jpg-b96753451c720ecfa79dbc5abf9f6a9a.ctex"
+path.s3tc="res://.godot/imported/hero_chemist_Image_0.jpg-b96753451c720ecfa79dbc5abf9f6a9a.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_chemist_Image_0.jpg-b96753451c720ecfa79dbc5abf9f6a9a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "05299ad987fa86fa57e1442b3f3332f4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/hero_chemist_Image_0.jpg"
-dest_files=["res://.godot/imported/hero_chemist_Image_0.jpg-b96753451c720ecfa79dbc5abf9f6a9a.ctex"]
+dest_files=["res://.godot/imported/hero_chemist_Image_0.jpg-b96753451c720ecfa79dbc5abf9f6a9a.s3tc.ctex", "res://.godot/imported/hero_chemist_Image_0.jpg-b96753451c720ecfa79dbc5abf9f6a9a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

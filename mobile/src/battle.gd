@@ -15,6 +15,7 @@ const AIM_COS := 0.78     # the stick aims at what stands within about 39 degree
 const SC := 1.15          # bodies a little larger than life, so they read on a phone
 const VIEW_W := 10.8      # metres of ground across the screen at the hero
 const PITCH := 50.0
+const REACH_UP := 2.0      # a body higher than this is out of reach of blades and of fire on the ground
 const TEMP_GUNS := ["minigun", "flamethrower"]
 
 class GunRt:
@@ -54,6 +55,11 @@ class Zed:
 	var stun := 0.0
 	var anchor := Vector2.INF      # a thing that stands where it was put (the Hive Spire)
 	var sacs := 5                  # acid sacs the Spire still has
+	var alt := 0.0                 # height over the ground (only what flies)
+	var fall := 0.0                # speed of its fall
+	var cuts := 0                  # blade strikes taken in this low pass
+	var turn_n := 0                # how many moves it has made
+	var lane := Vector2.ZERO       # the way it dives
 	var brood_t := 3.0
 	var size0 := 1.0
 	var brittle := 0.0
@@ -142,6 +148,9 @@ class Pal:
 	var el := -1         # the element it was handed by a swap
 	var prey: Zed
 	var lunge := false   # a dog sent at one body
+	var gait := 0.0      # the dog: phase of its stride, how much it runs, a bite under way
+	var run := 0.0
+	var bite := 0.0
 	var face := 0.0
 
 var pals: Array[Pal] = []
@@ -312,6 +321,7 @@ var truck_z := 0.0
 var wall_z := 0.0
 var survivor: Rig
 var heli: Node3D
+var falling := false                # a flying boss is on its way down
 var _slow := 0.0
 var _goal_ring: MeshInstance3D
 
@@ -384,6 +394,8 @@ func _ready() -> void:
 		arena = Arena.new()
 		add_child(arena)
 		arena.setup(stage.region, length, stage.n * 31 + 5)
+	if opt.get("boss", "") == "gunship":
+		Heli.warm()
 	fx = Fx.new()
 	add_child(fx)
 	if arena.open:
@@ -602,10 +614,16 @@ func _swap_skill(from: GunRt) -> void:
 				turret.node.queue_free()
 			var blade: bool = from.def.kind == "melee"      # a blade cannot shoot on its own: the turret takes the double SMG
 			var n := gun_model("smg" if blade else from.def.id)
-			n.scale = Vector3.ONE * SC * 1.1
-			n.position = p3 + Vector3(0, 0.9, 0)
-			add_child(n)
-			turret = {"p": hpos, "t": 9.0, "fire": 0.0, "el": from.el, "dmg": (16.0 if blade else float(from.def.dmg)) * from.power * 0.55 * t_pal * t_skill, "node": n}
+			n.scale = Vector3.ONE * 1.15
+			var stand := Turret.build(n)
+			# beside the engineer, on the side away from the fight's line, never inside the hero
+			var at := arena.resolve(hpos + Vector2(cos(hface), -sin(hface)) * 1.35, 0.4)
+			stand.scale = Vector3.ONE * SC
+			stand.position = v3(at)
+			add_child(stand)
+			stand.get_node("head").rotation.y = hface
+			n = stand
+			turret = {"p": at, "t": 9.0, "fire": 0.0, "el": from.el, "dmg": (16.0 if blade else float(from.def.dmg)) * from.power * 0.55 * t_pal * t_skill, "node": n}
 			fx.ring(p3, 1.2, Kit.AMBER, 0.4)
 		"heal":
 			var amount := max_hp * (0.04 + 0.012 * mini(stats.reacts, 12)) * t_skill
@@ -756,7 +774,7 @@ func _ultimate() -> void:
 	ult = 0
 	ult_t = ult_len
 	var p3 := v3(hpos)
-	fx.explosion(p3, 3.0, hdef.col)
+	fx.explosion(p3, 3.0, hdef.col, false)      # no smoke: the hero must stay in sight
 	fx.ring(p3, 7.0, hdef.col, 0.6)
 	fx.text.emit(p3 + Vector3(0, 2.6, 0), T.d(hdef, "ult").to_upper() if T.lang == "en" else hdef.ult.to_upper(), Kit.GOLD, 64)
 	Sfx.play("ult", 0.0)
@@ -877,23 +895,9 @@ func _ultimate() -> void:
 			z.stun = maxf(z.stun, 1.0)
 
 
-## The trooper's shield: a slab held ahead of the left side, built here so it needs no model.
+## The trooper's shield, drawn by src/shield.gd.
 static func shield_model() -> Node3D:
-	var root := Node3D.new()
-	var parts := [[Vector3(0.46, 0.8, 0.04), Vector3.ZERO, Color("2b3d6b")], [Vector3(0.475, 0.085, 0.045), Vector3(0, 0.16, 0), Color("e8e8ee")],
-		[Vector3(0.26, 0.12, 0.045), Vector3(0, 0.285, 0.004), Color("9fd0e8")], [Vector3(0.49, 0.045, 0.05), Vector3(0, -0.38, 0), Color("15203c")],
-		[Vector3(0.49, 0.045, 0.05), Vector3(0, 0.38, 0), Color("15203c")]]
-	for q: Array in parts:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = q[0]
-		mi.mesh = bm
-		var sm := StandardMaterial3D.new()
-		sm.albedo_color = q[2]
-		sm.roughness = 0.7
-		mi.material_override = sm
-		mi.position = q[1]
-		root.add_child(mi)
+	var root := Shield.build()
 	# carried ahead of the left shoulder, facing the way the hero faces: it does not ride the arm, which is busy with the gun
 	root.position = Vector3(0.5, 0.92, 0.5)
 	root.rotation = Vector3(deg_to_rad(-8.0), deg_to_rad(18.0), 0.0)
@@ -1024,6 +1028,7 @@ func _pals(dt: float) -> void:
 					p.face = lerp_angle(p.face, atan2(gap.x, gap.y), 1.0 - exp(-14.0 * dt))
 				elif p.prey and p.fire <= 0.0:
 					p.fire = 0.55
+					p.bite = 1.0
 					var z := p.prey
 					if p.lunge:
 						p.lunge = false
@@ -1037,7 +1042,11 @@ func _pals(dt: float) -> void:
 					if ult_t > 0.0 and ub == 2 and hdef.id == "handler":
 						hp = minf(max_hp, hp + max_hp * 0.01)
 					Sfx.play("zed_attack", -8.0, 1.5, 0.1)
-				p.rig.position = v3(p.pos)
+				p.run = move_toward(p.run, 1.0 if moving else 0.0, dt * 7.0)
+				p.gait += dt * (19.0 if p.lunge else 15.0) * p.run
+				p.bite = maxf(0.0, p.bite - dt * 4.0)
+				p.rig.inst("gait", Vector4(fmod(p.gait, TAU), p.run, sin(p.bite * PI), fmod(time + p.slot * 1.7, 300.0)))
+				p.rig.position = v3(p.pos) + Vector3(0, 0.35 * sin(p.bite * PI) if p.prey and p.prey.r > 0.7 else 0.0, 0)
 				p.rig.rotation.y = p.face
 				if p.rig.ap:
 					p.rig.play(("run" if moving else ("attack" if p.prey else "idle")), 0.12, 1.6 if moving else 1.0)
@@ -1387,14 +1396,14 @@ func _skills(dt: float) -> void:
 		h.t += dt
 		if h.t >= 0.0:
 			if h.node == null and Arena.has_prop("env_helicopter"):
-				h.node = arena.prop("env_helicopter", Vector3(h.x, 9.0, h.z + 4.0), 0.0)
+				h.node = arena.prop("env_helicopter", Vector3(h.x, 6.0, h.z + 1.0), 0.0, 0.5)
 			h.z -= 24.0 * dt
 			if h.node:
-				h.node.position = Vector3(h.x, 9.0, h.z + 4.0)
+				h.node.position = Vector3(h.x, 6.0, h.z + 1.0)
 			while float(h.next) > float(h.z):
 				for side: float in [-1.7, 1.7]:
 					var bp := Vector2(h.x + side + rng.randf_range(-0.5, 0.5), h.next)
-					fx.tracer(Vector3(h.x, 8.5, h.z + 4.0), v3(bp), Color(1.0, 0.85, 0.5), 0.1)
+					fx.tracer(Vector3(h.x + side * 0.4, 5.6, h.z + 1.0), v3(bp), Color(1.0, 0.85, 0.5), 0.1)
 					_blast(bp, 2.3, 62.0 * hpower, gun().el if gun().el >= 0 else D.FIRE, true, 1.5)
 					if ub == 2:
 						pools.append({"p": bp, "r": 1.6, "t": 4.0, "dps": 18.0 * hpower, "el": D.FIRE, "tick": 0.0})
@@ -1454,6 +1463,9 @@ func _pick_target(g: GunRt) -> Zed:
 	for z in zeds:
 		if z.state == 3 or z.ally:
 			continue
+		var up: bool = z.alt > REACH_UP
+		if up and g.def.kind == "melee":
+			continue
 		var d := z.pos.distance_to(hpos) - z.r
 		closest = minf(closest, d)
 		if d > rng2:
@@ -1474,10 +1486,10 @@ func _pick_target(g: GunRt) -> Zed:
 			s = d - (0.8 if z == target else 0.0) + (0.0 if d < float(g.def.range) else 10.0)
 		var pointed := aim != Vector2.ZERO and (z.pos - hpos).normalized().dot(aim) > AIM_COS
 		if pointed:
-			if s < bs_a and (d < 1.0 or not arena.blocked(hpos, z.pos)):
+			if s < bs_a and (d < 1.0 or up or not arena.blocked(hpos, z.pos)):
 				bs_a = s
 				best_a = z
-		elif s < bs and (d < 1.0 or not arena.blocked(hpos, z.pos)):      # nothing hides a body that has its hands on the hero
+		elif s < bs and (d < 1.0 or up or not arena.blocked(hpos, z.pos)):      # nothing hides a body that has its hands on the hero
 			bs = s
 			best = z
 	if best_a:
@@ -1545,12 +1557,12 @@ func _fire(g: GunRt) -> void:
 	var col := el_col(g.el)
 	var m := muzzle(g, alt)
 	alt += 1
-	var aim := v3(target.pos) + Vector3(0, 1.0, 0)
+	var aim := v3(target.pos) + Vector3(0, 1.0 + target.alt, 0)
 	if d.has("two") and alt % 2 == 0:
 		# the other hand takes the next body along
 		var other := _second_target(g)
 		if other:
-			aim = v3(other.pos) + Vector3(0, 1.0, 0)
+			aim = v3(other.pos) + Vector3(0, 1.0 + other.alt, 0)
 	var dir := (aim - m)
 	dir.y = 0.0
 	dir = dir.normalized()
@@ -1692,14 +1704,22 @@ func _fire(g: GunRt) -> void:
 				if alt % 3 == 0:
 					fx.puff(Fx.K.SMOKE, m + dir * reach * 0.85 + Vector3(0, 0.6, 0), Vector3(0, 1.4, 0), 0.5, 1.7, 0.7, Color(0.1, 0.09, 0.09, 0.35), 0.0)
 				fx.shake = maxf(fx.shake, 0.05)
+			var wet: Array = []
+			var first: Zed = null
+			var first_d := 1e9
 			for z in zeds:
 				if z.state == 3 or z.ally:
 					continue
 				var to := z.pos - hpos
 				var dist := to.length() - z.r
 				if dist < reach and absf(wrapf(atan2(to.x, to.y) - hface, -PI, PI)) < cone * 0.5 + 0.12:
+					wet.append(z)
+					if dist < first_d:
+						first_d = dist
+						first = z
 					if rng.randf() < 0.55:
 						hurt(z, dmg * 1.8, g.el, to.normalized(), false, 0.1)
+			_stream_form(g, first, wet, m, dir, reach, dmg, col)
 			_hit_barrels(hpos + Vector2(dir.x, dir.z) * reach * 0.6, reach * 0.5, dmg, g.el)
 			if alt % 3 == 0:
 				fx.light(m + dir * 2.0, col, 1.6, 0.12, 7.0)
@@ -1716,13 +1736,16 @@ func _fire(g: GunRt) -> void:
 			var d2 := Vector2(dir.x, dir.z)
 			var a2 := Vector2(m.x, m.z)
 			var b2: Vector2 = a2 + d2 * d.range
+			var lane: Array = []
 			for z in zeds:
-				if z.state != 3 and not z.ally and _seg_dist(a2, b2, z.pos) < z.r + 0.45:
-					fx.hit(v3(z.pos) + Vector3(0, 1.1, 0), dir, col, 3)
+				if z.state != 3 and not z.ally and _seg_dist(a2, b2, z.pos) < z.r + (1.0 if g.form == 2 else 0.45):      # pierce: a lane twice as wide
+					lane.append(z)
+					fx.hit(v3(z.pos) + Vector3(0, 1.1 + z.alt, 0), dir, col, 3)
 					z.knock += d2 * d.knock * (0.15 if z.boss or z.elite else 1.0)
 					hurt(z, dmg * k, g.el, d2, false)
 					if g.form == 3:
 						_blast(z.pos, 1.3, dmg * k * 0.35, g.el, false)
+			_rail_form(g, lane, m, d2, dmg * k, col)
 			for b: Dictionary in barrels:
 				if b.hp > 0.0 and _seg_dist(a2, b2, b.p) < 0.9:
 					_hit_barrels(b.p, 0.5, dmg * k, g.el)
@@ -1761,7 +1784,7 @@ func _fire(g: GunRt) -> void:
 			var hk: float = 1.0 + g.heat * 1.5
 			if g.el < 0:
 				col = Color(1.0, 0.25, 0.2)
-			var to3 := v3(target.pos) + Vector3(0, 1.1, 0)
+			var to3 := v3(target.pos) + Vector3(0, 1.1 + target.alt, 0)
 			fx.bolt(m, to3, col, 0.06 + 0.08 * g.heat, 0.09, 0.0)
 			fx.bolt(m, to3, Color(1, 1, 1), 0.025 + 0.035 * g.heat, 0.07, 0.0)
 			fx.puff(Fx.K.GLOW, to3, Vector3.ZERO, 0.5 + 0.6 * g.heat, 0.2, 0.1, col)
@@ -1841,7 +1864,7 @@ func _fire(g: GunRt) -> void:
 				if zc == null:
 					break
 				seen.append(zc)
-				var to3 := v3(zc.pos) + Vector3(0, 1.1, 0)
+				var to3 := v3(zc.pos) + Vector3(0, 1.1 + zc.alt, 0)
 				fx.bolt(from, to3, col, 0.14 if k == 0 else 0.1, 0.12, 0.35)
 				fx.bolt(from, to3, Color(1, 1, 1), 0.05, 0.08, 0.2)
 				fx.puff(Fx.K.CRACKLE, to3, Vector3.ZERO, 0.9, 1.5, 0.12, col)
@@ -1853,15 +1876,34 @@ func _fire(g: GunRt) -> void:
 				hurt(zc, dm, g.el, (zc.pos - hpos).normalized(), false)
 				if g.form == 3:
 					_blast(zc.pos, 1.3, dm * 0.5, g.el, false)
+				if g.form == 1 and g.el >= 0:      # spread: whoever stands by a link is marked too
+					for o in zeds:
+						if o.state != 3 and not o.ally and o != zc and o.pos.distance_to(zc.pos) < 2.0:
+							_mark(o, g.el, dm)
+					fx.ring(v3(zc.pos), 2.0, col, 0.18)
 				from = to3
-				dm *= 0.8
+				dm *= 0.95 if g.form == 2 else 0.8      # pierce: longer leaps that hardly lose anything
 				var nb: Zed = null
-				var nd := 4.6
+				var nd := 7.0 if g.form == 2 else 4.6
 				for z in zeds:
 					if z.state != 3 and not z.ally and not seen.has(z) and z.pos.distance_to(zc.pos) < nd:
 						nd = z.pos.distance_to(zc.pos)
 						nb = z
 				zc = nb
+			if g.form == 4:      # split: a second arc leaves the gun for two others
+				var start := m
+				var near_to := hpos
+				for k in 2:
+					var o := _next_body(near_to, float(d.range) if k == 0 else 4.6, seen)
+					if o == null or (k == 0 and arena.blocked(hpos, o.pos)):
+						break
+					seen.append(o)
+					var to3 := v3(o.pos) + Vector3(0, 1.1 + o.alt, 0)
+					fx.bolt(start, to3, col, 0.1, 0.12, 0.35)
+					fx.bolt(start, to3, Color(1, 1, 1), 0.04, 0.08, 0.2)
+					hurt(o, dmg * 0.5, g.el, (o.pos - near_to).normalized(), false)
+					start = to3
+					near_to = o.pos
 			fx.light(m, col, 2.2, 0.1, 6.0)
 			Sfx.play("shot_tesla", -5.0, 1.0, 0.05)
 
@@ -1897,7 +1939,7 @@ func _shots(dt: float) -> void:
 			fx.puff(Fx.K.SMOKE, s.pos - fd * 0.8, Vector3(randf_range(-0.3, 0.3), 0.5, randf_range(-0.3, 0.3)), 0.3, 1.1, 0.7, Color(0.75, 0.73, 0.7, 0.38), 0.0)
 			fx.tracer(s.pos - fd * 0.9, s.pos, Color(1.0, 0.85, 0.6), 0.2)
 			var r2 := Vector2(s.pos.x, s.pos.z)
-			var met := s.life <= 0.0 or arena.blocked(Vector2(s.prev.x, s.prev.z), r2)
+			var met := s.life <= 0.0 or (s.pos.y - v3(r2).y < 3.0 and arena.blocked(Vector2(s.prev.x, s.prev.z), r2))
 			if not met:
 				for z in zeds:
 					if z.state != 3 and not z.ally and not s.hit.has(z) and _seg_dist(Vector2(s.prev.x, s.prev.z), r2, z.pos) < z.r + 0.45:
@@ -2078,7 +2120,7 @@ func _shots(dt: float) -> void:
 				s.vel = home.normalized() * s.vel.length()
 				if home.length() < 0.8:
 					gone = true
-			if not gone and not s.back and not s.saw and arena.blocked(Vector2(s.prev.x, s.prev.z), p2):
+			if not gone and not s.back and not s.saw and s.pos.y - v3(p2).y < 3.0 and arena.blocked(Vector2(s.prev.x, s.prev.z), p2):
 				fx.hit(s.pos, s.vel.normalized(), Color(1, 0.85, 0.6), 2)
 				if s.wall > 0.0:
 					_wall_hit(Vector2(s.prev.x, s.prev.z), p2, s.wall)
@@ -2169,6 +2211,83 @@ func _next_body(p: Vector2, reach: float, not_these: Array) -> Zed:
 
 
 ## What the form adds to one tick of the laser on its target.
+## Forms of the spray guns (pierce and spread are in the reach and the width of the cone itself).
+func _stream_form(g: GunRt, first: Zed, wet: Array, m: Vector3, dir: Vector3, reach: float, dmg: float, col: Color) -> void:
+	match g.form:
+		0:   # bounce: it leaps from the nearest body to one the cone does not reach
+			if first and alt % 3 == 0:
+				var nb := _next_body(first.pos, 4.5, wet)
+				if nb:
+					var way := nb.pos - first.pos
+					var from := v3(first.pos) + Vector3(0, 1.0 + first.alt, 0)
+					for k in 3:
+						_jet(g, from, d3(way) * randf_range(2.6, 3.6) + Vector3(0, 0.6, 0), 0.34, 0.7, col)
+					hurt(nb, dmg * 2.6, g.el, way.normalized(), false, 0.3)
+		3:   # burst: what has soaked in goes off
+			if first and alt % 8 == 0:
+				_blast(first.pos, 1.7, dmg * 3.5, g.el, false)
+		4:   # split: two thinner jets, one to each side
+			for side: float in [-0.85, 0.85]:
+				var to_dir := dir.rotated(Vector3.UP, side)
+				_jet(g, m + to_dir * 0.2, to_dir.rotated(Vector3.UP, randf_range(-0.12, 0.12)) * float(g.def.speed) * 0.9, reach * 0.8 / float(g.def.speed), 0.75, col)
+				for z: Zed in zeds.duplicate():
+					if z.state == 3 or z.ally or wet.has(z):
+						continue
+					var to := z.pos - hpos
+					if to.length() - z.r < reach * 0.8 and absf(wrapf(atan2(to.x, to.y) - hface - side, -PI, PI)) < 0.28 and rng.randf() < 0.55:
+						hurt(z, dmg * 0.9, g.el, to.normalized(), false, 0.1)
+
+
+func _jet(g: GunRt, from: Vector3, vel: Vector3, life: float, size: float, col: Color) -> void:
+	if g.def.id == "acid":
+		fx.puff(Fx.K.BLOB, from, vel + Vector3(0, 1.5, 0), 0.24 * size, 0.12, life * 1.3, col, 0.0, false, 7.0)
+	elif g.el == D.ICE:
+		fx.frost(from, vel, size, life)
+	else:
+		fx.flame(from, vel, size, col, life)
+
+
+## Forms of the railgun (burst is where it hits, pierce is the width of its lane). lane: the bodies the slug went through.
+func _rail_form(g: GunRt, lane: Array, m: Vector3, d2: Vector2, amount: float, col: Color) -> void:
+	if lane.is_empty():
+		return
+	match g.form:
+		0:   # bounce: off the last body and through whoever stands the way of the next one
+			var last: Zed = lane[0]
+			for z: Zed in lane:
+				if z.pos.distance_to(hpos) > last.pos.distance_to(hpos):
+					last = z
+			var nb := _next_body(last.pos, 8.0, lane)
+			if nb:
+				var way := (nb.pos - last.pos).normalized()
+				_rail_line(v3(last.pos) + Vector3(0, 1.1 + last.alt, 0), way, 9.0, amount * 0.5, g.el, col, lane)
+		1:   # spread
+			if g.el >= 0:
+				for z: Zed in lane:
+					for o in zeds:
+						if o.state != 3 and not o.ally and not lane.has(o) and o.pos.distance_to(z.pos) < 2.2:
+							_mark(o, g.el, amount * 0.3)
+					fx.ring(v3(z.pos), 2.2, col, 0.25)
+		4:   # split: two thinner slugs to either side
+			for side: float in [-0.24, 0.24]:
+				_rail_line(m, d2.rotated(side), float(g.def.range), amount * 0.4, g.el, col, lane)
+
+
+func _rail_line(from: Vector3, way: Vector2, reach: float, amount: float, el: int, col: Color, skip: Array) -> void:
+	var a := Vector2(from.x, from.z)
+	var b := a + way * reach
+	var wall := 1.0
+	while wall > 0.15 and arena.blocked(a, a.lerp(b, wall)):
+		wall -= 0.1
+	b = a.lerp(b, wall)
+	fx.bolt(from, Vector3(b.x, from.y, b.y), col, 0.14, 0.22, 0.0)
+	fx.bolt(from, Vector3(b.x, from.y, b.y), Color(1, 1, 1), 0.05, 0.16, 0.0)
+	for o: Zed in zeds.duplicate():
+		if o.state != 3 and not o.ally and not skip.has(o) and _seg_dist(a, b, o.pos) < o.r + 0.35:
+			fx.hit(v3(o.pos) + Vector3(0, 1.1 + o.alt, 0), d3(way), col, 2)
+			hurt(o, amount, el, way, false)
+
+
 func _ray_form(g: GunRt, m: Vector3, to3: Vector3, amount: float, col: Color) -> void:
 	var hit: Array = [target]
 	match g.form:
@@ -2250,12 +2369,20 @@ func _cut_lands(c: Dictionary) -> void:
 	var first: Zed = null
 	var first_d := 1e9
 	for z in zeds:
-		if z.state == 3 or z.ally:
+		if z.state == 3 or z.ally or z.alt > REACH_UP:
 			continue
 		var to := z.pos - hpos
 		var dist := to.length() - z.r
 		if dist < mreach and (dist < 0.6 or to.normalized().dot(md) > mcos):
 			cut.append(z)
+			if z.def.has("flyer") and z.move == "low":
+				# hooked while it hangs low: three strikes in one pass pull it out of the air
+				z.cuts += 1
+				if z.cuts >= 3:
+					z.cuts = 0
+					z.stun = maxf(z.stun, 3.0)
+					fx.text.emit(v3(z.pos) + Vector3(0, 3.6, 0), T.t("KÉO RƠI!", "PULLED DOWN!"), Kit.GOLD, 56)
+					Sfx.play("interrupt", -2.0)
 			if dist < first_d:
 				first_d = dist
 				first = z
@@ -2491,7 +2618,7 @@ func hurt(z: Zed, amount: float, el: int, dir: Vector2, silent: bool, mark_chanc
 	if G.s.blood and not silent:
 		# every hit throws blood along the shot; a hit that takes a large part of the body throws more
 		var heavy := clampf(dealt / maxf(1.0, z.max_hp) * 2.0, 0.0, 1.0)
-		fx.blood(v3(z.pos) + Vector3(0, 1.1, 0), d3(dir), 3 + int(heavy * 6.0), _blood_col(z), 0.9 + heavy * 0.7)
+		fx.blood(v3(z.pos) + Vector3(0, 1.1 + z.alt, 0), d3(dir), 3 + int(heavy * 6.0), _blood_col(z), 0.9 + heavy * 0.7)
 	if z.hp <= 0.0:
 		_kill(z, dir, el)
 
@@ -2618,7 +2745,7 @@ func _interrupt(z: Zed) -> void:
 	z.charging = false
 	z.stun = 2.0
 	z.rig.play("hit", 0.1, 0.8, true)
-	fx.text.emit(v3(z.pos) + Vector3(0, z.def.h * SC + 0.6, 0), T.t("NGẮT ĐÒN!", "INTERRUPTED!"), Kit.GOLD, 56)
+	fx.text.emit(v3(z.pos) + Vector3(0, z.def.h * SC + 0.6 + z.alt, 0), T.t("NGẮT ĐÒN!", "INTERRUPTED!"), Kit.GOLD, 56)
 	fx.shock(v3(z.pos), 2.0, el_col(z.weak))
 	Sfx.play("interrupt", 0.0)
 
@@ -2705,6 +2832,15 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 		fx.acid_splash(p3, 6.0, 5.0)
 		fx.ring(p3, 8.0, D.EL_COL[D.ACID], 0.7)
 		fx.shake = maxf(fx.shake, 0.7)
+	elif z.def.has("flyer"):
+		z.end = 5
+		falling = true      # the stage waits for the crash
+		clip = ""
+		z.fall = -3.5
+		z.lane = (z.pos - hpos).normalized() * 2.5      # it comes down away from the hero
+		_hitstop(0.12)
+		fx.explosion(p3 + Vector3(0, z.alt + 1.0, 0), 2.6)
+		Sfx.play("boom", -2.0)
 	elif z.boss:
 		clip = "die_slow" if z.rig.ap and z.rig.ap.has_animation("die_slow") else "die_back"
 		_hitstop(0.12)
@@ -2752,7 +2888,8 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 	if G.s.blood:
 		var gore := clampf(0.9 + z.knock.length() / 9.0 + (0.5 if z.def.get("big", false) else 0.0) + (0.9 if z.boss else 0.0), 0.9, 2.4)
 		fx.death(p3, _blood_col(z), gore, d3(dir).normalized() if dir.length() > 0.1 else Vector3.ZERO)
-		arena.stain(z.pos.x, z.pos.y, z.r * 1.8, 1, 0.5)
+		if z.end != 5:
+			arena.stain(z.pos.x, z.pos.y, z.r * 1.8, 1, 0.5)
 	Sfx.play("zed_die", -8.0, 1.0, 0.07)
 	if G.s.blood:
 		Sfx.play("gore_burst" if z.knock.length() > 6.0 or z.boss else "gore_splat", -8.0, 1.0, 0.09)
@@ -2781,7 +2918,8 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 	if z.boss:
 		stats.core += 1 if z.def.get("alpha", false) else 0
 		stats.blueprint += 2
-		fx.explosion(p3, 4.0, Color(0.8, 1.0, 0.3))
+		if z.end != 5:
+			fx.explosion(p3, 4.0, Color(0.8, 1.0, 0.3))
 		_slow = 0.9
 		boss = null
 		twin_wait = 0.0
@@ -2889,6 +3027,10 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 		z.state = 1
 	z.rig.position = v3(at)
 	zeds.append(z)
+	if def.has("flyer"):
+		z.sacs = 4
+		z.alt = 9.0
+		z.move_t = 3.0
 	if big:
 		boss = z
 		z.rig.play("taunt", 0.1, 1.0, true)
@@ -2916,6 +3058,14 @@ func _zeds(dt: float) -> void:
 			z.knock = z.knock.move_toward(Vector2.ZERO, dt * 20.0)
 			z.pos += z.knock * dt
 			z.rig.position = v3(z.pos)
+			if z.end == 5:
+				if _flyer_falls(z, dt):
+					z.rig.queue_free()
+					zeds[i] = zeds[-1]
+					zeds.pop_back()
+				else:
+					i += 1
+				continue
 			var f0: float = z.hold + 1.1           # when the body starts to go
 			var f1 := 0.7                          # how long that takes
 			match z.end:
@@ -2965,6 +3115,9 @@ func _zeds(dt: float) -> void:
 			continue
 		if z.def.has("tower"):
 			_tower(z, dt)
+			continue
+		if z.def.has("flyer"):
+			_flyer(z, dt)
 			continue
 		var frozen := z.freeze > 0.0
 		z.rig.ap.speed_scale = 0.0 if frozen else (0.55 if z.slow > 0.0 else 1.0) * (z.rig.ap.speed_scale if z.rig.ap.speed_scale > 1.2 else 1.0)
@@ -3414,19 +3567,19 @@ func _zed_status(z: Zed, dt: float) -> void:
 		z.num_acc += z.burn_dps * dt
 		z.num_el = D.FIRE
 		if rng.randf() < dt * 7.0:
-			fx.flame(v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.5, 1.6), rng.randf_range(-0.3, 0.3)), Vector3(0, 1.4, 0), 0.45)
+			fx.flame(v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.5, 1.6) + z.alt, rng.randf_range(-0.3, 0.3)), Vector3(0, 1.4, 0), 0.45)
 		if z.hp <= 0.0:
 			_kill(z, Vector2.ZERO, D.FIRE)
 			return
 	else:
 		z.burn_dps = 0.0
 	if z.mark == D.ELEC and rng.randf() < dt * 5.0:
-		fx.puff(Fx.K.CRACKLE, v3(z.pos) + Vector3(0, 1.1, 0), Vector3.ZERO, 0.8, 1.2, 0.12, D.EL_COL[D.ELEC])
+		fx.puff(Fx.K.CRACKLE, v3(z.pos) + Vector3(0, 1.1 + z.alt, 0), Vector3.ZERO, 0.8, 1.2, 0.12, D.EL_COL[D.ELEC])
 	if z.mark == D.ACID and rng.randf() < dt * 4.0:
 		fx.puff(Fx.K.BLOB, v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), 1.3, rng.randf_range(-0.3, 0.3)), Vector3(0, 0.5, 0), 0.16, 0.08, 0.5, Color(0.6, 0.95, 0.15, 0.9), 0.4, false, 5.0)
 	# look
 	z.flash = maxf(0.0, z.flash - dt)
-	z.rig.inst("flash", Color(1, 1, 1, 0.6 if z.flash > 0.0 else 0.0))
+	z.rig.inst("flash", Color(1, 1, 1, float(z.def.get("flash", 0.6)) if z.flash > 0.0 else 0.0))
 	z.rig.inst("frost", 1.0 if z.freeze > 0.0 else (0.45 if z.mark == D.ICE else 0.0))
 	var sc := Color(0, 0, 0, 0)
 	if z.mark >= 0 and z.mark != D.ICE:
@@ -3441,7 +3594,7 @@ func _zed_status(z: Zed, dt: float) -> void:
 		var tier := 2 if z.num_acc > z.max_hp * 0.3 else (1 if z.num_acc > z.max_hp * 0.1 else 0)
 		if z.boss:
 			tier = 2 if z.num_acc > z.max_hp * 0.02 else (1 if z.num_acc > z.max_hp * 0.006 else 0)
-		fx.number.emit(v3(z.pos) + Vector3(randf_range(-0.3, 0.3), z.def.h * SC * 0.9, 0), z.num_acc, NUM_COL[z.num_el] if z.num_el >= 0 else Color(1.0, 0.96, 0.84), tier)
+		fx.number.emit(v3(z.pos) + Vector3(randf_range(-0.3, 0.3), z.def.h * SC * 0.9 + z.alt, 0), z.num_acc, NUM_COL[z.num_el] if z.num_el >= 0 else Color(1.0, 0.96, 0.84), tier)
 		z.num_acc = 0.0
 		z.num_el = -1
 
@@ -3511,6 +3664,199 @@ func _tower(z: Zed, dt: float) -> void:
 			fx.telegraph(v3(pp), 1.7, D.EL_COL[D.ACID], wait)
 			fx.bolt(p3 + Vector3(0, z.def.h * SC * 0.8, 0), v3(pp) + Vector3(0, 0.3, 0), D.EL_COL[D.ACID], 0.09, 0.25, 0.0)
 		Sfx.play("spit", -4.0, 0.7, 0.1)
+
+
+## The infected helicopter. Up there it hangs in front of the hero, out of reach of blades, and takes turns: a line of
+## fire, a drop of infected, a dive along a marked lane. After a dive it stays low for a moment. A burst sac (every
+## quarter of its health), a stun or a freeze drops it on the road, where everything reaches it.
+func _flyer(z: Zed, dt: float) -> void:
+	var rig := z.rig as Heli
+	z.knock = Vector2.ZERO
+	var g3 := v3(z.pos)
+	var left := clampi(int(ceilf(4.0 * z.hp / z.max_hp)), 0, 4)
+	if left < z.sacs:
+		for k in range(left, z.sacs):
+			fx.explosion(rig.sac_at(k), 1.9)
+			rig.burst(k)
+		z.sacs = left
+		z.stun = maxf(z.stun, 4.5)
+		z.move = ""
+		_set_weak(z)
+		fx.shake = maxf(fx.shake, 0.5)
+		fx.text.emit(g3 + Vector3(0, z.alt + 3.6, 0), T.t("TÚI NHIÊN LIỆU NỔ · CÒN %d", "FUEL SAC BURST · %d LEFT") % left, D.EL_COL[D.FIRE], 56)
+		Sfx.play("boom", 0.0, 0.9)
+		Sfx.play("alpha_roar", -3.0, 1.3)
+	# a short jolt only rocks it; a real stun or a freeze takes it out of the air
+	var down := z.stun > 0.8 or z.freeze > 0.0 or (z.move == "down" and z.stun > 0.0)
+	var to_h := hpos - z.pos
+	var dist := to_h.length()
+	var turn := 2.2
+	var want := Vector2.ZERO        # where it leans: sideways, nose down
+	if down:
+		z.charging = false
+		z.move = "down"
+		rig.spin = move_toward(rig.spin, 0.0 if z.freeze > 0.0 else 0.12, dt * 1.4)
+		if z.alt > 0.0:
+			# it falls beside the hero, never on a roof where nobody can get to it
+			z.fall += 13.0 * dt
+			z.alt = maxf(0.0, z.alt - z.fall * dt)
+			var spot: Vector2 = arena.resolve(hpos + (z.pos - hpos).normalized() * 4.2, z.r)
+			z.pos = z.pos.move_toward(spot, dt * 7.0)
+			rig.rotation.y += dt * 3.0
+			z.face = rig.rotation.y
+			fx.puff(Fx.K.SMOKE, g3 + Vector3(0, z.alt + 1.4, 0), Vector3(0, 1.5, 0), 0.6, 1.8, 0.8, Color(0.1, 0.08, 0.08, 0.5), 0.0)
+			if z.alt <= 0.0:
+				z.fall = 0.0
+				z.pos = arena.resolve(z.pos, z.r)
+				fx.ring(v3(z.pos), 3.4, Color(1.0, 0.7, 0.4), 0.35)
+				fx.sparks(v3(z.pos) + Vector3(0, 0.3, 0), Vector3(1, 0, 0), 12, PI, Color(1.0, 0.8, 0.4), 9.0)
+				fx.shake = maxf(fx.shake, 0.55)
+				arena.stain(z.pos.x, z.pos.y, 2.0, 1, 0.5)
+				Sfx.play("boom", -5.0, 0.8)
+		want = Vector2(0.16, 0.05)
+		if rng.randf() < dt * 7.0:
+			fx.puff(Fx.K.SMOKE, v3(z.pos) + Vector3(rng.randf_range(-0.5, 0.5), 1.4 + z.alt, rng.randf_range(-0.5, 0.5)), Vector3(0, 1.8, 0), 0.4, 1.5, 0.9, Color(0.12, 0.1, 0.1, 0.45), 0.0)
+			fx.sparks(v3(z.pos) + Vector3(0, 1.0 + z.alt, 0), Vector3.UP, 2, 1.2, Color(1.0, 0.8, 0.4), 6.0)
+	else:
+		rig.spin = move_toward(rig.spin, 1.0, dt * 1.2)
+		z.fall = 0.0
+		if z.move == "down":
+			z.move = ""
+			z.move_t = 1.6
+		z.move_t -= dt
+		match z.move:
+			"rear":
+				# it backs up and dips its nose at the lane it is about to cut
+				z.alt = lerpf(z.alt, 1.5, dt * 2.6)
+				want = Vector2(0, -0.35)
+				turn = 7.0
+				z.face = atan2(z.lane.x, z.lane.y)
+				if z.move_t <= 0.0:
+					z.move = "dive"
+					z.move_t = 15.0 / 15.0
+					z.hit_once = false
+					Sfx.play("heli", -2.0, 1.5)
+			"dive":
+				z.alt = lerpf(z.alt, 0.35, dt * 6.0)
+				z.pos += z.lane * 15.0 * dt
+				want = Vector2(0, 0.5)
+				turn = 12.0
+				if not z.hit_once and dist < 2.1:
+					z.hit_once = true
+					hurt_hero(z.dmg * 1.7, z.pos)
+					fx.sparks(v3(hpos) + Vector3(0, 1.2, 0), d3(z.lane), 10, 1.0, Color(1.0, 0.8, 0.5), 12.0)
+				if rng.randf() < dt * 30.0:
+					fx.puff(Fx.K.SMOKE, v3(z.pos) + Vector3(rng.randf_range(-1.6, 1.6), 0.15, rng.randf_range(-1.6, 1.6)), Vector3(0, 0.6, 0), 0.5, 1.7, 0.6, Color(0.55, 0.5, 0.45, 0.35), 0.0)
+				if z.move_t <= 0.0:
+					# heavy after the run: it turns low over the road, and that is the time to hit it
+					z.move = "low"
+					z.charging = false
+					z.state = 1
+					z.move_t = 4.6 if gun().def.kind == "melee" else 3.2
+					z.cuts = 0
+					z.lane = arena.resolve(hpos + (z.pos - hpos).normalized() * 3.6, z.r)
+			"low":
+				z.alt = lerpf(z.alt, 0.55, dt * 4.0)
+				z.pos = z.pos.move_toward(z.lane, dt * 5.0)
+				z.face = atan2(to_h.x, to_h.y)
+				want = Vector2(0.12 * sin(time * 2.0), 0.0)
+				if z.move_t <= 0.0:
+					z.move = ""
+					z.move_t = 1.8
+			_:
+				z.alt = lerpf(z.alt, 3.5 + 0.3 * sin(time * 1.3), dt * 1.3)
+				var spot := hpos + Vector2(sin(time * 0.55) * 3.3, -5.4 + 0.9 * sin(time * 0.83))
+				var go := (spot - z.pos).limit_length(4.6)
+				z.pos += go * dt * 1.5
+				z.face = atan2(to_h.x, to_h.y)
+				want = Vector2(clampf(-go.x * 0.09, -0.3, 0.3), 0.1)
+				if z.move_t <= 0.0 and z.alt > 2.7:
+					_flyer_turn(z, to_h, dist)
+	rig.bank = rig.bank.lerp(want, minf(1.0, dt * 4.0))
+	if z.alt < 1.4 and z.move != "dive" and dist < z.r + 0.6 and dist > 0.01:
+		hpos = z.pos + to_h / dist * (z.r + 0.6)      # nobody walks through it
+	rig.position = v3(z.pos) + Vector3(0, z.alt + 1.36 * z.size0, 0)
+	rig.rotation.y = lerp_angle(rig.rotation.y, z.face, minf(1.0, dt * turn))
+	rig.pose(dt, v3(z.pos).y)
+
+
+func _flyer_turn(z: Zed, to_h: Vector2, dist: float) -> void:
+	var rage := 0.75 if z.sacs <= 2 else 1.0
+	z.turn_n += 1
+	var dir := to_h / maxf(0.01, dist)
+	var g3 := v3(z.pos)
+	# with a blade in the hero's hand it comes down every other time, or there would be nothing to cut
+	var kind: int = z.turn_n % 3
+	if gun().def.kind == "melee" and z.turn_n % 3 != 1:
+		kind = 0
+	elif gun().def.kind == "melee":
+		kind = 1 + (z.turn_n / 3) % 2
+	if kind == 0:
+		z.move = "rear"
+		z.state = 5
+		z.charging = true
+		z.move_t = 1.25
+		z.lane = dir
+		for k in 6:
+			fx.telegraph(v3(z.pos + dir * (1.5 + k * 2.6)), 1.9, Color(1.0, 0.25, 0.15), 1.25)
+		Sfx.play("alpha_roar", -4.0, 1.25)
+	elif kind == 1:
+		# a line of burning fuel walks across the hero, and a second one crosses it when it is angry
+		z.move_t = 3.0 * rage
+		for line in (2 if z.sacs <= 2 else 1):
+			var way := dir.rotated(0.0 if line == 0 else PI * 0.5)
+			for k in 7:
+				var pp := hpos + way * (k - 2.6) * 1.9
+				var wait := 0.85 + k * 0.1 + line * 0.35
+				pools.append({"p": pp, "r": 1.25, "t": -wait, "dps": z.dmg * 0.85, "el": D.FIRE, "tick": 0.0, "foe": true, "life": 2.2})
+				fx.telegraph(v3(pp), 1.25, D.EL_COL[D.FIRE], wait)
+				fx.bolt(g3 + Vector3(0, z.alt + 0.6, 0), v3(pp) + Vector3(0, 0.3, 0), D.EL_COL[D.FIRE], 0.05, 0.16, 0.0)
+		Sfx.play("spit", -2.0, 0.6, 0.1)
+	else:
+		# bodies drop out of the cabin
+		z.move_t = 2.4 * rage
+		if zeds.size() - _dead_n < (16 if fx.low else 26):
+			for k in (3 if z.sacs > 2 else 5):
+				var at := z.pos + dir * 1.5 + Vector2(rng.randf_range(-2.0, 2.0), rng.randf_range(-1.2, 1.2))
+				_spawn(["runner", "walker", "runner", "hatchling", "hatchling"][k] if Arena.has_model(D.ZEDS.hatchling.model) else "runner", at)
+				fx.bolt(g3 + Vector3(0, z.alt, 0), v3(at) + Vector3(0, 0.2, 0), Color(0.75, 0.2, 0.18), 0.12, 0.35, 0.1)
+				fx.puff(Fx.K.SMOKE, v3(at) + Vector3(0, 0.2, 0), Vector3(0, 0.6, 0), 0.4, 1.3, 0.5, Color(0.5, 0.4, 0.35, 0.4), 0.0)
+			Sfx.play("zed_idle", -4.0, 0.7)
+
+
+## Dead in the air: it spins down burning, breaks up on the road and the wreck stays there. True when it is down.
+func _flyer_falls(z: Zed, dt: float) -> bool:
+	var rig := z.rig as Heli
+	falling = true
+	z.fall += 11.0 * dt
+	z.alt = maxf(0.0, z.alt - z.fall * dt)
+	z.pos += z.lane * dt
+	var p3 := v3(z.pos)
+	rig.spin = maxf(0.25, rig.spin - dt * 0.5)
+	rig.rotation.y += dt * 6.5
+	rig.bank = rig.bank.lerp(Vector2(0.45, 0.35), dt * 3.0)
+	rig.position = p3 + Vector3(0, z.alt + 1.36 * z.size0, 0)
+	rig.pose(dt, p3.y)
+	for k in 2:
+		fx.flame(rig.position + Vector3(randf_range(-0.8, 0.8), randf_range(0.0, 1.0), randf_range(-0.8, 0.8)), Vector3(0, 2.0, 0), 0.8, Color(1.0, 0.55, 0.15), 0.5)
+	fx.puff(Fx.K.SMOKE, rig.position + Vector3(0, 0.8, 0), Vector3(0, 1.6, 0), 0.9, 2.6, 1.3, Color(0.07, 0.06, 0.06, 0.6), 0.0)
+	if z.alt > 0.0 or z.t < 0.25:
+		return false
+	falling = false
+	z.pos = arena.resolve(z.pos, 1.0)
+	p3 = v3(z.pos)
+	fx.explosion(p3 + Vector3(0, 0.5, 0), 5.0)
+	fx.explosion(p3 + d3(z.lane).normalized() * 1.8 + Vector3(0, 0.4, 0), 2.8)
+	fx.shake = maxf(fx.shake, 1.0)
+	_hitstop(0.1)
+	arena.blast(z.pos, 3.0, 95.0)
+	arena.stain(z.pos.x, z.pos.y, 4.0, 1, 0.9)
+	Sfx.play("boom_big", 1.0)
+	Heli.crash(arena.set_root, p3, rig.rotation.y, z.size0)
+	for k in 4:
+		pools.append({"p": z.pos + Vector2(cos(k * 1.7), sin(k * 1.7)) * (0.5 + 0.5 * k), "r": 1.1, "t": 7.0, "dps": 0.0, "el": D.FIRE, "tick": 0.0})
+	step_t = 0.0      # the crash is seen before the stage ends
+	return true
 
 
 func _boss_think(z: Zed, dt: float, dist: float) -> bool:
@@ -3841,7 +4187,7 @@ func _pools(dt: float) -> void:
 						chill_t = 0.8
 			else:
 				for z in zeds:
-					if z.state != 3 and not z.ally and z.pos.distance_to(q.p) < q.r + z.r:
+					if z.state != 3 and not z.ally and z.alt < REACH_UP and z.pos.distance_to(q.p) < q.r + z.r:
 						if z.boss:
 							# pools piled under a big one count as one: it cannot be melted by standing still
 							if time - z.pool_t < 0.35:
@@ -3878,9 +4224,9 @@ func _pools(dt: float) -> void:
 		var e := _nearest_enemy(turret.p, 9.0)
 		if e and turret.fire <= 0.0:
 			turret.fire = 0.22
-			var from: Vector3 = turret.node.position
-			var to := v3(e.pos) + Vector3(0, 1.0, 0)
-			turret.node.look_at(from - (to - from), Vector3.UP)
+			var from: Vector3 = turret.node.position + Vector3(0, 0.84 * SC, 0)
+			var to := v3(e.pos) + Vector3(0, 1.0 + e.alt, 0)
+			(turret.node.get_node("head") as Node3D).rotation.y = atan2(to.x - from.x, to.z - from.z)
 			fx.tracer(from, to, el_col(turret.el), 0.08)
 			fx.muzzle(from + (to - from).normalized() * 0.5, (to - from).normalized(), el_col(turret.el), 0.7)
 			hurt(e, turret.dmg, turret.el, (e.pos - turret.p).normalized(), false)
@@ -4600,7 +4946,7 @@ func _mission_tick(dt: float) -> void:
 					progress = 1.0 - sum / (boss.max_hp * 2.0)
 					if twin_wait > 0.0:
 						objective += "  %ds" % int(ceilf(twin_wait))
-			elif step_t > 1.0:
+			elif step_t > 1.0 and not falling:
 				_next()
 		"evac":
 			var left: float = s.time - step_t
@@ -4935,6 +5281,11 @@ func _pilot() -> Vector2:
 		if away.length() < 0.3:
 			away = hpos - boss.pos
 		mv = Vector2(away.y, -away.x).normalized() if boss.move != "slam" else away.normalized()
-	if swap_cd <= 0.0 and (marked_count() >= 3 or gun().ammo <= 0 or ult >= ult_need):
+	if boss and boss.state != 3 and boss.move in ["rear", "dive"]:      # out of the lane, to the side it already leans to
+		var side := Vector2(-boss.lane.y, boss.lane.x)
+		mv = side if (hpos - boss.pos).dot(side) >= 0.0 else -side
+	# blades never run dry, so with one in hand it swaps for the element the boss fears, or on two marks
+	var steel_swap: bool = gun().def.kind == "melee" and (marked_count() >= 2 or (boss != null and boss.weak >= 0 and boss.weak != gun().el and gun_other_el() == boss.weak))
+	if swap_cd <= 0.0 and (steel_swap or marked_count() >= 3 or gun().ammo <= 0 or ult >= ult_need):
 		swap()
 	return mv

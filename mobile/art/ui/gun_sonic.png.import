@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/gun_sonic.png-9539b367e34fc845dd695fe53e7c3fe
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

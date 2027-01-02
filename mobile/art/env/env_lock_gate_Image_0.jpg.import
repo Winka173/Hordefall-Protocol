@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nu7ad6jtquh2"
-path="res://.godot/imported/env_lock_gate_Image_0.jpg-fdb9b793530131a17de1d285f34058ea.ctex"
+path.s3tc="res://.godot/imported/env_lock_gate_Image_0.jpg-fdb9b793530131a17de1d285f34058ea.s3tc.ctex"
+path.etc2="res://.godot/imported/env_lock_gate_Image_0.jpg-fdb9b793530131a17de1d285f34058ea.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f81ba9ed9045c908c1dce53b8c630dab"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_lock_gate_Image_0.jpg"
-dest_files=["res://.godot/imported/env_lock_gate_Image_0.jpg-fdb9b793530131a17de1d285f34058ea.ctex"]
+dest_files=["res://.godot/imported/env_lock_gate_Image_0.jpg-fdb9b793530131a17de1d285f34058ea.s3tc.ctex", "res://.godot/imported/env_lock_gate_Image_0.jpg-fdb9b793530131a17de1d285f34058ea.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

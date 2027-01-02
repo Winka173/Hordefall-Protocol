@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b42woi2aa2acr"
-path="res://.godot/imported/gun_sword_Image_0.jpg-2ff5b771c362d5aa78a31682328b1e99.ctex"
+path.s3tc="res://.godot/imported/gun_sword_Image_0.jpg-2ff5b771c362d5aa78a31682328b1e99.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_sword_Image_0.jpg-2ff5b771c362d5aa78a31682328b1e99.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9bab8f8360d38819cbb802fc90c9a6b9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_sword_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_sword_Image_0.jpg-2ff5b771c362d5aa78a31682328b1e99.ctex"]
+dest_files=["res://.godot/imported/gun_sword_Image_0.jpg-2ff5b771c362d5aa78a31682328b1e99.s3tc.ctex", "res://.godot/imported/gun_sword_Image_0.jpg-2ff5b771c362d5aa78a31682328b1e99.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

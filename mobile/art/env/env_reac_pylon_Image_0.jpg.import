@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hhww4m0gu0f0"
-path="res://.godot/imported/env_reac_pylon_Image_0.jpg-1703b8964adab8572a6eaba64c5f4f93.ctex"
+path.s3tc="res://.godot/imported/env_reac_pylon_Image_0.jpg-1703b8964adab8572a6eaba64c5f4f93.s3tc.ctex"
+path.etc2="res://.godot/imported/env_reac_pylon_Image_0.jpg-1703b8964adab8572a6eaba64c5f4f93.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9b70b81f393fe365d58588eba6659a6a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_reac_pylon_Image_0.jpg"
-dest_files=["res://.godot/imported/env_reac_pylon_Image_0.jpg-1703b8964adab8572a6eaba64c5f4f93.ctex"]
+dest_files=["res://.godot/imported/env_reac_pylon_Image_0.jpg-1703b8964adab8572a6eaba64c5f4f93.s3tc.ctex", "res://.godot/imported/env_reac_pylon_Image_0.jpg-1703b8964adab8572a6eaba64c5f4f93.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

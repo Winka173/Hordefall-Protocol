@@ -79,7 +79,7 @@ Phản ứng cũng phá khiên của địch. Trùm chỉ bị choáng bằng 30
 
 Mỗi súng gắn một hệ và một dạng (súng có hệ sẵn thì không đổi được hệ). Đổi lúc nào cũng được. Lúc bắt đầu: Tiểu Liên Đôi là Lửa + Nảy, Súng Săn là Điện + Nổ.
 
-**Dạng chỉ có tác dụng thật trên một số kiểu súng** (xem cột cuối bảng vũ khí):
+**Cả năm dạng đều có tác dụng trên mọi kiểu vũ khí**, mỗi kiểu một cách:
 
 | Kiểu súng | Dạng có tác dụng |
 |---|---|
@@ -88,9 +88,9 @@ Mỗi súng gắn một hệ và một dạng (súng có hệ sẵn thì không 
 | Laser | Cả 5: Nảy (dội sang 2 con, 55% rồi 30%), Lan (hệ lan 2,2 m), Xuyên (xuyên hết tầm, 70%), Nổ (cứ 7 nhịp một vụ nổ nhỏ), Tách (thêm 2 tia, 40%) |
 | Sóng âm | Cả 5: Nảy (dội lại sau 0,3 giây, 50%), Lan (nón +50%), Xuyên (tầm +25%), Nổ (nổ ở con gần nhất, 50%), Tách (đẩy cả sau lưng, 50%) |
 | Hố đen | Cả 5: Nảy (bay sang bầy kế, 50%), Lan (hệ lan 1,5 lần vùng hút), Xuyên (hút lâu +40%), Nổ (cú nổ cuối +50%), Tách (hai hố nhỏ, mỗi hố 60%) |
-| Dòng phun | Xuyên (tầm +25%), Lan (góc +50%) |
-| Súng Điện | Nảy (nhảy thêm 2 con), Nổ |
-| Pháo Ray | Chỉ Nổ |
+| Dòng phun | Cả 5: Nảy (nhảy từ con gần nhất sang một con ngoài luồng), Lan (góc +50%), Xuyên (tầm +25%), Nổ (cứ 8 nhịp một vụ nổ 1,7 m ở con gần nhất), Tách (thêm 2 tia nhỏ hai bên, 50%) |
+| Súng Điện | Cả 5: Nảy (nhảy thêm 2 con), Lan (hệ lan 2 m quanh mỗi mắt xích), Xuyên (mỗi bước nhảy xa 7 m thay vì 4,6 m, chỉ giảm 5%), Nổ (1,3 m ở mỗi mắt xích, 50%), Tách (thêm một tia đánh 2 con khác, 50%) |
+| Pháo Ray | Cả 5: Nảy (bật khỏi con cuối, xuyên tiếp 9 m, 50%), Lan (hệ lan 2,2 m quanh mỗi con trúng), Xuyên (làn đạn rộng gấp đôi), Nổ (1,3 m ở mỗi con trúng, 35%), Tách (thêm 2 viên lệch hai bên, 40%) |
 | Cận chiến | Cả 5: Nảy (nhảy sang 2 con, 60% rồi 36%), Lan (hệ lan trong 2 m), Xuyên (vạt chém dài +25%), Nổ (vùng 1,5 m ở con gần nhất, 50%), Tách (thêm một vạt sau lưng, 50%) |
 
 ### Tên kết hợp hệ x dạng (hiện ở màn súng)
@@ -489,7 +489,8 @@ Dưới nửa máu ra đòn nhanh hơn. Cứ mất một phần ba máu rơi m�
 | Lõi Bão | storm | 7 | 11000 | 1,6 | 17,5 | Điện | Sàn phóng điện kiểu bàn cờ, rồi hút tướng về phía nó 2,4 giây |
 | Mẹ Tổ Omega | omega | 8 | 4600 | 1,6 | 16,5 | Đổi | Trùm cuối: đổi hệ mỗi phần ba máu (đòn riêng đổi theo), đẻ 2 kén (mỗi kén 4 Ấu Trùng) |
 | Bệnh Nhân Số 0 | zero | Trùm tuần | 2400 | 1,6 | 14,5 | Đổi | Mỗi phần ba máu đổi hệ, đổi đòn và điểm yếu. Hệ khởi đầu thay đổi theo tuần |
-| Tháp Tổ | spire | Trùm tuần (tuần lẻ) | 3600 | 0 | 14 | Axit | Không di chuyển. Đẻ 3 đến 5 ấu trùng mỗi 6,5 giây; phun ba bãi axit vào chỗ tướng đứng; tướng tới gần 6,5 m thì quật đất quanh chân (vòng đỏ báo trước 1,15 giây). Mỗi 20% máu một túi axit vỡ: sáu bãi axit văng ra, choáng 2,4 giây và đổi điểm yếu. Còn 2 túi thì ra đòn nhanh hơn 25% |
+| Tháp Tổ | spire | Trùm tuần | 3600 | 0 | 14 | Axit | Không di chuyển. Đẻ 3 đến 5 ấu trùng mỗi 6,5 giây; phun ba bãi axit vào chỗ tướng đứng; tướng tới gần 6,5 m thì quật đất quanh chân (vòng đỏ báo trước 1,15 giây). Mỗi 20% máu một túi axit vỡ: sáu bãi axit văng ra, choáng 2,4 giây và đổi điểm yếu. Còn 2 túi thì ra đòn nhanh hơn 25% |
+| Trực Thăng Nhiễm | gunship | Trùm tuần | 3000 | bay | 14 | Lửa | Bay cao 3,5 m trước mặt tướng, dao kiếm không với tới. Luân phiên: vệt lửa 7 điểm băng qua chỗ tướng đứng (còn 2 túi thì hai vệt chéo nhau), thả 3 đến 5 zombie, lao theo dải đỏ (báo trước 1,25 giây, 1,7 lần sát thương) rồi bay thấp 3,2 giây (4,6 giây nếu tướng cầm dao kiếm). Mỗi 25% máu một túi nhiên liệu nổ: rơi xuống đất 4,5 giây, đổi điểm yếu. Choáng hơn 0,8 giây, đóng băng, hoặc 3 nhát chém trong một lần bay thấp cũng làm nó rơi. Chết thì xoay rơi, nổ, xác và mảnh vỡ nằm lại. Dựng bằng mã, không có file model |
 | Kẻ Không Chết | deathless | Vô tận | 1800 | 1,8 | 16 | | Chém ba vòng; đứng dậy một lần với 40% máu; mỗi lần quay lại học thêm một đòn: sét, gai băng, mây dịch, vòng lửa |
 
 Đòn **vòng lửa** (của trùm đổi hệ): vòng vây quanh tướng chừa một khe, sau đó giữa vòng bùng lên.
@@ -636,7 +637,7 @@ Ngoài ra ở trại có: Sổ tay (mô tả địch) và Bãi thử súng (bia 
 | Tinh Anh | Qua đủ 10 ải của vùng | Địch mạnh hơn 45%, sát thương +20%, tinh anh x3 | Lần đầu +2 bản vẽ |
 | Ác Mộng | Qua đủ 10 ải Tinh Anh của vùng | Địch mạnh gấp đôi, sát thương +45%, tinh anh x4, thêm 1 luật | Lần đầu +3 bản vẽ |
 | Thử thách ngày | Qua ải 3 | Một ải đã qua, 2 luật của ngày | Lần thắng đầu trong ngày +2 bản vẽ |
-| Trùm tuần | Qua ải 10 | Tuần chẵn Bệnh Nhân Số 0, tuần lẻ Tháp Tổ; mạnh hơn 30%, 2 luật của tuần | Lần thắng đầu trong tuần thêm 2 lõi |
+| Trùm tuần | Qua ải 10 | Ba trùm luân phiên mỗi tuần: Bệnh Nhân Số 0, Tháp Tổ, Trực Thăng Nhiễm; mạnh hơn 30%, 2 luật của tuần | Lần thắng đầu trong tuần thêm 2 lõi |
 | Vô tận | Qua ải 10 | Mỗi 30 giây máu địch +17%, sát thương +10%; Kẻ Không Chết tới ở giây 75 rồi cách khoảng 100 giây; thẻ mỗi 35 giây | Phế liệu theo thời gian trụ, lưu kỷ lục |
 
 **Chín luật biến thể**: bầy đông hơn 40%; máu địch +50%; địch nhanh hơn 25%; tinh anh x4; tướng nhận thêm 40% sát thương; đổi súng hồi 5 giây; không rơi túi máu; dấu hệ còn 2 giây; 30% zombie thành Kẻ Trương.
@@ -658,24 +659,21 @@ Ngoài ra ở trại có: Sổ tay (mô tả địch) và Bãi thử súng (bia 
 
 ## 11. Đã duyệt nhưng CHƯA có trong game
 
-- **Trùm**: Quạ Chúa, Trực Thăng Nhiễm, Ong Chúa.
-
-Chủ dự án đã hoãn các trùm này. Credit tạo 3D đã dùng hết (2027-01-02) và không nạp thêm được; Tháp Tổ là model cuối cùng dựng được, đã vào game.
+Không còn mục nào. Trực Thăng Nhiễm đã vào game. Quạ Chúa và Ong Chúa đã bỏ theo ý chủ dự án (2027-01-02).
 
 ## 12. Chỗ chưa chắc và chỗ dữ liệu lệch với mã
 
-1. Dạng đạn không có tác dụng trên rocket, laser, sóng âm, hố đen, kiếm, và chỉ một phần trên súng phun, lựu, cối, điện, ray. Màn súng vẫn cho chọn và hiện tên kết hợp.
-2. Chiêu đổi súng và nhánh xuyên của Bắn Tỉa không có tác dụng khi cầm súng không bắn đạn hay tên. Nút Đạn xuyên trong cây kỹ năng cũng vậy.
-3. Chiêu cuối của Kỹ Sư và Bắn Tỉa không có gì riêng nếu chưa chọn nhánh.
-4. Phá nhà và bắn tường chỉ có trên bản đồ cũ, chưa bật mặc định.
-5. Luật Thương Xá ghi "đạn lửa soi sáng" nhưng không thấy xử lý riêng cho đạn lửa; chỉ thấy đèn của tướng và ánh sáng hiệu ứng chung.
-6. Dữ liệu ải có số "hạ cần thiết" và "thời gian" (180 hoặc 300 giây) nhưng trận đấu không dùng; số thật lấy từ bảng nhiệm vụ ở mục 8.2.
-7. Vai trò của tướng không có trong dữ liệu; dòng "Vai trò" ở mục 6 là tôi tóm tắt từ bộ chiêu.
-8. Ngoại hình chỉ có cho 6 tướng đầu.
-9. Nút Kéo dài không kéo dài những thứ có giờ riêng: bất tử của Thiết Giáp và Bóng Ma, quân được gọi thêm, 8 giây quá tải của robot.
-10. Chó không có xương khớp: nó "phi" bằng cách lắc người và nhấc khỏi mặt đất.
-11. Áo khoác dài của Kiếm Sĩ lộ mặt trong tối màu khi nhìn gần.
-12. Sáu tướng mới, chín súng mới, cây kỹ năng và trại chưa ai chơi tay, mới chỉ có bot chạy theo kịch bản.
-13. Chưa đo lại cân bằng sau khi chuyển phần sát thương theo cấp tướng sang cấp súng.
-14. Chưa ai chơi thử trên điện thoại thật; các con số cân bằng mới chỉ chạy bằng bot.
-15. Chưa đọc phần mã giao diện đầy đủ, nên có thể còn chi tiết hiển thị (màn kết quả, đăng nhập, lưu đám mây) chưa được liệt kê.
+1. Chiêu đổi súng và nhánh xuyên của Bắn Tỉa không có tác dụng khi cầm súng không bắn đạn hay tên. Nút Đạn xuyên trong cây kỹ năng cũng vậy.
+2. Chiêu cuối của Kỹ Sư và Bắn Tỉa không có gì riêng nếu chưa chọn nhánh.
+3. Phá nhà và bắn tường chỉ có trên bản đồ cũ (bản đồ mặc định); bãi thử súng dùng đường thẳng nên không có.
+4. Luật Thương Xá ghi "đạn lửa soi sáng" nhưng không thấy xử lý riêng cho đạn lửa; chỉ thấy đèn của tướng và ánh sáng hiệu ứng chung.
+5. Dữ liệu ải có số "hạ cần thiết" và "thời gian" (180 hoặc 300 giây) nhưng trận đấu không dùng; số thật lấy từ bảng nhiệm vụ ở mục 8.2.
+6. Vai trò của tướng không có trong dữ liệu; dòng "Vai trò" ở mục 6 là tôi tóm tắt từ bộ chiêu.
+7. Ngoại hình chỉ có cho 6 tướng đầu.
+8. Nút Kéo dài không kéo dài những thứ có giờ riêng: bất tử của Thiết Giáp và Bóng Ma, quân được gọi thêm, 8 giây quá tải của robot.
+9. Chó không có xương: chân, đuôi, cổ được bẻ quanh khớp bằng shader (`shaders/dog.gdshaderinc`), có phi, đứng vẫy đuôi và cắn.
+10. Áo khoác dài của Kiếm Sĩ lộ mặt trong tối màu khi nhìn gần.
+11. Sáu tướng mới, chín súng mới, cây kỹ năng và trại chưa ai chơi tay, mới chỉ có bot chạy theo kịch bản.
+12. Chưa đo lại cân bằng sau khi chuyển phần sát thương theo cấp tướng sang cấp súng.
+13. Chưa ai chơi thử trên điện thoại thật; các con số cân bằng mới chỉ chạy bằng bot.
+14. Chưa đọc phần mã giao diện đầy đủ, nên có thể còn chi tiết hiển thị (màn kết quả, đăng nhập, lưu đám mây) chưa được liệt kê.

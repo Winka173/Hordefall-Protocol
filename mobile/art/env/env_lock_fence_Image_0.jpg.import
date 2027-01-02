@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1wbr0sqlpdtv"
-path="res://.godot/imported/env_lock_fence_Image_0.jpg-1fbd4c5b1cb174ae2b47458c1c5681dd.ctex"
+path.s3tc="res://.godot/imported/env_lock_fence_Image_0.jpg-1fbd4c5b1cb174ae2b47458c1c5681dd.s3tc.ctex"
+path.etc2="res://.godot/imported/env_lock_fence_Image_0.jpg-1fbd4c5b1cb174ae2b47458c1c5681dd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6806bbc0044ff08c695b207225f13043"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_lock_fence_Image_0.jpg"
-dest_files=["res://.godot/imported/env_lock_fence_Image_0.jpg-1fbd4c5b1cb174ae2b47458c1c5681dd.ctex"]
+dest_files=["res://.godot/imported/env_lock_fence_Image_0.jpg-1fbd4c5b1cb174ae2b47458c1c5681dd.s3tc.ctex", "res://.godot/imported/env_lock_fence_Image_0.jpg-1fbd4c5b1cb174ae2b47458c1c5681dd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

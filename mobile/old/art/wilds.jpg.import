@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dj7u0y1wtlpy4"
-path="res://.godot/imported/wilds.jpg-bc9c54c10d3d83d953d6333dbd056f43.ctex"
+path.s3tc="res://.godot/imported/wilds.jpg-bc9c54c10d3d83d953d6333dbd056f43.s3tc.ctex"
+path.etc2="res://.godot/imported/wilds.jpg-bc9c54c10d3d83d953d6333dbd056f43.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://old/art/wilds.jpg"
-dest_files=["res://.godot/imported/wilds.jpg-bc9c54c10d3d83d953d6333dbd056f43.ctex"]
+dest_files=["res://.godot/imported/wilds.jpg-bc9c54c10d3d83d953d6333dbd056f43.s3tc.ctex", "res://.godot/imported/wilds.jpg-bc9c54c10d3d83d953d6333dbd056f43.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

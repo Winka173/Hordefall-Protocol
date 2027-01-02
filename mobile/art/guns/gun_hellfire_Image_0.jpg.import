@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnp0g08a81yif"
-path="res://.godot/imported/gun_hellfire_Image_0.jpg-0d2567bc427e2666db136d674f842a61.ctex"
+path.s3tc="res://.godot/imported/gun_hellfire_Image_0.jpg-0d2567bc427e2666db136d674f842a61.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_hellfire_Image_0.jpg-0d2567bc427e2666db136d674f842a61.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9ef3b360801192eba7aee98c686cf8d0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_hellfire_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_hellfire_Image_0.jpg-0d2567bc427e2666db136d674f842a61.ctex"]
+dest_files=["res://.godot/imported/gun_hellfire_Image_0.jpg-0d2567bc427e2666db136d674f842a61.s3tc.ctex", "res://.godot/imported/gun_hellfire_Image_0.jpg-0d2567bc427e2666db136d674f842a61.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://spdprebuiod4"
-path="res://.godot/imported/alpha_plaguelord_Image_0.jpg-8bc53397d122f2031e2d62f6c43e900b.ctex"
+path.s3tc="res://.godot/imported/alpha_plaguelord_Image_0.jpg-8bc53397d122f2031e2d62f6c43e900b.s3tc.ctex"
+path.etc2="res://.godot/imported/alpha_plaguelord_Image_0.jpg-8bc53397d122f2031e2d62f6c43e900b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8368a89b8b30efcc971b1f01ae828e1a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/alpha_plaguelord_Image_0.jpg"
-dest_files=["res://.godot/imported/alpha_plaguelord_Image_0.jpg-8bc53397d122f2031e2d62f6c43e900b.ctex"]
+dest_files=["res://.godot/imported/alpha_plaguelord_Image_0.jpg-8bc53397d122f2031e2d62f6c43e900b.s3tc.ctex", "res://.godot/imported/alpha_plaguelord_Image_0.jpg-8bc53397d122f2031e2d62f6c43e900b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

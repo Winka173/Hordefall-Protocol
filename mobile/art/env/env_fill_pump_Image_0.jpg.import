@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb5mcj5637dfl"
-path="res://.godot/imported/env_fill_pump_Image_0.jpg-733c7cd1c37db6c5c274099aac8b1d93.ctex"
+path.s3tc="res://.godot/imported/env_fill_pump_Image_0.jpg-733c7cd1c37db6c5c274099aac8b1d93.s3tc.ctex"
+path.etc2="res://.godot/imported/env_fill_pump_Image_0.jpg-733c7cd1c37db6c5c274099aac8b1d93.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "54eb1dd702a2d76f5c19d3a30b4f8674"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_fill_pump_Image_0.jpg"
-dest_files=["res://.godot/imported/env_fill_pump_Image_0.jpg-733c7cd1c37db6c5c274099aac8b1d93.ctex"]
+dest_files=["res://.godot/imported/env_fill_pump_Image_0.jpg-733c7cd1c37db6c5c274099aac8b1d93.s3tc.ctex", "res://.godot/imported/env_fill_pump_Image_0.jpg-733c7cd1c37db6c5c274099aac8b1d93.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

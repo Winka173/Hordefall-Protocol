@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv1qvinddm3b8"
-path="res://.godot/imported/alpha_butcher_Image_0.jpg-6d86ee1ed384ea8155b626e4375baeb8.ctex"
+path.s3tc="res://.godot/imported/alpha_butcher_Image_0.jpg-6d86ee1ed384ea8155b626e4375baeb8.s3tc.ctex"
+path.etc2="res://.godot/imported/alpha_butcher_Image_0.jpg-6d86ee1ed384ea8155b626e4375baeb8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0c2ee0be701d0106d3a6dfee556fc918"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/alpha_butcher_Image_0.jpg"
-dest_files=["res://.godot/imported/alpha_butcher_Image_0.jpg-6d86ee1ed384ea8155b626e4375baeb8.ctex"]
+dest_files=["res://.godot/imported/alpha_butcher_Image_0.jpg-6d86ee1ed384ea8155b626e4375baeb8.s3tc.ctex", "res://.godot/imported/alpha_butcher_Image_0.jpg-6d86ee1ed384ea8155b626e4375baeb8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bc64nlw1t43bu"
-path="res://.godot/imported/env_helicopter_Image_0.jpg-a8cea057694f0d7e0f629794cddc440a.ctex"
+path.s3tc="res://.godot/imported/env_helicopter_Image_0.jpg-a8cea057694f0d7e0f629794cddc440a.s3tc.ctex"
+path.etc2="res://.godot/imported/env_helicopter_Image_0.jpg-a8cea057694f0d7e0f629794cddc440a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "379c60ad43ee7a22929fec270c6dcc2d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_helicopter_Image_0.jpg"
-dest_files=["res://.godot/imported/env_helicopter_Image_0.jpg-a8cea057694f0d7e0f629794cddc440a.ctex"]
+dest_files=["res://.godot/imported/env_helicopter_Image_0.jpg-a8cea057694f0d7e0f629794cddc440a.s3tc.ctex", "res://.godot/imported/env_helicopter_Image_0.jpg-a8cea057694f0d7e0f629794cddc440a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

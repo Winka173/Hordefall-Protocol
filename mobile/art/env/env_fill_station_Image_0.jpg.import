@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ch7n0gbqkpiws"
-path="res://.godot/imported/env_fill_station_Image_0.jpg-184073dae71c1ee8b005adb3ad70b58e.ctex"
+path.s3tc="res://.godot/imported/env_fill_station_Image_0.jpg-184073dae71c1ee8b005adb3ad70b58e.s3tc.ctex"
+path.etc2="res://.godot/imported/env_fill_station_Image_0.jpg-184073dae71c1ee8b005adb3ad70b58e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "623ba324472189cee3b7fbf08e15dbc9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_fill_station_Image_0.jpg"
-dest_files=["res://.godot/imported/env_fill_station_Image_0.jpg-184073dae71c1ee8b005adb3ad70b58e.ctex"]
+dest_files=["res://.godot/imported/env_fill_station_Image_0.jpg-184073dae71c1ee8b005adb3ad70b58e.s3tc.ctex", "res://.godot/imported/env_fill_station_Image_0.jpg-184073dae71c1ee8b005adb3ad70b58e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

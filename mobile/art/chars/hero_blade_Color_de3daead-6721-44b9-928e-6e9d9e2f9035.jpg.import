@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ol3s862hmyn3"
-path="res://.godot/imported/hero_blade_Color_de3daead-6721-44b9-928e-6e9d9e2f9035.jpg-98673cf2a0f824fd2b5926afe1dc7bb5.ctex"
+path.s3tc="res://.godot/imported/hero_blade_Color_de3daead-6721-44b9-928e-6e9d9e2f9035.jpg-98673cf2a0f824fd2b5926afe1dc7bb5.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_blade_Color_de3daead-6721-44b9-928e-6e9d9e2f9035.jpg-98673cf2a0f824fd2b5926afe1dc7bb5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2b5787c31801ba12bc69757152088ff7"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/hero_blade_Color_de3daead-6721-44b9-928e-6e9d9e2f9035.jpg"
-dest_files=["res://.godot/imported/hero_blade_Color_de3daead-6721-44b9-928e-6e9d9e2f9035.jpg-98673cf2a0f824fd2b5926afe1dc7bb5.ctex"]
+dest_files=["res://.godot/imported/hero_blade_Color_de3daead-6721-44b9-928e-6e9d9e2f9035.jpg-98673cf2a0f824fd2b5926afe1dc7bb5.s3tc.ctex", "res://.godot/imported/hero_blade_Color_de3daead-6721-44b9-928e-6e9d9e2f9035.jpg-98673cf2a0f824fd2b5926afe1dc7bb5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

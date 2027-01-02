@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct6v6h3dcgrrv"
-path="res://.godot/imported/env_escort_truck_Image_0.jpg-77358e321795f0abbb03a8a985616557.ctex"
+path.s3tc="res://.godot/imported/env_escort_truck_Image_0.jpg-77358e321795f0abbb03a8a985616557.s3tc.ctex"
+path.etc2="res://.godot/imported/env_escort_truck_Image_0.jpg-77358e321795f0abbb03a8a985616557.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a87cc49b3e13a122e0df60e4be6b0f7a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_escort_truck_Image_0.jpg"
-dest_files=["res://.godot/imported/env_escort_truck_Image_0.jpg-77358e321795f0abbb03a8a985616557.ctex"]
+dest_files=["res://.godot/imported/env_escort_truck_Image_0.jpg-77358e321795f0abbb03a8a985616557.s3tc.ctex", "res://.godot/imported/env_escort_truck_Image_0.jpg-77358e321795f0abbb03a8a985616557.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

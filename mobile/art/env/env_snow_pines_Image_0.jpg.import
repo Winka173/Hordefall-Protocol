@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c54e14dexs63o"
-path="res://.godot/imported/env_snow_pines_Image_0.jpg-ef812448da27311924ad2b0dfe0accf4.ctex"
+path.s3tc="res://.godot/imported/env_snow_pines_Image_0.jpg-ef812448da27311924ad2b0dfe0accf4.s3tc.ctex"
+path.etc2="res://.godot/imported/env_snow_pines_Image_0.jpg-ef812448da27311924ad2b0dfe0accf4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "700aba3eb20b703dd3cd9514e641cda4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_snow_pines_Image_0.jpg"
-dest_files=["res://.godot/imported/env_snow_pines_Image_0.jpg-ef812448da27311924ad2b0dfe0accf4.ctex"]
+dest_files=["res://.godot/imported/env_snow_pines_Image_0.jpg-ef812448da27311924ad2b0dfe0accf4.s3tc.ctex", "res://.godot/imported/env_snow_pines_Image_0.jpg-ef812448da27311924ad2b0dfe0accf4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

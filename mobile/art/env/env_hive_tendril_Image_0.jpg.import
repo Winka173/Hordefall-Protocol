@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://30huuieqli6f"
-path="res://.godot/imported/env_hive_tendril_Image_0.jpg-ffbd07550bb78405379f03bb8f25b361.ctex"
+path.s3tc="res://.godot/imported/env_hive_tendril_Image_0.jpg-ffbd07550bb78405379f03bb8f25b361.s3tc.ctex"
+path.etc2="res://.godot/imported/env_hive_tendril_Image_0.jpg-ffbd07550bb78405379f03bb8f25b361.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7e7b81941ea655d6016c850dfc9a5587"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_hive_tendril_Image_0.jpg"
-dest_files=["res://.godot/imported/env_hive_tendril_Image_0.jpg-ffbd07550bb78405379f03bb8f25b361.ctex"]
+dest_files=["res://.godot/imported/env_hive_tendril_Image_0.jpg-ffbd07550bb78405379f03bb8f25b361.s3tc.ctex", "res://.godot/imported/env_hive_tendril_Image_0.jpg-ffbd07550bb78405379f03bb8f25b361.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

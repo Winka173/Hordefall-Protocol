@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwm3du48qybxr"
-path="res://.godot/imported/zed_iceshell_Image_0.jpg-144a94c4bf1fc8431d0fb26da0f001f8.ctex"
+path.s3tc="res://.godot/imported/zed_iceshell_Image_0.jpg-144a94c4bf1fc8431d0fb26da0f001f8.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_iceshell_Image_0.jpg-144a94c4bf1fc8431d0fb26da0f001f8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ff7c5fa42d8e94ba414847e5fd9c92fc"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_iceshell_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_iceshell_Image_0.jpg-144a94c4bf1fc8431d0fb26da0f001f8.ctex"]
+dest_files=["res://.godot/imported/zed_iceshell_Image_0.jpg-144a94c4bf1fc8431d0fb26da0f001f8.s3tc.ctex", "res://.godot/imported/zed_iceshell_Image_0.jpg-144a94c4bf1fc8431d0fb26da0f001f8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

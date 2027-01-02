@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccfqcm8ek2ris"
-path="res://.godot/imported/env_lock_wall_Image_0.jpg-f172904e9a512ecaeb73e85a5b04e08d.ctex"
+path.s3tc="res://.godot/imported/env_lock_wall_Image_0.jpg-f172904e9a512ecaeb73e85a5b04e08d.s3tc.ctex"
+path.etc2="res://.godot/imported/env_lock_wall_Image_0.jpg-f172904e9a512ecaeb73e85a5b04e08d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7eaac3f51f5f577674e203ffc5cd01e5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_lock_wall_Image_0.jpg"
-dest_files=["res://.godot/imported/env_lock_wall_Image_0.jpg-f172904e9a512ecaeb73e85a5b04e08d.ctex"]
+dest_files=["res://.godot/imported/env_lock_wall_Image_0.jpg-f172904e9a512ecaeb73e85a5b04e08d.s3tc.ctex", "res://.godot/imported/env_lock_wall_Image_0.jpg-f172904e9a512ecaeb73e85a5b04e08d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

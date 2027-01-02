@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/face_hero_juggernaut_s1.png-485ffa0ca2f085068
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

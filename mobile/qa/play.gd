@@ -93,6 +93,10 @@ func _ready() -> void:
 		end_at = t + 0.3)
 
 
+var fell := false
+var had_boss := false
+
+
 func _process(dt: float) -> void:
 	t += dt
 	if demo >= 0.0 and not b.over and ((demo_i == 0 and t >= demo) or (demo_i == 1 and t >= demo + 6.0)):
@@ -104,6 +108,12 @@ func _process(dt: float) -> void:
 	if tour >= 0.0 and b.arena.open and not b.over:
 		b.auto_cards = true
 		_tour(dt)
+	if b.boss:
+		had_boss = true
+	if had_boss and not fell and (b.falling or b.boss == null):      # the boss goes down: pictures of it, whenever that is
+		fell = true
+		marks.resize(i)
+		marks.append_array([t + 0.3, t + 1.0, t + 2.0, t + 3.5])
 	if i < marks.size() and t >= marks[i]:
 		get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [out, label, i])
 		var nz: Battle.Zed = b._nearest_enemy(b.hpos, 30.0)

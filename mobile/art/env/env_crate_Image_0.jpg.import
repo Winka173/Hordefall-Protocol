@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwy6qu1ndn0cb"
-path="res://.godot/imported/env_crate_Image_0.jpg-a6bbd38947002dd0a0b66648e207af31.ctex"
+path.s3tc="res://.godot/imported/env_crate_Image_0.jpg-a6bbd38947002dd0a0b66648e207af31.s3tc.ctex"
+path.etc2="res://.godot/imported/env_crate_Image_0.jpg-a6bbd38947002dd0a0b66648e207af31.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "468bdadec8eed2f538d96e71d72400c5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_crate_Image_0.jpg"
-dest_files=["res://.godot/imported/env_crate_Image_0.jpg-a6bbd38947002dd0a0b66648e207af31.ctex"]
+dest_files=["res://.godot/imported/env_crate_Image_0.jpg-a6bbd38947002dd0a0b66648e207af31.s3tc.ctex", "res://.godot/imported/env_crate_Image_0.jpg-a6bbd38947002dd0a0b66648e207af31.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cykoxa651w77r"
-path="res://.godot/imported/hero_juggernaut_Image_0.jpg-5551f70fe96eb39beed5030ebaa7dc0c.ctex"
+path.s3tc="res://.godot/imported/hero_juggernaut_Image_0.jpg-5551f70fe96eb39beed5030ebaa7dc0c.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_juggernaut_Image_0.jpg-5551f70fe96eb39beed5030ebaa7dc0c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "643fc945f477f2a36a7ffba79f4e7796"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/hero_juggernaut_Image_0.jpg"
-dest_files=["res://.godot/imported/hero_juggernaut_Image_0.jpg-5551f70fe96eb39beed5030ebaa7dc0c.ctex"]
+dest_files=["res://.godot/imported/hero_juggernaut_Image_0.jpg-5551f70fe96eb39beed5030ebaa7dc0c.s3tc.ctex", "res://.godot/imported/hero_juggernaut_Image_0.jpg-5551f70fe96eb39beed5030ebaa7dc0c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

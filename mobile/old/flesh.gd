@@ -817,6 +817,8 @@ static func skin_of(body_):
 	return stock[body_]
 
 static func ready_up():
+	# The mobile game keeps only the two bodies the unseen player wears: there is nothing to cut up here.
+	if not ResourceLoader.exists("res://old/bodies/zed1.glb"):return
 	clips()
 	for i in range(1,23):skin_of("zed%d"%i)
 	load("res://old/pelt.gd").ready_all()

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bncbnqf76f7t7"
-path="res://.godot/imported/zed_burrower_Image_0.jpg-3523fc296f8fc98ca8a4a24c172392e6.ctex"
+path.s3tc="res://.godot/imported/zed_burrower_Image_0.jpg-3523fc296f8fc98ca8a4a24c172392e6.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_burrower_Image_0.jpg-3523fc296f8fc98ca8a4a24c172392e6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "220a8a4587893cc0385f8b0e591ab648"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_burrower_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_burrower_Image_0.jpg-3523fc296f8fc98ca8a4a24c172392e6.ctex"]
+dest_files=["res://.godot/imported/zed_burrower_Image_0.jpg-3523fc296f8fc98ca8a4a24c172392e6.s3tc.ctex", "res://.godot/imported/zed_burrower_Image_0.jpg-3523fc296f8fc98ca8a4a24c172392e6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

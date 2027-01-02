@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d22grxmx7dwhg"
-path="res://.godot/imported/gun_acid_Image_0.jpg-40bb0345b0b7936c60642ec78b6ad38a.ctex"
+path.s3tc="res://.godot/imported/gun_acid_Image_0.jpg-40bb0345b0b7936c60642ec78b6ad38a.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_acid_Image_0.jpg-40bb0345b0b7936c60642ec78b6ad38a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4a2a3a5fc603886181782c08af3a41bf"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_acid_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_acid_Image_0.jpg-40bb0345b0b7936c60642ec78b6ad38a.ctex"]
+dest_files=["res://.godot/imported/gun_acid_Image_0.jpg-40bb0345b0b7936c60642ec78b6ad38a.s3tc.ctex", "res://.godot/imported/gun_acid_Image_0.jpg-40bb0345b0b7936c60642ec78b6ad38a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

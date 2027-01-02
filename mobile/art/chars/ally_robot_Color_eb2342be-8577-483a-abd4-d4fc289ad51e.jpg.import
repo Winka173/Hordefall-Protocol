@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c53ibw3c8rg85"
-path="res://.godot/imported/ally_robot_Color_eb2342be-8577-483a-abd4-d4fc289ad51e.jpg-6ae53569fe81e9771aa25291583614cd.ctex"
+path.s3tc="res://.godot/imported/ally_robot_Color_eb2342be-8577-483a-abd4-d4fc289ad51e.jpg-6ae53569fe81e9771aa25291583614cd.s3tc.ctex"
+path.etc2="res://.godot/imported/ally_robot_Color_eb2342be-8577-483a-abd4-d4fc289ad51e.jpg-6ae53569fe81e9771aa25291583614cd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "99d4f6be9a8e6d8be897e234993ecf75"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/ally_robot_Color_eb2342be-8577-483a-abd4-d4fc289ad51e.jpg"
-dest_files=["res://.godot/imported/ally_robot_Color_eb2342be-8577-483a-abd4-d4fc289ad51e.jpg-6ae53569fe81e9771aa25291583614cd.ctex"]
+dest_files=["res://.godot/imported/ally_robot_Color_eb2342be-8577-483a-abd4-d4fc289ad51e.jpg-6ae53569fe81e9771aa25291583614cd.s3tc.ctex", "res://.godot/imported/ally_robot_Color_eb2342be-8577-483a-abd4-d4fc289ad51e.jpg-6ae53569fe81e9771aa25291583614cd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

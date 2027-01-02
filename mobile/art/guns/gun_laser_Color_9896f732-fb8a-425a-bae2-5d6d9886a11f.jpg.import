@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rp22wwiuchst"
-path="res://.godot/imported/gun_laser_Color_9896f732-fb8a-425a-bae2-5d6d9886a11f.jpg-c84ee78b60588c817e11d49527a97a2c.ctex"
+path.s3tc="res://.godot/imported/gun_laser_Color_9896f732-fb8a-425a-bae2-5d6d9886a11f.jpg-c84ee78b60588c817e11d49527a97a2c.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_laser_Color_9896f732-fb8a-425a-bae2-5d6d9886a11f.jpg-c84ee78b60588c817e11d49527a97a2c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cb35f04533f6bb586d90321ab3bea143"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_laser_Color_9896f732-fb8a-425a-bae2-5d6d9886a11f.jpg"
-dest_files=["res://.godot/imported/gun_laser_Color_9896f732-fb8a-425a-bae2-5d6d9886a11f.jpg-c84ee78b60588c817e11d49527a97a2c.ctex"]
+dest_files=["res://.godot/imported/gun_laser_Color_9896f732-fb8a-425a-bae2-5d6d9886a11f.jpg-c84ee78b60588c817e11d49527a97a2c.s3tc.ctex", "res://.godot/imported/gun_laser_Color_9896f732-fb8a-425a-bae2-5d6d9886a11f.jpg-c84ee78b60588c817e11d49527a97a2c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://doyut4s6lp0l8"
-path="res://.godot/imported/zed_conductor_Image_0.jpg-b75291e0f0f04f76048f72d0d40141c4.ctex"
+path.s3tc="res://.godot/imported/zed_conductor_Image_0.jpg-b75291e0f0f04f76048f72d0d40141c4.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_conductor_Image_0.jpg-b75291e0f0f04f76048f72d0d40141c4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "41600ac332530e36f23d9f75be94af33"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_conductor_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_conductor_Image_0.jpg-b75291e0f0f04f76048f72d0d40141c4.ctex"]
+dest_files=["res://.godot/imported/zed_conductor_Image_0.jpg-b75291e0f0f04f76048f72d0d40141c4.s3tc.ctex", "res://.godot/imported/zed_conductor_Image_0.jpg-b75291e0f0f04f76048f72d0d40141c4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

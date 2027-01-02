@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bktnwe65hwmsf"
-path="res://.godot/imported/zed_frostspit_Image_0.jpg-090cb3e3703d28106f2347615373bf0a.ctex"
+path.s3tc="res://.godot/imported/zed_frostspit_Image_0.jpg-090cb3e3703d28106f2347615373bf0a.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_frostspit_Image_0.jpg-090cb3e3703d28106f2347615373bf0a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "92639b2b1c139b52487c8da7e36b43dd"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_frostspit_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_frostspit_Image_0.jpg-090cb3e3703d28106f2347615373bf0a.ctex"]
+dest_files=["res://.godot/imported/zed_frostspit_Image_0.jpg-090cb3e3703d28106f2347615373bf0a.s3tc.ctex", "res://.godot/imported/zed_frostspit_Image_0.jpg-090cb3e3703d28106f2347615373bf0a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

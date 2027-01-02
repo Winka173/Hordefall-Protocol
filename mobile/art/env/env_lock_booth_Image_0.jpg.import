@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfd02410pi1qv"
-path="res://.godot/imported/env_lock_booth_Image_0.jpg-f8b158486a55c08b1099e8a7c4fea829.ctex"
+path.s3tc="res://.godot/imported/env_lock_booth_Image_0.jpg-f8b158486a55c08b1099e8a7c4fea829.s3tc.ctex"
+path.etc2="res://.godot/imported/env_lock_booth_Image_0.jpg-f8b158486a55c08b1099e8a7c4fea829.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "204958c78974c1507310a5b4206fe7d6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_lock_booth_Image_0.jpg"
-dest_files=["res://.godot/imported/env_lock_booth_Image_0.jpg-f8b158486a55c08b1099e8a7c4fea829.ctex"]
+dest_files=["res://.godot/imported/env_lock_booth_Image_0.jpg-f8b158486a55c08b1099e8a7c4fea829.s3tc.ctex", "res://.godot/imported/env_lock_booth_Image_0.jpg-f8b158486a55c08b1099e8a7c4fea829.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

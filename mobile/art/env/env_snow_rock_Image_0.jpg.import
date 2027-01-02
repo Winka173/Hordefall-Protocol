@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsqlbuj38eni8"
-path="res://.godot/imported/env_snow_rock_Image_0.jpg-5e702e6eea165a5b0082e6420aae0eb9.ctex"
+path.s3tc="res://.godot/imported/env_snow_rock_Image_0.jpg-5e702e6eea165a5b0082e6420aae0eb9.s3tc.ctex"
+path.etc2="res://.godot/imported/env_snow_rock_Image_0.jpg-5e702e6eea165a5b0082e6420aae0eb9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e833f398dc7cf96e0fed82316b909b64"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_snow_rock_Image_0.jpg"
-dest_files=["res://.godot/imported/env_snow_rock_Image_0.jpg-5e702e6eea165a5b0082e6420aae0eb9.ctex"]
+dest_files=["res://.godot/imported/env_snow_rock_Image_0.jpg-5e702e6eea165a5b0082e6420aae0eb9.s3tc.ctex", "res://.godot/imported/env_snow_rock_Image_0.jpg-5e702e6eea165a5b0082e6420aae0eb9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -24,6 +24,8 @@ var gun_nodes: Array = []
 
 
 static func make(model_name: String, lib_name: String, outline := true, folder := "chars", xray := false) -> Rig:
+	if model_name == "boss_gunship":
+		return Heli.build()      # this one is drawn by code, there is no model file
 	var r := Rig.new()
 	r.model = model_name
 	if not _scene.has(model_name):
@@ -49,13 +51,13 @@ static func material(model_name: String, mi: MeshInstance3D, outline := true, xr
 	if _mat.has(key):
 		return _mat[key]
 	var m := ShaderMaterial.new()
-	m.shader = CHAR
+	m.shader = CHAR if model_name != "ally_dog" else _dog(CHAR)
 	var src := mi.mesh.surface_get_material(0) as BaseMaterial3D
 	if src:
 		m.set_shader_parameter("tex", src.albedo_texture)
 	if outline:
 		var o := ShaderMaterial.new()
-		o.shader = OUTLINE
+		o.shader = OUTLINE if model_name != "ally_dog" else _dog(OUTLINE)
 		m.next_pass = o
 		if xray:
 			var x := ShaderMaterial.new()
@@ -63,6 +65,13 @@ static func material(model_name: String, mi: MeshInstance3D, outline := true, xr
 			o.next_pass = x
 	_mat[key] = m
 	return m
+
+
+## The same shader with the dog's own way to move put in front of it (shaders/dog.gdshaderinc).
+static func _dog(from: Shader) -> Shader:
+	var s := Shader.new()
+	s.code = from.code.replace("void vertex() {", "#include \"res://shaders/dog.gdshaderinc\"\nvoid vertex() {\n\tVERTEX = dog(VERTEX);")
+	return s
 
 
 static func _source(lib_name: String) -> Dictionary:

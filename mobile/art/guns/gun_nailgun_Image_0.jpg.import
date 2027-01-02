@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blidaiwbhgigi"
-path="res://.godot/imported/gun_nailgun_Image_0.jpg-8af15a9946b16601ccd216936a99ca78.ctex"
+path.s3tc="res://.godot/imported/gun_nailgun_Image_0.jpg-8af15a9946b16601ccd216936a99ca78.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_nailgun_Image_0.jpg-8af15a9946b16601ccd216936a99ca78.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "36a62d9c0f0606c1531c5065057379b2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_nailgun_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_nailgun_Image_0.jpg-8af15a9946b16601ccd216936a99ca78.ctex"]
+dest_files=["res://.godot/imported/gun_nailgun_Image_0.jpg-8af15a9946b16601ccd216936a99ca78.s3tc.ctex", "res://.godot/imported/gun_nailgun_Image_0.jpg-8af15a9946b16601ccd216936a99ca78.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

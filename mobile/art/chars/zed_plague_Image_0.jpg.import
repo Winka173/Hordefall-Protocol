@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccl4441go5j78"
-path="res://.godot/imported/zed_plague_Image_0.jpg-65acfffae03e303995d682a6ee079d54.ctex"
+path.s3tc="res://.godot/imported/zed_plague_Image_0.jpg-65acfffae03e303995d682a6ee079d54.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_plague_Image_0.jpg-65acfffae03e303995d682a6ee079d54.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7709ae9f073f7d8b637ef13cbb7ecf0b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_plague_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_plague_Image_0.jpg-65acfffae03e303995d682a6ee079d54.ctex"]
+dest_files=["res://.godot/imported/zed_plague_Image_0.jpg-65acfffae03e303995d682a6ee079d54.s3tc.ctex", "res://.godot/imported/zed_plague_Image_0.jpg-65acfffae03e303995d682a6ee079d54.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbdjscpwaeya3"
-path="res://.godot/imported/hero_shield_Color_b894b43a-8f2a-4efe-9ebe-f5d6b64e41f3.jpg-8f8ae9b65d9b8ae0b4c37df077cf0e21.ctex"
+path.s3tc="res://.godot/imported/hero_shield_Color_b894b43a-8f2a-4efe-9ebe-f5d6b64e41f3.jpg-8f8ae9b65d9b8ae0b4c37df077cf0e21.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_shield_Color_b894b43a-8f2a-4efe-9ebe-f5d6b64e41f3.jpg-8f8ae9b65d9b8ae0b4c37df077cf0e21.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fb5ffaabcc89b519d2b28e4ea8246252"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/hero_shield_Color_b894b43a-8f2a-4efe-9ebe-f5d6b64e41f3.jpg"
-dest_files=["res://.godot/imported/hero_shield_Color_b894b43a-8f2a-4efe-9ebe-f5d6b64e41f3.jpg-8f8ae9b65d9b8ae0b4c37df077cf0e21.ctex"]
+dest_files=["res://.godot/imported/hero_shield_Color_b894b43a-8f2a-4efe-9ebe-f5d6b64e41f3.jpg-8f8ae9b65d9b8ae0b4c37df077cf0e21.s3tc.ctex", "res://.godot/imported/hero_shield_Color_b894b43a-8f2a-4efe-9ebe-f5d6b64e41f3.jpg-8f8ae9b65d9b8ae0b4c37df077cf0e21.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

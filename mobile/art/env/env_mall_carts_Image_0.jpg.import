@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://crrjrf25xsveu"
-path="res://.godot/imported/env_mall_carts_Image_0.jpg-b99425f45588517ee86e261fc8c0fb1d.ctex"
+path.s3tc="res://.godot/imported/env_mall_carts_Image_0.jpg-b99425f45588517ee86e261fc8c0fb1d.s3tc.ctex"
+path.etc2="res://.godot/imported/env_mall_carts_Image_0.jpg-b99425f45588517ee86e261fc8c0fb1d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f21a5db175ffaab6882f8e26e455eeb9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_mall_carts_Image_0.jpg"
-dest_files=["res://.godot/imported/env_mall_carts_Image_0.jpg-b99425f45588517ee86e261fc8c0fb1d.ctex"]
+dest_files=["res://.godot/imported/env_mall_carts_Image_0.jpg-b99425f45588517ee86e261fc8c0fb1d.s3tc.ctex", "res://.godot/imported/env_mall_carts_Image_0.jpg-b99425f45588517ee86e261fc8c0fb1d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

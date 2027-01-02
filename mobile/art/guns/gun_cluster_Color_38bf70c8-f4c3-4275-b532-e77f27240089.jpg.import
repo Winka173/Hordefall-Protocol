@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7ssblw5h3r5g"
-path="res://.godot/imported/gun_cluster_Color_38bf70c8-f4c3-4275-b532-e77f27240089.jpg-d145d3e33717817773ac4616284b52da.ctex"
+path.s3tc="res://.godot/imported/gun_cluster_Color_38bf70c8-f4c3-4275-b532-e77f27240089.jpg-d145d3e33717817773ac4616284b52da.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_cluster_Color_38bf70c8-f4c3-4275-b532-e77f27240089.jpg-d145d3e33717817773ac4616284b52da.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0294e14dcc46743f789cf2009ce3859f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_cluster_Color_38bf70c8-f4c3-4275-b532-e77f27240089.jpg"
-dest_files=["res://.godot/imported/gun_cluster_Color_38bf70c8-f4c3-4275-b532-e77f27240089.jpg-d145d3e33717817773ac4616284b52da.ctex"]
+dest_files=["res://.godot/imported/gun_cluster_Color_38bf70c8-f4c3-4275-b532-e77f27240089.jpg-d145d3e33717817773ac4616284b52da.s3tc.ctex", "res://.godot/imported/gun_cluster_Color_38bf70c8-f4c3-4275-b532-e77f27240089.jpg-d145d3e33717817773ac4616284b52da.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

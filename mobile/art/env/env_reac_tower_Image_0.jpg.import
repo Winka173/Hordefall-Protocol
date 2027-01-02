@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnsdl81t2n78j"
-path="res://.godot/imported/env_reac_tower_Image_0.jpg-d28ce8fb42028ed58b778857f67638d9.ctex"
+path.s3tc="res://.godot/imported/env_reac_tower_Image_0.jpg-d28ce8fb42028ed58b778857f67638d9.s3tc.ctex"
+path.etc2="res://.godot/imported/env_reac_tower_Image_0.jpg-d28ce8fb42028ed58b778857f67638d9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "424c12d3adf05bfd296b8e446f727a58"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_reac_tower_Image_0.jpg"
-dest_files=["res://.godot/imported/env_reac_tower_Image_0.jpg-d28ce8fb42028ed58b778857f67638d9.ctex"]
+dest_files=["res://.godot/imported/env_reac_tower_Image_0.jpg-d28ce8fb42028ed58b778857f67638d9.s3tc.ctex", "res://.godot/imported/env_reac_tower_Image_0.jpg-d28ce8fb42028ed58b778857f67638d9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

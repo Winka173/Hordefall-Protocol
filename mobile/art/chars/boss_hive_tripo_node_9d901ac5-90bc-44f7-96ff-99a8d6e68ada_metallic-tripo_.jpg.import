@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3d1ytokkogee"
-path="res://.godot/imported/boss_hive_tripo_node_9d901ac5-90bc-44f7-96ff-99a8d6e68ada_metallic-tripo_.jpg-572d0ab69da1e7e1ed7907957b0b69bd.ctex"
+path.s3tc="res://.godot/imported/boss_hive_tripo_node_9d901ac5-90bc-44f7-96ff-99a8d6e68ada_metallic-tripo_.jpg-572d0ab69da1e7e1ed7907957b0b69bd.s3tc.ctex"
+path.etc2="res://.godot/imported/boss_hive_tripo_node_9d901ac5-90bc-44f7-96ff-99a8d6e68ada_metallic-tripo_.jpg-572d0ab69da1e7e1ed7907957b0b69bd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d56200cd5579777787862fb294648fff"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/boss_hive_tripo_node_9d901ac5-90bc-44f7-96ff-99a8d6e68ada_metallic-tripo_.jpg"
-dest_files=["res://.godot/imported/boss_hive_tripo_node_9d901ac5-90bc-44f7-96ff-99a8d6e68ada_metallic-tripo_.jpg-572d0ab69da1e7e1ed7907957b0b69bd.ctex"]
+dest_files=["res://.godot/imported/boss_hive_tripo_node_9d901ac5-90bc-44f7-96ff-99a8d6e68ada_metallic-tripo_.jpg-572d0ab69da1e7e1ed7907957b0b69bd.s3tc.ctex", "res://.godot/imported/boss_hive_tripo_node_9d901ac5-90bc-44f7-96ff-99a8d6e68ada_metallic-tripo_.jpg-572d0ab69da1e7e1ed7907957b0b69bd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

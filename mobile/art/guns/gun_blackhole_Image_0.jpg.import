@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4io3penmuj0n"
-path="res://.godot/imported/gun_blackhole_Image_0.jpg-f0d113f6d78a782884917b629e9c7a40.ctex"
+path.s3tc="res://.godot/imported/gun_blackhole_Image_0.jpg-f0d113f6d78a782884917b629e9c7a40.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_blackhole_Image_0.jpg-f0d113f6d78a782884917b629e9c7a40.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "920bedde50f66fb6e968b5071e6a70b9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_blackhole_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_blackhole_Image_0.jpg-f0d113f6d78a782884917b629e9c7a40.ctex"]
+dest_files=["res://.godot/imported/gun_blackhole_Image_0.jpg-f0d113f6d78a782884917b629e9c7a40.s3tc.ctex", "res://.godot/imported/gun_blackhole_Image_0.jpg-f0d113f6d78a782884917b629e9c7a40.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

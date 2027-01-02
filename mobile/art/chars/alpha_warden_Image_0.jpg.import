@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgbh0rd8u1x0i"
-path="res://.godot/imported/alpha_warden_Image_0.jpg-9e81dff0e414ffd370e9d66e6e5a34c4.ctex"
+path.s3tc="res://.godot/imported/alpha_warden_Image_0.jpg-9e81dff0e414ffd370e9d66e6e5a34c4.s3tc.ctex"
+path.etc2="res://.godot/imported/alpha_warden_Image_0.jpg-9e81dff0e414ffd370e9d66e6e5a34c4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a431b4f091adbf92077381f3829f0d5f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/alpha_warden_Image_0.jpg"
-dest_files=["res://.godot/imported/alpha_warden_Image_0.jpg-9e81dff0e414ffd370e9d66e6e5a34c4.ctex"]
+dest_files=["res://.godot/imported/alpha_warden_Image_0.jpg-9e81dff0e414ffd370e9d66e6e5a34c4.s3tc.ctex", "res://.godot/imported/alpha_warden_Image_0.jpg-9e81dff0e414ffd370e9d66e6e5a34c4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

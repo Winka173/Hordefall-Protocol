@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhgeeqom0g26g"
-path="res://.godot/imported/zed_brood_Image_0.jpg-e5bf23b0390e8dbef9f0b0bdd04daefb.ctex"
+path.s3tc="res://.godot/imported/zed_brood_Image_0.jpg-e5bf23b0390e8dbef9f0b0bdd04daefb.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_brood_Image_0.jpg-e5bf23b0390e8dbef9f0b0bdd04daefb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f7cc5fac77c7d53629fffb09325cbd8a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_brood_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_brood_Image_0.jpg-e5bf23b0390e8dbef9f0b0bdd04daefb.ctex"]
+dest_files=["res://.godot/imported/zed_brood_Image_0.jpg-e5bf23b0390e8dbef9f0b0bdd04daefb.s3tc.ctex", "res://.godot/imported/zed_brood_Image_0.jpg-e5bf23b0390e8dbef9f0b0bdd04daefb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bstf6e6w4wl8a"
-path="res://.godot/imported/zed_charger_Image_0.jpg-907abf7e2ae1af448341ca38920d32e5.ctex"
+path.s3tc="res://.godot/imported/zed_charger_Image_0.jpg-907abf7e2ae1af448341ca38920d32e5.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_charger_Image_0.jpg-907abf7e2ae1af448341ca38920d32e5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cead04239d0f92e697faa57faba31c27"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_charger_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_charger_Image_0.jpg-907abf7e2ae1af448341ca38920d32e5.ctex"]
+dest_files=["res://.godot/imported/zed_charger_Image_0.jpg-907abf7e2ae1af448341ca38920d32e5.s3tc.ctex", "res://.godot/imported/zed_charger_Image_0.jpg-907abf7e2ae1af448341ca38920d32e5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

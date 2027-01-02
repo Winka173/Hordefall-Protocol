@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c208pvlq15aya"
-path="res://.godot/imported/env_fill_diner_Image_0.jpg-93c76bf69ec257a0a04eed042d3a25a9.ctex"
+path.s3tc="res://.godot/imported/env_fill_diner_Image_0.jpg-93c76bf69ec257a0a04eed042d3a25a9.s3tc.ctex"
+path.etc2="res://.godot/imported/env_fill_diner_Image_0.jpg-93c76bf69ec257a0a04eed042d3a25a9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bc04d725d610a5244a46300930090a6b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_fill_diner_Image_0.jpg"
-dest_files=["res://.godot/imported/env_fill_diner_Image_0.jpg-93c76bf69ec257a0a04eed042d3a25a9.ctex"]
+dest_files=["res://.godot/imported/env_fill_diner_Image_0.jpg-93c76bf69ec257a0a04eed042d3a25a9.s3tc.ctex", "res://.godot/imported/env_fill_diner_Image_0.jpg-93c76bf69ec257a0a04eed042d3a25a9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

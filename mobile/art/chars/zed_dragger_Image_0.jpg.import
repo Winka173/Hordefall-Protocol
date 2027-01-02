@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmnfccxh4gntd"
-path="res://.godot/imported/zed_dragger_Image_0.jpg-1c1928401ce58a0f601d83ffb57b81ee.ctex"
+path.s3tc="res://.godot/imported/zed_dragger_Image_0.jpg-1c1928401ce58a0f601d83ffb57b81ee.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_dragger_Image_0.jpg-1c1928401ce58a0f601d83ffb57b81ee.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d04290253e232a695d16858887ea6f78"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_dragger_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_dragger_Image_0.jpg-1c1928401ce58a0f601d83ffb57b81ee.ctex"]
+dest_files=["res://.godot/imported/zed_dragger_Image_0.jpg-1c1928401ce58a0f601d83ffb57b81ee.s3tc.ctex", "res://.godot/imported/zed_dragger_Image_0.jpg-1c1928401ce58a0f601d83ffb57b81ee.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

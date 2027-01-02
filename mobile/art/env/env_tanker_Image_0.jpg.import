@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwwl3h88vwtoc"
-path="res://.godot/imported/env_tanker_Image_0.jpg-be8deb020194a9aa2e988e56d2d0dc84.ctex"
+path.s3tc="res://.godot/imported/env_tanker_Image_0.jpg-be8deb020194a9aa2e988e56d2d0dc84.s3tc.ctex"
+path.etc2="res://.godot/imported/env_tanker_Image_0.jpg-be8deb020194a9aa2e988e56d2d0dc84.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0c926a08805d6b0c88bec1bb01be7e17"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_tanker_Image_0.jpg"
-dest_files=["res://.godot/imported/env_tanker_Image_0.jpg-be8deb020194a9aa2e988e56d2d0dc84.ctex"]
+dest_files=["res://.godot/imported/env_tanker_Image_0.jpg-be8deb020194a9aa2e988e56d2d0dc84.s3tc.ctex", "res://.godot/imported/env_tanker_Image_0.jpg-be8deb020194a9aa2e988e56d2d0dc84.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

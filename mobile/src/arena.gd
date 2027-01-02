@@ -231,7 +231,7 @@ func stain(x: float, z: float, r: float, kind := 1, strength := 0.85) -> void:
 
 # ------------------------------------------------------------------ props
 static func has_model(n: String) -> bool:
-	return ResourceLoader.exists("res://art/chars/%s.glb" % n)
+	return n == "boss_gunship" or ResourceLoader.exists("res://art/chars/%s.glb" % n)
 
 
 static func has_prop(n: String) -> bool:

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dliaummlp3kfi"
-path="res://.godot/imported/env_marsh_tree_Image_0.jpg-df1a99e1328c49221facc78e1a823179.ctex"
+path.s3tc="res://.godot/imported/env_marsh_tree_Image_0.jpg-df1a99e1328c49221facc78e1a823179.s3tc.ctex"
+path.etc2="res://.godot/imported/env_marsh_tree_Image_0.jpg-df1a99e1328c49221facc78e1a823179.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "abdfba036ed1acd36b1afdbbf189e51a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_marsh_tree_Image_0.jpg"
-dest_files=["res://.godot/imported/env_marsh_tree_Image_0.jpg-df1a99e1328c49221facc78e1a823179.ctex"]
+dest_files=["res://.godot/imported/env_marsh_tree_Image_0.jpg-df1a99e1328c49221facc78e1a823179.s3tc.ctex", "res://.godot/imported/env_marsh_tree_Image_0.jpg-df1a99e1328c49221facc78e1a823179.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

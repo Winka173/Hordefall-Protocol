@@ -79,6 +79,9 @@ func setup(g):
 
 # Bake the common outfits of this region while the screen is still covered.
 func warm(g):
+	if g.preview:      # a mobile stage shows none of these bodies
+		kindle(g)
+		return
 	var fits=Rags.PLACES[ambience.place]
 	for kind in ([1,2,3] if g.reduced else [1,2,3,4,5]):
 		var z=g.Actor.new()
@@ -112,9 +115,12 @@ func kindle(g):
 	g.flash_light.omni_range=45.
 	# The level may be gone before the timer ends, so the timer keeps a number.
 	var id=room.get_instance_id()
+	var gid=g.get_instance_id()
 	g.get_tree().create_timer(.6).timeout.connect(func():
 		if is_instance_id_valid(id):instance_from_id(id).queue_free()
-		if g.flash_light.light_energy<=0.:g.flash_light.omni_range=3.5)
+		if not is_instance_id_valid(gid):return
+		var g_=instance_from_id(gid)
+		if g_.flash_light.light_energy<=0.:g_.flash_light.omni_range=3.5)
 
 # The big guns light the ground with a cone, with shadows for a few foes and
 # without for many. The driver builds every surface in sight anew for each, and

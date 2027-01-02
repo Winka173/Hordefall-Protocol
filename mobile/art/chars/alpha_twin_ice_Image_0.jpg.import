@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhu7ofyc61py0"
-path="res://.godot/imported/alpha_twin_ice_Image_0.jpg-50d20b256b3d72a41751151a388d0ff8.ctex"
+path.s3tc="res://.godot/imported/alpha_twin_ice_Image_0.jpg-50d20b256b3d72a41751151a388d0ff8.s3tc.ctex"
+path.etc2="res://.godot/imported/alpha_twin_ice_Image_0.jpg-50d20b256b3d72a41751151a388d0ff8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5e8bce409d3cd485f6411f8cf4f24a3b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/alpha_twin_ice_Image_0.jpg"
-dest_files=["res://.godot/imported/alpha_twin_ice_Image_0.jpg-50d20b256b3d72a41751151a388d0ff8.ctex"]
+dest_files=["res://.godot/imported/alpha_twin_ice_Image_0.jpg-50d20b256b3d72a41751151a388d0ff8.s3tc.ctex", "res://.godot/imported/alpha_twin_ice_Image_0.jpg-50d20b256b3d72a41751151a388d0ff8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

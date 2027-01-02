@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://52iq6yer6uim"
-path="res://.godot/imported/env_marsh_barrels_Image_0.jpg-b0e53cee025c09efa4bfe13c03f2b7fc.ctex"
+path.s3tc="res://.godot/imported/env_marsh_barrels_Image_0.jpg-b0e53cee025c09efa4bfe13c03f2b7fc.s3tc.ctex"
+path.etc2="res://.godot/imported/env_marsh_barrels_Image_0.jpg-b0e53cee025c09efa4bfe13c03f2b7fc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "414ba259d0503ddae5ea76cc3b40b188"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_marsh_barrels_Image_0.jpg"
-dest_files=["res://.godot/imported/env_marsh_barrels_Image_0.jpg-b0e53cee025c09efa4bfe13c03f2b7fc.ctex"]
+dest_files=["res://.godot/imported/env_marsh_barrels_Image_0.jpg-b0e53cee025c09efa4bfe13c03f2b7fc.s3tc.ctex", "res://.godot/imported/env_marsh_barrels_Image_0.jpg-b0e53cee025c09efa4bfe13c03f2b7fc.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

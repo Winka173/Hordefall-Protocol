@@ -15,6 +15,12 @@ const KIND_FORM := {
 		["The ray leaps to two more bodies", "The element jumps to bodies around", "The ray runs on to the end of its reach", "Every moment a small burst on the target", "Two thinner rays on two others"]],
 	"pulse": [["Dội lại lần hai, nửa sức", "Nón rộng hơn 50%", "Xa hơn 25%", "Nổ thêm ở con gần nhất", "Đẩy cả sau lưng, nửa sức"],
 		["An echo follows at half strength", "A cone 50% wider", "Reaches 25% further", "Bursts on the nearest body", "Pushes behind your back too, half as hard"]],
+	"stream": [["Nhảy từ con gần nhất sang một con ngoài luồng phun", "Luồng phun rộng hơn 50%", "Xa hơn 25%", "Cứ một lúc lại nổ ở con gần nhất", "Thêm hai tia nhỏ sang hai bên"],
+		["Leaps from the nearest body to one outside the jet", "A jet 50% wider", "Reaches 25% further", "Every moment a burst on the nearest body", "Two thinner jets to either side"]],
+	"rail": [["Bật khỏi con cuối, xuyên tiếp một hàng, nửa sức", "Hệ lan quanh mỗi con trúng đạn", "Làn đạn rộng gấp đôi", "Nổ nhỏ ở mỗi con trúng đạn", "Thêm hai viên nhẹ hơn lệch hai bên"],
+		["Glances off the last body through another row at half strength", "The element spreads around every body it hits", "A lane twice as wide", "A small burst on every body it hits", "Two lighter slugs to either side"]],
+	"beam": [["Nhảy thêm hai con", "Hệ lan quanh mỗi mắt xích", "Nhảy xa hơn, gần như không giảm sức", "Nổ nhỏ ở mỗi mắt xích", "Thêm một tia nữa đánh hai con khác"],
+		["Leaps to two more bodies", "The element spreads around every link", "Longer leaps that hardly lose strength", "A small burst at every link", "A second arc for two other bodies"]],
 	"orb": [["Xong thì bay sang bầy kế tiếp, nửa sức", "Hệ lan ra ngoài vùng hút", "Hút lâu hơn 40%", "Cú nổ cuối mạnh hơn 50%", "Tách thành hai hố nhỏ hơn hai bên"],
 		["Moves on to the next pack at half strength", "The element reaches past the pull", "Holds on 40% longer", "Lets go 50% harder", "Two lesser ones, to either side"]],
 }

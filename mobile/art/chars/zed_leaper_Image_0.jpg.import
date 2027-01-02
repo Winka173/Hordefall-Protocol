@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://r8uxdn4sh3j6"
-path="res://.godot/imported/zed_leaper_Image_0.jpg-8a23409d9e1d47c4da7e9a05a25801e6.ctex"
+path.s3tc="res://.godot/imported/zed_leaper_Image_0.jpg-8a23409d9e1d47c4da7e9a05a25801e6.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_leaper_Image_0.jpg-8a23409d9e1d47c4da7e9a05a25801e6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e851dd107a90d859e70fc878768e5c59"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_leaper_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_leaper_Image_0.jpg-8a23409d9e1d47c4da7e9a05a25801e6.ctex"]
+dest_files=["res://.godot/imported/zed_leaper_Image_0.jpg-8a23409d9e1d47c4da7e9a05a25801e6.s3tc.ctex", "res://.godot/imported/zed_leaper_Image_0.jpg-8a23409d9e1d47c4da7e9a05a25801e6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -48,6 +48,18 @@ Yêu cầu của chủ dự án: làm lại toàn bộ art rồi gameplay theo `
 - Đã xem ảnh: concept, model trong game (một phần), mặt đất ba vùng, tư thế cầm bốn súng mới (`holds_new.jpg`). CHƯA xem ảnh: nhà và cảnh hai bên đường ba vùng mới (hướng quay), hiệu ứng kỹ năng bốn tướng, tường thịt, dải điện, vệt xăng cháy, màn tướng và kho súng với 12 tướng và 14 súng.
 - Commit và push: chủ dự án cho làm luôn, không cần hỏi (2027-01-02). KHÔNG tải lên Play khi chưa được bảo.
 
+## Đợt hoàn thiện (2027-01-02, tiếp)
+
+Chủ dự án: "làm hết theo thứ tự đó, bỏ quạ chúa với ong chúa", trực thăng dựng bằng mã như agent trước. Cân bằng để sau khi game hoàn chỉnh.
+
+- **Cách agent trước dựng trực thăng** (`old/heli_model.gd`): một bảng mặt cắt `FRAMES`; `pt(z, k, side)` cho điểm trên vỏ, `out()` cho pháp tuyến; đường ghép tấm, đinh tán, sơn tróc, kính đều vẽ bám lên đó; xác cháy `wreck()` dùng lại đúng bảng này nên nhìn ra cùng một máy. Bộ hình khối ở `old/geometry.gd` (`box, solid, rod, loft`), `old/landmark_parts.gd`, `old/garage.gd` (`face`, `material`).
+- **Trực Thăng Nhiễm** (`gunship`): `src/heli.gd` (thân cũ + phần thịt tự dựng bằng lớp `Goo`, `Heli.crash()` cho xác và mảnh văng), `shaders/flesh.gdshader`, `shaders/glaze.gdshader` (lớp phủ chớp trúng đạn, băng, hệ cho vật liệu không có biến riêng). Logic ở `battle.gd`: `_flyer`, `_flyer_turn`, `_flyer_falls`; `Zed.alt` là độ cao, trên `REACH_UP` thì dao kiếm và vũng trên đất không với tới; cờ `falling` giữ ải chờ nó rơi. Trùm tuần xoay ba con: `["zero", "spire", "gunship"][wk % 3]`.
+- **Chó** không có xương: `shaders/dog.gdshaderinc` bẻ chân, đuôi, cổ quanh khớp; biến `gait` (pha, mức chạy, cắn, đồng hồ). **Khiên** dựng bằng mã: `src/shield.gd`.
+- **Dạng đạn** đủ 5 cho súng phun (`_stream_form`), ray (`_rail_form`, `_rail_line`), điện (trong nhánh `beam`).
+- **Nạp bản đồ cũ**: lần đầu mỗi phiên tốn khoảng 5 giây biên dịch mã `old/`; giờ `main.gd::read_ahead()` nạp nền sau màn chính, và `src/wait.gd` là màn chờ. `old/audio.gd` là bản câm (bản đầy đủ ở `game/`), `feel.warm`, `flesh.ready_up`, `threat.spawn` bỏ phần không dùng khi chạy làm nền cho bản mobile. ĐỪNG `preload` thứ gì của `old/` từ mã dùng ở menu: nó kéo cả đống mã cũ vào lúc mở game (`heli.gd`, `shield.gd` dùng `load` khi cần).
+- `mobile/old` từ 109 MB còn 22 MB (bỏ nhạc, âm thanh, thân nhân vật, ảnh không dùng; `tools/mobile/port_old.py` có danh sách `LEAN`).
+- QA mới: `heli` (ảnh trực thăng và xác), `kit` (khiên, chó), `loadtime --regions=0,1 --split` (từng khâu nạp bản đồ). Ngoài repo: `F:\HordefallAssets\qa\forms.sh "<súng>" "<dạng>"`, `review.sh heroes|lands|spire`. Bộ tự chơi giờ biết đổi vũ khí khi cầm dao kiếm (trước đó không bao giờ đổi, nên số đo dao kiếm cũ bị thấp).
+
 ## Cân bằng và kết quả chạy thử (bot, cấp tướng = số ải, chạy ẩn)
 
 - Máu Alpha nhân `0.75 × (1 + 0.36 × vùng)`; Khổng Thú 4.800 máu, sát thương 16.5; Cai Ngục 6.800; Quân Vương Băng 5.000, gai băng nhẹ và ngắn hơn; kẻ mang đồ máu ×10, tốc 2.9; đặt bom ngoài vùng 1 có 35 giây.

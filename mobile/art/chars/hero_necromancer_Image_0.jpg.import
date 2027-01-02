@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbrhy8h580pfw"
-path="res://.godot/imported/hero_necromancer_Image_0.jpg-82604e94e05470e80e3dd8c6c7f969af.ctex"
+path.s3tc="res://.godot/imported/hero_necromancer_Image_0.jpg-82604e94e05470e80e3dd8c6c7f969af.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_necromancer_Image_0.jpg-82604e94e05470e80e3dd8c6c7f969af.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9df468495d0868b97171aafbfc6e6d55"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/hero_necromancer_Image_0.jpg"
-dest_files=["res://.godot/imported/hero_necromancer_Image_0.jpg-82604e94e05470e80e3dd8c6c7f969af.ctex"]
+dest_files=["res://.godot/imported/hero_necromancer_Image_0.jpg-82604e94e05470e80e3dd8c6c7f969af.s3tc.ctex", "res://.godot/imported/hero_necromancer_Image_0.jpg-82604e94e05470e80e3dd8c6c7f969af.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

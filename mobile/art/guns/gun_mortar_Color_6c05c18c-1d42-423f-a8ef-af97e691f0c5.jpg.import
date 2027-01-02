@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dn7yejouytg1q"
-path="res://.godot/imported/gun_mortar_Color_6c05c18c-1d42-423f-a8ef-af97e691f0c5.jpg-5cc4b0253f68dfcd02649089cd21e34a.ctex"
+path.s3tc="res://.godot/imported/gun_mortar_Color_6c05c18c-1d42-423f-a8ef-af97e691f0c5.jpg-5cc4b0253f68dfcd02649089cd21e34a.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_mortar_Color_6c05c18c-1d42-423f-a8ef-af97e691f0c5.jpg-5cc4b0253f68dfcd02649089cd21e34a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9cee2ffe489a49d3e9ba8632b350d1ad"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_mortar_Color_6c05c18c-1d42-423f-a8ef-af97e691f0c5.jpg"
-dest_files=["res://.godot/imported/gun_mortar_Color_6c05c18c-1d42-423f-a8ef-af97e691f0c5.jpg-5cc4b0253f68dfcd02649089cd21e34a.ctex"]
+dest_files=["res://.godot/imported/gun_mortar_Color_6c05c18c-1d42-423f-a8ef-af97e691f0c5.jpg-5cc4b0253f68dfcd02649089cd21e34a.s3tc.ctex", "res://.godot/imported/gun_mortar_Color_6c05c18c-1d42-423f-a8ef-af97e691f0c5.jpg-5cc4b0253f68dfcd02649089cd21e34a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dibrs1n6uj4sj"
-path="res://.godot/imported/gun_sonic_Color_16c60e61-2345-4c1a-90f9-10ed881a667d.jpg-32f97e599f8c30699f903b72641f5481.ctex"
+path.s3tc="res://.godot/imported/gun_sonic_Color_16c60e61-2345-4c1a-90f9-10ed881a667d.jpg-32f97e599f8c30699f903b72641f5481.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_sonic_Color_16c60e61-2345-4c1a-90f9-10ed881a667d.jpg-32f97e599f8c30699f903b72641f5481.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "434bc3c39158b9ea7466ec94adf35bfc"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_sonic_Color_16c60e61-2345-4c1a-90f9-10ed881a667d.jpg"
-dest_files=["res://.godot/imported/gun_sonic_Color_16c60e61-2345-4c1a-90f9-10ed881a667d.jpg-32f97e599f8c30699f903b72641f5481.ctex"]
+dest_files=["res://.godot/imported/gun_sonic_Color_16c60e61-2345-4c1a-90f9-10ed881a667d.jpg-32f97e599f8c30699f903b72641f5481.s3tc.ctex", "res://.godot/imported/gun_sonic_Color_16c60e61-2345-4c1a-90f9-10ed881a667d.jpg-32f97e599f8c30699f903b72641f5481.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

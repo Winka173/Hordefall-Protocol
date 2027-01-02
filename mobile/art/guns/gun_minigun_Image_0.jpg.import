@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgh7mtoqb1pos"
-path="res://.godot/imported/gun_minigun_Image_0.jpg-af09c3af77b912bce4742a8fa629af93.ctex"
+path.s3tc="res://.godot/imported/gun_minigun_Image_0.jpg-af09c3af77b912bce4742a8fa629af93.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_minigun_Image_0.jpg-af09c3af77b912bce4742a8fa629af93.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ee623f6d34ca1c355574fa9e02928fa4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_minigun_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_minigun_Image_0.jpg-af09c3af77b912bce4742a8fa629af93.ctex"]
+dest_files=["res://.godot/imported/gun_minigun_Image_0.jpg-af09c3af77b912bce4742a8fa629af93.s3tc.ctex", "res://.godot/imported/gun_minigun_Image_0.jpg-af09c3af77b912bce4742a8fa629af93.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

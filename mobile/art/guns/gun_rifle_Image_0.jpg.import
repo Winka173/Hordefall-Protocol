@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4gehi2qyk0c3"
-path="res://.godot/imported/gun_rifle_Image_0.jpg-32ac6b5ec18ec3e80087fa09269b72f2.ctex"
+path.s3tc="res://.godot/imported/gun_rifle_Image_0.jpg-32ac6b5ec18ec3e80087fa09269b72f2.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_rifle_Image_0.jpg-32ac6b5ec18ec3e80087fa09269b72f2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "19022e58a268666671d55686478b7c43"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_rifle_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_rifle_Image_0.jpg-32ac6b5ec18ec3e80087fa09269b72f2.ctex"]
+dest_files=["res://.godot/imported/gun_rifle_Image_0.jpg-32ac6b5ec18ec3e80087fa09269b72f2.s3tc.ctex", "res://.godot/imported/gun_rifle_Image_0.jpg-32ac6b5ec18ec3e80087fa09269b72f2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -179,7 +179,10 @@ const ZEDS := {
 	"zero": {"vi": "Bệnh Nhân Số 0", "en": "Patient Zero", "model": "alpha_zero", "hp": 2400.0, "spd": 1.6, "dmg": 14.5, "walk": "heavy", "r": 1.4, "h": 4.0, "xp": 200, "big": true, "alpha": true, "el": FIRE, "sig": "blaze", "shift": true},
 	# the other weekly boss: it does not move. It breeds, lobs acid and whips the ground at its foot; one of its five
 	# acid sacs bursts at every fifth of its health
-	"spire": {"vi": "Tháp Tổ", "en": "The Hive Spire", "model": "boss_hive", "hp": 3600.0, "spd": 0.0, "dmg": 14.0, "walk": "heavy", "r": 1.9, "h": 6.5, "xp": 200, "big": true, "alpha": true, "el": ACID, "tower": true, "steady": true, "size": 0.93, "yaw": 0.0},
+	"spire": {"vi": "Tháp Tổ", "en": "The Hive Spire", "model": "boss_hive", "hp": 3600.0, "spd": 0.0, "dmg": 14.0, "walk": "heavy", "r": 1.9, "h": 6.5, "xp": 200, "big": true, "alpha": true, "el": ACID, "tower": true, "steady": true, "flash": 0.3, "size": 0.93, "yaw": 0.0},
+	# the third weekly boss flies: blades and ground fire only reach it when it comes down. One of its four fuel sacs
+	# bursts at every quarter of its health and it drops to the ground
+	"gunship": {"vi": "Trực Thăng Nhiễm", "en": "The Infected Gunship", "model": "boss_gunship", "hp": 3000.0, "spd": 0.0, "dmg": 14.0, "walk": "heavy", "r": 2.5, "h": 2.6, "xp": 200, "big": true, "alpha": true, "el": FIRE, "flyer": true, "steady": true, "flash": 0.14, "size": 0.5},
 	# the boss of endless: gets back up once, and knows one more move each time it returns
 	"deathless": {"vi": "Kẻ Không Chết", "en": "The Deathless", "model": "alpha_deathless", "hp": 1800.0, "spd": 1.8, "dmg": 16.0, "walk": "heavy", "r": 1.4, "h": 4.0, "xp": 200, "big": true, "alpha": true, "cleave": true, "undying": true},
 	# region 6
@@ -523,6 +526,7 @@ const NOTES := {
 	"glow": ["Vầng sáng làm bầy xung quanh nhanh hơn. Hạ nó trước.", "Its glow speeds up the pack around it. Kill it first."],
 	"conductor": ["Hai con nối nhau bằng dây điện chắn ngang đường. Hạ một con là đứt.", "Two of them link with a live wire across the road. Kill one and it breaks."],
 	"spire": ["Trùm tuần thứ hai, không di chuyển. Đẻ ấu trùng, phun axit vào chỗ bạn đứng và quật đất quanh chân: thấy vòng đỏ thì lùi ra. Mỗi 20% máu một túi axit vỡ, nó choáng vài giây và đổi điểm yếu.", "The second weekly boss. It does not move. It breeds hatchlings, lobs acid where you stand and whips the ground at its foot: back off when the red ring shows. A sac bursts at every fifth of its health: it reels for a moment and its weak point changes."],
+	"gunship": ["Trùm tuần thứ ba, biết bay. Trên cao thì dao kiếm không với tới. Nó khạc một vệt lửa qua chỗ bạn, thả xác sống và lao xuống chém bằng cánh quạt: né khỏi dải đỏ rồi đánh lúc nó còn bay thấp. Mỗi 25% máu một túi nhiên liệu nổ, nó rơi xuống đất vài giây. Làm choáng, đóng băng, hoặc chém trúng 3 nhát trong một lần nó bay thấp cũng kéo nó xuống.", "The third weekly boss, and it flies. Blades cannot reach it up there. It spits a line of fire across you, drops infected and dives to cut with its rotor: step out of the red lane, then hit it while it is still low. A fuel sac bursts at every quarter of its health and it falls to the ground for a few seconds. A stun, a freeze, or three blade strikes in one low pass bring it down too."],
 	"hatchling": ["Nhỏ, nhanh, tràn ra từng bầy. Đạn lan và nổ dọn sạch nhanh nhất.", "Small, fast, in packs. Spread and blasts clear them quickest."],
 	"brood": ["Đẻ kén. Kén nở thành Ấu Trùng nếu không phá kịp.", "Lays pods. A pod hatches into Hatchlings unless you break it in time."],
 	"mender": ["Hồi máu cho con bị thương nặng nhất gần nó bằng một tia hồng.", "Heals the most wounded one near it with a pink beam."],

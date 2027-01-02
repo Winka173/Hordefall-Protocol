@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://deelfw6m4hu5m"
-path="res://.godot/imported/alpha_zero_Image_0.jpg-d765de470d4e0bb792e54d24442686b7.ctex"
+path.s3tc="res://.godot/imported/alpha_zero_Image_0.jpg-d765de470d4e0bb792e54d24442686b7.s3tc.ctex"
+path.etc2="res://.godot/imported/alpha_zero_Image_0.jpg-d765de470d4e0bb792e54d24442686b7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4820a4b142ef108bfa403a854a35a081"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/alpha_zero_Image_0.jpg"
-dest_files=["res://.godot/imported/alpha_zero_Image_0.jpg-d765de470d4e0bb792e54d24442686b7.ctex"]
+dest_files=["res://.godot/imported/alpha_zero_Image_0.jpg-d765de470d4e0bb792e54d24442686b7.s3tc.ctex", "res://.godot/imported/alpha_zero_Image_0.jpg-d765de470d4e0bb792e54d24442686b7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

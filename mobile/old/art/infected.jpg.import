@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ci88igx4o4jsw"
-path="res://.godot/imported/infected.jpg-87be7c211f18bcfecb8d8cd6879c7253.ctex"
+path.s3tc="res://.godot/imported/infected.jpg-87be7c211f18bcfecb8d8cd6879c7253.s3tc.ctex"
+path.etc2="res://.godot/imported/infected.jpg-87be7c211f18bcfecb8d8cd6879c7253.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://old/art/infected.jpg"
-dest_files=["res://.godot/imported/infected.jpg-87be7c211f18bcfecb8d8cd6879c7253.ctex"]
+dest_files=["res://.godot/imported/infected.jpg-87be7c211f18bcfecb8d8cd6879c7253.s3tc.ctex", "res://.godot/imported/infected.jpg-87be7c211f18bcfecb8d8cd6879c7253.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

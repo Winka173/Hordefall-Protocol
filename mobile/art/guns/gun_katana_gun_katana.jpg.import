@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drluw1ep87lmh"
-path="res://.godot/imported/gun_katana_gun_katana.jpg-6b9ef997e98ae382f8eae36b5fef134d.ctex"
+path.s3tc="res://.godot/imported/gun_katana_gun_katana.jpg-6b9ef997e98ae382f8eae36b5fef134d.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_katana_gun_katana.jpg-6b9ef997e98ae382f8eae36b5fef134d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6b3dfd79a5f69122f315957b5b586089"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_katana_gun_katana.jpg"
-dest_files=["res://.godot/imported/gun_katana_gun_katana.jpg-6b9ef997e98ae382f8eae36b5fef134d.ctex"]
+dest_files=["res://.godot/imported/gun_katana_gun_katana.jpg-6b9ef997e98ae382f8eae36b5fef134d.s3tc.ctex", "res://.godot/imported/gun_katana_gun_katana.jpg-6b9ef997e98ae382f8eae36b5fef134d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

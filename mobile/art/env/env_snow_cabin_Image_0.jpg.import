@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3yhjrsg0epy8"
-path="res://.godot/imported/env_snow_cabin_Image_0.jpg-e64633294421af0aaa1d8d785bb7ef0a.ctex"
+path.s3tc="res://.godot/imported/env_snow_cabin_Image_0.jpg-e64633294421af0aaa1d8d785bb7ef0a.s3tc.ctex"
+path.etc2="res://.godot/imported/env_snow_cabin_Image_0.jpg-e64633294421af0aaa1d8d785bb7ef0a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "850b32e690503d5e2a41cadd785b931e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_snow_cabin_Image_0.jpg"
-dest_files=["res://.godot/imported/env_snow_cabin_Image_0.jpg-e64633294421af0aaa1d8d785bb7ef0a.ctex"]
+dest_files=["res://.godot/imported/env_snow_cabin_Image_0.jpg-e64633294421af0aaa1d8d785bb7ef0a.s3tc.ctex", "res://.godot/imported/env_snow_cabin_Image_0.jpg-e64633294421af0aaa1d8d785bb7ef0a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

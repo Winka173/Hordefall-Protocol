@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt6um66j1d60i"
-path="res://.godot/imported/hero_striker_s1_Image_0.jpg-8b244646472cb237c9f4a3c4c6de8167.ctex"
+path.s3tc="res://.godot/imported/hero_striker_s1_Image_0.jpg-8b244646472cb237c9f4a3c4c6de8167.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_striker_s1_Image_0.jpg-8b244646472cb237c9f4a3c4c6de8167.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f30b05b45a7c9be763b61b3d99be7ffd"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/hero_striker_s1_Image_0.jpg"
-dest_files=["res://.godot/imported/hero_striker_s1_Image_0.jpg-8b244646472cb237c9f4a3c4c6de8167.ctex"]
+dest_files=["res://.godot/imported/hero_striker_s1_Image_0.jpg-8b244646472cb237c9f4a3c4c6de8167.s3tc.ctex", "res://.godot/imported/hero_striker_s1_Image_0.jpg-8b244646472cb237c9f4a3c4c6de8167.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

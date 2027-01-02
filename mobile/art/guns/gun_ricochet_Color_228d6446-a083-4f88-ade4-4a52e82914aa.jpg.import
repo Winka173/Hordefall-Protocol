@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnqyegu2ono3f"
-path="res://.godot/imported/gun_ricochet_Color_228d6446-a083-4f88-ade4-4a52e82914aa.jpg-0987d14c892bac39a309d6ed4e200342.ctex"
+path.s3tc="res://.godot/imported/gun_ricochet_Color_228d6446-a083-4f88-ade4-4a52e82914aa.jpg-0987d14c892bac39a309d6ed4e200342.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_ricochet_Color_228d6446-a083-4f88-ade4-4a52e82914aa.jpg-0987d14c892bac39a309d6ed4e200342.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7b3c616e04b0ff4fa3fd358be28eede8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_ricochet_Color_228d6446-a083-4f88-ade4-4a52e82914aa.jpg"
-dest_files=["res://.godot/imported/gun_ricochet_Color_228d6446-a083-4f88-ade4-4a52e82914aa.jpg-0987d14c892bac39a309d6ed4e200342.ctex"]
+dest_files=["res://.godot/imported/gun_ricochet_Color_228d6446-a083-4f88-ade4-4a52e82914aa.jpg-0987d14c892bac39a309d6ed4e200342.s3tc.ctex", "res://.godot/imported/gun_ricochet_Color_228d6446-a083-4f88-ade4-4a52e82914aa.jpg-0987d14c892bac39a309d6ed4e200342.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

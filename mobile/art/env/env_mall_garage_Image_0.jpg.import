@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blneax50868ko"
-path="res://.godot/imported/env_mall_garage_Image_0.jpg-c1eec573b5736e72fc53e18d3a7b4e9c.ctex"
+path.s3tc="res://.godot/imported/env_mall_garage_Image_0.jpg-c1eec573b5736e72fc53e18d3a7b4e9c.s3tc.ctex"
+path.etc2="res://.godot/imported/env_mall_garage_Image_0.jpg-c1eec573b5736e72fc53e18d3a7b4e9c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f59f965689a0e6408f5f6f66c3bb23ba"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_mall_garage_Image_0.jpg"
-dest_files=["res://.godot/imported/env_mall_garage_Image_0.jpg-c1eec573b5736e72fc53e18d3a7b4e9c.ctex"]
+dest_files=["res://.godot/imported/env_mall_garage_Image_0.jpg-c1eec573b5736e72fc53e18d3a7b4e9c.s3tc.ctex", "res://.godot/imported/env_mall_garage_Image_0.jpg-c1eec573b5736e72fc53e18d3a7b4e9c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

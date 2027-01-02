@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g2ly5edxtbe"
-path="res://.godot/imported/zed_burner_Image_0.jpg-ccb201acf393cede2f9b60a174a1ad3f.ctex"
+path.s3tc="res://.godot/imported/zed_burner_Image_0.jpg-ccb201acf393cede2f9b60a174a1ad3f.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_burner_Image_0.jpg-ccb201acf393cede2f9b60a174a1ad3f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5ef6234fc9637fedc8ec9eff0fb25540"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_burner_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_burner_Image_0.jpg-ccb201acf393cede2f9b60a174a1ad3f.ctex"]
+dest_files=["res://.godot/imported/zed_burner_Image_0.jpg-ccb201acf393cede2f9b60a174a1ad3f.s3tc.ctex", "res://.godot/imported/zed_burner_Image_0.jpg-ccb201acf393cede2f9b60a174a1ad3f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbm1o5c4a2jrd"
-path="res://.godot/imported/alpha_colossus_Image_0.jpg-d2f4fcf3590d3e5e79572850ff05b200.ctex"
+path.s3tc="res://.godot/imported/alpha_colossus_Image_0.jpg-d2f4fcf3590d3e5e79572850ff05b200.s3tc.ctex"
+path.etc2="res://.godot/imported/alpha_colossus_Image_0.jpg-d2f4fcf3590d3e5e79572850ff05b200.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cf633debeb4503875ece35e921788316"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/alpha_colossus_Image_0.jpg"
-dest_files=["res://.godot/imported/alpha_colossus_Image_0.jpg-d2f4fcf3590d3e5e79572850ff05b200.ctex"]
+dest_files=["res://.godot/imported/alpha_colossus_Image_0.jpg-d2f4fcf3590d3e5e79572850ff05b200.s3tc.ctex", "res://.godot/imported/alpha_colossus_Image_0.jpg-d2f4fcf3590d3e5e79572850ff05b200.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

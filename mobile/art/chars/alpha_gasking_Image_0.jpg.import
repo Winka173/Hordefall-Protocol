@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqpgsx4dhqjqf"
-path="res://.godot/imported/alpha_gasking_Image_0.jpg-01c2d8e85b5bbbb609ff1cb3f9ebbb3d.ctex"
+path.s3tc="res://.godot/imported/alpha_gasking_Image_0.jpg-01c2d8e85b5bbbb609ff1cb3f9ebbb3d.s3tc.ctex"
+path.etc2="res://.godot/imported/alpha_gasking_Image_0.jpg-01c2d8e85b5bbbb609ff1cb3f9ebbb3d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "86036ab82927c8fb12a9837f54e5c28d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/alpha_gasking_Image_0.jpg"
-dest_files=["res://.godot/imported/alpha_gasking_Image_0.jpg-01c2d8e85b5bbbb609ff1cb3f9ebbb3d.ctex"]
+dest_files=["res://.godot/imported/alpha_gasking_Image_0.jpg-01c2d8e85b5bbbb609ff1cb3f9ebbb3d.s3tc.ctex", "res://.godot/imported/alpha_gasking_Image_0.jpg-01c2d8e85b5bbbb609ff1cb3f9ebbb3d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

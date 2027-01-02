@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://iqqk72xrq2cb"
-path="res://.godot/imported/gun_ricochet_Image_0.jpg-ac5792cf49c08ac673c5c2330de7750a.ctex"
+path.s3tc="res://.godot/imported/gun_ricochet_Image_0.jpg-ac5792cf49c08ac673c5c2330de7750a.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_ricochet_Image_0.jpg-ac5792cf49c08ac673c5c2330de7750a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "19022e58a268666671d55686478b7c43"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_ricochet_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_ricochet_Image_0.jpg-ac5792cf49c08ac673c5c2330de7750a.ctex"]
+dest_files=["res://.godot/imported/gun_ricochet_Image_0.jpg-ac5792cf49c08ac673c5c2330de7750a.s3tc.ctex", "res://.godot/imported/gun_ricochet_Image_0.jpg-ac5792cf49c08ac673c5c2330de7750a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

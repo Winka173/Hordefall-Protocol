@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://25yptbks5esl"
-path="res://.godot/imported/zed_mender_Image_0.jpg-1e95486b2c24d0b06a9598161d26a467.ctex"
+path.s3tc="res://.godot/imported/zed_mender_Image_0.jpg-1e95486b2c24d0b06a9598161d26a467.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_mender_Image_0.jpg-1e95486b2c24d0b06a9598161d26a467.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "259759aa231f18f3a869df0e8433580b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_mender_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_mender_Image_0.jpg-1e95486b2c24d0b06a9598161d26a467.ctex"]
+dest_files=["res://.godot/imported/zed_mender_Image_0.jpg-1e95486b2c24d0b06a9598161d26a467.s3tc.ctex", "res://.godot/imported/zed_mender_Image_0.jpg-1e95486b2c24d0b06a9598161d26a467.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

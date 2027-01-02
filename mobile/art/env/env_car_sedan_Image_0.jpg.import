@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://besi7c3nl7q50"
-path="res://.godot/imported/env_car_sedan_Image_0.jpg-a94deb06ecbb491cd840319ca12d8177.ctex"
+path.s3tc="res://.godot/imported/env_car_sedan_Image_0.jpg-a94deb06ecbb491cd840319ca12d8177.s3tc.ctex"
+path.etc2="res://.godot/imported/env_car_sedan_Image_0.jpg-a94deb06ecbb491cd840319ca12d8177.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "65520a9380b45563871ce0234401eab6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_car_sedan_Image_0.jpg"
-dest_files=["res://.godot/imported/env_car_sedan_Image_0.jpg-a94deb06ecbb491cd840319ca12d8177.ctex"]
+dest_files=["res://.godot/imported/env_car_sedan_Image_0.jpg-a94deb06ecbb491cd840319ca12d8177.s3tc.ctex", "res://.godot/imported/env_car_sedan_Image_0.jpg-a94deb06ecbb491cd840319ca12d8177.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

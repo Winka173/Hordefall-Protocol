@@ -14,6 +14,12 @@ src, dst = os.path.join(root, "game"), os.path.join(root, "mobile", "old")
 force = "--force" in sys.argv
 TEXT = (".gd", ".tscn", ".tres", ".gdshader", ".gdshaderinc", ".import")
 SKIP = {"project.godot", "export_presets.cfg", "icon.png", "icon.png.import", "startup.png", "startup.png.import"}
+# Left out of the mobile copy on 2027-01-02, nothing there asks for them (the mobile game has its own sounds, music and
+# bodies): these folders' media, apart from the few files named here. old/audio.gd is a silent stand-in: do not --force it.
+MEDIA = (".wav", ".ogg", ".glb", ".jpg", ".png")
+LEAN = {"music": (), "soundscape": (), "sounds": ("flyby", "jet", "motor", "rotor", "rain", "gale", "thunder"),
+        "bodies": ("hero", "j0", "moves"),
+        "art": ("frontier", "hardware", "infected", "lastflight", "motors", "pilot", "shelter", "wilds")}
 made = kept = 0
 for base, dirs, files in os.walk(src):
     dirs[:] = [d for d in dirs if d not in (".godot", "android", "build")]
@@ -21,6 +27,9 @@ for base, dirs, files in os.walk(src):
     os.makedirs(os.path.join(dst, rel), exist_ok=True)
     for f in files:
         if f in SKIP and rel == ".":
+            continue
+        plain = f[:-7] if f.endswith(".import") else f
+        if rel in LEAN and plain.endswith(MEDIA) and plain.rsplit(".", 1)[0] not in LEAN[rel]:
             continue
         a, b = os.path.join(base, f), os.path.join(dst, rel, f)
         if os.path.exists(b) and not force:

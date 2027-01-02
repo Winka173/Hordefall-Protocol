@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/hero_sniper.png-4417bf9d8c18e0ab94f7f19c4afe8
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

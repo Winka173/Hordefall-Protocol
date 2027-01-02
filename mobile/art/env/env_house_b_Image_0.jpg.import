@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://l2ewkmstt1jd"
-path="res://.godot/imported/env_house_b_Image_0.jpg-b44acd73964ac16240d3e4d435c838bf.ctex"
+path.s3tc="res://.godot/imported/env_house_b_Image_0.jpg-b44acd73964ac16240d3e4d435c838bf.s3tc.ctex"
+path.etc2="res://.godot/imported/env_house_b_Image_0.jpg-b44acd73964ac16240d3e4d435c838bf.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "419de6c6a81e32ceb8bab8f8cb901d23"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_house_b_Image_0.jpg"
-dest_files=["res://.godot/imported/env_house_b_Image_0.jpg-b44acd73964ac16240d3e4d435c838bf.ctex"]
+dest_files=["res://.godot/imported/env_house_b_Image_0.jpg-b44acd73964ac16240d3e4d435c838bf.s3tc.ctex", "res://.godot/imported/env_house_b_Image_0.jpg-b44acd73964ac16240d3e4d435c838bf.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

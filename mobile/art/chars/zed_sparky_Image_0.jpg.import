@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://54cdeb4ipg4v"
-path="res://.godot/imported/zed_sparky_Image_0.jpg-9e40b4aa780203fabc4195a0eb1934be.ctex"
+path.s3tc="res://.godot/imported/zed_sparky_Image_0.jpg-9e40b4aa780203fabc4195a0eb1934be.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_sparky_Image_0.jpg-9e40b4aa780203fabc4195a0eb1934be.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "015b2291fc2fc68aa59c473cc75a0610"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_sparky_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_sparky_Image_0.jpg-9e40b4aa780203fabc4195a0eb1934be.ctex"]
+dest_files=["res://.godot/imported/zed_sparky_Image_0.jpg-9e40b4aa780203fabc4195a0eb1934be.s3tc.ctex", "res://.godot/imported/zed_sparky_Image_0.jpg-9e40b4aa780203fabc4195a0eb1934be.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

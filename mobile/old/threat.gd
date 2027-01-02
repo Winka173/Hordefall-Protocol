@@ -100,6 +100,7 @@ static func eligible(z):
 	return not z.has_meta("reinforcement") or REWARDS.get(z.get_meta("reinforcement"),true)
 
 func spawn(game,p,intensity,assault,forced=-1,training_elite=-1,origin=""):
+	if game.hosted_map>=0:return false      # the mobile battle brings its own infected
 	if game.enemies.size()>=cap or count(game)>=budget:return false
 	var op=game.op
 	var id=forced if forced>=0 else choose(game,intensity)

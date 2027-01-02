@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://sws1jnblkfai"
-path="res://.godot/imported/hero_sniper_Image_0.jpg-4d0de87aa965d600c901502da5e44331.ctex"
+path.s3tc="res://.godot/imported/hero_sniper_Image_0.jpg-4d0de87aa965d600c901502da5e44331.s3tc.ctex"
+path.etc2="res://.godot/imported/hero_sniper_Image_0.jpg-4d0de87aa965d600c901502da5e44331.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "81cbfb91f577624bc655cbfc1c4c9fe2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/hero_sniper_Image_0.jpg"
-dest_files=["res://.godot/imported/hero_sniper_Image_0.jpg-4d0de87aa965d600c901502da5e44331.ctex"]
+dest_files=["res://.godot/imported/hero_sniper_Image_0.jpg-4d0de87aa965d600c901502da5e44331.s3tc.ctex", "res://.godot/imported/hero_sniper_Image_0.jpg-4d0de87aa965d600c901502da5e44331.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

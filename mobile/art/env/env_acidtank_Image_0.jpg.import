@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dii07bxvsijka"
-path="res://.godot/imported/env_acidtank_Image_0.jpg-c8652f34ea13f02ccb25addddea28407.ctex"
+path.s3tc="res://.godot/imported/env_acidtank_Image_0.jpg-c8652f34ea13f02ccb25addddea28407.s3tc.ctex"
+path.etc2="res://.godot/imported/env_acidtank_Image_0.jpg-c8652f34ea13f02ccb25addddea28407.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e77a971dbe831232d48852bc8c0bd9c0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/env/env_acidtank_Image_0.jpg"
-dest_files=["res://.godot/imported/env_acidtank_Image_0.jpg-c8652f34ea13f02ccb25addddea28407.ctex"]
+dest_files=["res://.godot/imported/env_acidtank_Image_0.jpg-c8652f34ea13f02ccb25addddea28407.s3tc.ctex", "res://.godot/imported/env_acidtank_Image_0.jpg-c8652f34ea13f02ccb25addddea28407.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

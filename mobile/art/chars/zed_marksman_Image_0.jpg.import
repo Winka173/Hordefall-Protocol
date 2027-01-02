@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bql1b6sw5kosu"
-path="res://.godot/imported/zed_marksman_Image_0.jpg-8dafa09460e678b650bf21eed8c01f84.ctex"
+path.s3tc="res://.godot/imported/zed_marksman_Image_0.jpg-8dafa09460e678b650bf21eed8c01f84.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_marksman_Image_0.jpg-8dafa09460e678b650bf21eed8c01f84.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ee2869a0dc44f94f1768c0b7ebadc4ce"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_marksman_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_marksman_Image_0.jpg-8dafa09460e678b650bf21eed8c01f84.ctex"]
+dest_files=["res://.godot/imported/zed_marksman_Image_0.jpg-8dafa09460e678b650bf21eed8c01f84.s3tc.ctex", "res://.godot/imported/zed_marksman_Image_0.jpg-8dafa09460e678b650bf21eed8c01f84.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

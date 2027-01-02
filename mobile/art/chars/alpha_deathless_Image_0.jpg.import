@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwqdxgnbj3h4a"
-path="res://.godot/imported/alpha_deathless_Image_0.jpg-898bb24ec01fa7773fd8e0ae7adbbaca.ctex"
+path.s3tc="res://.godot/imported/alpha_deathless_Image_0.jpg-898bb24ec01fa7773fd8e0ae7adbbaca.s3tc.ctex"
+path.etc2="res://.godot/imported/alpha_deathless_Image_0.jpg-898bb24ec01fa7773fd8e0ae7adbbaca.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7cc5f484cd3b63fe90ac2cbfe9370319"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/alpha_deathless_Image_0.jpg"
-dest_files=["res://.godot/imported/alpha_deathless_Image_0.jpg-898bb24ec01fa7773fd8e0ae7adbbaca.ctex"]
+dest_files=["res://.godot/imported/alpha_deathless_Image_0.jpg-898bb24ec01fa7773fd8e0ae7adbbaca.s3tc.ctex", "res://.godot/imported/alpha_deathless_Image_0.jpg-898bb24ec01fa7773fd8e0ae7adbbaca.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

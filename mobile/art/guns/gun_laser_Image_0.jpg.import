@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://djpa2q0wf4xrh"
-path="res://.godot/imported/gun_laser_Image_0.jpg-563e049ed9397b5683cde9f9f43b8129.ctex"
+path.s3tc="res://.godot/imported/gun_laser_Image_0.jpg-563e049ed9397b5683cde9f9f43b8129.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_laser_Image_0.jpg-563e049ed9397b5683cde9f9f43b8129.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "55d2ef1d723418e4f3eff63f50fc368c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_laser_Image_0.jpg"
-dest_files=["res://.godot/imported/gun_laser_Image_0.jpg-563e049ed9397b5683cde9f9f43b8129.ctex"]
+dest_files=["res://.godot/imported/gun_laser_Image_0.jpg-563e049ed9397b5683cde9f9f43b8129.s3tc.ctex", "res://.godot/imported/gun_laser_Image_0.jpg-563e049ed9397b5683cde9f9f43b8129.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

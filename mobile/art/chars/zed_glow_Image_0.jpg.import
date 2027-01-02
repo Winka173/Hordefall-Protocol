@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cftrlv46xlnfy"
-path="res://.godot/imported/zed_glow_Image_0.jpg-c95d3439f188196538fe0f50569a5808.ctex"
+path.s3tc="res://.godot/imported/zed_glow_Image_0.jpg-c95d3439f188196538fe0f50569a5808.s3tc.ctex"
+path.etc2="res://.godot/imported/zed_glow_Image_0.jpg-c95d3439f188196538fe0f50569a5808.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9a39a854af14fc08644ebcf4a2df06cd"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/chars/zed_glow_Image_0.jpg"
-dest_files=["res://.godot/imported/zed_glow_Image_0.jpg-c95d3439f188196538fe0f50569a5808.ctex"]
+dest_files=["res://.godot/imported/zed_glow_Image_0.jpg-c95d3439f188196538fe0f50569a5808.s3tc.ctex", "res://.godot/imported/zed_glow_Image_0.jpg-c95d3439f188196538fe0f50569a5808.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://baw2rqbgfpmvu"
-path="res://.godot/imported/gun_pistols_Color_2837d565-3720-470c-805f-b639d5a617f4.jpg-794c83f613c2c622f3b809d3453c5187.ctex"
+path.s3tc="res://.godot/imported/gun_pistols_Color_2837d565-3720-470c-805f-b639d5a617f4.jpg-794c83f613c2c622f3b809d3453c5187.s3tc.ctex"
+path.etc2="res://.godot/imported/gun_pistols_Color_2837d565-3720-470c-805f-b639d5a617f4.jpg-794c83f613c2c622f3b809d3453c5187.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1bf3e2c870d0d4bfb0b84f4615015f7f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/guns/gun_pistols_Color_2837d565-3720-470c-805f-b639d5a617f4.jpg"
-dest_files=["res://.godot/imported/gun_pistols_Color_2837d565-3720-470c-805f-b639d5a617f4.jpg-794c83f613c2c622f3b809d3453c5187.ctex"]
+dest_files=["res://.godot/imported/gun_pistols_Color_2837d565-3720-470c-805f-b639d5a617f4.jpg-794c83f613c2c622f3b809d3453c5187.s3tc.ctex", "res://.godot/imported/gun_pistols_Color_2837d565-3720-470c-805f-b639d5a617f4.jpg-794c83f613c2c622f3b809d3453c5187.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

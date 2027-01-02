@@ -387,16 +387,16 @@ func settings() -> void:
 			main.go("shell", page))
 		lang.add_child(b)
 	v.add_child(lang)
-	for o in [["sound", T.t("Âm thanh", "Sound")], ["music", T.t("Nhạc", "Music")], ["blood", T.t("Hiện máu", "Show blood")]]:
+	for o in [["sound", T.t("Âm thanh", "Sound")], ["music", T.t("Nhạc", "Music")], ["blood", T.t("Hiện máu", "Show blood")], ["buzz", T.t("Rung máy", "Vibration")]]:
 		var row := Kit.hbox(16)
 		var l := Kit.label(o[1], 36, Kit.TEXT, "body")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		var on: bool = (float(G.s[o[0]]) > 0.0) if o[0] != "blood" else bool(G.s.blood)
+		var on: bool = (float(G.s[o[0]]) > 0.0) if not (o[0] in ["blood", "buzz"]) else bool(G.s.get(o[0], true))
 		var b := Kit.button(T.t("BẬT", "ON") if on else T.t("TẮT", "OFF"), "green" if on else "dark", 30, Vector2(230, 88))
 		b.pressed.connect(func():
-			if o[0] == "blood":
-				G.s.blood = not G.s.blood
+			if o[0] in ["blood", "buzz"]:
+				G.s[o[0]] = not bool(G.s.get(o[0], true))
 			else:
 				G.s[o[0]] = 0.0 if float(G.s[o[0]]) > 0.0 else 1.0
 			Sfx.volume = G.s.sound

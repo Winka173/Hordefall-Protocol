@@ -148,13 +148,13 @@ func _top() -> void:
 	ob.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN      # a tag as wide as its words, not a bar across the screen
 	var ov := Kit.vbox(6)
 	var orow := Kit.hbox(12)
-	var tag := Kit.label("%d-%d" % [battle.stage.region + 1, battle.stage.index + 1], 30, Kit.AMBER, "title")
+	var tag := Kit.label("%d-%d" % [battle.stage.region + 1, battle.stage.index + 1], 36, Kit.AMBER, "title")
 	orow.add_child(tag)
-	obj_text = Kit.label("", 28, Kit.TEXT, "head")
+	obj_text = Kit.label("", 34, Kit.TEXT, "head")
 	orow.add_child(obj_text)
 	ov.add_child(orow)
-	obj_bar = Kit.bar(Kit.AMBER, Color(1, 1, 1, 0.12), 8)
-	obj_bar.custom_minimum_size.x = 300
+	obj_bar = Kit.bar(Kit.AMBER, Color(1, 1, 1, 0.16), 16)
+	obj_bar.custom_minimum_size.x = 420
 	ov.add_child(obj_bar)
 	ob.add_child(ov)
 	col.add_child(ob)
@@ -331,6 +331,58 @@ func swapped(golden: bool) -> void:
 		gold_pop = 1.0
 
 
+## The stage is over: the signs of the fight step aside for the last picture.
+func leave() -> void:
+	for c in get_children():
+		if c is CanvasItem:
+			c.create_tween().tween_property(c, "modulate:a", 0.0, 0.35)
+
+
+var _chain_n := 0
+var _chain_t := 0.0
+var _chain_key := 0
+
+
+## A reaction went off; those that follow at once count up under one name.
+func chain(key: int) -> void:
+	_chain_n = _chain_n + 1 if _chain_t > 0.55 else 1
+	_chain_t = 1.25
+	_chain_key = key
+
+
+func _chain_sign(ci: Control) -> void:
+	if _chain_t <= 0.0:
+		return
+	_chain_t -= get_process_delta_time()
+	var info: Dictionary = D.REACT[_chain_key]
+	var word: String = T.d(info) + ("  ×%d" % _chain_n if _chain_n > 1 else "")
+	var born := clampf((1.25 - _chain_t) / 0.12, 0.0, 1.0)
+	var a := clampf(_chain_t / 0.3, 0.0, 1.0)
+	var fs := int(lerpf(118.0, 78.0 + minf(_chain_n, 8) * 3.0, born))
+	var f := Kit.font("title")
+	var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := Vector2((ci.size.x - w) * 0.5, ci.size.y * 0.285)
+	ci.draw_string_outline(f, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 18, Color(0.05, 0.04, 0.03, a))
+	ci.draw_string(f, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Color(info.col).lightened(0.15), a))
+
+
+## Health and rounds left, over the hero's own head, where the eyes already are.
+func _head_bar(ci: Control) -> void:
+	if battle.dead or battle.over:
+		return
+	var sp := to_screen(battle.v3(battle.hpos) + Vector3(0, 2.55, 0))
+	var k := clampf(_hp_show, 0.0, 1.0)
+	var r := Rect2(sp - Vector2(62, 8), Vector2(124, 15))
+	ci.draw_rect(r.grow(3), Color(0.04, 0.04, 0.035, 0.85))
+	ci.draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), Kit.GREEN if k > 0.5 else (Kit.AMBER if k > 0.25 else Kit.RED))
+	var g := battle.gun()
+	var full: bool = g.ammo > 0
+	var m: float = float(g.ammo) / float(g.def.mag) if full else clampf(g.reload / (float(g.def.reload) * 1.25), 0.0, 1.0)
+	var r2 := Rect2(r.position + Vector2(0, 19), Vector2(r.size.x, 6))
+	ci.draw_rect(r2.grow(2), Color(0.04, 0.04, 0.035, 0.85))
+	ci.draw_rect(Rect2(r2.position, Vector2(r2.size.x * m, r2.size.y)), battle.el_col(g.el) if full else Kit.DIM)
+
+
 func hit() -> void:
 	hit_t = 1.0
 
@@ -426,6 +478,8 @@ func paint(ci: Control) -> void:
 			var hw := 46.0
 			ci.draw_rect(Rect2(sp + Vector2(-hw, 32), Vector2(hw * 2, 9)), Color(0, 0, 0, 0.7))
 			ci.draw_rect(Rect2(sp + Vector2(-hw + 1, 33), Vector2((hw * 2 - 2) * z.hp / z.max_hp, 7)), Kit.RED)
+	_head_bar(ci)
+	_chain_sign(ci)
 	# arrow to the goal when it is off the screen
 	if battle.goal_pos != Vector2.INF:
 		var gp := to_screen(battle.v3(battle.goal_pos))

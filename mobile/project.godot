@@ -66,6 +66,10 @@ general/ios/enabled=false
 
 [shader_globals]
 
+hero_eye={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 sky_cover={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

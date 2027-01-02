@@ -9,6 +9,7 @@ signal number(pos: Vector3, amount: float, col: Color, tier: int)    # a damage 
 const SH := preload("res://shaders/fx.gdshader")
 const BOLT := preload("res://shaders/bolt.gdshader")
 const MAXP := 900
+const DRY := Color(0.17, 0.075, 0.07, 0.5)     # what blood on the road turns to
 const MAXS := 640       # blood that stays on the ground; the oldest marks give way
 enum K { GLOW, RING, STREAK, SMOKE, FLAME, SHARD, BLOB, STAR, CRACKLE, DISC, TELEGRAPH, SPLAT }
 
@@ -41,6 +42,8 @@ var _flat: MultiMesh
 var _stains: MultiMesh
 var _stain_i := 0
 var _stain_n := 0
+var _wet: Array = []         # fresh marks that still have to dry: [index, age, colour]
+var hero := Vector3.ZERO      # smoke thins out in front of this point
 var _spread: Array = []      # pools still spreading: [index, pos, rot, from, to, t, life, col, stretch, seed]
 var _blood_left := 60.0      # drops that may still be thrown this moment, so rapid fire cannot choke the pool
 var ground: Callable         # height of the ground under a point, where it is not flat
@@ -161,11 +164,12 @@ func _process(dt: float) -> void:
 			fi += 1
 		else:
 			_bill.set_instance_transform(bi, Transform3D(b, p.pos))
-			_bill.set_instance_color(bi, p.col)
+			_bill.set_instance_color(bi, _clear(p, s) if p.kind == K.SMOKE else p.col)
 			_bill.set_instance_custom_data(bi, cu)
 			bi += 1
 	_bill.visible_instance_count = bi
 	_flat.visible_instance_count = fi
+	_dry(dt)
 	_blood_left = minf(70.0, _blood_left + dt * 260.0)
 	var gi := 0
 	while gi < _spread.size():
@@ -183,6 +187,30 @@ func _process(dt: float) -> void:
 			L.l.light_energy = L.e * maxf(0.0, 1.0 - L.t / L.life)
 	shake = maxf(0.0, shake - dt * 2.6)
 	_ribbons(dt)
+
+
+## Smoke on the line between the camera and the hero lets him be seen.
+func _clear(p: P, size: float) -> Color:
+	var d := Vector2(p.pos.x - hero.x, p.pos.z - (p.pos.y - hero.y - 1.0) * 0.84 - hero.z).length()
+	return Color(p.col, p.col.a * clampf((d - 0.5) / (1.0 + size * 0.55), 0.10, 1.0))
+
+
+## Blood shines for a moment, then dries to a dull mark, so the road stays quieter than the ones who walk on it.
+func _dry(dt: float) -> void:
+	var i := 0
+	while i < _wet.size():
+		var w: Array = _wet[i]
+		w[1] = float(w[1]) + dt
+		var k := clampf((float(w[1]) - 1.2) / 3.0, 0.0, 1.0)
+		if k > 0.0 and (k >= 1.0 or (i + Engine.get_process_frames()) % 6 == 0):
+			var c: Color = w[2]
+			var red: bool = c.r > c.g * 1.6
+			_stains.set_instance_color(w[0], c.lerp(DRY if red else Color(c.r * 0.5, c.g * 0.5, c.b * 0.5, c.a * 0.55), k))
+		if k >= 1.0:
+			_wet[i] = _wet[-1]
+			_wet.pop_back()
+		else:
+			i += 1
 
 
 # ------------------------------------------------------------------ ribbons
@@ -354,6 +382,7 @@ func stain(pos: Vector3, size: float, col: Color, stretch := 1.0, rot := NAN, gr
 	else:
 		_put_stain(i, pos, rot, size, stretch, c, seed)
 	_stains.visible_instance_count = _stain_n
+	_wet.append([i, 0.0, c])
 
 
 ## blood thrown out of a body along the shot: drops that fall and mark the ground, a red mist, a streak behind
@@ -424,7 +453,7 @@ func steam(pos: Vector3, r: float) -> void:
 	for i in (7 if low else 14):
 		var a := randf() * TAU
 		var d := Vector3(cos(a), randf_range(0.2, 1.0), sin(a))
-		puff(K.SMOKE, pos + Vector3(0, 0.6, 0) + d * 0.3, d * r * randf_range(0.8, 1.6), r * 0.5, r * 1.5, randf_range(0.8, 1.6), Color(0.92, 0.95, 1.0, 0.7), 0.35, false, -0.6, 1.6, NAN, randf_range(-1, 1))
+		puff(K.SMOKE, pos + Vector3(0, 0.6, 0) + d * 0.3, d * r * randf_range(0.8, 1.6), r * 0.5, r * 1.5, randf_range(0.8, 1.6), Color(0.92, 0.95, 1.0, 0.5), 0.2, false, -0.6, 1.6, NAN, randf_range(-1, 1))
 	light(pos, Color(0.9, 0.95, 1.0), 2.5, 0.2, r * 3.0)
 	shake = maxf(shake, 0.3)
 
@@ -500,7 +529,24 @@ func pickup(pos: Vector3, col: Color) -> void:
 
 
 ## the six reactions, each with its own look
+## Pale colours are lost on grey asphalt.
+static func _deep(col: Color) -> Color:
+	return Color.from_hsv(col.h, clampf(col.s * 1.6, 0.0, 0.95), 1.0) if col.s > 0.12 else col
+
+
+## The colour of a reaction washes over the road: the one thing on the screen with this much colour.
+func wave(pos: Vector3, r: float, col: Color, strong := 1.0) -> void:
+	col = _deep(col)
+	puff(K.DISC, Vector3(pos.x, 0.10, pos.z), Vector3.ZERO, r * 0.9, r * 2.6, 0.6, Color(col, 0.85 * strong), 0.05, true)
+	puff(K.RING, Vector3(pos.x, 0.13, pos.z), Vector3.ZERO, r * 0.5, r * 3.0, 0.42, Color(col, 1.0), 0.6, true)
+	puff(K.GLOW, pos + Vector3(0, 1.1, 0), Vector3.ZERO, r * 1.0, r * 1.8, 0.22, Color(col, 0.35 * strong))
+
+
 func react(key: int, pos: Vector3, r: float) -> void:
+	# the two elements that met, one inside the other
+	wave(pos, r, D.EL_COL[key / 4], 0.9)
+	ring(pos, r * 1.15, _deep(D.EL_COL[key % 4]), 0.5)
+	puff(K.DISC, Vector3(pos.x, 0.11, pos.z), Vector3.ZERO, r * 0.4, r * 1.5, 0.5, Color(_deep(D.EL_COL[key % 4]), 0.8), 0.05, true)
 	match key:
 		1:   # overload: fire + electricity
 			explosion(pos, r, Color(1.0, 0.8, 0.25))

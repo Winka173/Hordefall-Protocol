@@ -13,8 +13,9 @@ const SHOT_LOOK := {"smg": [0.08, 1.0, false], "rifle": [0.1, 1.7, true], "minig
 const NUM_COL := [Color("ff8a2a"), Color("4f9bff"), Color("c4f5ff"), Color("b4f03a")]
 const AIM_COS := 0.78     # the stick aims at what stands within about 39 degrees of where it points
 const SC := 1.15          # bodies a little larger than life, so they read on a phone
-const VIEW_W := 10.8      # metres of ground across the screen at the hero
-const PITCH := 50.0
+const VIEW_W := 11.5      # metres of ground across the screen at the hero
+const PITCH := 52.0
+static var trial := {}     # qa/moments.gd tries other values here: view, pitch, shadow, sun, ambient, ring
 const REACH_UP := 2.0      # a body higher than this is out of reach of blades and of fire on the ground
 const TEMP_GUNS := ["minigun", "flamethrower"]
 
@@ -324,6 +325,11 @@ var heli: Node3D
 var falling := false                # a flying boss is on its way down
 var _slow := 0.0
 var _goal_ring: MeshInstance3D
+var _me_mark: MeshInstance3D       # the ring under the hero, in the colour of the element in hand
+var _mark_beat := 0.0
+var _zoom := 1.0
+var _won := false                  # the last moment: the camera goes in on the hero
+static var _buzz_at := 0
 
 
 func setup(a) -> void:
@@ -571,8 +577,19 @@ func swap() -> void:
 		stats.good_swaps += 1
 	_show_gun()
 	guns[cur].fresh = 6
+	_mark_beat = 1.0
 	var p3 := v3(hpos)
-	fx.ring(p3, 1.6, el_col(guns[cur].el), 0.3)
+	# the new element sweeps out; every marked body lights up in the colour of what is about to happen to it
+	var sweep := clampf(2.2 + marked * 0.45, 2.2, 5.0)
+	fx.wave(p3, sweep, el_col(guns[cur].el), 0.55 if marked < 3 else 0.9)
+	if marked > 0 and guns[cur].el >= 0:
+		for z in zeds:
+			if z.state != 3 and not z.ally and z.mark >= 0 and z.mark != guns[cur].el:
+				fx.ring(v3(z.pos), z.r + 0.9, el_col(guns[cur].el), 0.45)
+	if marked >= 3:
+		buzz(45, 0.7)
+	else:
+		buzz(18, 0.35)
 	if c_wave:
 		fx.ring(p3, 3.6, Color(1.0, 0.85, 0.4), 0.3)
 		for z in zeds:
@@ -594,6 +611,60 @@ func swap() -> void:
 	if golden:
 		_ultimate()
 	hud.swapped(golden)
+
+
+## The stage is won: whoever still stands round the hero is thrown down, wave by wave. Counts for nothing.
+func _clear_field() -> void:
+	var kills: int = stats.kills
+	var all: int = G.s.stats.kills
+	for z: Zed in zeds.duplicate():
+		if z.state != 3 and not z.ally and not z.boss and z.pos.distance_to(hpos) < 16.0:
+			z.def = z.def.duplicate()
+			z.def.erase("undying")
+			z.hp = 0.0
+			z.knock = (z.pos - hpos).normalized() * 11.0
+			_kill(z, (z.pos - hpos).normalized(), -1)
+	stats.kills = kills
+	G.s.stats.kills = all
+
+
+func _ring_mark() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(2.3, 2.3)
+	m.mesh = q
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/mark.gdshader")
+	mat.render_priority = 2
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	return m
+
+
+## Where the hero is, drawn on the road. No ring under the target: AGENTS.md asks for none.
+func _marks(dt: float) -> void:
+	_mark_beat = maxf(0.0, _mark_beat - dt * 3.0)
+	if _won and Engine.get_process_frames() % 20 == 0:
+		_clear_field()      # latecomers
+	_me_mark.visible = not dead and not _won
+	_me_mark.position = v3(hpos) + Vector3(0, 0.07, 0)
+	_me_mark.rotation.y = hface
+	var mm: ShaderMaterial = _me_mark.material_override
+	mm.set_shader_parameter("col", Color(el_col(gun().el), 1.0))
+	mm.set_shader_parameter("beat", _mark_beat)
+	# what stands between the camera and the hero opens up round him (old/vehicle.gdshader)
+	var g := global_transform * (v3(hpos) + Vector3(0, 1.0, 0))
+	RenderingServer.global_shader_parameter_set("hero_eye", Vector4(g.x, g.y, g.z, 0.0 if dead else 1.9))
+
+
+## The phone answers in the hand. Off in the settings, and never a steady hum: one pulse at a time.
+static func buzz(ms: int, strength: float) -> void:
+	var now := Time.get_ticks_msec()
+	if not bool(G.s.get("buzz", true)) or now < _buzz_at:
+		return
+	_buzz_at = now + ms + 90
+	Input.vibrate_handheld(ms, strength)
 
 
 ## every hero swaps in his own way
@@ -1129,6 +1200,7 @@ func hurt_hero(amount: float, from: Vector2) -> void:
 		fx.ring(v3(hpos), 3.0, Kit.GOLD, 0.5)
 		fx.text.emit(v3(hpos) + Vector3(0, 2.4, 0), T.t("Ý CHÍ!", "WILL!"), Kit.GOLD, 52)
 	stats.hurt += amount
+	buzz(70, 0.9)
 	if OS.has_environment("HF_HURT"):
 		print("HURT %.1f t=%.1f hp=%.0f boss=%s alive=%d bosshp=%.2f" % [amount, time, hp, (boss.move if boss else "-"), zeds.size(), (boss.hp / boss.max_hp if boss else 0.0)])
 	invuln = (2.0 if will_used and hp == max_hp * 0.15 else 0.35 + t_inv)
@@ -2718,7 +2790,9 @@ func react(z: Zed, key: int, src: float) -> void:
 					o.brittle = 6.0
 					hurt(o, base * 0.6, -1, Vector2.ZERO, true)
 	fx.react(key, p3, r)
-	fx.text.emit(p3 + Vector3(0, 2.4, 0), T.d(info), info.col, 50 if bonus > 1.0 else 40)
+	# several at once are one event: one name on the screen that counts up, not a heap of words
+	hud.chain(key)
+	buzz(35, 0.6)
 	arena.stain(p.x, p.y, r * 0.6, 1, 0.55)
 	Sfx.play("react_" + info.id, -1.0, 1.0, 0.05)
 	_slow = maxf(_slow, 0.05)
@@ -2921,6 +2995,7 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 		if z.end != 5:
 			fx.explosion(p3, 4.0, Color(0.8, 1.0, 0.3))
 		_slow = 0.9
+		buzz(260, 1.0)
 		boss = null
 		twin_wait = 0.0
 		if z.def.has("twin"):
@@ -3579,7 +3654,7 @@ func _zed_status(z: Zed, dt: float) -> void:
 		fx.puff(Fx.K.BLOB, v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), 1.3, rng.randf_range(-0.3, 0.3)), Vector3(0, 0.5, 0), 0.16, 0.08, 0.5, Color(0.6, 0.95, 0.15, 0.9), 0.4, false, 5.0)
 	# look
 	z.flash = maxf(0.0, z.flash - dt)
-	z.rig.inst("flash", Color(1, 1, 1, float(z.def.get("flash", 0.6)) if z.flash > 0.0 else 0.0))
+	z.rig.inst("flash", Color(1, 1, 1, float(z.def.get("flash", 0.2 if z.boss else 0.5)) if z.flash > 0.0 else 0.0))
 	z.rig.inst("frost", 1.0 if z.freeze > 0.0 else (0.45 if z.mark == D.ICE else 0.0))
 	var sc := Color(0, 0, 0, 0)
 	if z.mark >= 0 and z.mark != D.ICE:
@@ -4366,6 +4441,7 @@ func _mission() -> void:
 		steps.append({"t": "evac", "time": 6.0, "rate": 0.0})
 	hpos = Vector2(0, arena.z_bot - 4.0)
 	wall_z = arena.z_bot + 14.0
+	_me_mark = _ring_mark()
 	_goal_ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.965
@@ -5101,6 +5177,12 @@ func finish(win: bool) -> void:
 				G.s.daily = {"day": G.today(), "done": true}
 			"weekly":
 				G.s.weekly = {"week": G.week(), "done": true}
+		_won = true
+		hud.leave()
+		_clear_field()
+		_slow = maxf(_slow, 0.35)
+		fx.wave(v3(hpos), 5.0, Kit.GOLD, 0.9)
+		buzz(180, 0.8)
 		if not dead:
 			hero.hold.want = 0.0
 			hero.play("victory", 0.2, 1.0, true)
@@ -5108,7 +5190,7 @@ func finish(win: bool) -> void:
 		G.s.stats.lost[str(n)] = int(G.s.stats.lost.get(str(n), 0)) + 1
 	G.save()
 	Sfx.play("win" if win else "lose", 0.0)
-	get_tree().create_timer(1.6 if win else 0.4, true, false, true).timeout.connect(func(): done.emit(res))
+	get_tree().create_timer(2.0 if win else 0.4, true, false, true).timeout.connect(func(): done.emit(res))
 
 
 # ------------------------------------------------------------------ frame
@@ -5220,6 +5302,8 @@ func _process(delta: float) -> void:
 		for i in rules.size():
 			fx.text.emit(v3(hpos) + Vector3(0, 3.0 + i * 0.9, -1.0), T.d(D.rule(rules[i])), Kit.RED, 42)
 	_camera(1.0 - exp(-7.0 * delta))
+	_marks(delta)
+	fx.hero = v3(hpos)
 
 
 var _cam_focus := Vector3.ZERO
@@ -5228,14 +5312,30 @@ var _cam_focus := Vector3.ZERO
 func _camera(k: float) -> void:
 	var lead := -3.4
 	var kx := 1.0 if arena.open else 0.62      # on an open map the camera stays over the hero
+	var view: float = trial.get("view", VIEW_W)
+	var far := 1.0
 	var f := Vector3(hpos.x * kx, v3(hpos).y, hpos.y + lead)
 	if boss and boss.state != 3:
 		# a boss fight frames both of them, wherever the boss stands, and never loses the hero
 		f.z = clampf((hpos.y + boss.pos.y) * 0.5 - 0.6, hpos.y - 7.5, hpos.y + 6.0)
-		f.x = clampf((hpos.x + boss.pos.x) * 0.5, hpos.x - 2.2, hpos.x + 2.2) * kx
+		# across the screen both must fit whole: the picture moves over first, then it widens
+		var wide := maxf(1.6, boss.r * 1.5 + 0.6)
+		var x0 := minf(hpos.x - 2.2, boss.pos.x - wide)
+		var x1 := maxf(hpos.x + 2.2, boss.pos.x + wide)
+		if arena.open:
+			f.x = clampf((x0 + x1) * 0.5, hpos.x - view * 0.62, hpos.x + view * 0.62)
+			far = clampf((x1 - x0) / view, 1.0, 1.5)
+		else:
+			f.x = clampf((hpos.x + boss.pos.x) * 0.5, hpos.x - 2.2, hpos.x + 2.2) * kx
+	if _won:      # the hero stands large in the upper half, the result comes up below
+		f.x = hpos.x
+		f.z = v3(hpos).z + 1.9
+		far = 0.6
+		k *= 0.5
 	_cam_focus = _cam_focus.lerp(f, k)
-	var dist := VIEW_W / (2.0 * tan(deg_to_rad(cam.fov * 0.5)))
-	var pr := deg_to_rad(PITCH)
+	_zoom = lerpf(_zoom, far, minf(1.0, k * 0.5))
+	var dist := view * _zoom / (2.0 * tan(deg_to_rad(cam.fov * 0.5)))
+	var pr := deg_to_rad(float(trial.get("pitch", PITCH)))
 	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * fx.shake * fx.shake * 0.35
 	cam.position = _cam_focus + Vector3(0, sin(pr), cos(pr)) * dist + sh
 	cam.rotation = Vector3(-pr, 0, 0)

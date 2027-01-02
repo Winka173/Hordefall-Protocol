@@ -71,6 +71,15 @@ func _boot(map: int) -> void:
 		wx.s.merge({"kind": 0, "past": 0, "then": -1, "wet": 0.0, "lay": 0.0, "cover": -1, "clock": 13.0}, true)
 		wx.blend()
 		wx.light(game.arena)
+	# The stage is read on a small screen: shadows short and see-through, a little more light in them
+	# (docs/KE_HOACH_POLISH.md, 3). The sun of the map itself stands lower and throws them twice as long as a body.
+	var sun0: DirectionalLight3D = game.arena.sun
+	if sun0:
+		sun0.shadow_opacity = Battle.trial.get("shadow", 0.5)
+		var tall: float = Battle.trial.get("sun", 1.9)
+		sun0.look_at_from_position(Vector3.ZERO, Vector3(0.73, -0.87 * tall, -0.83))
+		sun0.light_energy *= float(Battle.trial.get("light", 1.0))
+		game.arena.ambient.ambient_light_energy *= float(Battle.trial.get("ambient", 1.15))
 	game.hud.visible = false
 	game.player.visible = false
 	game.camera.current = false

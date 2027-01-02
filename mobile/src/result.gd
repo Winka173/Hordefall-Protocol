@@ -12,10 +12,36 @@ func _ready() -> void:
 	dim.color = Color(0.03, 0.03, 0.025, 0.0)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
-	dim.create_tween().tween_property(dim, "color:a", 0.82, 0.4)
+	var over_fight: bool = get_parent() is Battle
+	dim.create_tween().tween_property(dim, "color:a", 0.12 if over_fight else 0.82, 0.4)
+	if over_fight:      # the hero stays in sight between the title and the spoils
+		for e in [[0.0, 0.22, true], [0.44, 1.0, false]]:
+			var g := TextureRect.new()
+			var gt := GradientTexture2D.new()
+			var gr := Gradient.new()
+			gr.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+			gr.colors = PackedColorArray([Color(0.03, 0.03, 0.025, 0.88), Color(0.03, 0.03, 0.025, 0.7), Color(0.03, 0.03, 0.025, 0.0)] if e[2] else [Color(0.03, 0.03, 0.025, 0.0), Color(0.03, 0.03, 0.025, 0.84), Color(0.03, 0.03, 0.025, 0.94)])
+			gt.gradient = gr
+			gt.width = 8
+			gt.height = 256
+			gt.fill_to = Vector2(0, 1)
+			g.texture = gt
+			g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			g.anchor_right = 1.0
+			g.anchor_top = e[0]
+			g.anchor_bottom = e[1]
+			g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(g)
+			g.modulate.a = 0.0
+			g.create_tween().tween_property(g, "modulate:a", 1.0, 0.4)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if over_fight:
+		c.anchor_top = 0.46
 	add_child(c)
+	var head := Kit.vbox(4)
+	head.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	head.offset_top = 70.0
 	var v := Kit.vbox(22)
 	v.custom_minimum_size = Vector2(940, 0)
 	c.add_child(v)
@@ -25,16 +51,20 @@ func _ready() -> void:
 	if mode == "endless":
 		ttl = T.t("TRỤ ĐƯỢC %d:%02d", "HELD FOR %d:%02d") % [int(res.time) / 60, int(res.time) % 60]
 	var title := Kit.outline(Kit.label(ttl, 120 if mode == "endless" else 150, Kit.GOLD if win or mode == "endless" else Kit.RED, "title", HORIZONTAL_ALIGNMENT_CENTER), 16)
-	v.add_child(title)
+	if over_fight:
+		add_child(head)
+		head.add_child(title)
+	else:
+		v.add_child(title)
 	Kit.rise(title, 0.1, -120.0, 0.45)
 	var st := D.stage(res.stage)
-	v.add_child(Kit.label(T.t("ẢI %d-%d · %s", "STAGE %d-%d · %s") % [st.region + 1, st.index + 1, T.d(st).to_upper()], 40, Kit.TEXT, "title", HORIZONTAL_ALIGNMENT_CENTER))
+	(head if over_fight else v).add_child(Kit.label(T.t("ẢI %d-%d · %s", "STAGE %d-%d · %s") % [st.region + 1, st.index + 1, T.d(st).to_upper()], 40, Kit.TEXT, "title", HORIZONTAL_ALIGNMENT_CENTER))
 	var tag: String = {"": "", "elite": T.t("ẢI TINH ANH", "ELITE STAGE"), "night": T.t("ÁC MỘNG", "NIGHTMARE"), "daily": T.t("THỬ THÁCH NGÀY", "DAILY CHALLENGE"),
 		"weekly": T.t("TRÙM TUẦN", "WEEKLY BOSS"), "endless": T.t("VÔ TẬN", "ENDLESS") + (T.t(" · KỶ LỤC MỚI!", " · NEW BEST!") if res.get("best", false) else "")}[mode]
 	if res.get("wild", false):
 		tag = T.t("LỐI DỮ · GẤP ĐÔI BẢN VẼ", "WILD WAY · DOUBLE BLUEPRINTS")
 	if tag != "":
-		v.add_child(Kit.label(tag, 38, Kit.AMBER, "title", HORIZONTAL_ALIGNMENT_CENTER))
+		(head if over_fight else v).add_child(Kit.label(tag, 38, Kit.AMBER, "title", HORIZONTAL_ALIGNMENT_CENTER))
 	# three stars, each with its reason
 	var stars := Kit.hbox(20)
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER

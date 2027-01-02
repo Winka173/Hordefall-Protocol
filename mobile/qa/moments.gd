@@ -7,7 +7,7 @@ const SIZE := Vector2i(1080, 2220)
 const PLAN := {
 	"start": [3, {}, 4, 2.2, ["smg", "shotgun"], [0, 1], "striker"],
 	"fight": [3, {}, 4, 13.0, ["smg", "shotgun"], [0, 1], "striker"],
-	"peak": [34, {}, 34, 42.0, ["rifle", "launcher"], [0, 3], "engineer"],
+	"peak": [34, {}, 40, 26.0, ["rifle", "launcher"], [0, 3], "engineer"],
 	"swap": [24, {}, 24, 16.0, ["rifle", "shotgun"], [2, 1], "striker"],
 	"boss": [10, {}, 12, 24.0, ["smg", "shotgun"], [0, 1], "striker"],
 	"heli": [30, {"mode": "weekly", "boss": "gunship"}, 30, 13.0, ["rifle", "smg"], [2, 1], "juggernaut"],
@@ -29,6 +29,9 @@ func _ready() -> void:
 			tag = a.trim_prefix("--tag=")
 		elif a.begins_with("--only="):
 			only = Array(a.trim_prefix("--only=").split(","))
+		elif a.begins_with("--trial="):
+			for q in a.trim_prefix("--trial=").split(","):
+				Battle.trial[q.get_slice(":", 0)] = float(q.get_slice(":", 1))
 	vp = SubViewport.new()
 	vp.size = SIZE
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -119,6 +122,13 @@ func _battle(k: String) -> void:
 	if k == "end":
 		await _wait(0.35)
 		await _snap("end")
+		while not won.has(k):
+			await get_tree().process_frame
+		var r: CanvasLayer = load("res://src/result.gd").new()
+		r.res = won[k]
+		b.add_child(r)
+		await _wait(2.4)
+		await _snap("won")
 	elif k == "swap":
 		# the moment after a swap that sets off reactions
 		b.swap_cd = 0.0

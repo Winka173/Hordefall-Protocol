@@ -13,7 +13,7 @@ const SCHEME := "com.apps.winka.hordefall://login-callback"
 const GET := HTTPClient.METHOD_GET
 const POST := HTTPClient.METHOD_POST
 ## Keys of the save that belong to this phone, not to the player's progress.
-const LOCAL_KEYS := ["lang", "sound", "music", "blood"]
+const LOCAL_KEYS := ["lang", "sound", "music", "blood", "buzz"]
 const PUSH_EVERY := 30.0
 
 var url := URL

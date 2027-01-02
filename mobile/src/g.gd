@@ -28,7 +28,7 @@ func fresh() -> Dictionary:
 	guns.shotgun.form = 3
 	return {"v": 1, "lang": "vi", "hero": "striker", "guns": ["smg", "shotgun"], "heroes": heroes, "arsenal": guns,
 		"scrap": 120, "blueprint": 0, "core": 0, "gem": 20, "cleared": 0, "stars": {},
-		"elements": [D.FIRE, D.ELEC], "forms": [0, 3], "tut": 0, "sound": 1.0, "music": 1.0, "blood": true,
+		"elements": [D.FIRE, D.ELEC], "forms": [0, 3], "tut": 0, "sound": 1.0, "music": 1.0, "blood": true, "buzz": true,
 		"stats": {"swaps": 0, "reacts": 0, "kills": 0, "lost": {}, "time": 0.0},
 		"elite": {}, "night": {}, "daily": {"day": "", "done": false}, "weekly": {"week": "", "done": false},
 		"best_endless": 0.0, "chests": {}, "seen": {}, "rescued": {}, "camp": {},

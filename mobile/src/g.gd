@@ -65,9 +65,21 @@ func hero_state(id := "") -> Dictionary:
 
 
 ## The blade the swordsman carries: the one picked, as long as the hero's level still opens it.
-func blade() -> String:
-	var id := String(s.get("blade", "sword"))
+func blade(slot := 1) -> String:
+	var id := String(_blades()[clampi(slot, 0, 1)])
 	return id if blade_open(id) else "sword"
+
+
+func _blades() -> Array:
+	var list: Array = s.get("blades", [])
+	if list.size() < 2:
+		list = ["sword", String(s.get("blade", "sword"))]      # a save from when only the second slot was a blade
+		s["blades"] = list
+	return list
+
+
+func set_blade(slot: int, id: String) -> void:
+	_blades()[clampi(slot, 0, 1)] = id
 
 
 func blade_open(id: String) -> bool:

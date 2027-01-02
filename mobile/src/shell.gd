@@ -171,7 +171,7 @@ func _home() -> Control:
 	show.offset_top = 60
 	show.offset_bottom = -420
 	root.add_child(show)
-	show.show_hero(hero.id, G.s.guns[0])
+	show.show_hero(hero.id, G.blade(0) if hero.has("sword") else G.s.guns[0])
 	show.spin = 0.12
 	# logo
 	var logo := Kit.pic("logo", Vector2(500, 172))
@@ -298,8 +298,8 @@ class GunView:
 func gun_card(id: String, slot := -1, small := false, loadout := true) -> Control:
 	# the swordsman's second slot is a blade: it shows the blade, with the element and level of the gun picked for it
 	var bl := {}
-	if loadout and slot == 1 and D.hero(G.s.hero).has("sword"):
-		bl = D.gun(G.blade())
+	if loadout and slot >= 0 and D.hero(G.s.hero).has("sword"):
+		bl = D.gun(G.blade(slot))
 	var g := GunView.of(id)
 	var tier: Color = Kit.TIER[int(g.st.tier)]
 	var p := Kit.panel(Color(0.139, 0.144, 0.121, 0.92), 20, 3, tier.darkened(0.15))
@@ -315,7 +315,7 @@ func gun_card(id: String, slot := -1, small := false, loadout := true) -> Contro
 		if bl.is_empty():
 			v.add_child(Kit.label(T.t("SÚNG %d", "GUN %d") % (slot + 1), 22, Kit.DIM, "head"))
 		else:
-			v.add_child(Kit.label(T.t("LƯỠI · hệ, cấp của %s", "BLADE · element, level of %s") % T.d(g.def), 22, Kit.DIM, "head"))
+			v.add_child(Kit.label(T.t("LƯỠI %d · hệ, cấp của %s", "BLADE %d · element, level of %s") % [slot + 1, T.d(g.def)], 22, Kit.DIM, "head"))
 	var nm := Kit.label(T.d(g.def if bl.is_empty() else bl).to_upper(), 32 if not small else 26, Kit.TEXT, "title")
 	nm.clip_text = true
 	v.add_child(nm)

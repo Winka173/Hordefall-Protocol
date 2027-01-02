@@ -187,11 +187,50 @@ func _process(dt: float) -> void:
 
 # ------------------------------------------------------------------ ribbons
 var _tracers: Array = []
+var _slashes: Array = []
 
 
 ## a bullet streak for this frame only
 func tracer(a: Vector3, b: Vector3, col: Color, w := 0.09) -> void:
 	_tracers.append([a, b, col, w])
+
+
+## The wide crescent a blade leaves: round `c`, from angle a0 to a1 (0 looks along +z, growing towards +x), outer
+## radius r, band width w. It sweeps out in the first third of its life, then hangs and fades. tilt lifts one end.
+func slash(c: Vector3, a0: float, a1: float, r: float, w: float, col: Color, life := 0.26, tilt := 0.0) -> void:
+	_slashes.append({"c": c, "a0": a0, "a1": a1, "r": r, "w": w, "col": col, "life": life, "t": 0.0, "tilt": tilt})
+
+
+func _slash_draw(s: Dictionary) -> void:
+	var k: float = float(s.t) / float(s.life)
+	var head := minf(1.0, k / 0.32)
+	var col: Color = s.col
+	col.a = 1.0 - smoothstep(0.3, 1.0, k)
+	var a0: float = s.a0
+	var span: float = (float(s.a1) - a0) * head
+	var n := clampi(int(absf(span) / 0.13), 6, 44)
+	var c: Vector3 = s.c
+	var r: float = s.r
+	var pin := Vector3.ZERO
+	var pout := Vector3.ZERO
+	for i in n + 1:
+		var v := float(i) / n
+		var ang := a0 + span * v
+		var d := Vector3(sin(ang), 0, cos(ang))
+		var y := sin((v - 0.5) * absf(span)) * r * float(s.tilt)
+		var tw := pow(sin(PI * clampf(v * 0.96 + 0.02, 0.0, 1.0)), 0.55) * (0.3 + 0.7 * v)
+		var o := c + d * r + Vector3(0, y, 0)
+		var inn := c + d * (r - float(s.w) * tw) + Vector3(0, y, 0)
+		if i > 0:
+			var u0 := float(i - 1) / n
+			_im.surface_set_color(col); _im.surface_set_uv(Vector2(u0, 0.0)); _im.surface_add_vertex(pin)
+			_im.surface_set_color(col); _im.surface_set_uv(Vector2(u0, 0.64)); _im.surface_add_vertex(pout)
+			_im.surface_set_color(col); _im.surface_set_uv(Vector2(v, 0.64)); _im.surface_add_vertex(o)
+			_im.surface_set_color(col); _im.surface_set_uv(Vector2(u0, 0.0)); _im.surface_add_vertex(pin)
+			_im.surface_set_color(col); _im.surface_set_uv(Vector2(v, 0.64)); _im.surface_add_vertex(o)
+			_im.surface_set_color(col); _im.surface_set_uv(Vector2(v, 0.0)); _im.surface_add_vertex(inn)
+		pin = inn
+		pout = o
 
 
 func bolt(a: Vector3, b: Vector3, col: Color, w := 0.16, life := 0.16, jag := 0.45) -> void:
@@ -218,9 +257,18 @@ func _ribbons(dt: float) -> void:
 			_bolts.remove_at(i)
 		else:
 			i += 1
-	if _tracers.is_empty() and _bolts.is_empty():
+	i = 0
+	while i < _slashes.size():
+		_slashes[i].t += dt
+		if _slashes[i].t >= _slashes[i].life:
+			_slashes.remove_at(i)
+		else:
+			i += 1
+	if _tracers.is_empty() and _bolts.is_empty() and _slashes.is_empty():
 		return
 	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for sl: Dictionary in _slashes:
+		_slash_draw(sl)
 	for t: Array in _tracers:
 		_quad(t[0], t[1], t[3], t[2])
 	_tracers.clear()

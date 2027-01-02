@@ -26,7 +26,7 @@ func _ready() -> void:
 		G.unlock_by_progress()
 		G.s.hero = "blade"
 		G.s.heroes.blade.lv = 17
-		G.s["blade"] = "katana"
+		G.s["blades"] = ["katana", "axe"]
 		pages = ["heroes", "blades", "home"]
 	_open()
 

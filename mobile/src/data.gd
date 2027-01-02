@@ -78,8 +78,8 @@ const HEROES := [
 		"hp": 170, "spd": 4.7, "ult": "Tường Khiên", "ult_en": "Shield Wall", "guard": 0.5,
 		"swap_vi": "Húc khiên: hất lùi và làm choáng phía trước. Khiên giảm nửa sát thương từ phía trước", "swap_en": "Shield bash: throws back and stuns what is in front. The shield halves damage from the front", "h": 1.82},
 	{"id": "blade", "vi": "Kiếm Sĩ", "en": "Swordsman", "col": Color("e05a5a"), "swap": "slash", "unlock": 28,
-		"hp": 115, "spd": 5.8, "ult": "Bão Kiếm", "ult_en": "Blade Storm", "sword": true,
-		"swap_vi": "Lướt chém xuyên qua cả hàng. Ô súng thứ hai luôn là thanh kiếm", "swap_en": "A dash that cuts through the line. The second slot is always the blade", "h": 1.8},
+		"hp": 125, "spd": 6.0, "ult": "Bão Kiếm", "ult_en": "Blade Storm", "sword": true, "tough": 0.65, "leech": 0.012,
+		"swap_vi": "Lướt chém xuyên qua cả hàng. Chỉ cận chiến: hai ô đều là lưỡi kiếm, tự lao tới mục tiêu, chịu đòn giảm 35%, mỗi mạng hạ bằng lưỡi hồi 1,2% máu", "swap_en": "A dash that cuts through the line. Melee only: both slots are blades, lunges onto the target, takes 35% less damage, every kill with a blade gives back 1.2% health", "h": 1.8},
 	{"id": "handler", "vi": "Huấn Luyện Thú", "en": "Handler", "col": Color("4f8fe0"), "swap": "sic", "unlock": 35,
 		"hp": 105, "spd": 5.6, "ult": "Bầy Chó Săn", "ult_en": "The Pack",
 		"swap_vi": "Chó lao vào con mạnh nhất, cắn giữ nó 2 giây", "swap_en": "The dog goes for the strongest one and holds it for 2 seconds", "h": 1.7},
@@ -249,18 +249,18 @@ func hero(id: String) -> Dictionary:
 	return HEROES[0]
 
 
-## The swordsman's second slot: one of three blades. Not in GUNS: nobody else carries them and they are not bought
+## The swordsman carries no gun: each of the two slots holds one of these blades. Not in GUNS: nobody else carries them and they are not bought
 ## or levelled on their own. "need" is the swordsman's level that opens the blade.
 const SWORD := {"id": "sword", "vi": "Kiếm Phế Liệu", "en": "Scrap Blade", "role_vi": "Chém vạt rộng trước mặt", "role_en": "Wide cut in front", "need": 1,
-	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 34.0, "rate": 2.6, "mag": 999, "reload": 0.1, "range": 2.7, "spread": 150.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.44, "knock": 2.0, "swings": ["slash_r", "slash_l"]}
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 38.0, "rate": 2.6, "mag": 999, "reload": 0.1, "range": 2.7, "spread": 150.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.44, "knock": 2.0, "swings": ["slash_r", "slash_l", "combo1"]}
 const KATANA := {"id": "katana", "vi": "Katana", "en": "Katana", "role_vi": "Chém hẹp, xa, con gần nhất ăn đòn nặng", "role_en": "Narrow long cut, the nearest takes it hard", "need": 6,
-	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 56.0, "rate": 1.9, "mag": 999, "reload": 0.1, "range": 3.3, "spread": 75.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.58, "knock": 1.0, "focus": 1.7, "swings": ["chop", "slash_r"]}
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 63.0, "rate": 1.9, "mag": 999, "reload": 0.1, "range": 3.3, "spread": 75.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.58, "knock": 1.0, "focus": 1.7, "swings": ["chop", "upslash", "slash_r"]}
 const KNIVES := {"id": "knives", "vi": "Song Dao", "en": "Twin Knives", "role_vi": "Đâm rất nhanh, tầm ngắn, chạy nhanh hơn", "role_en": "Very fast stabs, short reach, faster feet", "need": 12,
-	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 15.0, "rate": 6.5, "mag": 999, "reload": 0.1, "range": 2.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": true, "len": 0.66, "knock": 0.3, "light": 1.1, "swings": ["slash_r", "thrust", "slash_l"]}
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 17.0, "rate": 6.5, "mag": 999, "reload": 0.1, "range": 2.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": true, "len": 0.66, "knock": 0.3, "light": 1.1, "swings": ["slash_r", "slash_r~", "thrust", "thrust~"]}
 const AXE := {"id": "axe", "vi": "Rìu Cứu Hỏa", "en": "Fire Axe", "role_vi": "Bổ chậm, rất nặng, hất văng và làm choáng", "role_en": "Slow heavy chop, throws them back and stuns", "need": 16,
-	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 100.0, "rate": 1.15, "mag": 999, "reload": 0.1, "range": 3.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 4.5, "stun": 0.6, "swings": ["chop"]}
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 112.0, "rate": 1.15, "mag": 999, "reload": 0.1, "range": 3.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 4.5, "stun": 0.6, "swings": ["chop", "reap"]}
 const SPEAR := {"id": "spear", "vi": "Giáo Phế Liệu", "en": "Scrap Spear", "role_vi": "Đâm thẳng, rất xa, xuyên cả hàng", "role_en": "Straight thrust, very long, through the whole line", "need": 20,
-	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 44.0, "rate": 2.3, "mag": 999, "reload": 0.1, "range": 4.8, "spread": 26.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 2.1, "knock": 1.2, "thrust": true, "swings": ["thrust"]}
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 64.0, "rate": 2.3, "mag": 999, "reload": 0.1, "range": 4.8, "spread": 42.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 2.1, "knock": 1.2, "thrust": true, "swings": ["thrust"]}
 const BLADES := [SWORD, KATANA, KNIVES, AXE, SPEAR]
 
 

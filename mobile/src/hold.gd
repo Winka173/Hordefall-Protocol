@@ -37,11 +37,11 @@ const GUN := {
 	"launcher": {"hold": "launcher", "grip": Vector3(0, -0.11, -0.08), "fore": Vector3(0, -0.13, 0.17)},
 	"bazooka": {"hold": "launcher", "grip": Vector3(0, -0.10, 0.03), "fore": Vector3(0, -0.03, 0.27)},
 	"pistols": {"hold": "dual", "grip": Vector3(0, -0.10, -0.03)},
-	"sword": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.43), "fore": Vector3(0, 0.0, -0.31), "blade": true, "scale": 1.15, "stretch": 1.25},
-	"katana": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.50), "fore": Vector3(0, 0.0, -0.37), "blade": true, "scale": 1.1, "stretch": 1.25},
-	"knives": {"hold": "dual", "grip": Vector3(0, 0.0, -0.12), "blade": true, "scale": 1.2, "stretch": 1.3},
-	"axe": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.48), "fore": Vector3(0, 0.0, -0.16), "blade": true},
-	"spear": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.62), "fore": Vector3(0, 0.0, -0.18), "blade": true},
+	"sword": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.43), "fore": Vector3(0, 0.0, -0.31), "blade": true, "guard": "walk_sword", "scale": 1.15, "stretch": 1.25},
+	"katana": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.50), "fore": Vector3(0, 0.0, -0.37), "blade": true, "guard": "walk_sword", "scale": 1.1, "stretch": 1.25},
+	"knives": {"hold": "dual", "grip": Vector3(0, 0.0, -0.12), "blade": true, "guard": "idle", "scale": 1.2, "stretch": 1.3},
+	"axe": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.48), "fore": Vector3(0, 0.0, -0.16), "blade": true, "guard": "walk_sword"},
+	"spear": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.45), "fore": Vector3(0, 0.0, -0.18), "blade": true, "guard": "walk_sword"},
 	"ricochet": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.13), "fore": Vector3(0, -0.03, 0.19)},
 	"sonic": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.30), "fore": Vector3(0, -0.10, 0.02)},
 	"mortar": {"hold": "launcher", "grip": Vector3(0, -0.11, -0.08), "fore": Vector3(0, -0.13, 0.17)},
@@ -81,6 +81,9 @@ var _gun_sv := Vector3.ONE     # size of the model in the hands; z is its length
 var _rest_inv := {}            # hand bone -> the turn that undoes its rest pose
 var _sw_anim: Animation        # the slash clip a cut borrows its upper body from
 var _sw_t := 0.0
+var _sw_mirror := false
+var guard: Animation           # the clip whose arms a blade is carried with (set by Rig.equip)
+var _guard_t := 0.0
 var _sw_len := 0.0
 var _sw := 0.0                 # how far the cut owns the upper body
 var _sw_q := {}                # bone -> rotation easing towards the clip
@@ -110,12 +113,68 @@ func equip(id: String, gun_nodes: Array, gun_scale := 1.0, stretch := 1.0) -> vo
 
 
 ## A cut with a blade: for `dur` seconds the strike of a slash clip owns spine and arms, the legs keep their clip.
-func swing(a: Animation, dur: float) -> void:
+func swing(a: Animation, dur: float, mirror := false) -> void:
 	if a == null:
 		return
+	if mirror != _sw_mirror:
+		_sw_q.clear()
+	_sw_mirror = mirror
 	_sw_anim = a
 	_sw_t = 0.0
 	_sw_len = maxf(0.08, dur)
+
+
+## The pose of a clip with left and right changed over, for the bones of UPPER: {bone name: local rotation}. Each
+## bone takes the turn its partner makes away from rest, seen in a mirror, so it does not matter how the rig's
+## left and right bones are laid out.
+func _mirror_pose(sk: Skeleton3D, a: Animation, tr: Dictionary, ct: float) -> Dictionary:
+	var memo := {}
+	var mm := {}
+	var out := {}
+	for bn: String in UPPER:
+		var bi: int = _b.get(bn, -1)
+		if bi < 0:
+			continue
+		var par := sk.get_bone_parent(bi)
+		var gp: Basis = _gm(sk, a, tr, ct, par, memo, mm) if par >= 0 else Basis()
+		out[bn] = (gp.inverse() * _gm(sk, a, tr, ct, bi, memo, mm)).orthonormalized().get_rotation_quaternion()
+	return out
+
+
+## the basis of a bone in the clip, with the hips at rest
+func _fk(sk: Skeleton3D, a: Animation, tr: Dictionary, ct: float, bi: int, memo: Dictionary) -> Basis:
+	if memo.has(bi):
+		return memo[bi]
+	var nm := sk.get_bone_name(bi)
+	var par := sk.get_bone_parent(bi)
+	var out: Basis
+	if par < 0 or nm == "Hips":
+		out = sk.get_bone_global_rest(bi).basis.orthonormalized()
+	else:
+		var loc: Basis = Basis(a.rotation_track_interpolate(tr[nm], ct)) if tr.has(nm) else sk.get_bone_rest(bi).basis.orthonormalized()
+		out = _fk(sk, a, tr, ct, par, memo) * loc
+	memo[bi] = out
+	return out
+
+
+## the same for the mirrored pose
+func _gm(sk: Skeleton3D, a: Animation, tr: Dictionary, ct: float, bi: int, memo: Dictionary, mm: Dictionary) -> Basis:
+	if mm.has(bi):
+		return mm[bi]
+	var nm := sk.get_bone_name(bi)
+	var out: Basis = sk.get_bone_global_rest(bi).basis.orthonormalized()
+	if sk.get_bone_parent(bi) >= 0 and nm != "Hips":
+		var other := nm
+		if nm.begins_with("Left"):
+			other = "Right" + nm.substr(4)
+		elif nm.begins_with("Right"):
+			other = "Left" + nm.substr(5)
+		var oi := sk.find_bone(other)
+		if oi < 0:
+			oi = bi
+		out = Basis.FLIP_X * (_fk(sk, a, tr, ct, oi, memo) * sk.get_bone_global_rest(oi).basis.orthonormalized().inverse()) * Basis.FLIP_X * out
+	mm[bi] = out
+	return out
 
 
 ## where the strike sits in a slash clip: the moment arm and chest turn fastest
@@ -156,6 +215,16 @@ func _process_modification_with_delta(delta: float) -> void:
 	kick = move_toward(kick, 0.0, delta * 1.4)
 	var g: Dictionary = GUN[gun_id]
 	var st: Dictionary = STANCE[g.hold]
+	var bladed: bool = g.has("blade") and guard != null
+	if bladed and weight > 0.01:
+		# a blade is not aimed like a gun: the arms keep the guard of a sword clip, the legs keep their own clip
+		_guard_t = fmod(_guard_t + delta, guard.length)
+		var gtr: Dictionary = _window(guard)[1]
+		for bn: String in UPPER:
+			var bi: int = _b.get(bn, -1)
+			if bi >= 0 and gtr.has(bn):
+				var gk: float = weight * (0.4 if bn in ["Spine", "Chest", "UpperChest"] else 1.0)
+				sk.set_bone_pose_rotation(bi, sk.get_bone_pose_rotation(bi).slerp(guard.rotation_track_interpolate(gtr[bn], _guard_t), gk))
 	if _sw_anim != null:
 		_sw_t += delta
 		var p := _sw_t / _sw_len
@@ -167,15 +236,16 @@ func _process_modification_with_delta(delta: float) -> void:
 			var win := _window(_sw_anim)
 			var peak: float = win[0]
 			var ct := lerpf(maxf(0.0, peak - minf(0.24, _sw_len * 0.7)), minf(_sw_anim.length, peak + minf(0.30, _sw_len * 0.9)), clampf(p, 0.0, 1.0))
+			var flipped: Dictionary = _mirror_pose(sk, _sw_anim, win[1], ct) if _sw_mirror else {}
 			for bn: String in UPPER:
 				var bi: int = _b.get(bn, -1)
-				if bi < 0 or not win[1].has(bn):
+				if bi < 0 or not (flipped.has(bn) if _sw_mirror else win[1].has(bn)):
 					continue
-				var q: Quaternion = _sw_anim.rotation_track_interpolate(win[1][bn], ct)
+				var q: Quaternion = flipped[bn] if _sw_mirror else _sw_anim.rotation_track_interpolate(win[1][bn], ct)
 				var have: Quaternion = (_sw_q.get(bi, q) as Quaternion).slerp(q, minf(1.0, delta * 26.0))
 				_sw_q[bi] = have
 				sk.set_bone_pose_rotation(bi, sk.get_bone_pose_rotation(bi).slerp(have, _sw * float(UPPER[bn])))
-	var w := weight * (1.0 - _sw)
+	var w := 0.0 if bladed else weight * (1.0 - _sw)
 	# the hands ride on the chest, so breathing and steps of the clip carry through
 	var chest := sk.get_bone_global_pose(_b["UpperChest"]).origin
 	var base := chest - _chest_rest * 1.0
@@ -219,8 +289,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		var held: Transform3D = xf[mini(i, xf.size() - 1)]
 		var hb: Transform3D = sk.get_bone_global_pose(_b["LeftHand"]) if i == 1 else hand
 		var loose := Transform3D(Basis(), hb.origin)
-		if g.has("blade"):
-			# a blade follows the turn of the fist, its handle in the palm
+		if g.has("blade") or _sw > 0.01:
+			# a blade follows the turn of the fist, its handle in the palm; so does a gun while the arms shove
 			var lb: Basis = hb.basis.orthonormalized() * (_rest_inv["LeftHand" if i == 1 else "RightHand"] as Basis)
 			loose = Transform3D(lb, hb.origin - lb * ((g.grip as Vector3) * _gun_sv))
 		var t := loose.interpolate_with(held, w)

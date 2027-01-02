@@ -19,4 +19,9 @@
  {"name":"slash_l","file":"Fighting/0097-Left Slash.glb","strip":true},
  {"name":"thrust","file":"Fighting/0240-Thrust Slash.glb","strip":true},
  {"name":"chop","file":"Fighting/0242-Charged Slash.glb","strip":true},
- {"name":"spin","file":"Fighting/0091-Double Blade Spin.glb","strip":true}]
+ {"name":"walk_sword","file":"WalkAndRun/0687-Walk Backward with Sword-inplace.glb","strip":true},
+ {"name":"walk_spear","file":"WalkAndRun/0672-Spear Walk-inplace.glb","strip":true},
+ {"name":"combo1","file":"Fighting/0199-Weapon Combo.glb","strip":true},
+ {"name":"shove","file":"Fighting/0220-Shield Push Left.glb","strip":true},
+ {"name":"upslash","file":"Fighting/0221-Charged Upward Slash.glb","strip":true},
+ {"name":"reap","file":"Fighting/0099-Reaping Swing.glb","strip":true}]

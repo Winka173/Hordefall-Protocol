@@ -235,6 +235,10 @@ var hunt_lost := 0
 var hunt_wait := 0.0
 var fork_nodes: Array = []
 var drag := Vector2.ZERO
+var lunge_t := 0.0                # a blade's step onto its target
+var lunge_cd := 0.0
+var lunge_dir := Vector2.ZERO
+var storm_a := 0.0                # the turn of the body in the Blade Storm
 var auto := false                 # test pilot plays by itself
 var auto_cards := false           # a scripted walk for the camera takes the first card, so the film never waits
 
@@ -467,12 +471,12 @@ func _make_hero() -> void:
 		hero.inst("edge", Color(Kit.TIER[mini(int(st.rank), 3)], 0.65))    # a breakthrough shows in the outline
 	for id: String in G.s.guns:
 		guns.append(_gun(id))
-	if hdef.has("sword") and guns.size() > 1:
-		# the second slot is the blade: it keeps the element and the level of the gun that was picked for it
-		var bl: Dictionary = D.gun(G.blade())
-		guns[1].def = bl
-		guns[1].ammo = bl.mag
-		hdef.spd *= float(bl.get("light", 1.0))
+	if hdef.has("sword"):
+		# the swordsman holds no gun: each slot is a blade, with the element and the level of the gun picked for that slot
+		for i in guns.size():
+			var bl: Dictionary = D.gun(G.blade(i))
+			guns[i].def = bl
+			guns[i].ammo = bl.mag
 	if hdef.has("guard"):
 		shield_node = shield_model()
 		hero.add_child(shield_node)
@@ -708,6 +712,11 @@ func _swap_skill(from: GunRt) -> void:
 					taunt_t = 4.0
 		"bash":
 			var fw := Vector2(sin(hface), cos(hface))
+			hero.swing("shove", 0.45)
+			if shield_node:
+				var tw := create_tween()
+				tw.tween_property(shield_node, "position:z", 1.05, 0.09)
+				tw.tween_property(shield_node, "position:z", 0.5, 0.3)
 			fx.ring(p3 + d3(fw) * 1.4, 2.4, Color(0.8, 0.9, 1.0), 0.3)
 			fx.sparks(p3 + Vector3(0, 1.1, 0) + d3(fw) * 0.8, d3(fw), 8, 1.2, Color(1.0, 0.9, 0.6), 14.0)
 			fx.shake = maxf(fx.shake, 0.4)
@@ -726,7 +735,10 @@ func _swap_skill(from: GunRt) -> void:
 			dash_t = 0.3
 			invuln = maxf(invuln, 0.45)
 			Sfx.play("dash", -4.0, 1.2)
-			hero.play("roll", 0.05, 2.4, true)
+			hero.play("run", 0.05, 2.4, true)
+			hero.swing("slash_l", 0.36)
+			var sa := atan2(dash_dir.x, dash_dir.y)
+			fx.slash(p3 + Vector3(0, 1.1, 0) + d3(dash_dir) * 2.5, sa - 1.4, sa + 1.4, 4.4, 2.6, el_col(gun().el).lerp(Color(1, 1, 1), 0.3), 0.36, 0.15)
 			var far := hpos + dash_dir * 6.5
 			fx.bolt(p3 + Vector3(0, 1.1, 0), v3(far) + Vector3(0, 1.1, 0), Color(1, 1, 1), 0.22, 0.25, 0.0)
 			fx.bolt(p3 + Vector3(0, 1.1, 0), v3(far) + Vector3(0, 1.1, 0), el_col(from.el), 0.4, 0.3, 0.0)
@@ -1083,6 +1095,7 @@ func heal(amount: float) -> void:
 func hurt_hero(amount: float, from: Vector2) -> void:
 	if invuln > 0.0 or dead or over or amount <= 0.0 or opt.get("mode", "") == "range":
 		return
+	amount *= float(hdef.get("tough", 1.0))      # a class that fights at arm's length is built for it
 	if hdef.has("guard"):
 		# the shield: what comes from the front loses half; with the wall up it is stopped outright
 		var fw := Vector2(sin(hface), cos(hface))
@@ -1229,7 +1242,7 @@ func _hero(dt: float) -> void:
 	var mv := drag
 	if auto:
 		mv = _pilot()
-	var speed: float = hdef.spd * (1.25 if ult_t > 0.0 and hdef.id == "ghost" else 1.0) * (1.15 if quick else 1.0) * (0.6 if chill_t > 0.0 else 1.0)
+	var speed: float = hdef.spd * float(g.def.get("light", 1.0)) * (1.25 if ult_t > 0.0 and hdef.id == "ghost" else 1.0) * (1.15 if quick else 1.0) * (0.6 if chill_t > 0.0 else 1.0)
 	chill_t = maxf(0.0, chill_t - dt)
 	if dash_t > 0.0:
 		dash_t -= dt
@@ -1242,6 +1255,9 @@ func _hero(dt: float) -> void:
 			if foot_t <= 0.0:
 				foot_t = 1.9
 				Sfx.play("step", -17.0, 1.0, 0.1)
+	if lunge_t > 0.0:
+		lunge_t -= dt
+		hpos += lunge_dir * 15.0 * dt
 	if pull_t > 0.0 and boss and boss.state != 3:
 		pull_t -= dt
 		hpos += (boss.pos - hpos).normalized() * 3.4 * dt     # dragged in: walk against it
@@ -1274,9 +1290,21 @@ func _hero(dt: float) -> void:
 				best = dz
 				var tz: Vector2 = z.pos - hpos
 				want = atan2(tz.x, tz.y)
+	# a blade closes the last steps by itself: a short lunge onto the target, unless the stick pulls away from it
+	lunge_cd -= dt
+	if target and g.def.kind == "melee" and dash_t <= 0.0 and lunge_t <= 0.0 and lunge_cd <= 0.0:
+		var tod := target.pos - hpos
+		var gap: float = tod.length() - target.r - float(g.def.range) * 0.75
+		if gap > 0.4 and (auto or mv.length() < 0.12 or mv.normalized().dot(tod.normalized()) > -0.2):
+			lunge_dir = tod.normalized()
+			lunge_t = minf(0.3, gap / 15.0)
+			lunge_cd = 0.8
+			invuln = maxf(invuln, lunge_t)
+			fx.puff(Fx.K.SMOKE, v3(hpos) + Vector3(0, 0.3, 0), Vector3.ZERO, 0.5, 1.2, 0.3, Color(0.8, 0.75, 0.65, 0.35), 0.0)
 	hface = lerp_angle(hface, want, 1.0 - exp(-16.0 * dt))
 	hero.position = v3(hpos)
-	hero.rotation.y = hface
+	storm_a = storm_a + dt * 16.0 if ult_t > 0.0 and hdef.id == "blade" else 0.0
+	hero.rotation.y = hface + storm_a
 	if dash_t <= 0.0:
 		if moving:
 			var rel := wrapf(atan2(mv.x, mv.y) - hface, -PI, PI)
@@ -1291,7 +1319,8 @@ func _hero(dt: float) -> void:
 	_aim_guns(g)
 	# fire
 	fire_t -= dt
-	if target and g.ammo > 0 and dash_t <= 0.0 and absf(wrapf(want - hface, -PI, PI)) < 0.5:
+	if target and g.ammo > 0 and dash_t <= 0.0 and absf(wrapf(want - hface, -PI, PI)) < 0.5 \
+			and (g.def.kind != "melee" or target.pos.distance_to(hpos) - target.r < float(g.def.range) + 0.4):
 		var rate: float = g.def.rate * (1.0 + g.ramp) * (1.35 if ult_t > 0.0 and hdef.id == "striker" else 1.0) * (2.0 if quick else 1.0) * c_rate * (1.3 if g.mut == 0 else 1.0) * (0.7 if still_t > 2.5 else 1.0)
 		if g.def.has("ramp"):
 			g.ramp = minf(g.def.ramp, g.ramp + dt * 0.9)
@@ -1317,9 +1346,8 @@ func _skills(dt: float) -> void:
 			var sr := 4.6 if ub == 2 else 3.4
 			fx.ring(v3(hpos), sr, el_col(gun().el), 0.22)
 			var a0 := time * 9.0
-			for k in 4:
-				var a := a0 + k * TAU / 4.0
-				fx.bolt(v3(hpos) + Vector3(0, 1.1, 0), v3(hpos + Vector2(cos(a), sin(a)) * sr) + Vector3(0, 1.1, 0), Color(1, 1, 1), 0.14, 0.12, 0.0)
+			fx.slash(v3(hpos) + Vector3(0, 1.1, 0), a0, a0 + TAU * 0.8, sr, sr * 0.5, el_col(gun().el).lerp(Color(1, 1, 1), 0.3), 0.3, 0.1)
+			fx.slash(v3(hpos) + Vector3(0, 1.1, 0), a0, a0 + TAU * 0.8, sr + 0.1, sr * 0.16, Color(1, 1, 1), 0.24, 0.1)
 			for z in zeds:
 				if z.state != 3 and not z.ally and z.pos.distance_to(hpos) - z.r < sr:
 					hurt(z, 22.0 * hpower, gun().el, (z.pos - hpos).normalized(), true)
@@ -1401,7 +1429,7 @@ func muzzle(g: GunRt, i := 0) -> Vector3:
 func _pick_target(g: GunRt) -> Zed:
 	var best: Zed = null
 	var bs := 1e9
-	var rng2: float = g.def.range + 0.5
+	var rng2: float = g.def.range + 0.5 + (4.5 if g.def.kind == "melee" else 0.0)      # a blade sees as far as it can lunge
 	# the stick also aims: infected that stand the way it points are shot first; with none there, or with
 	# the stick at rest, the old rule picks as before
 	var aim := drag.normalized() if not auto and drag.length() > 0.35 else Vector2.ZERO
@@ -1717,19 +1745,22 @@ func _fire(g: GunRt) -> void:
 				hurt(z, dmg * (float(d.get("focus", 1.0)) if z == first else 1.0), g.el, to, false)
 				if d.has("stun") and not z.boss:
 					z.stun = maxf(z.stun, float(d.stun))
+				if z.state == 3 and hdef.has("leech") and not dead:
+					hp = minf(max_hp, hp + max_hp * float(hdef.leech))      # the blade class lives off its kills
 			_hit_barrels(hpos + md * 1.4, 1.5, dmg, g.el)
 			var side := 1.0 if alt % 2 == 0 else -1.0
 			var mc := v3(hpos) + Vector3(0, 1.15, 0)
-			var msw: float = deg_to_rad(d.spread) * 0.5
-			var mwide: float = 0.1 + 0.0018 * float(d.dmg)
-			var mprev := mc + dir.rotated(Vector3.UP, -side * msw) * mreach * 0.9
+			var msw: float = maxf(deg_to_rad(d.spread), 1.75) * 0.5      # the trail is drawn wide, also for a narrow blade
+			var mmid := atan2(dir.x, dir.z)
+			var mcol := col.lerp(Color(1, 1, 1), 0.12)
 			if d.has("thrust"):
-				# a thrust: one straight streak to the end of the reach
-				fx.bolt(mc + dir * 0.6, mc + dir * mreach, col.lerp(Color(1, 1, 1), 0.6), mwide * 1.3, 0.13, 0.0)
-			for k in (0 if d.has("thrust") else 6):
-				var mp := mc + dir.rotated(Vector3.UP, -side * msw + side * 2.0 * msw * (k + 1) / 6.0) * mreach * 0.9
-				fx.bolt(mprev, mp, col.lerp(Color(1, 1, 1), 0.6), mwide, 0.13, 0.0)
-				mprev = mp
+				# a thrust: one broad streak to the end of the reach
+				fx.bolt(mc + dir * 0.5, mc + dir * (mreach + 0.4), mcol, 0.42, 0.2, 0.0)
+				fx.bolt(mc + dir * 0.5, mc + dir * (mreach + 0.4), Color(1, 1, 1), 0.14, 0.16, 0.0)
+			else:
+				# the cut: a wide crescent in the colour of the element, a white edge on it
+				fx.slash(mc, mmid - side * msw, mmid + side * msw, mreach + 0.25, mreach * 0.62, mcol, 0.28, side * 0.2)
+				fx.slash(mc, mmid - side * msw, mmid + side * msw, mreach + 0.3, mreach * 0.2, Color(1, 1, 1), 0.2, side * 0.2)
 			fx.shake = maxf(fx.shake, 0.03 + 0.0015 * float(d.dmg))
 			var swings: Array = d.get("swings", ["slash_r", "slash_l"])
 			hero.swing(swings[alt % swings.size()], minf(0.5, 0.95 / float(d.rate)))
@@ -2491,7 +2522,7 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 			_pickup("blueprint", z.pos)
 		if rng.randf() < (0.14 if boss else 0.02) * c_med and _on_ground("medkit") < 2 and hp < max_hp:
 			_pickup("medkit", z.pos)
-		if rng.randf() < 0.006 and temp_gun == null and _on_ground("gun") < 1 and stage.mission != "alpha":
+		if rng.randf() < 0.006 and temp_gun == null and _on_ground("gun") < 1 and stage.mission != "alpha" and not hdef.has("sword"):      # the blade class takes up no gun
 			_pickup("gun", z.pos)
 	if z.boss:
 		stats.core += 1 if z.def.get("alpha", false) else 0

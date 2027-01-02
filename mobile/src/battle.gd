@@ -3654,7 +3654,7 @@ func _zed_status(z: Zed, dt: float) -> void:
 		fx.puff(Fx.K.BLOB, v3(z.pos) + Vector3(rng.randf_range(-0.3, 0.3), 1.3, rng.randf_range(-0.3, 0.3)), Vector3(0, 0.5, 0), 0.16, 0.08, 0.5, Color(0.6, 0.95, 0.15, 0.9), 0.4, false, 5.0)
 	# look
 	z.flash = maxf(0.0, z.flash - dt)
-	z.rig.inst("flash", Color(1, 1, 1, float(z.def.get("flash", 0.2 if z.boss else 0.5)) if z.flash > 0.0 else 0.0))
+	z.rig.inst("flash", Color(1, 1, 1, float(z.def.get("flash", 0.08 if z.boss else 0.5)) if z.flash > 0.0 else 0.0))
 	z.rig.inst("frost", 1.0 if z.freeze > 0.0 else (0.45 if z.mark == D.ICE else 0.0))
 	var sc := Color(0, 0, 0, 0)
 	if z.mark >= 0 and z.mark != D.ICE:
@@ -5180,11 +5180,17 @@ func finish(win: bool) -> void:
 		_won = true
 		hud.leave()
 		_clear_field()
+		for i in (16 if fx.low else 34):      # gold falls round him
+			var a := randf() * TAU
+			fx.puff(Fx.K.SHARD, v3(hpos) + Vector3(0, 0.6, 0), Vector3(cos(a) * randf_range(1.0, 4.5), randf_range(6.0, 11.0), sin(a) * randf_range(1.0, 4.5)), 0.16, 0.12, randf_range(1.4, 2.6), [Kit.GOLD, Kit.AMBER, Color(1, 0.95, 0.75)][i % 3], 0.2, false, 9.0, 0.6, NAN, randf_range(-9, 9))
 		_slow = maxf(_slow, 0.35)
 		fx.wave(v3(hpos), 5.0, Kit.GOLD, 0.9)
 		buzz(180, 0.8)
 		if not dead:
 			hero.hold.want = 0.0
+			create_tween().tween_method(func(a: float):
+				hface = a
+				hero.rotation.y = a, wrapf(hface, -PI, PI), 0.35, 0.5).set_trans(Tween.TRANS_SINE)      # round to the camera
 			hero.play("victory", 0.2, 1.0, true)
 	else:
 		G.s.stats.lost[str(n)] = int(G.s.stats.lost.get(str(n), 0)) + 1
@@ -5329,9 +5335,8 @@ func _camera(k: float) -> void:
 			f.x = clampf((hpos.x + boss.pos.x) * 0.5, hpos.x - 2.2, hpos.x + 2.2) * kx
 	if _won:      # the hero stands large in the upper half, the result comes up below
 		f.x = hpos.x
-		f.z = v3(hpos).z + 1.9
-		far = 0.6
-		k *= 0.5
+		f.z = v3(hpos).z + 1.1
+		far = 0.46
 	_cam_focus = _cam_focus.lerp(f, k)
 	_zoom = lerpf(_zoom, far, minf(1.0, k * 0.5))
 	var dist := view * _zoom / (2.0 * tan(deg_to_rad(cam.fov * 0.5)))

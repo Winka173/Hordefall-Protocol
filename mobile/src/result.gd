@@ -15,7 +15,7 @@ func _ready() -> void:
 	var over_fight: bool = get_parent() is Battle
 	dim.create_tween().tween_property(dim, "color:a", 0.12 if over_fight else 0.82, 0.4)
 	if over_fight:      # the hero stays in sight between the title and the spoils
-		for e in [[0.0, 0.22, true], [0.44, 1.0, false]]:
+		for e in [[0.0, 0.22, true], [0.46, 1.0, false]]:
 			var g := TextureRect.new()
 			var gt := GradientTexture2D.new()
 			var gr := Gradient.new()
@@ -37,13 +37,14 @@ func _ready() -> void:
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	if over_fight:
-		c.anchor_top = 0.46
+		c.anchor_top = 0.5
+		c.offset_bottom = -40.0
 	add_child(c)
 	var head := Kit.vbox(4)
 	head.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	head.offset_top = 70.0
 	var v := Kit.vbox(22)
-	v.custom_minimum_size = Vector2(940, 0)
+	v.custom_minimum_size = Vector2(960, 0)
 	c.add_child(v)
 	var win: bool = res.win
 	var mode: String = res.get("mode", "")
@@ -72,10 +73,10 @@ func _ready() -> void:
 	for i in 3:
 		var sv := Kit.vbox(0)
 		sv.custom_minimum_size = Vector2(250, 0)
-		var g := Glyph.make("star", 0, 150, Kit.GOLD if why[i][0] else Color(1, 1, 1, 0.14), false)
+		var g := Glyph.make("star", 0, 190 if over_fight else 150, Kit.GOLD if why[i][0] else Color(1, 1, 1, 0.14), false)
 		g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		sv.add_child(g)
-		sv.add_child(Kit.label(why[i][1], 28, Kit.TEXT if why[i][0] else Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
+		sv.add_child(Kit.label(why[i][1], 34, Kit.TEXT if why[i][0] else Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
 		stars.add_child(sv)
 		if why[i][0]:
 			g.modulate.a = 0.0
@@ -103,8 +104,8 @@ func _ready() -> void:
 			tw.tween_method(func(x: float): lab.text = "+" + str(int(x)), 0.0, float(e[1]), 0.7)
 	pv.add_child(row)
 	if not win and mode != "endless":
-		pv.add_child(Kit.label(T.t("Thua vẫn giữ bản vẽ, lõi và một nửa phế liệu.", "A loss still keeps blueprints, cores and half the scrap."), 28, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
-	pv.add_child(Kit.label(T.t("Hạ %d   ·   %d phản ứng   ·   đổi súng %d lần (%d lần đúng lúc)   ·   %d giây", "%d kills   ·   %d reactions   ·   %d swaps (%d well timed)   ·   %d s") % [res.kills, res.reacts, res.swaps, res.good_swaps, int(res.time)], 26, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
+		pv.add_child(Kit.label(T.t("Thua vẫn giữ bản vẽ, lõi và một nửa phế liệu.", "A loss still keeps blueprints, cores and half the scrap."), 30, Kit.DIM, "body", HORIZONTAL_ALIGNMENT_CENTER))
+	pv.add_child(Kit.label(T.t("Hạ %d   ·   %d phản ứng   ·   đổi súng %d lần (%d lần đúng lúc)   ·   %d giây", "%d kills   ·   %d reactions   ·   %d swaps (%d well timed)   ·   %d s") % [res.kills, res.reacts, res.swaps, res.good_swaps, int(res.time)], 29, Kit.TEXT, "body", HORIZONTAL_ALIGNMENT_CENTER))
 	var extra: Array = []
 	for id: String in res.get("cards", []):
 		extra.append(T.d(D.card(id)))

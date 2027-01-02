@@ -116,11 +116,11 @@ func _battle(k: String) -> void:
 	b.done.connect(func(res): won[k] = res)
 	vp.add_child(b)
 	Engine.time_scale = 4.0
-	while b.time < float(q[3]) - 1.2 and not won.has(k):
+	while b.time < float(q[3]) - 1.2 and not won.has(k) and not (k == "end" and b.over):
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
 	if k == "end":
-		await _wait(0.35)
+		await _wait(0.9)
 		await _snap("end")
 		while not won.has(k):
 			await get_tree().process_frame

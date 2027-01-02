@@ -3,6 +3,7 @@
   blender -b -P pack.py -- manifest.json [name ...]
 
 manifest.json: {"src": "F:/HordefallAssets/cache/cloud3d", "out": ".../mobile/art", "items": {name: {...}}}
+tris = face count to reduce a static model to (Tripo models); file may be an absolute path.
 item: kind "char" (rigged, kept as is), "prop" (static, bottom centre at the origin), "gun" (barrel along +Z,
 origin at the centre); size = height of a char or prop in metres, length of a gun; tex = texture edge in pixels;
 yaw = extra turn in degrees; file = name of the source GLB inside src (searched in all folders).
@@ -62,6 +63,17 @@ for name, it in man["items"].items():
         ob = bpy.context.view_layer.objects.active
         ob.parent = None
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if it.get("tris"):
+            # a Tripo model comes with hundreds of thousands of faces: weld it and bring it down to the count asked for
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.mesh.remove_doubles(threshold=0.0001)
+            bpy.ops.object.mode_set(mode="OBJECT")
+            now = sum(len(q.vertices) - 2 for q in ob.data.polygons)
+            if now > it["tris"]:
+                md = ob.modifiers.new("dec", "DECIMATE")
+                md.ratio = it["tris"] / now
+                bpy.ops.object.modifier_apply(modifier="dec")
         yaw = it.get("yaw", 0) + (90 if kind == "gun" else 0)   # Meshy puts the muzzle at -X; the game wants it at glTF +Z
         ob.rotation_mode = "XYZ"   # glTF objects come in quaternion mode, where an euler is ignored
         ob.rotation_euler = (0, 0, math.radians(yaw))

@@ -73,9 +73,30 @@ const HEROES := [
 	{"id": "firefighter", "vi": "Lính Cứu Hỏa", "en": "Firefighter", "col": Color("d9b380"), "swap": "foam", "unlock": 50,
 		"hp": 165, "spd": 4.8, "ult": "Vòi Rồng", "ult_en": "Water Cannon",
 		"swap_vi": "Phun bọt: dập vũng của địch, làm chậm zombie", "swap_en": "Foam: puts out enemy pools and slows the infected", "h": 1.9},
+	# six who do not fight alone, or not with two guns (2027-01-02)
+	{"id": "shield", "vi": "Lính Khiên", "en": "Shield Trooper", "col": Color("5a7fd0"), "swap": "bash", "unlock": 18,
+		"hp": 170, "spd": 4.7, "ult": "Tường Khiên", "ult_en": "Shield Wall", "guard": 0.5,
+		"swap_vi": "Húc khiên: hất lùi và làm choáng phía trước. Khiên giảm nửa sát thương từ phía trước", "swap_en": "Shield bash: throws back and stuns what is in front. The shield halves damage from the front", "h": 1.82},
+	{"id": "blade", "vi": "Kiếm Sĩ", "en": "Swordsman", "col": Color("e05a5a"), "swap": "slash", "unlock": 28,
+		"hp": 115, "spd": 5.8, "ult": "Bão Kiếm", "ult_en": "Blade Storm", "sword": true,
+		"swap_vi": "Lướt chém xuyên qua cả hàng. Ô súng thứ hai luôn là thanh kiếm", "swap_en": "A dash that cuts through the line. The second slot is always the blade", "h": 1.8},
+	{"id": "handler", "vi": "Huấn Luyện Thú", "en": "Handler", "col": Color("4f8fe0"), "swap": "sic", "unlock": 35,
+		"hp": 105, "spd": 5.6, "ult": "Bầy Chó Săn", "ult_en": "The Pack",
+		"swap_vi": "Chó lao vào con mạnh nhất, cắn giữ nó 2 giây", "swap_en": "The dog goes for the strongest one and holds it for 2 seconds", "h": 1.7},
+	{"id": "droner", "vi": "Điều Khiển Drone", "en": "Drone Operator", "col": Color("ff8a3a"), "swap": "drones", "unlock": 55,
+		"hp": 95, "spd": 5.5, "ult": "Bầy Drone Cảm Tử", "ult_en": "Kamikaze Swarm",
+		"swap_vi": "Hai drone bắn bằng hệ của súng đang cất; đổi súng thì chúng bắn dồn 4 giây", "swap_en": "Two drones fire the stowed gun's element; a swap makes them fire fast for 4 seconds", "h": 1.68},
+	{"id": "captain", "vi": "Đội Trưởng", "en": "Captain", "col": Color("7fae5a"), "swap": "volley", "unlock": 65,
+		"hp": 125, "spd": 5.1, "ult": "Tiếp Viện", "ult_en": "Reinforcements",
+		"swap_vi": "Ba lính đi theo; đổi súng thì cả đội xả một loạt bằng hệ vừa cất", "swap_en": "Three riflemen follow; a swap has the squad fire a volley of the stowed element", "h": 1.8},
+	{"id": "mechanic", "vi": "Thợ Máy", "en": "Mechanic", "col": Color("f2c230"), "swap": "slam", "unlock": 75,
+		"hp": 135, "spd": 4.9, "ult": "Quá Tải", "ult_en": "Overdrive",
+		"swap_vi": "Robot chắn đòn đi cùng; đổi súng thì nó nện đất bằng hệ vừa cất và kéo địch về phía nó", "swap_en": "A robot takes the hits; on a swap it slams the ground with the stowed element and draws them in", "h": 1.78},
 ]
 
-# kind: bullet, shell (pellets), arc (lobbed, bursts), stream (cone), beam (chain lightning), arrow (returns), rail (a line through everything)
+# kind: bullet, shell (pellets), arc (lobbed, bursts), stream (cone), beam (chain lightning), arrow (returns), rail (a line through everything),
+# rocket (straight, bursts), laser (steady ray), pulse (a cone at once), orb (flies, then drags everything in).
+# The guns that clear a crowd in one shot pay for it with a long reload: fire them, then swap.
 const GUNS := [
 	{"id": "smg", "vi": "Tiểu Liên Đôi", "en": "Twin SMGs", "role_vi": "Bắn nhanh, phủ hệ lên nhiều con", "role_en": "Fast, spreads an element wide",
 		"unlock": 0, "innate": -1, "kind": "bullet", "dmg": 6.0, "rate": 13.0, "mag": 56, "reload": 1.5, "range": 10.5, "spread": 7.0, "speed": 40.0, "pellets": 1, "dual": true, "len": 0.62, "knock": 0.2},
@@ -84,9 +105,9 @@ const GUNS := [
 	{"id": "rifle", "vi": "Súng Trường", "en": "Rifle", "role_vi": "Đều tay, đa dụng", "role_en": "Steady all-rounder",
 		"unlock": 3, "innate": -1, "kind": "bullet", "dmg": 15.0, "rate": 6.5, "mag": 30, "reload": 1.7, "range": 13.0, "spread": 2.5, "speed": 48.0, "pellets": 1, "dual": false, "len": 1.05, "knock": 0.5},
 	{"id": "launcher", "vi": "Súng Phóng Lựu", "en": "Grenade Launcher", "role_vi": "Nổ bầy, bắn vòng qua vật cản", "role_en": "Bursts packs, lobs over cover",
-		"unlock": 8, "innate": -1, "kind": "arc", "dmg": 55.0, "rate": 1.15, "mag": 6, "reload": 2.4, "range": 12.0, "spread": 0.0, "speed": 17.0, "pellets": 1, "dual": false, "len": 0.9, "knock": 2.0, "radius": 2.6},
+		"unlock": 8, "innate": -1, "kind": "arc", "dmg": 55.0, "rate": 1.15, "mag": 6, "reload": 3.8, "range": 12.0, "spread": 0.0, "speed": 17.0, "pellets": 1, "dual": false, "len": 0.9, "knock": 2.0, "radius": 2.6},
 	{"id": "bazooka", "vi": "Bazooka", "en": "Bazooka", "role_vi": "Một quả rocket, một vụ nổ lớn; bắn sập tường nhà", "role_en": "One rocket, one big blast; brings walls down",
-		"unlock": 35, "innate": -1, "kind": "rocket", "dmg": 150.0, "rate": 0.6, "mag": 2, "reload": 2.6, "range": 16.0, "spread": 0.0, "speed": 21.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 6.0, "radius": 4.4},
+		"unlock": 35, "innate": -1, "kind": "rocket", "dmg": 150.0, "rate": 0.6, "mag": 2, "reload": 6.0, "range": 16.0, "spread": 0.0, "speed": 21.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 6.0, "radius": 4.4},
 	{"id": "flamethrower", "vi": "Súng Phun Lửa", "en": "Flamethrower", "role_vi": "Quét vạt, hệ lửa có sẵn", "role_en": "Sweeps a cone, built-in fire",
 		"unlock": 15, "innate": 0, "kind": "stream", "dmg": 4.2, "rate": 18.0, "mag": 110, "reload": 2.2, "range": 6.5, "spread": 24.0, "speed": 16.0, "pellets": 1, "dual": false, "len": 1.0, "knock": 0.0},
 	{"id": "sniper", "vi": "Súng Bắn Xa", "en": "Long Rifle", "role_vi": "Xuyên hàng, trị trùm", "role_en": "Pierces lines, kills bosses",
@@ -106,7 +127,25 @@ const GUNS := [
 	{"id": "sawgun", "vi": "Súng Cưa Đĩa", "en": "Saw Launcher", "role_vi": "Lưỡi cưa nảy giữa hai mép đường, càng nảy càng mạnh", "role_en": "Blades bounce between the kerbs and hit harder each time",
 		"unlock": 50, "innate": -1, "kind": "bullet", "dmg": 34.0, "rate": 1.5, "mag": 8, "reload": 2.1, "range": 26.0, "spread": 0.0, "speed": 19.0, "pellets": 1, "dual": false, "len": 1.0, "knock": 0.6, "pierce": 6, "saw": true},
 	{"id": "railgun", "vi": "Pháo Ray", "en": "Railgun", "role_vi": "Tích điện khi không bắn, một phát xuyên cả làn", "role_en": "Charges while it is not firing; one shot goes through the whole lane",
-		"unlock": 75, "innate": -1, "kind": "rail", "dmg": 52.0, "rate": 0.7, "mag": 6, "reload": 2.4, "range": 22.0, "spread": 0.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.45, "knock": 1.0, "charge": 4.0},
+		"unlock": 75, "innate": -1, "kind": "rail", "dmg": 52.0, "rate": 0.7, "mag": 6, "reload": 3.4, "range": 22.0, "spread": 0.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.45, "knock": 1.0, "charge": 4.0},
+	{"id": "pistols", "vi": "Súng Lục Đôi", "en": "Twin Pistols", "role_vi": "Hai tay bắn hai mục tiêu cùng lúc", "role_en": "Two hands, two targets at once",
+		"unlock": 5, "innate": -1, "kind": "bullet", "dmg": 14.0, "rate": 7.0, "mag": 24, "reload": 1.3, "range": 11.0, "spread": 3.0, "speed": 46.0, "pellets": 1, "dual": true, "len": 0.62, "knock": 0.4, "two": true},
+	{"id": "ricochet", "vi": "Súng Đạn Nảy", "en": "Ricochet Gun", "role_vi": "Viên đạn nảy từ con này sang con khác, càng nảy càng đau", "role_en": "The round skips from body to body and hits harder each time",
+		"unlock": 18, "innate": -1, "kind": "bullet", "dmg": 24.0, "rate": 3.2, "mag": 14, "reload": 1.9, "range": 13.0, "spread": 1.0, "speed": 38.0, "pellets": 1, "dual": false, "len": 1.05, "knock": 0.5, "rico": 4},
+	{"id": "sonic", "vi": "Súng Sóng Âm", "en": "Sonic Cannon", "role_vi": "Sóng ép hình nón, hất lùi cả bầy, xuyên qua tường", "role_en": "A cone of pressure that throws the pack back, through walls",
+		"unlock": 22, "innate": -1, "kind": "pulse", "dmg": 36.0, "rate": 1.2, "mag": 6, "reload": 2.6, "range": 7.5, "spread": 55.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 0.95, "knock": 5.0},
+	{"id": "mortar", "vi": "Súng Cối", "en": "Mortar", "role_vi": "Một quả bắn vòng rất xa, nổ lớn, nạp lâu", "role_en": "One shell lobbed very far, a big blast, a long reload",
+		"unlock": 32, "innate": -1, "kind": "arc", "dmg": 170.0, "rate": 0.5, "mag": 1, "reload": 5.0, "range": 20.0, "spread": 0.0, "speed": 9.5, "pellets": 1, "dual": false, "len": 0.9, "knock": 4.0, "radius": 3.9, "high": 8.0},
+	{"id": "cluster", "vi": "Súng Đạn Chùm", "en": "Cluster Launcher", "role_vi": "Quả đạn vỡ thành sáu quả con rải quanh", "role_en": "The shell breaks into six bomblets that scatter",
+		"unlock": 42, "innate": -1, "kind": "rocket", "dmg": 70.0, "rate": 0.7, "mag": 2, "reload": 5.5, "range": 14.0, "spread": 0.0, "speed": 19.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 3.0, "radius": 2.6, "cluster": 6},
+	{"id": "laser", "vi": "Súng Laser", "en": "Laser", "role_vi": "Tia liên tục, càng giữ trên một con càng đau", "role_en": "A steady ray that bites harder the longer it stays on one body",
+		"unlock": 48, "innate": -1, "kind": "laser", "dmg": 5.0, "rate": 15.0, "mag": 120, "reload": 2.6, "range": 12.5, "spread": 0.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 0.95, "knock": 0.0, "heat": 2.0},
+	{"id": "rocketpod", "vi": "Dàn Rocket", "en": "Rocket Pod", "role_vi": "Xả một loạt tám quả rocket nhỏ, nạp rất lâu", "role_en": "A salvo of eight small rockets, a very long reload",
+		"unlock": 58, "innate": -1, "kind": "rocket", "dmg": 46.0, "rate": 7.0, "mag": 8, "reload": 7.0, "range": 15.0, "spread": 10.0, "speed": 24.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 2.0, "radius": 2.2},
+	{"id": "blackhole", "vi": "Súng Hố Đen", "en": "Singularity Gun", "role_vi": "Hút cả bầy về một điểm rồi nổ sập, nạp rất lâu", "role_en": "Drags the pack to one point, then caves in; a very long reload",
+		"unlock": 68, "innate": -1, "kind": "orb", "dmg": 120.0, "rate": 0.5, "mag": 1, "reload": 9.0, "range": 12.0, "spread": 0.0, "speed": 10.0, "pellets": 1, "dual": false, "len": 1.0, "knock": 0.0, "radius": 6.0, "hold": 2.6},
+	{"id": "hellfire", "vi": "Tên Lửa Hủy Diệt", "en": "Hellfire Missile", "role_vi": "Một quả tên lửa san phẳng cả khu, nạp lâu nhất", "role_en": "One missile that levels the block; the longest reload of all",
+		"unlock": 78, "innate": -1, "kind": "rocket", "dmg": 420.0, "rate": 0.4, "mag": 1, "reload": 11.0, "range": 18.0, "spread": 0.0, "speed": 15.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 9.0, "radius": 7.0},
 ]
 
 # anim: walk clip, speed of the clip at scale 1 (m/s the feet cover), lib
@@ -207,7 +246,14 @@ func hero(id: String) -> Dictionary:
 	return HEROES[0]
 
 
+## The swordsman's second slot. Not in GUNS: nobody else carries it and it is not bought or levelled on its own.
+const SWORD := {"id": "sword", "vi": "Kiếm Phế Liệu", "en": "Scrap Blade", "role_vi": "Chém vạt trước mặt", "role_en": "Cuts what is in front",
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 34.0, "rate": 2.6, "mag": 999, "reload": 0.1, "range": 2.7, "spread": 150.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.0, "knock": 2.0}
+
+
 func gun(id: String) -> Dictionary:
+	if id == "sword":
+		return SWORD
 	for g in GUNS:
 		if g.id == id:
 			return g
@@ -309,6 +355,12 @@ const ULT_BRANCH := {
 	"chemist": [["Phản ứng mạnh hơn 50% khi chiêu chạy", "Reactions 50% stronger while it runs"], ["Mỗi lần đổi súng ném hai bình", "Every swap throws two flasks"]],
 	"pilot": [["Trực thăng bay thêm một lượt", "The helicopter makes a second pass"], ["Bom để lại lửa cháy 4 giây", "The bombs leave fire for 4 seconds"]],
 	"courier": [["Chiêu kéo dài thêm 3 giây", "It lasts 3 seconds longer"], ["3 giây đầu không thể bị thương", "No damage for the first 3 seconds"]],
+	"shield": [["Đỡ được mọi phía", "Blocks from every side"], ["Kẻ đánh vào khiên bị phản đòn", "What strikes the shield is struck back"]],
+	"blade": [["Mỗi nhát trong bão hồi máu", "Every cut of the storm heals"], ["Vòng chém rộng hơn", "A wider storm"]],
+	"handler": [["Thêm 3 con chó", "Three more dogs"], ["Chó cắn thì hồi máu cho chủ", "Bites heal the handler"]],
+	"droner": [["Thêm 4 drone cảm tử", "Four more kamikaze drones"], ["Thêm 2 drone bắn trong lúc chiêu chạy", "Two more gun drones while it runs"]],
+	"captain": [["Tiếp viện ở lại 20 giây", "Reinforcements stay 20 seconds"], ["Cả đội bắn mạnh hơn 50% khi chiêu chạy", "The squad hits 50% harder while it runs"]],
+	"mechanic": [["Hết quá tải robot phát nổ rồi dựng lại", "When it ends the robot blows up, then is rebuilt"], ["Chủ nhận ít hơn 40% sát thương khi chiêu chạy", "The mechanic takes 40% less while it runs"]],
 	"firefighter": [["Vòi rồng hồi 25% máu", "The cannon heals 25%"], ["Địch bị đẩy đóng băng 2 giây", "What it pushes freezes for 2 seconds"]],
 }
 

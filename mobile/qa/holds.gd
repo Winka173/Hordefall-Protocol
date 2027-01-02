@@ -23,7 +23,7 @@ func _ready() -> void:
 	arena.setup(0, 30.0, 3)
 	arena.set_root.visible = false
 	var i := 0
-	for g in D.GUNS:
+	for g in D.GUNS + [D.SWORD]:
 		if not only.is_empty() and not only.has(g.id):
 			continue
 		var r := Rig.make("hero_" + hero, "hero")
@@ -32,6 +32,8 @@ func _ready() -> void:
 		add_child(r)
 		r.play("idle")
 		r.equip(g.id, D.hero(hero).h)
+		if D.hero(hero).has("guard"):
+			r.add_child(Battle.shield_model())
 		var lb := Label3D.new()
 		lb.text = g.id
 		lb.pixel_size = 0.004

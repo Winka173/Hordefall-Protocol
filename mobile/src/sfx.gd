@@ -6,7 +6,8 @@ extends Node
 const MAP := {
 	"shot_smg": "gun_smg", "shot_shotgun": "gun_shotgun", "shot_rifle": "gun_rifle", "shot_launcher": "gun_launcher",
 	"shot_flamethrower": "flame", "shot_sniper": "gun_sniper", "shot_tesla": "gun_energy", "shot_cryo": "gun_cryo",
-	"shot_minigun": "gun_heavy", "shot_bow": "gun_bow", "shot_nailgun": "gun_nail", "shot_sawgun": "gun_saw", "shot_railgun": "gun_rail", "shot_acid": "gun_acid", "shot_bazooka": "gun_launcher", "swap": "swap", "zed_die": "zed_die",
+	"shot_minigun": "gun_heavy", "shot_bow": "gun_bow", "shot_nailgun": "gun_nail", "shot_sawgun": "gun_saw", "shot_railgun": "gun_rail", "shot_acid": "gun_acid", "shot_bazooka": "gun_launcher", "shot_pistols": "gun_smg", "shot_sword": "dash", "shot_ricochet": "gun_rifle", "shot_sonic": "gun_energy", "shot_mortar": "gun_launcher",
+	"shot_cluster": "gun_launcher", "shot_laser": "gun_energy", "shot_rocketpod": "gun_launcher", "shot_blackhole": "gun_rail", "shot_hellfire": "gun_launcher", "swap": "swap", "zed_die": "zed_die",
 	"react_overload": "zap", "react_steam": "fire_ignite", "react_chemical": "acid_sizzle", "react_shatter": "ice_shatter",
 	"react_liveacid": "acid_sizzle", "react_brittle": "ice_freeze", "ult": "ult", "coin": "coin", "heli": "rotor",
 	"alpha_roar": "alpha_roar", "interrupt": "crit", "star": "star", "ui_tap": "ui_tap", "levelup": "level_up",

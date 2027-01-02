@@ -162,6 +162,8 @@ func hero_model(id: String) -> String:
 	var st: Dictionary = s.heroes[id]
 	if int(st.get("skin", 0)) == 1 and st.get("skin_own", false) and ResourceLoader.exists("res://art/chars/hero_%s_s1.glb" % id):
 		return "hero_%s_s1" % id
+	if not ResourceLoader.exists("res://art/chars/hero_%s.glb" % id):
+		return "hero_striker"      # a hero whose model is not in yet borrows one
 	return "hero_" + id
 
 

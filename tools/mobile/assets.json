@@ -841,6 +841,135 @@
    "tex": 512,
    "size": 3.4,
    "by": "length"
+  },
+  "gun_sword": {
+   "kind": "gun",
+   "file": "gun_sword_meshy_image.glb",
+   "tex": 512,
+   "size": 1.0
+  },
+  "gun_hellfire": {
+   "kind": "gun",
+   "file": "gun_hellfire_meshy_image.glb",
+   "tex": 512,
+   "size": 1.4
+  },
+  "gun_mortar": {
+   "kind": "gun",
+   "file": "F:/HordefallAssets/cache/tripo_gen/gun_mortar/gun_mortar.glb",
+   "tex": 512,
+   "size": 0.9,
+   "tris": 6000,
+   "yaw": 90
+  },
+  "gun_pistols": {
+   "kind": "gun",
+   "file": "F:/HordefallAssets/cache/tripo_gen/gun_pistols/gun_pistols.glb",
+   "tex": 512,
+   "size": 0.5,
+   "tris": 6000,
+   "yaw": 90
+  },
+  "gun_ricochet": {
+   "kind": "gun",
+   "file": "F:/HordefallAssets/cache/tripo_gen/gun_ricochet/gun_ricochet.glb",
+   "tex": 512,
+   "size": 1.05,
+   "tris": 6000,
+   "yaw": 90
+  },
+  "gun_sonic": {
+   "kind": "gun",
+   "file": "F:/HordefallAssets/cache/tripo_gen/gun_sonic/gun_sonic.glb",
+   "tex": 512,
+   "size": 0.95,
+   "tris": 6000,
+   "yaw": 90
+  },
+  "gun_cluster": {
+   "kind": "gun",
+   "file": "F:/HordefallAssets/cache/tripo_gen/gun_cluster/gun_cluster.glb",
+   "tex": 512,
+   "size": 1.1,
+   "tris": 6000,
+   "yaw": 90
+  },
+  "gun_laser": {
+   "kind": "gun",
+   "file": "F:/HordefallAssets/cache/tripo_gen/gun_laser/gun_laser.glb",
+   "tex": 512,
+   "size": 1.15,
+   "tris": 6000,
+   "yaw": 90
+  },
+  "gun_rocketpod": {
+   "kind": "gun",
+   "file": "F:/HordefallAssets/cache/tripo_gen/gun_rocketpod/gun_rocketpod.glb",
+   "tex": 512,
+   "size": 1.0,
+   "tris": 6000,
+   "yaw": 90
+  },
+  "gun_blackhole": {
+   "kind": "gun",
+   "file": "F:/HordefallAssets/cache/tripo_gen/gun_blackhole/gun_blackhole.glb",
+   "tex": 512,
+   "size": 1.05,
+   "tris": 6000,
+   "yaw": 90
+  },
+  "hero_droner": {
+   "kind": "char",
+   "file": "hero_droner_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_captain": {
+   "kind": "char",
+   "file": "hero_captain_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_mechanic": {
+   "kind": "char",
+   "file": "hero_mechanic_rig_meshy_rig.glb",
+   "tex": 1024
+  },
+  "hero_shield": {
+   "kind": "char",
+   "file": "F:/HordefallAssets/cache/conv/hero_shield_rig.glb",
+   "tex": 1024
+  },
+  "ally_dog": {
+   "kind": "prop",
+   "dir": "chars",
+   "file": "F:/HordefallAssets/cache/tripo_gen/ally_dog/ally_dog.glb",
+   "tex": 1024,
+   "size": 0.9,
+   "tris": 9000,
+   "yaw": -180
+  },
+  "hero_handler": {
+   "kind": "char",
+   "file": "F:/HordefallAssets/cache/conv/hero_handler_rig.glb",
+   "tex": 1024
+  },
+  "hero_blade": {
+   "kind": "char",
+   "file": "F:/HordefallAssets/cache/conv/hero_blade_rig.glb",
+   "tex": 1024
+  },
+  "ally_robot": {
+   "kind": "char",
+   "file": "F:/HordefallAssets/cache/conv/ally_robot_rig.glb",
+   "tex": 1024
+  },
+  "ally_drone": {
+   "kind": "prop",
+   "dir": "chars",
+   "file": "F:/HordefallAssets/cache/tripo_gen/ally_drone/ally_drone.glb",
+   "tex": 512,
+   "size": 0.95,
+   "by": "width",
+   "tris": 5000
   }
  }
 }

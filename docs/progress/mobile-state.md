@@ -141,6 +141,7 @@ Duyệt: súng Laser, Cối, Hố Đen, Đạn Chùm, Đạn Nảy, Sóng Âm, S
 - Quy tắc model (2027-01-02): không dùng Fable; agent phức tạp Opus, đơn giản Sonnet.
 - 2027-01-02 (khuya), MỞ KHO CHUNG, thay cho "chỉ cận chiến" ở trên: "giờ class nào cũng cầm cận chiến được, và class cận chiến cũng cầm súng được". 5 lưỡi nằm trong `D.GUNS` (mở ải 2/10/16/38/52), có cấp/bậc/hệ/dạng riêng; đã bỏ `s.blades`, `G.blade*`, `heroes._blades`, cờ `"sword"`. Dạng trên lưỡi: `battle._cut_form`. Cầm lưỡi: giảm 40% đòn, hồi 1,2% mỗi mạng (Kiếm Sĩ 50%, 2%; `tough`/`leech` ở hero), trùm/tinh anh hồi theo giây, địch khựng 0,22 giây. `_pick_target`: lưỡi chọn con gần nhất trong tầm; con áp sát dưới 1 m không bị coi là khuất (cả súng). QA: `--guns=katana,rifle --forms=a,b`; đặt `--hero` TRƯỚC `--lv` (nếu không tướng ở cấp 1).
 - Kiểm tra trên `58ae106`: `checks.sh` 0 lỗi script, 80 ải trên map cũ thắng 77 (thua 10, 25, 80; bot cầm súng); ác mộng thắng, trùm tuần thua, vô tận tới đợt 12. Cả 18 tướng cầm lưỡi: 0 lỗi script.
+- 2027-01-02, âm thanh riêng cho 10 súng (pistols, ricochet, sonic, mortar, cluster, laser, rocketpod, bazooka, blackhole, hellfire), 5 lưỡi (`blade_*`) và tiếng trúng (`cut_hit`, `cut_heavy`): 42 tệp trong `mobile/sfx/f`, trộn từ bản thu CC0 bằng `F:\HordefallAssets\audio_src\make_arms.py` (nguồn từng tiếng: `manifest_arms.json`; không dùng gói `rumble-fx` vì chưa rõ giấy phép). `Sfx` có bộ chặn đỉnh trên bus Master. Phim nghe: `qa/armsound.gd`, `F:\HordefallAssets\video\am_thanh_vu_khi.mp4`. Chưa ai nghe.
 
 ## Chưa làm, chưa kiểm
 

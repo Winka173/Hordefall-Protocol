@@ -6,8 +6,9 @@ extends Node
 const MAP := {
 	"shot_smg": "gun_smg", "shot_shotgun": "gun_shotgun", "shot_rifle": "gun_rifle", "shot_launcher": "gun_launcher",
 	"shot_flamethrower": "flame", "shot_sniper": "gun_sniper", "shot_tesla": "gun_energy", "shot_cryo": "gun_cryo",
-	"shot_minigun": "gun_heavy", "shot_bow": "gun_bow", "shot_nailgun": "gun_nail", "shot_sawgun": "gun_saw", "shot_railgun": "gun_rail", "shot_acid": "gun_acid", "shot_bazooka": "gun_launcher", "shot_pistols": "gun_smg", "shot_sword": "dash", "shot_ricochet": "gun_rifle", "shot_sonic": "gun_energy", "shot_mortar": "gun_launcher",
-	"shot_cluster": "gun_launcher", "shot_laser": "gun_energy", "shot_rocketpod": "gun_launcher", "shot_blackhole": "gun_rail", "shot_hellfire": "gun_launcher", "swap": "swap", "zed_die": "zed_die",
+	"shot_minigun": "gun_heavy", "shot_bow": "gun_bow", "shot_nailgun": "gun_nail", "shot_sawgun": "gun_saw", "shot_railgun": "gun_rail", "shot_acid": "gun_acid", "shot_bazooka": "gun_bazooka", "shot_pistols": "gun_pistols", "shot_ricochet": "gun_ricochet", "shot_sonic": "gun_sonic", "shot_mortar": "gun_mortar",
+	"shot_cluster": "gun_cluster", "shot_laser": "gun_laser", "shot_rocketpod": "gun_rocketpod", "shot_blackhole": "gun_blackhole", "shot_hellfire": "gun_hellfire",
+	"shot_sword": "blade_sword", "shot_katana": "blade_katana", "shot_knives": "blade_knives", "shot_axe": "blade_axe", "shot_spear": "blade_spear", "swap": "swap", "zed_die": "zed_die",
 	"react_overload": "zap", "react_steam": "fire_ignite", "react_chemical": "acid_sizzle", "react_shatter": "ice_shatter",
 	"react_liveacid": "acid_sizzle", "react_brittle": "ice_freeze", "ult": "ult", "coin": "coin", "heli": "rotor",
 	"alpha_roar": "alpha_roar", "interrupt": "crit", "star": "star", "ui_tap": "ui_tap", "levelup": "level_up",
@@ -35,6 +36,10 @@ var _amb: AudioStreamPlayer
 
 
 func _ready() -> void:
+	# many blasts at once add up past full scale: hold the sum under it instead of letting it crackle
+	var lim := AudioEffectHardLimiter.new()
+	lim.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, lim)
 	for i in 16:
 		var p := AudioStreamPlayer.new()
 		add_child(p)

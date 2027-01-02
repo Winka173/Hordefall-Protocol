@@ -1619,7 +1619,7 @@ func _fire(g: GunRt) -> void:
 			fx.sparks(m - dir * 1.0, -dir, 6, 0.5, Color(1.0, 0.75, 0.35), 14.0)
 			fx.light(m, Color(1.0, 0.8, 0.5), 4.0 * size, 0.14, 10.0)
 			fx.shake = maxf(fx.shake, 0.3 * size)
-			Sfx.play("shot_" + d.id, -1.0 if size >= 0.8 else -4.0, clampf(1.25 - size * 0.45, 0.6, 1.2))
+			Sfx.play("shot_" + d.id, -1.0 if size >= 0.8 else -4.0)
 		"arc":
 			var s := Shot.new()
 			s.kind = "arc"
@@ -1645,7 +1645,7 @@ func _fire(g: GunRt) -> void:
 					fx.puff(Fx.K.SMOKE, m, Vector3(randf_range(-1.0, 1.0), randf_range(2.0, 5.0), randf_range(-1.0, 1.0)), 0.4, 1.6, 0.7, Color(0.78, 0.76, 0.7, 0.4), 0.0, false, 0.0, 2.5)
 				fx.light(m, Color(1.0, 0.8, 0.5), 3.5, 0.12, 8.0)
 				fx.shake = maxf(fx.shake, 0.3)
-			Sfx.play("shot_" + d.id, -3.0 if not d.has("high") else -1.0, 1.0 if not d.has("high") else 0.7)
+			Sfx.play("shot_" + d.id, -3.0 if not d.has("high") else -1.0)
 		"stream":
 			var reach: float = d.range * (1.25 if g.form == 2 else 1.0)
 			var cone: float = deg_to_rad(d.spread * (1.5 if g.form == 1 else 1.0))
@@ -1768,7 +1768,9 @@ func _fire(g: GunRt) -> void:
 			fx.shake = maxf(fx.shake, 0.03 + 0.0015 * float(d.dmg))
 			var swings: Array = d.get("swings", ["slash_r", "slash_l"])
 			hero.swing(swings[alt % swings.size()], minf(0.5, 0.95 / float(d.rate)))
-			Sfx.play("shot_sword", -5.0 - 0.6 * float(d.rate), randf_range(0.9, 1.25) * (0.75 + 0.15 * float(d.rate)), 0.08)
+			Sfx.play("shot_" + d.id, -5.0, randf_range(0.94, 1.08), 0.08)
+			if first:
+				Sfx.play("cut_heavy" if float(d.dmg) > 90.0 else "cut_hit", -6.0 if float(d.rate) < 5.0 else -9.0, randf_range(0.92, 1.1), 0.1)
 		"laser":
 			# one steady ray: it bites harder the longer it stays on the same body
 			if g.lock != target:
@@ -1791,7 +1793,7 @@ func _fire(g: GunRt) -> void:
 				_hit_barrels(target.pos, 0.8, dmg * hk, g.el)
 			elif target.move != "wall":
 				hurt(target, dmg * hk, g.el, Vector2(dir.x, dir.z), false, 0.25)
-			Sfx.play("shot_laser", -10.0, 0.9 + g.heat * 0.5, 0.2)
+			Sfx.play("shot_laser", -4.0, 0.9 + g.heat * 0.5, 0.2)
 		"pulse":
 			# a wall of pressure: everything in the cone is hit at once and thrown back, boards or no boards
 			var preach: float = d.range
@@ -1815,7 +1817,7 @@ func _fire(g: GunRt) -> void:
 			fx.muzzle(m, dir, col, 1.6)
 			fx.light(m, col, 3.0, 0.12, 8.0)
 			fx.shake = maxf(fx.shake, 0.3)
-			Sfx.play("shot_sonic", -2.0, 0.6)
+			Sfx.play("shot_sonic", -3.0)
 		"orb":
 			# a dark ball that flies to where the target stood, hangs there and drags the pack in
 			var s := Shot.new()
@@ -1834,7 +1836,7 @@ func _fire(g: GunRt) -> void:
 			fx.muzzle(m, dir, s.col, 1.8)
 			fx.light(m, s.col, 3.0, 0.14, 8.0)
 			fx.shake = maxf(fx.shake, 0.25)
-			Sfx.play("shot_blackhole", -2.0, 0.55)
+			Sfx.play("shot_blackhole", -2.0)
 		"beam":
 			var chain: int = d.chain + (2 if g.form == 0 else 0)
 			var from := m

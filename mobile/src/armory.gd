@@ -5,6 +5,19 @@ const TIER_COST := [5, 15, 40]
 const TIER_LV := [10, 25, 45]
 const TIER_CAP := [15, 30, 45, 60]
 const FORM_VI := ["Đạn nảy sang con kế bên, hai lần", "Hệ lan sang các con đứng quanh", "Xuyên thêm hai con", "Trúng là nổ một vùng nhỏ", "Trúng là tách làm hai"]
+## what a form does on the guns that throw no plain bullets, by kind: [Vietnamese, English]
+const KIND_FORM := {
+	"rocket": [["Nổ xong nảy sang con kế bên, nổ thêm một lần nửa sức", "Hệ lan ra gần gấp đôi vùng nổ", "Nổ nhỏ ở con đầu rồi bay tiếp, nổ lớn ở con sau", "Vùng nổ rộng hơn 30%", "Nổ thêm ba chỗ quanh đó"],
+		["Hops on and goes off once more at half strength", "The element reaches almost twice as far as the blast", "A small blast on the first body, the big one further on", "A blast 30% wider", "Three more blasts around it"]],
+	"arc": [["Nổ xong nảy sang con kế bên, nổ thêm một lần nửa sức", "Hệ lan ra gần gấp đôi vùng nổ", "Cắm xuống đất và nổ lần hai, nửa sức", "Vùng nổ rộng hơn 30%", "Nổ thêm ba chỗ quanh đó"],
+		["Hops on and goes off once more at half strength", "The element reaches almost twice as far as the blast", "Digs in and goes off again at half strength", "A blast 30% wider", "Three more blasts around it"]],
+	"laser": [["Tia dội sang hai con kế bên", "Hệ lan sang các con đứng quanh", "Tia xuyên hết tầm, trúng cả hàng", "Cứ một lúc lại nổ nhỏ ở mục tiêu", "Thêm hai tia nhỏ vào hai con khác"],
+		["The ray leaps to two more bodies", "The element jumps to bodies around", "The ray runs on to the end of its reach", "Every moment a small burst on the target", "Two thinner rays on two others"]],
+	"pulse": [["Dội lại lần hai, nửa sức", "Nón rộng hơn 50%", "Xa hơn 25%", "Nổ thêm ở con gần nhất", "Đẩy cả sau lưng, nửa sức"],
+		["An echo follows at half strength", "A cone 50% wider", "Reaches 25% further", "Bursts on the nearest body", "Pushes behind your back too, half as hard"]],
+	"orb": [["Xong thì bay sang bầy kế tiếp, nửa sức", "Hệ lan ra ngoài vùng hút", "Hút lâu hơn 40%", "Cú nổ cuối mạnh hơn 50%", "Tách thành hai hố nhỏ hơn hai bên"],
+		["Moves on to the next pack at half strength", "The element reaches past the pull", "Holds on 40% longer", "Lets go 50% harder", "Two lesser ones, to either side"]],
+}
 const CUT_VI := ["Nhát chém nhảy sang hai con kế bên", "Hệ lan sang các con đứng quanh", "Vạt chém dài hơn 25%", "Con gần nhất trúng là nổ một vùng nhỏ", "Chém thêm một vạt sau lưng, nửa sát thương"]
 const CUT_EN := ["The cut leaps to two more bodies", "The element jumps to bodies around", "A cut 25% longer", "Bursts in a small area on the nearest body", "A second cut behind your back, half damage"]
 const FORM_EN := ["Rounds hop to the next body, twice", "The element jumps to bodies around", "Goes through two more", "Bursts in a small area on hit", "Splits in two on hit"]
@@ -134,7 +147,7 @@ func _fill() -> void:
 			fr.add_child(b)
 		sv.add_child(fr)
 		if view.form >= 0:
-			sv.add_child(Kit.label("%s: %s" % [shell.form_name(view.form), ((CUT_VI if T.lang == "vi" else CUT_EN) if g.kind == "melee" else (FORM_VI if T.lang == "vi" else FORM_EN))[view.form]], 26, Kit.TEXT, "body"))
+			sv.add_child(Kit.label("%s: %s" % [shell.form_name(view.form), (KIND_FORM[g.kind][0 if T.lang == "vi" else 1] if KIND_FORM.has(g.kind) else (CUT_VI if T.lang == "vi" else CUT_EN) if g.kind == "melee" else (FORM_VI if T.lang == "vi" else FORM_EN))[view.form]], 26, Kit.TEXT, "body"))
 		# upgrades and the pair
 		var act := Kit.hbox(12)
 		var cap: int = TIER_CAP[st.tier]

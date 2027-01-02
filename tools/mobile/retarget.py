@@ -23,6 +23,11 @@ MIXAMO = {"Spine": "Spine", "Chest": "Spine1", "UpperChest": "Spine2", "Neck": "
           "LowerArm": "ForeArm", "UpperLeg": "UpLeg", "LowerLeg": "Leg", "Toes": "ToeBase"}
 
 
+# Universal Animation Library (Quaternius, CC0): one file with many clips, so a clip entry names its "action"
+UAL = {"Hips": "hips", "Spine": "spine.001", "Chest": "spine.002", "UpperChest": "spine.003", "Neck": "neck", "Head": "head", "Shoulder": "shoulder",
+       "UpperArm": "upper_arm", "LowerArm": "forearm", "Hand": "hand", "UpperLeg": "thigh", "LowerLeg": "shin", "Foot": "foot", "Toes": "toe"}
+
+
 def source_map(names):
     """target bone -> bone of this clip's skeleton, or None. The library holds three naming schemes."""
     names = set(names)
@@ -32,6 +37,8 @@ def source_map(names):
         core = tb[len(side):]
         if "Spine02" in names:
             cand = side + CLASSIC.get(core, core)
+        elif "DEF-hips" in names:
+            cand = "DEF-" + UAL[core] + (".L" if side == "Left" else ".R" if side == "Right" else "")
         elif any(n.startswith("mixamorig:") for n in names):
             cand = "mixamorig:" + side + MIXAMO.get(core, core)
         else:
@@ -74,7 +81,14 @@ def bake(clip):
     for o in new:
         if o.type == "MESH":
             bpy.data.objects.remove(o)
-    act = next(a for a in bpy.data.actions if a not in acts_before)
+    act = next(a for a in bpy.data.actions if a not in acts_before and (not clip.get("action") or a.name.split(".")[0] == clip["action"]))
+    if clip.get("action"):
+        src.animation_data_create()
+        for t in list(src.animation_data.nla_tracks):
+            src.animation_data.nla_tracks.remove(t)
+        src.animation_data.action = act
+        if getattr(act, "slots", None):
+            src.animation_data.action_slot = act.slots[0]
     f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
     if clip.get("frames"):
         f0, f1 = f0 + clip["frames"][0], min(f1, f0 + clip["frames"][1])

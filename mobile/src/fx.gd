@@ -197,8 +197,9 @@ func tracer(a: Vector3, b: Vector3, col: Color, w := 0.09) -> void:
 
 ## The wide crescent a blade leaves: round `c`, from angle a0 to a1 (0 looks along +z, growing towards +x), outer
 ## radius r, band width w. It sweeps out in the first third of its life, then hangs and fades. tilt lifts one end.
-func slash(c: Vector3, a0: float, a1: float, r: float, w: float, col: Color, life := 0.26, tilt := 0.0) -> void:
-	_slashes.append({"c": c, "a0": a0, "a1": a1, "r": r, "w": w, "col": col, "life": life, "t": 0.0, "tilt": tilt})
+func slash(c: Vector3, a0: float, a1: float, r: float, w: float, col: Color, life := 0.26, tilt := 0.0, with: Node3D = null) -> void:
+	# `with`: the one who cuts; the trail stays round them while they move
+	_slashes.append({"with": with, "off": c - with.position if with else Vector3.ZERO, "c": c, "a0": a0, "a1": a1, "r": r, "w": w, "col": col, "life": life, "t": 0.0, "tilt": tilt})
 
 
 func _slash_draw(s: Dictionary) -> void:
@@ -209,7 +210,7 @@ func _slash_draw(s: Dictionary) -> void:
 	var a0: float = s.a0
 	var span: float = (float(s.a1) - a0) * head
 	var n := clampi(int(absf(span) / 0.13), 6, 44)
-	var c: Vector3 = s.c
+	var c: Vector3 = (s.with as Node3D).position + (s.off as Vector3) if is_instance_valid(s.with) else s.c
 	var r: float = s.r
 	var pin := Vector3.ZERO
 	var pout := Vector3.ZERO

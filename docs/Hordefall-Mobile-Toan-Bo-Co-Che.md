@@ -84,12 +84,14 @@ Mỗi súng gắn một hệ và một dạng (súng có hệ sẵn thì không 
 | Kiểu súng | Dạng có tác dụng |
 |---|---|
 | Đạn thường, đạn ghém, tên | Cả 5 |
-| Lựu, cối | Chỉ Tách (thêm 3 vụ nổ phụ, 40%) |
+| Lựu, cối, rocket | Cả 5: Nảy (nảy sang con kế, nổ thêm 50%), Lan (hệ lan 1,8 lần vùng nổ), Xuyên (rocket: nổ nhỏ 50% ở con đầu rồi bay tiếp; lựu, cối: nổ lần hai 50%), Nổ (vùng rộng +30%), Tách (thêm 3 vụ nổ phụ, 40%) |
+| Laser | Cả 5: Nảy (dội sang 2 con, 55% rồi 30%), Lan (hệ lan 2,2 m), Xuyên (xuyên hết tầm, 70%), Nổ (cứ 7 nhịp một vụ nổ nhỏ), Tách (thêm 2 tia, 40%) |
+| Sóng âm | Cả 5: Nảy (dội lại sau 0,3 giây, 50%), Lan (nón +50%), Xuyên (tầm +25%), Nổ (nổ ở con gần nhất, 50%), Tách (đẩy cả sau lưng, 50%) |
+| Hố đen | Cả 5: Nảy (bay sang bầy kế, 50%), Lan (hệ lan 1,5 lần vùng hút), Xuyên (hút lâu +40%), Nổ (cú nổ cuối +50%), Tách (hai hố nhỏ, mỗi hố 60%) |
 | Dòng phun | Xuyên (tầm +25%), Lan (góc +50%) |
 | Súng Điện | Nảy (nhảy thêm 2 con), Nổ |
 | Pháo Ray | Chỉ Nổ |
 | Cận chiến | Cả 5: Nảy (nhảy sang 2 con, 60% rồi 36%), Lan (hệ lan trong 2 m), Xuyên (vạt chém dài +25%), Nổ (vùng 1,5 m ở con gần nhất, 50%), Tách (thêm một vạt sau lưng, 50%) |
-| Rocket, laser, sóng âm, hố đen | Không dạng nào |
 
 ### Tên kết hợp hệ x dạng (hiện ở màn súng)
 
@@ -197,7 +199,7 @@ Khi đang cầm lưỡi trên tay (cầm súng thì không có):
 | 16 (diệt đủ số) | 107 | 125 | 121 | 114 |
 | 17 | 54 | 71 | 91 | 78 |
 
-Hoạt ảnh: tay giữ thế thủ cầm kiếm, chân chạy theo clip di chuyển; mỗi nhát thân trên diễn đoạn ra đòn của một clip trong kho `F:\RigLibrary`. Vệt chém là lưỡi liềm rộng màu theo hệ, viền trắng; giáo là vệt thẳng to.
+Hoạt ảnh: đứng và chạy theo clip cầm kiếm (`Sword_Idle`, `Jog` của Universal Animation Library); mỗi nhát là trọn cú chém của một clip trong kho `F:\RigLibrary`, gồm cả cú xoay hông, cả chân khi đứng yên. Cạnh sắc luôn đi trước. Sát thương tính lúc lưỡi đi qua trước mặt: 0,05 giây (song dao), 0,09 (kiếm, katana, giáo), 0,17 (rìu). Giáo cầm hai tay, đâm thẳng. Vệt chém là lưỡi liềm rộng màu theo hệ, viền trắng; giáo là vệt thẳng to.
 
 ## 6. Tướng (18 người)
 

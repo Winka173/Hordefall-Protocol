@@ -6,7 +6,7 @@ extends Node3D
 const CHAR := preload("res://shaders/char.gdshader")
 const OUTLINE := preload("res://shaders/outline.gdshader")
 const LOOPS := ["idle", "relax", "run", "runshoot", "walkshoot", "backshoot", "walk", "stagger", "unsteady",
-	"limp", "heavy", "charge", "alert"]
+	"limp", "heavy", "charge", "alert", "sword_idle", "jog", "walk_sword"]
 
 static var _mat := {}
 static var _lib := {}
@@ -160,13 +160,16 @@ func equip(gun_id: String, hero_height := 1.8) -> void:
 		skel.add_child(n)
 		gun_nodes.append(n)
 	hold.equip(gun_id, gun_nodes, float(Hold.GUN[gun_id].get("scale", 1.0)), float(Hold.GUN[gun_id].get("stretch", 1.0)))
-	var gname := String(Hold.GUN[gun_id].get("guard", ""))
-	hold.guard = ap.get_animation(gname) if gname != "" and ap and ap.has_animation(gname) else null
 
 
-## a cut with the blade in hand: spine and arms follow the strike of a slash clip, the legs keep their own clip
-func swing(clip: String, dur: float) -> void:
-	var mirror := clip.ends_with("~")      # "slash_r~": the same cut with the other hand
-	clip = clip.trim_suffix("~")
-	if hold and ap and ap.has_animation(clip):
-		hold.swing(ap.get_animation(clip), dur, mirror)
+## a cut from Hold.CUTS ("s1~" = the same one with the other hand); the edge passes ahead after `wind` seconds
+func swing(cut: String, wind: float, dur: float) -> void:
+	var mirror := cut.ends_with("~")
+	var e: Array = Hold.CUTS.get(cut.trim_suffix("~"), [])
+	if hold and ap and not e.is_empty() and ap.has_animation(e[0]):
+		hold.swing(ap.get_animation(e[0]), e, wind, dur, mirror)
+
+
+## the weapon in hand is a blade carried by the clips themselves
+func bladed() -> bool:
+	return hold != null and Hold.GUN.get(hold.gun_id, {}).has("blade")

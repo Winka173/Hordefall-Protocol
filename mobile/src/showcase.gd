@@ -74,6 +74,8 @@ func show_hero(id: String, gun := "") -> void:
 	if gun != "":
 		rig.equip(gun, D.hero(id).h)
 		rig.hold.low = 1.0 if Hold.GUN[gun].hold in ["rifle", "sniper", "launcher"] else 0.35
+		if rig.bladed():
+			rig.play("idle" if D.gun(gun).dual else "sword_idle", 0.0)
 	rig.scale = Vector3.ONE * 0.01
 	create_tween().tween_property(rig, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

@@ -253,15 +253,15 @@ func hero(id: String) -> Dictionary:
 
 ## The blades. They sit in GUNS: opened by stage, bought early, levelled and fitted like any gun, for every hero.
 const SWORD := {"id": "sword", "vi": "Kiếm Phế Liệu", "en": "Scrap Blade", "role_vi": "Chém vạt rộng trước mặt", "role_en": "Wide cut in front",
-	"unlock": 2, "innate": -1, "kind": "melee", "dmg": 38.0, "rate": 2.6, "mag": 999, "reload": 0.1, "range": 2.7, "spread": 150.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.44, "knock": 2.0, "swings": ["slash_r", "slash_l", "combo1"]}
+	"unlock": 2, "innate": -1, "kind": "melee", "dmg": 38.0, "rate": 2.6, "mag": 999, "reload": 0.1, "range": 2.7, "spread": 150.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.44, "knock": 2.0, "wind": 0.09, "swings": ["s1", "s2", "s3"]}
 const KATANA := {"id": "katana", "vi": "Katana", "en": "Katana", "role_vi": "Chém hẹp, xa, con gần nhất ăn đòn nặng", "role_en": "Narrow long cut, the nearest takes it hard",
-	"unlock": 10, "innate": -1, "kind": "melee", "dmg": 63.0, "rate": 1.9, "mag": 999, "reload": 0.1, "range": 3.3, "spread": 75.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.58, "knock": 1.0, "focus": 1.7, "swings": ["chop", "upslash", "slash_r"]}
+	"unlock": 10, "innate": -1, "kind": "melee", "dmg": 63.0, "rate": 1.9, "mag": 999, "reload": 0.1, "range": 3.3, "spread": 75.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.58, "knock": 1.0, "focus": 1.7, "wind": 0.09, "swings": ["draw", "up", "back"]}
 const KNIVES := {"id": "knives", "vi": "Song Dao", "en": "Twin Knives", "role_vi": "Đâm rất nhanh, tầm ngắn, chạy nhanh hơn", "role_en": "Very fast stabs, short reach, faster feet",
-	"unlock": 16, "innate": -1, "kind": "melee", "dmg": 17.0, "rate": 6.5, "mag": 999, "reload": 0.1, "range": 2.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": true, "len": 0.66, "knock": 0.3, "light": 1.1, "swings": ["slash_r", "slash_r~", "thrust", "thrust~"]}
+	"unlock": 16, "innate": -1, "kind": "melee", "dmg": 17.0, "rate": 6.5, "mag": 999, "reload": 0.1, "range": 2.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": true, "len": 0.66, "knock": 0.3, "light": 1.1, "wind": 0.05, "swings": ["down", "down~", "up", "up~"]}
 const AXE := {"id": "axe", "vi": "Rìu Cứu Hỏa", "en": "Fire Axe", "role_vi": "Bổ chậm, rất nặng, hất văng và làm choáng", "role_en": "Slow heavy chop, throws them back and stuns",
-	"unlock": 38, "innate": -1, "kind": "melee", "dmg": 112.0, "rate": 1.15, "mag": 999, "reload": 0.1, "range": 3.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 4.5, "stun": 0.6, "swings": ["chop", "reap"]}
+	"unlock": 38, "innate": -1, "kind": "melee", "dmg": 112.0, "rate": 1.15, "mag": 999, "reload": 0.1, "range": 3.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 4.5, "stun": 0.6, "wind": 0.17, "swings": ["fell", "reap1", "drop"]}
 const SPEAR := {"id": "spear", "vi": "Giáo Phế Liệu", "en": "Scrap Spear", "role_vi": "Đâm thẳng, rất xa, xuyên cả hàng", "role_en": "Straight thrust, very long, through the whole line",
-	"unlock": 52, "innate": -1, "kind": "melee", "dmg": 64.0, "rate": 2.3, "mag": 999, "reload": 0.1, "range": 4.8, "spread": 42.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 2.1, "knock": 1.2, "thrust": true, "swings": ["thrust"]}
+	"unlock": 52, "innate": -1, "kind": "melee", "dmg": 64.0, "rate": 2.3, "mag": 999, "reload": 0.1, "range": 4.8, "spread": 42.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 2.1, "knock": 1.2, "thrust": true, "wind": 0.09, "swings": []}
 const BLADES := [SWORD, KATANA, KNIVES, AXE, SPEAR]
 
 

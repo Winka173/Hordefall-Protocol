@@ -36,7 +36,7 @@ func _ready() -> void:
 		r.play("idle")
 		r.equip(g.id, D.hero(hero).h)
 		if swing != "":
-			r.swing(swing, 2.0)
+			r.swing(swing, 0.4, 2.0)
 		if D.hero(hero).has("guard"):
 			r.add_child(Battle.shield_model())
 		var lb := Label3D.new()

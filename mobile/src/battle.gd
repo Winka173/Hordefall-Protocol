@@ -238,6 +238,9 @@ var drag := Vector2.ZERO
 var lunge_t := 0.0                # a blade's step onto its target
 var lunge_cd := 0.0
 var lunge_dir := Vector2.ZERO
+var cuts_due: Array = []          # cuts whose edge has not landed yet
+var cut_i := 0
+var cut_name := "s1"
 var storm_a := 0.0                # the turn of the body in the Blade Storm
 var auto := false                 # test pilot plays by itself
 var auto_cards := false           # a scripted walk for the camera takes the first card, so the film never waits
@@ -707,7 +710,7 @@ func _swap_skill(from: GunRt) -> void:
 					taunt_t = 4.0
 		"bash":
 			var fw := Vector2(sin(hface), cos(hface))
-			hero.swing("shove", 0.45)
+			hero.swing("shove", 0.1, 0.5)
 			if shield_node:
 				var tw := create_tween()
 				tw.tween_property(shield_node, "position:z", 1.05, 0.09)
@@ -731,7 +734,7 @@ func _swap_skill(from: GunRt) -> void:
 			invuln = maxf(invuln, 0.45)
 			Sfx.play("dash", -4.0, 1.2)
 			hero.play("run", 0.05, 2.4, true)
-			hero.swing("slash_l", 0.36)
+			hero.swing("back", 0.1, 0.4)
 			var sa := atan2(dash_dir.x, dash_dir.y)
 			fx.slash(p3 + Vector3(0, 1.1, 0) + d3(dash_dir) * 2.5, sa - 1.4, sa + 1.4, 4.4, 2.6, el_col(gun().el).lerp(Color(1, 1, 1), 0.3), 0.36, 0.15)
 			var far := hpos + dash_dir * 6.5
@@ -1302,7 +1305,16 @@ func _hero(dt: float) -> void:
 	storm_a = storm_a + dt * 16.0 if ult_t > 0.0 and hdef.id == "blade" else 0.0
 	hero.rotation.y = hface + storm_a
 	if dash_t <= 0.0:
-		if moving:
+		hero.hold.planted = not moving and lunge_t <= 0.0
+		if hero.bladed():
+			var rel := wrapf(atan2(mv.x, mv.y) - hface, -PI, PI)
+			if moving and target and absf(rel) > 1.75:
+				hero.play("walk_sword", 0.15, 2.0)
+			elif moving or lunge_t > 0.0:
+				hero.play("jog", 0.15, 1.2)
+			else:
+				hero.play("idle" if g.def.dual else "sword_idle", 0.2, 1.0)
+		elif moving:
 			var rel := wrapf(atan2(mv.x, mv.y) - hface, -PI, PI)
 			if target and absf(rel) > 1.75:
 				hero.play("backshoot", 0.15, 2.3)
@@ -1313,6 +1325,13 @@ func _hero(dt: float) -> void:
 		else:
 			hero.play("idle", 0.2, 1.0)
 	_aim_guns(g)
+	var ci := 0
+	while ci < cuts_due.size():
+		cuts_due[ci].t -= dt
+		if float(cuts_due[ci].t) <= 0.0:
+			_cut_lands(cuts_due.pop_at(ci))
+		else:
+			ci += 1
 	# fire
 	fire_t -= dt
 	if target and g.ammo > 0 and dash_t <= 0.0 and absf(wrapf(want - hface, -PI, PI)) < 0.5 \
@@ -1338,7 +1357,7 @@ func _skills(dt: float) -> void:
 		storm_t -= dt
 		if storm_t <= 0.0:
 			storm_t = 0.25
-			hero.swing("slash_l" if int(time * 4.0) % 2 == 0 else "slash_r", 0.25)
+			hero.swing("s1" if int(time * 4.0) % 2 == 0 else "s3", 0.08, 0.25)
 			var sr := 4.6 if ub == 2 else 3.4
 			fx.ring(v3(hpos), sr, el_col(gun().el), 0.22)
 			var a0 := time * 9.0
@@ -1522,7 +1541,7 @@ func _count_near(p: Vector2, r: float) -> int:
 func _fire(g: GunRt) -> void:
 	g.ammo -= 1
 	var d: Dictionary = g.def
-	hero.hold.kick = minf(1.0, hero.hold.kick + {"bullet": 0.25, "shell": 1.0, "arrow": 1.0, "arc": 0.9, "stream": 0.05, "beam": 0.3, "rail": 1.0, "rocket": 1.0, "laser": 0.03, "pulse": 0.8, "orb": 0.9, "melee": 0.9}[d.kind] * (2.0 if d.id == "sniper" else 1.0))
+	hero.hold.kick = minf(1.0, hero.hold.kick + {"bullet": 0.25, "shell": 1.0, "arrow": 1.0, "arc": 0.9, "stream": 0.05, "beam": 0.3, "rail": 1.0, "rocket": 1.0, "laser": 0.03, "pulse": 0.8, "orb": 0.9, "melee": 0.0}[d.kind] * (2.0 if d.id == "sniper" else 1.0))
 	var col := el_col(g.el)
 	var m := muzzle(g, alt)
 	alt += 1
@@ -1607,7 +1626,7 @@ func _fire(g: GunRt) -> void:
 			s.el = g.el
 			s.form = g.form
 			s.col = col
-			s.radius = d.radius
+			s.radius = float(d.radius) * (1.3 if g.form == 3 else 1.0)
 			s.knock = d.knock
 			s.cluster = int(d.get("cluster", 0))
 			s.life = float(d.range) / float(d.speed)
@@ -1632,7 +1651,7 @@ func _fire(g: GunRt) -> void:
 			s.el = g.el
 			s.form = g.form
 			s.col = col
-			s.radius = d.radius
+			s.radius = float(d.radius) * (1.3 if g.form == 3 else 1.0)
 			s.knock = d.knock
 			s.life = 9.0
 			s.arc_h = float(d.get("high", 3.2))
@@ -1719,58 +1738,20 @@ func _fire(g: GunRt) -> void:
 				fx.text.emit(m + Vector3(0, 1.2, 0), T.t("ĐẦY ĐIỆN!", "FULL CHARGE!"), col, 40)
 			Sfx.play("shot_railgun", -3.0)
 		"melee":
-			# a blade: everything in the arc in front is cut at once
-			var mreach: float = d.range * (1.25 if g.form == 2 else 1.0)      # pierce: a longer cut
-			var mcos: float = cos(deg_to_rad(d.spread) * 0.5)
-			var md := Vector2(dir.x, dir.z)
-			var cut: Array = []
-			var first: Zed = null
-			var first_d := 1e9
-			for z in zeds:
-				if z.state == 3 or z.ally:
-					continue
-				var to := z.pos - hpos
-				var dist := to.length() - z.r
-				if dist < mreach and (dist < 0.6 or to.normalized().dot(md) > mcos):
-					cut.append(z)
-					if dist < first_d:
-						first_d = dist
-						first = z
-			for z: Zed in cut:
-				var to := (z.pos - hpos).normalized()
-				z.knock += to * d.knock * (0.15 if z.boss or z.elite else 1.0)
-				fx.hit(v3(z.pos) + Vector3(0, 1.1 * SC, 0), dir, col, 3)
-				# a blade with focus puts its weight on the body nearest the edge
-				hurt(z, dmg * (float(d.get("focus", 1.0)) if z == first else 1.0), g.el, to, false)
-				if not z.boss:
-					# steel makes them flinch; the axe leaves them reeling
-					z.stun = maxf(z.stun, float(d.get("stun", 0.0 if z.elite else 0.22)))
-				if z.state == 3 and not dead:
-					hp = minf(max_hp, hp + max_hp * float(hdef.get("leech", 0.012)))      # a kill up close gives some health back
-				elif (z.boss or z.elite) and z == first and not dead:
-					hp = minf(max_hp, hp + max_hp * float(hdef.get("leech", 0.012)) / float(d.rate))      # and so does a second of cutting at a big one
-			_hit_barrels(hpos + md * clampf(target.pos.distance_to(hpos), 1.4, mreach), 1.5, dmg, g.el)
-			if first:
-				_cut_form(g, first, cut, dmg, mreach, mcos, md, col)
-			var side := 1.0 if alt % 2 == 0 else -1.0
-			var mc := v3(hpos) + Vector3(0, 1.15, 0)
-			var msw: float = maxf(deg_to_rad(d.spread), 1.75) * 0.5      # the trail is drawn wide, also for a narrow blade
-			var mmid := atan2(dir.x, dir.z)
-			var mcol := col.lerp(Color(1, 1, 1), 0.12)
+			# the body winds up now; the edge lands a moment later (_cut_due)
+			var wind: float = d.get("wind", 0.09)
 			if d.has("thrust"):
-				# a thrust: one broad streak to the end of the reach
-				fx.bolt(mc + dir * 0.5, mc + dir * (mreach + 0.4), mcol, 0.42, 0.2, 0.0)
-				fx.bolt(mc + dir * 0.5, mc + dir * (mreach + 0.4), Color(1, 1, 1), 0.14, 0.16, 0.0)
+				hero.hold.jab(wind)
 			else:
-				# the cut: a wide crescent in the colour of the element, a white edge on it
-				fx.slash(mc, mmid - side * msw, mmid + side * msw, mreach + 0.25, mreach * 0.62, mcol, 0.28, side * 0.2)
-				fx.slash(mc, mmid - side * msw, mmid + side * msw, mreach + 0.3, mreach * 0.2, Color(1, 1, 1), 0.2, side * 0.2)
-			fx.shake = maxf(fx.shake, 0.03 + 0.0015 * float(d.dmg))
-			var swings: Array = d.get("swings", ["slash_r", "slash_l"])
-			hero.swing(swings[alt % swings.size()], minf(0.5, 0.95 / float(d.rate)))
+				# the fastest blades show every second cut, or the arms would only blur
+				var swings: Array = d.swings
+				var skip := 2 if float(d.rate) > 5.0 else 1
+				if alt % skip == 0:
+					cut_i += 1
+					cut_name = swings[cut_i % swings.size()]
+					hero.swing(cut_name, wind, skip * 0.97 / float(d.rate))
 			Sfx.play("shot_" + d.id, -5.0, randf_range(0.94, 1.08), 0.08)
-			if first:
-				Sfx.play("cut_heavy" if float(d.dmg) > 90.0 else "cut_hit", -6.0 if float(d.rate) < 5.0 else -9.0, randf_range(0.92, 1.1), 0.1)
+			cuts_due.append({"g": g, "t": wind, "dmg": dmg, "col": col, "aim": target, "dir": dir, "cut": cut_name})
 		"laser":
 			# one steady ray: it bites harder the longer it stays on the same body
 			if g.lock != target:
@@ -1793,24 +1774,27 @@ func _fire(g: GunRt) -> void:
 				_hit_barrels(target.pos, 0.8, dmg * hk, g.el)
 			elif target.move != "wall":
 				hurt(target, dmg * hk, g.el, Vector2(dir.x, dir.z), false, 0.25)
+				_ray_form(g, m, to3, dmg * hk, col)
 			Sfx.play("shot_laser", -4.0, 0.9 + g.heat * 0.5, 0.2)
 		"pulse":
 			# a wall of pressure: everything in the cone is hit at once and thrown back, boards or no boards
-			var preach: float = d.range
-			var pcos: float = cos(deg_to_rad(d.spread) * 0.5)
+			var preach: float = d.range * (1.25 if g.form == 2 else 1.0)
+			var pcos: float = cos(deg_to_rad(minf(d.spread * (1.5 if g.form == 1 else 1.0), 200.0)) * 0.5)
 			var pd := Vector2(dir.x, dir.z)
-			for z in zeds:
-				if z.state == 3 or z.ally:
-					continue
-				var to := z.pos - hpos
-				var dist := to.length() - z.r
-				if dist < preach and (dist < 1.0 or to.normalized().dot(pd) > pcos):
-					var near: float = 1.0 - 0.5 * clampf(dist / preach, 0.0, 1.0)
-					z.knock += to.normalized() * d.knock * near * (0.15 if z.boss or z.elite else 1.0)
-					if not z.boss:
-						z.stun = maxf(z.stun, 0.45)
-					hurt(z, dmg * near, g.el, to.normalized(), false)
+			var pnear := _pressure(pd, preach, pcos, dmg, d.knock, g.el)
 			_hit_barrels(hpos + pd * preach * 0.5, preach * 0.5, dmg, g.el)
+			match g.form:
+				0:   # bounce: the echo comes after
+					get_tree().create_timer(0.3).timeout.connect(func():
+						if not over and not dead:
+							_pressure(pd, preach, pcos, dmg * 0.5, float(d.knock) * 0.5, g.el)
+							fx.ring(v3(hpos + pd * preach * 0.5), preach * 0.5, col, 0.3))
+				3:   # burst on the nearest
+					if pnear:
+						_blast(pnear.pos, 2.0, dmg * 0.5, g.el, false)
+				4:   # split: as much behind the back, half as hard
+					_pressure(-pd, preach, pcos, dmg * 0.5, d.knock, g.el)
+					fx.ring(v3(hpos - pd * preach * 0.5), preach * 0.5, col, 0.3)
 			for k in (2 if fx.low else 4):
 				fx.puff(Fx.K.RING, m + dir * (0.4 + k * 0.5) + Vector3(0, -0.9, 0), dir * (9.0 + k * 2.0), 0.5 + k * 0.3, 2.6 + k * 1.1, 0.32 + k * 0.03, Color(col.r, col.g, col.b, 0.7), 1.0, true)
 				fx.puff(Fx.K.SMOKE, m + dir * (1.0 + k * 1.2), dir * 6.0 + Vector3(0, 0.8, 0), 0.5, 1.8, 0.5, Color(0.8, 0.78, 0.72, 0.25), 0.0)
@@ -1831,7 +1815,17 @@ func _fire(g: GunRt) -> void:
 			s.col = col if g.el >= 0 else Color(0.7, 0.45, 1.0)
 			s.radius = d.radius
 			s.life = maxf(0.25, Vector2(m.x, m.z).distance_to(target.pos) / float(d.speed))
-			s.arc_d = float(d.hold)
+			s.arc_d = float(d.hold) * (1.4 if g.form == 2 else 1.0)      # pierce: it holds on longer
+			if g.form == 4:
+				# split: two lesser ones, to either side
+				s.dmg *= 0.6
+				s.radius *= 0.85
+				s.vel = (dir * float(d.speed)).rotated(Vector3.UP, 0.32)
+				var s2 := Shot.new()
+				for k in ["kind", "pos", "prev", "dmg", "el", "form", "col", "radius", "life", "arc_d"]:
+					s2.set(k, s.get(k))
+				s2.vel = (dir * float(d.speed)).rotated(Vector3.UP, -0.32)
+				shots.append(s2)
 			shots.append(s)
 			fx.muzzle(m, dir, s.col, 1.8)
 			fx.light(m, s.col, 3.0, 0.14, 8.0)
@@ -1893,11 +1887,7 @@ func _shots(dt: float) -> void:
 					fx.sparks(s.pos + Vector3(0, 0.6, 0), Vector3(1, 0, 0), 8, PI, Color(1.0, 0.8, 0.4), 18.0)
 					fx.shake = maxf(fx.shake, 0.65)
 					_hitstop(0.05)
-				if s.form == 4:
-					for j in 3:
-						var a := rng.randf() * TAU
-						var q := Vector2(s.pos.x, s.pos.z) + Vector2(cos(a), sin(a)) * s.radius * 0.9
-						get_tree().create_timer(0.16 + j * 0.08).timeout.connect(_blast.bind(q, s.radius * 0.6, s.dmg * 0.4, s.el, true, 0.5))
+				_boom_form(s, Vector2(s.pos.x, s.pos.z))
 				gone = true
 		elif s.kind == "rocket":
 			s.pos += s.vel * dt
@@ -1910,10 +1900,22 @@ func _shots(dt: float) -> void:
 			var met := s.life <= 0.0 or arena.blocked(Vector2(s.prev.x, s.prev.z), r2)
 			if not met:
 				for z in zeds:
-					if z.state != 3 and not z.ally and _seg_dist(Vector2(s.prev.x, s.prev.z), r2, z.pos) < z.r + 0.45:
+					if z.state != 3 and not z.ally and not s.hit.has(z) and _seg_dist(Vector2(s.prev.x, s.prev.z), r2, z.pos) < z.r + 0.45:
 						met = true
 						break
+				if met and s.form == 2 and s.bounce == 0:
+					# pierce: a first, smaller blast on the way through, and on to the next
+					s.bounce = 1
+					met = false
+					s.life = maxf(s.life, 0.3)
+					for z in zeds:
+						if z.pos.distance_to(r2) < z.r + 1.6:
+							s.hit.append(z)
+					_blast(r2, s.radius * 0.65, s.dmg * 0.5, s.el, true, s.knock * 0.5)
+					fx.explosion(v3(r2) + Vector3(0, 0.8, 0), s.radius * 0.6)
 			if met:
+				if s.form != 2:
+					_boom_form(s, r2)
 				_blast(r2, s.radius, s.dmg, s.el, true, s.knock)
 				var c3 := v3(r2) + Vector3(0, 0.8, 0)
 				fx.explosion(c3, s.radius * 1.15)
@@ -1977,6 +1979,8 @@ func _shots(dt: float) -> void:
 					for z in zeds:
 						if z.state != 3 and not z.ally and z.pos.distance_to(c2) < s.radius:
 							hurt(z, s.dmg * 0.07, s.el, (c2 - z.pos).normalized(), true, 0.5)
+						elif s.form == 1 and s.el >= 0 and z.state != 3 and not z.ally and z.pos.distance_to(c2) < s.radius * 1.5:
+							_mark(z, s.el, s.dmg * 0.05)      # spread: the element reaches past the pull
 				for z in zeds:
 					if z.state == 3 or z.ally:
 						continue
@@ -1988,6 +1992,27 @@ func _shots(dt: float) -> void:
 						elif not z.boss:
 							z.knock = Vector2.ZERO
 							z.stun = maxf(z.stun, 0.2)
+				if s.arc_t >= s.arc_d and s.form == 0 and s.bounce == 0:
+					# bounce: it lets go here and moves on to the next pack, half as strong
+					var nb := _next_body(c2, 11.0, zeds.filter(func(o): return o.pos.distance_to(c2) < s.radius))
+					if nb:
+						var n := Shot.new()
+						n.kind = "orb"
+						n.pos = s.pos
+						n.prev = s.pos
+						var go := v3(nb.pos) - v3(c2)
+						n.vel = go.normalized() * 11.0
+						n.life = go.length() / 11.0
+						n.dmg = s.dmg * 0.5
+						n.el = s.el
+						n.form = 0
+						n.bounce = 1
+						n.col = s.col
+						n.radius = s.radius * 0.8
+						n.arc_d = s.arc_d * 0.7
+						shots.append(n)
+				if s.arc_t >= s.arc_d and s.form == 3:
+					s.dmg *= 1.5      # burst: it lets go harder
 				if s.arc_t >= s.arc_d:
 					_blast(c2, s.radius * 0.55, s.dmg, s.el, true, 2.0)
 					fx.shock(v3(c2), s.radius * 0.8, s.col)
@@ -2085,6 +2110,189 @@ func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> float:
 	if l2 < 0.00001:
 		return a.distance_to(p)
 	return (a + ab * clampf((p - a).dot(ab) / l2, 0.0, 1.0)).distance_to(p)
+
+
+## What the form does once a rocket or a shell has gone off at p.
+func _boom_form(s: Shot, p: Vector2) -> void:
+	match s.form:
+		0:   # bounce: what is left of it hops to the next body
+			if s.bounce > 0:
+				return
+			var nb: Zed = null
+			var nd := 8.0
+			for o in zeds:
+				var od := o.pos.distance_to(p)
+				if o.state != 3 and not o.ally and od < nd and od > s.radius * 0.5:
+					nd = od
+					nb = o
+			if nb:
+				var n := Shot.new()
+				n.kind = "arc"
+				n.arc_from = v3(p) + Vector3(0, 0.8, 0)
+				n.arc_to = v3(nb.pos)
+				n.arc_d = 0.45
+				n.arc_h = 2.4
+				n.pos = n.arc_from
+				n.prev = n.arc_from
+				n.dmg = s.dmg * 0.5
+				n.el = s.el
+				n.form = 0
+				n.bounce = 1
+				n.col = s.col
+				n.radius = s.radius * 0.7
+				n.knock = s.knock * 0.6
+				n.life = 9.0
+				shots.append(n)
+				fx.telegraph(n.arc_to, n.radius, Color(s.col, 0.5), n.arc_d)
+		1:   # spread: the element reaches past the blast
+			if s.el >= 0:
+				for o in zeds:
+					if o.state != 3 and not o.ally and o.pos.distance_to(p) < s.radius * 1.8:
+						_mark(o, s.el, minf(s.dmg * 0.2, 40.0))
+				fx.ring(v3(p), s.radius * 1.8, s.col, 0.35)
+		2:   # pierce: a shell that lands digs in and goes off again
+			get_tree().create_timer(0.35).timeout.connect(_blast.bind(p, s.radius * 0.8, s.dmg * 0.5, s.el, true, 0.6))
+		4:   # split: three more around it
+			for j in 3:
+				var q := p + Vector2.from_angle(rng.randf() * TAU) * s.radius * 0.9
+				get_tree().create_timer(0.16 + j * 0.08).timeout.connect(_blast.bind(q, s.radius * 0.6, s.dmg * 0.4, s.el, true, 0.5))
+
+
+## the nearest living body to p that is not in `not_these`, within reach
+func _next_body(p: Vector2, reach: float, not_these: Array) -> Zed:
+	var best: Zed = null
+	for o in zeds:
+		if o.state != 3 and not o.ally and not not_these.has(o) and o.pos.distance_to(p) < reach:
+			reach = o.pos.distance_to(p)
+			best = o
+	return best
+
+
+## What the form adds to one tick of the laser on its target.
+func _ray_form(g: GunRt, m: Vector3, to3: Vector3, amount: float, col: Color) -> void:
+	var hit: Array = [target]
+	match g.form:
+		0:   # bounce: off the target and on to two more
+			var from := target.pos
+			for k in 2:
+				var nb := _next_body(from, 5.0, hit)
+				if nb == null:
+					break
+				hit.append(nb)
+				amount *= 0.55
+				fx.bolt(v3(from) + Vector3(0, 1.1, 0), v3(nb.pos) + Vector3(0, 1.1, 0), col, 0.06, 0.09, 0.0)
+				hurt(nb, amount, g.el, (nb.pos - from).normalized(), false, 0.25)
+				from = nb.pos
+		1:   # spread
+			if g.el >= 0 and alt % 5 == 0:
+				for o in zeds:
+					if o.state != 3 and not o.ally and o != target and o.pos.distance_to(target.pos) < 2.2:
+						_mark(o, g.el, amount)
+				fx.ring(v3(target.pos), 2.2, col, 0.2)
+		2:   # pierce: the ray goes on to the end of its reach
+			var a := Vector2(m.x, m.z)
+			var b := a + (Vector2(to3.x, to3.z) - a).normalized() * float(g.def.range)
+			fx.bolt(to3, Vector3(b.x, to3.y, b.y), col, 0.07, 0.09, 0.0)
+			for o: Zed in zeds.duplicate():
+				if o.state != 3 and not o.ally and o != target and _seg_dist(a, b, o.pos) < o.r + 0.25 and not arena.blocked(hpos, o.pos):
+					hurt(o, amount * 0.7, g.el, (b - a).normalized(), false, 0.25)
+		3:   # burst: every so often the heat lets go
+			if alt % 7 == 0:
+				_blast(target.pos, 1.6, amount * 3.0, g.el, false)
+		4:   # split: two thinner rays on the nearest others
+			for k in 2:
+				var nb := _next_body(hpos, float(g.def.range), hit)
+				if nb == null:
+					break
+				hit.append(nb)
+				if not arena.blocked(hpos, nb.pos):
+					fx.bolt(m, v3(nb.pos) + Vector3(0, 1.1, 0), col, 0.045, 0.09, 0.0)
+					hurt(nb, amount * 0.4, g.el, (nb.pos - hpos).normalized(), false, 0.25)
+
+
+## One push of the sonic gun from where the hero stands; returns the nearest body it met.
+func _pressure(pd: Vector2, reach: float, arc_cos: float, dmg: float, knock: float, el: int) -> Zed:
+	var first: Zed = null
+	var fd := 1e9
+	for z: Zed in zeds.duplicate():
+		if z.state == 3 or z.ally:
+			continue
+		var to := z.pos - hpos
+		var dist := to.length() - z.r
+		if dist < reach and (dist < 1.0 or to.normalized().dot(pd) > arc_cos):
+			var near: float = 1.0 - 0.5 * clampf(dist / reach, 0.0, 1.0)
+			if dist < fd:
+				fd = dist
+				first = z
+			z.knock += to.normalized() * knock * near * (0.15 if z.boss or z.elite else 1.0)
+			if not z.boss:
+				z.stun = maxf(z.stun, 0.45)
+			hurt(z, dmg * near, el, to.normalized(), false)
+	return first
+
+
+## The edge of a blade passes ahead: everything in its arc is cut at once.
+func _cut_lands(c: Dictionary) -> void:
+	var g: GunRt = c.g
+	var d: Dictionary = g.def
+	var dmg: float = c.dmg
+	var col: Color = c.col
+	var dir: Vector3 = c.dir
+	var aim: Zed = c.aim
+	if aim != null and aim.state != 3 and aim.pos.distance_to(hpos) > 0.05:
+		dir = d3((aim.pos - hpos).normalized())
+	var aim_d: float = aim.pos.distance_to(hpos) if aim != null else 1.4
+	# a blade: everything in the arc in front is cut at once
+	var mreach: float = d.range * (1.25 if g.form == 2 else 1.0)      # pierce: a longer cut
+	var mcos: float = cos(deg_to_rad(d.spread) * 0.5)
+	var md := Vector2(dir.x, dir.z)
+	var cut: Array = []
+	var first: Zed = null
+	var first_d := 1e9
+	for z in zeds:
+		if z.state == 3 or z.ally:
+			continue
+		var to := z.pos - hpos
+		var dist := to.length() - z.r
+		if dist < mreach and (dist < 0.6 or to.normalized().dot(md) > mcos):
+			cut.append(z)
+			if dist < first_d:
+				first_d = dist
+				first = z
+	for z: Zed in cut:
+		var to := (z.pos - hpos).normalized()
+		z.knock += to * d.knock * (0.15 if z.boss or z.elite else 1.0)
+		fx.hit(v3(z.pos) + Vector3(0, 1.1 * SC, 0), dir, col, 3)
+		# a blade with focus puts its weight on the body nearest the edge
+		hurt(z, dmg * (float(d.get("focus", 1.0)) if z == first else 1.0), g.el, to, false)
+		if not z.boss:
+			# steel makes them flinch; the axe leaves them reeling
+			z.stun = maxf(z.stun, float(d.get("stun", 0.0 if z.elite else 0.22)))
+		if z.state == 3 and not dead:
+			hp = minf(max_hp, hp + max_hp * float(hdef.get("leech", 0.012)))      # a kill up close gives some health back
+		elif (z.boss or z.elite) and z == first and not dead:
+			hp = minf(max_hp, hp + max_hp * float(hdef.get("leech", 0.012)) / float(d.rate))      # and so does a second of cutting at a big one
+	_hit_barrels(hpos + md * clampf(aim_d, 1.4, mreach), 1.5, dmg, g.el)
+	if first:
+		_cut_form(g, first, cut, dmg, mreach, mcos, md, col)
+	var ce: Array = Hold.CUTS.get(String(c.cut).trim_suffix("~"), ["", 0, 0, 0, 0, 1.0, 0.0])
+	var side: float = float(ce[5]) * (-1.0 if String(c.cut).ends_with("~") else 1.0)      # the trail runs the way the edge does
+	var rise: float = ce[6]
+	var mc := v3(hpos) + Vector3(0, 1.15, 0)
+	var msw: float = maxf(deg_to_rad(d.spread), 1.75) * 0.5      # the trail is drawn wide, also for a narrow blade
+	var mmid := atan2(dir.x, dir.z)
+	var mcol := col.lerp(Color(1, 1, 1), 0.12)
+	if d.has("thrust"):
+		# a thrust: one broad streak to the end of the reach
+		fx.bolt(mc + dir * 0.5, mc + dir * (mreach + 0.4), mcol, 0.42, 0.2, 0.0)
+		fx.bolt(mc + dir * 0.5, mc + dir * (mreach + 0.4), Color(1, 1, 1), 0.14, 0.16, 0.0)
+	else:
+		# the cut: a wide crescent in the colour of the element, a white edge on it
+		fx.slash(mc, mmid - side * msw, mmid + side * msw, mreach + 0.25, mreach * 0.62, mcol, 0.28, rise * 0.5, hero)
+		fx.slash(mc, mmid - side * msw, mmid + side * msw, mreach + 0.3, mreach * 0.2, Color(1, 1, 1), 0.2, rise * 0.5, hero)
+	fx.shake = maxf(fx.shake, 0.03 + 0.0015 * float(d.dmg))
+	if first:
+		Sfx.play("cut_heavy" if float(d.dmg) > 90.0 else "cut_hit", -6.0 if float(d.rate) < 5.0 else -9.0, randf_range(0.92, 1.1), 0.1)
 
 
 ## What the form fitted to a blade adds to a cut. `first` is the body nearest the edge, `cut` all that were hit.

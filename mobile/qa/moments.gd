@@ -32,6 +32,7 @@ func _ready() -> void:
 		elif a.begins_with("--trial="):
 			for q in a.trim_prefix("--trial=").split(","):
 				Battle.trial[q.get_slice(":", 0)] = float(q.get_slice(":", 1))
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)      # or every time is a multiple of the screen's own
 	vp = SubViewport.new()
 	vp.size = SIZE
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -146,8 +147,60 @@ func _battle(k: String) -> void:
 		await _wait(0.5)
 		await _measure(b, k)
 		await _snap(k)
+		if OS.has_environment("HF_PROF"):
+			await _costs(b)
 	b.queue_free()
 	await _wait(0.1)
+
+
+## what a crowd costs: the whole frame, then without animation, then without the bodies; and the script part alone
+func _costs(b: Battle) -> void:
+	b.fx.low = b.fx.low
+	var t0 := Time.get_ticks_usec()
+	for i in 20:
+		b._zeds(0.0001)
+	print("PROF bodies %d: _zeds %.2f ms" % [b.zeds.size(), (Time.get_ticks_usec() - t0) / 20000.0])
+	for q in ["_hero", "_shots", "_pools", "_mission_tick", "_things", "_pickups"]:
+		t0 = Time.get_ticks_usec()
+		for i in 20:
+			b.call(q, 0.0001)
+		print("PROF %s %.2f ms" % [q, (Time.get_ticks_usec() - t0) / 20000.0])
+	t0 = Time.get_ticks_usec()
+	for i in 20:
+		b._pilot()
+	print("PROF pilot %.2f ms" % ((Time.get_ticks_usec() - t0) / 20000.0))
+	for j in 3:
+		t0 = Time.get_ticks_usec()
+		var z := b._spawn("walker", b.hpos + Vector2(3, -6))
+		var t1 := Time.get_ticks_usec()
+		b.hurt(z, 1.0, 0, Vector2(0, 1), true)
+		var t2 := Time.get_ticks_usec()
+		b._kill(z, Vector2(0, -1), -1)
+		print("PROF spawn %.2f ms, hurt %.2f ms, kill %.2f ms" % [(t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (Time.get_ticks_usec() - t2) / 1000.0])
+	t0 = Time.get_ticks_usec()
+	for i in 20:
+		b.fx._process(0.0001)
+	print("PROF fx %.2f ms" % ((Time.get_ticks_usec() - t0) / 20000.0))
+	t0 = Time.get_ticks_usec()
+	for i in 20:
+		b.arena.tick(0.0001, b.hpos)
+	print("PROF arena %.2f ms" % ((Time.get_ticks_usec() - t0) / 20000.0))
+	b.paused = true
+	for what: String in ["still", "no animation", "no bodies", "no effects"]:
+		for z in b.zeds:
+			if what == "no animation" and z.rig.ap:
+				z.rig.ap.active = false
+			elif what == "no bodies":
+				z.rig.visible = false
+		if what == "no effects":
+			b.fx.visible = false
+			b.fx.set_process(false)
+		for i in 5:
+			await get_tree().process_frame
+		t0 = Time.get_ticks_usec()
+		for i in 60:
+			await get_tree().process_frame
+		print("PROF %s: frame %.2f ms" % [what, (Time.get_ticks_usec() - t0) / 60000.0])
 
 
 ## a second of play: frame time, and how much the camera trembles (its second difference, in millimetres a frame)
@@ -169,6 +222,7 @@ func _measure(b: Battle, k: String) -> void:
 		p1 = p2
 		n += 1
 	ms.sort()
+	print("SCRIPT %.1f ms" % (Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0))
 	print("NUM %s frame median %.1f ms, slowest %.1f ms, camera tremble %.1f mm, bodies %d, draw calls %d, hero %.1f%% of height" % [k, ms[ms.size() / 2], ms[-1], jerk / n * 1000.0,
 		b.zeds.size(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), _tall(b)])
 

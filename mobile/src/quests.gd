@@ -6,7 +6,7 @@ const CHECKIN := [2, 3, 4, 4, 5, 5, 7]          # 30 gems a week
 const DAILY := [
 	{"k": "wins", "n": 2, "vi": "Thắng 2 ải", "en": "Win 2 stages"},
 	{"k": "reacts", "n": 30, "vi": "Gây 30 phản ứng", "en": "Set off 30 reactions"},
-	{"k": "kills", "n": 200, "vi": "Hạ 200 zombie", "en": "Kill 200 infected"},
+	{"k": "kills", "n": 320, "vi": "Hạ 320 zombie", "en": "Kill 320 infected"},
 ]
 const WEEKLY := [
 	{"k": "wins", "n": 12, "vi": "Thắng 12 ải", "en": "Win 12 stages"},

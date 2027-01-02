@@ -88,7 +88,7 @@ static func label(text: String, size := 34, col := TEXT, kind := "head", align :
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", font(kind))
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", maxi(size, 25))      # smaller than this is a blur on a phone
 	l.add_theme_color_override("font_color", col)
 	l.horizontal_alignment = align
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

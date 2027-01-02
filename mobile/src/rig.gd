@@ -131,7 +131,13 @@ func length(n: String) -> float:
 	return ap.get_animation(n).length if ap and ap.has_animation(n) else 0.0
 
 
+var _told := {}        # what each switch was last set to: telling sixty bodies the same thing every frame is not free
+
+
 func inst(param: StringName, v: Variant) -> void:
+	if _told.get(param) == v:
+		return
+	_told[param] = v
 	for m in meshes:
 		m.set_instance_shader_parameter(param, v)
 

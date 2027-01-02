@@ -26,19 +26,19 @@ func _init() -> void:
 	env.background_color = Color(0, 0, 0, 0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.6, 0.85)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-38, 35, 0)
 	key.light_color = Color(1.0, 0.93, 0.82)
-	key.light_energy = 1.25
+	key.light_energy = 1.45
 	vp.add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-20, -150, 0)
-	rim.light_color = Color(0.5, 0.75, 1.0)
-	rim.light_energy = 0.7
+	rim.light_color = Color(1.0, 0.68, 0.4)      # the low sun behind him
+	rim.light_energy = 1.1
 	vp.add_child(rim)
 	cam = Camera3D.new()
 	cam.fov = 26.0

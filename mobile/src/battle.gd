@@ -15,6 +15,15 @@ const AIM_COS := 0.78     # the stick aims at what stands within about 39 degree
 const SC := 1.15          # bodies a little larger than life, so they read on a phone
 const VIEW_W := 11.5      # metres of ground across the screen at the hero
 const PITCH := 52.0
+# The pack (the owner, 2027-01-03: many more at once, and more health). About twice as many stand on the road, every body
+# takes more to bring down, a bite of the common ones hurts less because there are more mouths, the counts of a stage grow
+# and what they drop is rarer, so a stage pays as much as before.
+const CROWD := 2.2
+const CROWD_MAX := 56
+const MORE_HP := 1.6         # every body but the big ones
+const BOSS_HP := 1.15
+const THIN_DMG := 0.62
+const MORE := 1.6            # bodies to put down in a stage, against the old count
 static var trial := {}     # qa/moments.gd tries other values here: view, pitch, shadow, sun, ambient, ring
 const REACH_UP := 2.0      # a body higher than this is out of reach of blades and of fire on the ground
 const TEMP_GUNS := ["minigun", "flamethrower"]
@@ -97,6 +106,11 @@ class Zed:
 	var perk := ""
 	var shield := false
 	var haste := 0.0
+	var push := Vector2.ZERO       # from the bodies beside it
+	var way := Vector2.ZERO        # round the walls, looked up every third frame
+	var was_at := Vector2.ZERO     # a body that gets nowhere is brought round another way
+	var was_t := 0.0
+	var late := 0.0                # animation time it still has to catch up with
 	var ward := 0.0
 	var courier := false
 	var run_dir := -1.0   # a carrier runs up the road (-1) or, when it starts near the far end, back down it (1)
@@ -253,6 +267,7 @@ var cut_i := 0
 var cut_name := "s1"
 var storm_a := 0.0                # the turn of the body in the Blade Storm
 var auto := false                 # test pilot plays by itself
+var hand_cards := false          # the pilot plays, but the cards wait for a finger (qa/fight.gd)
 var auto_cards := false           # a scripted walk for the camera takes the first card, so the film never waits
 
 # hero
@@ -327,6 +342,11 @@ var _slow := 0.0
 var _goal_ring: MeshInstance3D
 var _me_mark: MeshInstance3D       # the ring under the hero, in the colour of the element in hand
 var _mark_beat := 0.0
+var _coming: Array = []           # bodies on their way: [kind, place, elite, thin]; one a frame, so a wave never stops the picture
+var _raw := 0.0
+var _ease := 1.0                  # a slow phone gets a smaller pack
+var _ease_t := 0.0
+var _ease_at := 0
 var _zoom := 1.0
 var _won := false                  # the last moment: the camera goes in on the hero
 static var _buzz_at := 0
@@ -2981,13 +3001,13 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 	if z.drops:
 		var n := 1 + (6 if z.elite else 0) + (25 if z.boss else 0)
 		for i in n:
-			if rng.randf() < 0.55 or z.elite or z.boss:
+			if rng.randf() < 0.55 / MORE or z.elite or z.boss:
 				_pickup("scrap", z.pos + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8)))
 		if z.elite and not z.boss and rng.randf() < 0.6:
 			_pickup("blueprint", z.pos)
-		if rng.randf() < (0.14 if boss else 0.02) * c_med and _on_ground("medkit") < 2 and hp < max_hp:
+		if rng.randf() < (0.14 if boss else 0.02) / MORE * c_med and _on_ground("medkit") < 2 and hp < max_hp:
 			_pickup("medkit", z.pos)
-		if rng.randf() < 0.006 and temp_gun == null and _on_ground("gun") < 1 and stage.mission != "alpha":
+		if rng.randf() < 0.006 / MORE and temp_gun == null and _on_ground("gun") < 1 and stage.mission != "alpha":
 			_pickup("gun", z.pos)
 	if z.boss:
 		stats.core += 1 if z.def.get("alpha", false) else 0
@@ -3073,7 +3093,7 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 	z.boss = big
 	z.elite = elite or big
 	var pw: float = stage.power
-	z.max_hp = def.hp * (0.75 * (1.0 + 0.36 * stage.region) if def.get("alpha", false) else 1.7) * pow(pw, 1.25) * (5.0 if elite else 1.0) * (1.0 if ally else r_hp * e_hp)
+	z.max_hp = def.hp * (0.75 * (1.0 + 0.36 * stage.region) if def.get("alpha", false) else 1.7) * pow(pw, 1.25) * (5.0 if elite else 1.0) * (1.0 if ally else r_hp * e_hp * (BOSS_HP if big else MORE_HP))
 	z.hp = z.max_hp
 	z.spd = def.spd * rng.randf_range(0.9, 1.12) * (1.0 if ally else r_spd)
 	z.dmg = def.dmg * (1.15 + (stage.n - 1) * 0.048) * r_dmg * e_dmg
@@ -3101,6 +3121,8 @@ func _spawn(kind: String, at: Vector2, elite := false, ally := false, rise := tr
 	else:
 		z.state = 1
 	z.rig.position = v3(at)
+	if not big:
+		z.rig.ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	zeds.append(z)
 	if def.has("flyer"):
 		z.sacs = 4
@@ -3129,6 +3151,13 @@ func _zeds(dt: float) -> void:
 	while i < zeds.size():
 		var z := zeds[i]
 		z.t += dt
+		# bodies near the hero move at every picture, the rest at every second, those beyond the edge at every fourth
+		if z.rig.ap and z.rig.ap.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+			z.late += _raw
+			var off := z.pos.distance_squared_to(hpos)
+			if off < 30.0 or (i + Engine.get_process_frames()) % (2 if off < 190.0 else 4) == 0:
+				z.rig.ap.advance(z.late)
+				z.late = 0.0
 		if z.state == 3:
 			z.knock = z.knock.move_toward(Vector2.ZERO, dt * 20.0)
 			z.pos += z.knock * dt
@@ -3317,17 +3346,24 @@ func _zeds(dt: float) -> void:
 				else:
 					var dir := to / maxf(dist, 0.001)
 					if arena.open and goal == hpos:
-						dir = arena.steer(z.pos, dir, dist)
+						if (i + Engine.get_process_frames()) % 3 == 0 or z.way == Vector2.ZERO:
+							z.way = arena.steer(z.pos, dir, dist)
+						dir = z.way
 					# keep apart from the others
-					var push := Vector2.ZERO
-					for o in zeds:
-						if o != z and o.state != 3:
+					# (each body looks round every third frame: with sixty of them that is the dearest sum here)
+					var push := z.push
+					if (i + Engine.get_process_frames()) % 3 == 0:
+						push = Vector2.ZERO
+						for o in zeds:
+							if o == z or o.state == 3:
+								continue
 							var d := z.pos - o.pos
 							var m := z.r + o.r
 							if absf(d.x) < m and absf(d.y) < m:
 								var l := d.length()
 								if l < m and l > 0.001:
 									push += d / l * (m - l) * 6.0 * (0.2 if z.boss and not o.boss else 1.0)
+						z.push = push
 					var v := dir * z.spd * (0.5 if z.slow > 0.0 else 1.0) * (1.25 if z.haste > 0.0 and z.kind != "runner" else 1.0)
 					if G.s.blood and z.hp < z.max_hp * 0.6 and not z.ally:
 						# the wounded leave a trail
@@ -3413,10 +3449,21 @@ func _zeds(dt: float) -> void:
 			_trait_tick(z, dt)
 		if not gates.is_empty() and z.state != 3 and not z.boss:
 			z.pos = _gate_push(z.pos, 0.45)
+		if z.state == 1 and not z.boss and not z.ally:
+			z.was_t += dt
+			if z.pos.distance_squared_to(z.was_at) > 0.6:
+				z.was_at = z.pos
+				z.was_t = 0.0
+			elif z.was_t > 2.5 and dist > 11.0:
+				# shut in behind a house far from everyone: it comes up the road instead
+				z.was_t = 0.0
+				z.way = Vector2.ZERO
+				z.pos = arena.spot(Vector2(rng.randf_range(-4.0, 4.0), clampf(hpos.y - 14.0, arena.z_top, arena.z_bot)))
 		z.atk_cd = maxf(0.0, z.atk_cd - dt)
 		z.haste = maxf(0.0, z.haste - dt)
 		z.knock = z.knock.move_toward(Vector2.ZERO, dt * 18.0)
-		z.pos = arena.resolve(z.pos, minf(z.r, 0.9), false)
+		if z.boss or z.state == 9 or z.knock != Vector2.ZERO or (i + Engine.get_process_frames()) % 2 == 0:
+			z.pos = arena.resolve(z.pos, minf(z.r, 0.9), false)
 		z.rig.position = v3(z.pos)
 		z.rig.rotation.y = z.face
 
@@ -4385,9 +4432,9 @@ func _mission() -> void:
 	var zt := arena.z_top
 	match stage.mission:
 		"kill":
-			steps = [{"t": "kills", "n": 160 + stage.index * 6 + stage.region * 12}]
+			steps = [{"t": "kills", "n": int((160 + stage.index * 6 + stage.region * 12) * MORE)}]
 		"swarm":
-			steps = [{"t": "kills", "n": 320 + stage.region * 25, "rate": 1.7}]
+			steps = [{"t": "kills", "n": int((320 + stage.region * 25) * MORE), "rate": 1.7}]
 		"hold":
 			steps = [{"t": "zone", "p": Vector2(0, -26), "r": 5.0, "time": 105.0, "vi": "Giữ vị trí", "en": "Hold the point", "rate": 1.3}]
 		"generator":
@@ -4400,7 +4447,7 @@ func _mission() -> void:
 		"siege":
 			steps = [{"t": "zone", "p": Vector2(0, -16), "r": 9999.0, "time": 120.0, "vi": "Vây hãm", "en": "Siege", "rate": 1.7, "free": true}]
 		"sweep":
-			steps = [{"t": "kills", "n": 230 + stage.index * 6 + stage.region * 14, "rate": 1.35}]
+			steps = [{"t": "kills", "n": int((230 + stage.index * 6 + stage.region * 14) * MORE), "rate": 1.35}]
 		"pump":
 			steps = [{"t": "pump", "p": Vector2(0, -26), "r": 6.0, "time": 90.0, "rate": 1.25}]
 		"cores":
@@ -4414,7 +4461,7 @@ func _mission() -> void:
 			var big_one := "brute"
 			if stage.region > 0 and Arena.has_model(D.ZEDS[D.REGIONS[stage.region - 1].alpha].model):
 				big_one = D.REGIONS[stage.region - 1].alpha    # the Alpha of the region before comes back, smaller
-			steps = [{"t": "kills", "n": 70}, {"t": "boss", "kind": big_one, "mini": stage.region > 0}]
+			steps = [{"t": "kills", "n": int(70 * MORE)}, {"t": "boss", "kind": big_one, "mini": stage.region > 0}]
 			if stage.region >= 5 and Arena.has_model("alpha_twin_fire") and Arena.has_model("alpha_twin_ice"):
 				steps[1] = {"t": "boss", "kind": "twin_fire"}     # from the Last Fill on, the big elite is a pair
 		"rescue":
@@ -4695,7 +4742,7 @@ func _card_due() -> bool:
 		return false
 	if stage.mission == "endless":
 		return time >= 35.0 * (picks + 1)
-	return picks < 2 and (stats.kills >= [25, 80][picks] or time >= [30.0, 75.0][picks])
+	return picks < 2 and (stats.kills >= [40, 128][picks] or time >= [30.0, 75.0][picks])
 
 
 func _offer_cards() -> void:
@@ -4707,7 +4754,7 @@ func _offer_cards() -> void:
 	var three: Array = []
 	while three.size() < 3 and not pool.is_empty():
 		three.append(pool.pop_at(rng.randi() % pool.size()))
-	if auto or auto_cards:
+	if (auto and not hand_cards) or auto_cards:
 		_take_card(three[0].id)
 		return
 	paused = true
@@ -5041,18 +5088,24 @@ func _mission_tick(dt: float) -> void:
 	# steady stream of infected; the rate follows the step
 	if s.t != "boss" or boss == null or true:
 		spawn_t -= dt
-		var want := int((8.0 + stage.index * 1.3 + stage.region * 2.0 + minf(time * 0.06, 7.0)) * float(s.get("rate", 1.0)) * r_rate)
+		var want := int((8.0 + stage.index * 1.3 + stage.region * 2.0 + minf(time * 0.06, 7.0)) * float(s.get("rate", 1.0)) * r_rate * CROWD)
 		if s.t == "endless":
-			want = mini(want + wave_lv * 2, 36)
+			want += wave_lv * 3
 		if s.t == "boss":
-			want = 2 if stage.mission == "alpha" else 6
-		var alive := 0
+			want = 5 if stage.mission == "alpha" else 12
+		want = mini(want, int(CROWD_MAX * _ease))
+		var alive := _coming.size()
 		for z in zeds:
 			if z.state != 3 and not z.ally:
 				alive += 1
 		if spawn_t <= 0.0 and alive < want and float(s.get("rate", 1.0)) > 0.0:
 			spawn_t = rng.randf_range(0.8, 1.5) / float(s.get("rate", 1.0))
-			_wave(mini(want - alive, rng.randi_range(2, 4)))
+			# the further below the number, the more come at once, from more than one side
+			var short := mini(want - alive, maxi(rng.randi_range(4, 7), (want - alive) / 2))
+			while short > 0:
+				var pack := mini(short, rng.randi_range(3, 6))
+				_wave(pack)
+				short -= pack
 			if time > carrier_at and stage.n >= 3 and stage.mission != "alpha":
 				carrier_at = time + 90.0 if stage.mission == "endless" else 1e9
 				_carrier()
@@ -5077,6 +5130,7 @@ func _wave(n: int) -> void:
 		base.y = hpos.y - 13.0
 	for i in n:
 		var kind := "walker" if rng.randf() < 0.5 else "walker_f"
+		var thin := true
 		var lv: int = stage.index + stage.region * 3
 		var roll := rng.randf()
 		var acc := 0.0
@@ -5088,21 +5142,44 @@ func _wave(n: int) -> void:
 			if roll < acc:
 				if (int(m[3]) == 0 or _alive_kind(m[0]) < int(m[3])) and not (stage.mission == "flee" and m[0] in ["riot", "armored", "iceshell"]):
 					kind = m[0]
+					thin = int(m[3]) == 0      # the rare ones stay as strong as they were
 				break
 		if r_bloat and rng.randf() < 0.3:
 			kind = "bloater"
 		if not Arena.has_model(D.ZEDS[kind].model):
 			kind = "walker"
-		var elite: bool = lv >= 2 and rng.randf() < 0.022 * r_elite and kind != "bloater"
+		var elite: bool = lv >= 2 and rng.randf() < 0.022 / MORE * r_elite and kind != "bloater"
 		var at := arena.resolve(base + Vector2(rng.randf_range(-2.2, 2.2), rng.randf_range(-2.2, 2.2)), 0.5)
 		if D.ZEDS[kind].has("burrow"):
 			var a := rng.randf() * TAU
 			at = arena.resolve(hpos + Vector2(cos(a), sin(a)) * rng.randf_range(3.6, 5.6), 0.5)
 			fx.telegraph(v3(at), 0.9, Color(0.75, 0.6, 0.4), 1.0)
-		_spawn(kind, at, elite)
+		_coming.append([kind, at, elite, thin])
 		for k in int(D.ZEDS[kind].get("pack", 1)) - 1:
-			if _alive_kind(kind) < 18:
-				_spawn(kind, arena.resolve(at + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6)), 0.3), false)
+			if _alive_kind(kind) < 24:
+				_coming.append([kind, arena.resolve(at + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6)), 0.3), false, thin])
+
+
+func _arrivals() -> void:
+	if not _coming.is_empty():
+		var c: Array = _coming.pop_front()
+		var z := _spawn(c[0], c[1], c[2])
+		if c[3] and not c[2]:
+			z.dmg *= THIN_DMG
+
+
+## Real time a frame takes, over two seconds: below about 27 pictures a second the pack shrinks, well above it grows back.
+func _watch_speed() -> void:
+	var now := Time.get_ticks_usec()
+	var ms := minf((now - _ease_at) / 1000.0, 200.0)
+	_ease_at = now
+	_ease_t = lerpf(_ease_t, ms, 0.02) if _ease_t > 0.0 else 20.0
+	if time > 6.0 and Engine.get_process_frames() % 60 == 0:
+		if _ease_t > 37.0:
+			_ease = maxf(0.5, _ease - 0.1)
+			fx.low = true
+		elif _ease_t < 24.0:
+			_ease = minf(1.0, _ease + 0.05)
 
 
 func finish(win: bool) -> void:
@@ -5282,6 +5359,7 @@ func d3(v: Vector2) -> Vector3:
 func _process(delta: float) -> void:
 	if paused:
 		return
+	_raw = delta
 	var dt := minf(delta, 0.05)
 	if _stop > 0.0:
 		_stop -= delta
@@ -5307,6 +5385,9 @@ func _process(delta: float) -> void:
 		_rules_told = true
 		for i in rules.size():
 			fx.text.emit(v3(hpos) + Vector3(0, 3.0 + i * 0.9, -1.0), T.d(D.rule(rules[i])), Kit.RED, 42)
+	if not over:
+		_arrivals()
+	_watch_speed()
 	_camera(1.0 - exp(-7.0 * delta))
 	_marks(delta)
 	fx.hero = v3(hpos)

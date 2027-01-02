@@ -4,6 +4,7 @@ extends Control
 const TABS := [["home", "TRẠI", "CAMP"], ["heroes", "TƯỚNG", "HEROES"], ["armory", "VŨ KHÍ", "WEAPONS"], ["stages", "ẢI", "STAGES"], ["shop", "CỬA HÀNG", "SHOP"]]
 
 var page := "home"
+var _back: ShaderMaterial
 var body: Control
 var page_node: Control
 var nav: HBoxContainer
@@ -25,19 +26,9 @@ func _ready() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(bg)
-	var shade := TextureRect.new()
-	var g := Gradient.new()
-	g.set_color(0, Color(0.04, 0.04, 0.034, 0.72))
-	g.set_color(1, Color(0.04, 0.04, 0.034, 0.96))
-	g.add_point(0.45, Color(0.04, 0.04, 0.034, 0.35))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_to = Vector2(0, 1)
-	shade.texture = gt
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade)
+	_back = ShaderMaterial.new()
+	_back.shader = load("res://shaders/backdrop.gdshader")
+	bg.material = _back
 	body = Control.new()
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	body.offset_top = 156
@@ -138,6 +129,7 @@ func show_page(p: String) -> void:
 		(b.find_child("txt", true, false) as Label).add_theme_color_override("font_color", Kit.AMBER if on else Kit.DIM)
 		(b.find_child("pic", true, false) as Control).modulate = Color.WHITE if on else Color(0.62, 0.64, 0.7)
 	var path := "res://src/%s.gd" % ("home" if p == "home" else p)
+	_back.set_shader_parameter("open", 1.0 if p == "home" else 0.0)
 	if p == "home":
 		page_node = _home()
 	elif ResourceLoader.exists(path):

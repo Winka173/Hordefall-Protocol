@@ -75,11 +75,13 @@ func _menus() -> void:
 			continue
 		_rich()
 		var sh: Control = load("res://src/shell.gd").new()
-		sh.setup("stages" if p == "brief" else ("home" if p == "result" else p))
+		sh.setup("stages" if p == "brief" else ("home" if p in ["result", "settings"] else p))
 		vp.add_child(sh)
 		await _wait(0.3)
 		if p == "brief":
 			sh.page_node.brief(7)
+		elif p == "settings":
+			sh.settings()
 		elif p == "result":
 			var r: CanvasLayer = load("res://src/result.gd").new()
 			r.res = {"win": true, "stage": 7, "stars": 3, "scrap": 412, "xp": 55, "blueprint": 2, "core": 0, "kills": 86, "reacts": 14, "swaps": 11, "good_swaps": 7, "time": 172.0, "first": true, "side": true, "level_up": 15, "unlocked": [["gun", "launcher"]]}

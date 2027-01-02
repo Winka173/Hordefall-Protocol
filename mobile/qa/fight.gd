@@ -66,7 +66,7 @@ func _snap(what: String) -> void:
 func _film(b: Battle, where: String) -> void:
 	var z: Battle.Zed = b._nearest_enemy(b.hpos, 9.0)
 	var strip: Image = null
-	var k := get_viewport().get_texture().get_size().x / 1080.0
+	var k := get_viewport().get_texture().get_image().get_width() / get_viewport().get_visible_rect().size.x
 	var s := int(430 * k)
 	for i in 10:
 		await _wait(0.09)
@@ -103,7 +103,7 @@ func _save(n: int) -> void:
 		var st: Dictionary = G.s.arsenal[guns[i]]
 		st.own = true
 		st.lv = maxi(1, n)
-		st.tier = n / 15
+		st.tier = mini(n / 15, 3)
 		if D.gun(guns[i]).innate < 0:
 			st.el = els[i]
 		if int(st.form) < 0:

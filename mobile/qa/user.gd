@@ -53,7 +53,7 @@ func _ready() -> void:
 				G.s.heroes[h].rank = 4
 			for g: String in G.s.arsenal:
 				G.s.arsenal[g].lv = 60
-				G.s.arsenal[g].tier = 4
+				G.s.arsenal[g].tier = 3
 			for z: String in D.ZEDS:
 				G.s.seen[z] = 1234
 			G.quest_add({"wins": 3, "kills": 460, "reacts": 120, "good": 90, "boss": 3})

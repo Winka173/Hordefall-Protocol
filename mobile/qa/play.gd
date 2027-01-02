@@ -12,11 +12,12 @@ var opt := {}
 var els: Array = []
 var demo := -1.0                  # --demo=T: swap at T, full-charge swap at T+6, with pictures after each
 var demo_i := 0
-var tour := -1.0                  # --tour=T (open stages): at T the hero leaves the road for the nearest house, blows a way in, then the pilot plays on
+var tour := -1.0                  # --tour=T (open stages): at T the stick is held towards the nearest house, the hero shoots a way in, then the pilot plays on
 var tour_i := 0
 var until := 420.0                # --until=T: stop at T, for a film of a fixed length
 var tour_t := 0.0
 var house := Vector2.ZERO
+var wall_dir := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -102,11 +103,12 @@ func _process(dt: float) -> void:
 		i += 1
 	if (end_at > 0.0 and t > end_at) or t > until:
 		if end_at == 0.0:
-			print("TIMEOUT step=%d obj=%s hp=%d kills=%d zeds=%d" % [b.step_i, b.objective, b.hp, b.stats.kills, b.zeds.size()])
+			print("TIMEOUT step=%d obj=%s hp=%d kills=%d zeds=%d goal=%.1f m blocked=%s" % [b.step_i, b.objective, b.hp, b.stats.kills, b.zeds.size(), b.hpos.distance_to(b.goal_pos) if b.goal_pos != Vector2.INF else -1.0, b.arena.blocked(b.hpos, b.goal_pos) if b.goal_pos != Vector2.INF else false])
 		get_tree().quit()
 
 
-## a walk for the camera: to the nearest standing house, four charges against its wall, inside, then the pilot again
+## a walk for the camera: the stick is held towards the nearest house that can be reached, so the hero shoots
+## its wall open and walks in; then the pilot plays again
 func _tour(dt: float) -> void:
 	var ao := b.arena as ArenaOpen
 	match tour_i:
@@ -134,21 +136,31 @@ func _tour(dt: float) -> void:
 				b.drag = Vector2.ZERO
 				b.auto = true
 				tour_i = 9
-			elif b.hpos.distance_to(house) < 9.5 or tour_t > 9.0:
-				tour_i = 2
+			elif b.hpos.distance_to(house) < 9.0 or tour_t > 12.0:
+				# close enough: look around for a piece of wall that shots can break, and hold the stick on it
+				var best_d := 99.0
+				for k in 32:
+					var dv := Vector2.from_angle(TAU * k / 32.0)
+					var far: float = ao.breakable(b.hpos, dv, 10.0)
+					if far > 1.2 and far < best_d and dv.dot(b.hpos.direction_to(house)) > 0.3:
+						best_d = far
+						wall_dir = dv
+				print("TOUR wall %s at %.1f m, hero to house %.1f" % [wall_dir.snapped(Vector2(0.01, 0.01)), best_d, b.hpos.distance_to(house)])
+				tour_i = 2 if best_d < 90.0 else 6
 				tour_t = 0.0
-				b.drag = Vector2.ZERO
-		2, 3, 4, 5:
+		2:
 			tour_t += dt
-			if tour_t > 0.9:
+			b.drag = wall_dir * 0.5          # the stick points at the wall: nobody stands that way, so the hero shoots it
+			if b.gun().ammo <= 0 and b.swap_cd <= 0.0:
+				b.swap()                     # as a player would: the other gun while this one reloads
+			if b.walls_broken > 0 or tour_t > 9.0:
+				print("TOUR wall broken=%d after %.1f s" % [b.walls_broken, tour_t])
+				tour_i = 6
 				tour_t = 0.0
-				var side := house.direction_to(b.hpos)
-				b._blast(house + side * 3.4 + side.orthogonal() * (float(tour_i) - 3.5) * 1.6, 3.4, 75.0, D.FIRE, true)
-				tour_i += 1
 		6:
 			tour_t += dt
 			b.drag = b.hpos.direction_to(house)
-			if b.hpos.distance_to(house) < 1.5 or tour_t > 5.0:
+			if b.hpos.distance_to(house) < 1.5 or tour_t > 4.0:
 				print("TOUR inside dist ", snappedf(b.hpos.distance_to(house), 0.1))
 				b.drag = Vector2.ZERO
 				tour_i = 7

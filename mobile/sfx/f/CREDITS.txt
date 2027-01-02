@@ -28,3 +28,7 @@ swishes-sound-pack | artisticdude | CC0 | https://opengameart.org/content/swishe
 windy-ambient-noise | Some Weirdo | CC0 | https://opengameart.org/content/windy-ambient-noise
 zombie-moans | Darsycho | CC0 | https://opengameart.org/content/zombie-moans
 zombies-sound-pack | artisticdude | CC0 | https://opengameart.org/content/zombies-sound-pack
+100-cc0-sfx | rubberduck | CC0 | https://opengameart.org/content/100-cc0-sfx
+150-combat-sound-effects | untamedpixels (compilation) | CC0 | https://opengameart.org/content/150-combat-sound-effects
+gunshot-sounds | Tabasco | CC0 | https://opengameart.org/content/gunshot-sounds
+the-free-firearm-sound-library | The Free Firearm Sound Library team (uploaded by bart) | CC0 | https://opengameart.org/content/the-free-firearm-sound-library

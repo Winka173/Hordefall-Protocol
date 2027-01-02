@@ -85,6 +85,8 @@ const GUNS := [
 		"unlock": 3, "innate": -1, "kind": "bullet", "dmg": 15.0, "rate": 6.5, "mag": 30, "reload": 1.7, "range": 13.0, "spread": 2.5, "speed": 48.0, "pellets": 1, "dual": false, "len": 1.05, "knock": 0.5},
 	{"id": "launcher", "vi": "Súng Phóng Lựu", "en": "Grenade Launcher", "role_vi": "Nổ bầy, bắn vòng qua vật cản", "role_en": "Bursts packs, lobs over cover",
 		"unlock": 8, "innate": -1, "kind": "arc", "dmg": 55.0, "rate": 1.15, "mag": 6, "reload": 2.4, "range": 12.0, "spread": 0.0, "speed": 17.0, "pellets": 1, "dual": false, "len": 0.9, "knock": 2.0, "radius": 2.6},
+	{"id": "bazooka", "vi": "Bazooka", "en": "Bazooka", "role_vi": "Một quả rocket, một vụ nổ lớn; bắn sập tường nhà", "role_en": "One rocket, one big blast; brings walls down",
+		"unlock": 35, "innate": -1, "kind": "rocket", "dmg": 150.0, "rate": 0.6, "mag": 2, "reload": 2.6, "range": 16.0, "spread": 0.0, "speed": 21.0, "pellets": 1, "dual": false, "len": 1.25, "knock": 6.0, "radius": 4.4},
 	{"id": "flamethrower", "vi": "Súng Phun Lửa", "en": "Flamethrower", "role_vi": "Quét vạt, hệ lửa có sẵn", "role_en": "Sweeps a cone, built-in fire",
 		"unlock": 15, "innate": 0, "kind": "stream", "dmg": 4.2, "rate": 18.0, "mag": 110, "reload": 2.2, "range": 6.5, "spread": 24.0, "speed": 16.0, "pellets": 1, "dual": false, "len": 1.0, "knock": 0.0},
 	{"id": "sniper", "vi": "Súng Bắn Xa", "en": "Long Rifle", "role_vi": "Xuyên hàng, trị trùm", "role_en": "Pierces lines, kills bosses",

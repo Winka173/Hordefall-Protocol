@@ -262,6 +262,13 @@ func muzzle(pos: Vector3, dir: Vector3, col: Color, size := 1.0) -> void:
 	light(pos, col, 1.6 * size, 0.07, 5.0)
 
 
+## sparks thrown forward in a fan, lying along their flight
+func sparks(pos: Vector3, dir: Vector3, n: int, fan: float, col: Color, fast := 12.0) -> void:
+	for i in n:
+		var v := dir.rotated(Vector3.UP, randf_range(-fan, fan)) * randf_range(fast * 0.5, fast)
+		puff(K.STREAK, pos, v, randf_range(0.3, 0.5), 0.12, randf_range(0.08, 0.16), col, 1.0, true, 0.0, 5.0, atan2(-v.z, v.x), 0.0, 1.7)
+
+
 func hit(pos: Vector3, dir: Vector3, col: Color, n := 3) -> void:
 	puff(K.GLOW, pos, Vector3.ZERO, 0.5, 0.9, 0.09, col)
 	for i in n:

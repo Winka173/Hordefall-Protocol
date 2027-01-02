@@ -862,5 +862,1238 @@
   "author": "Darsycho + artisticdude",
   "licence": "CC0",
   "url": "https://opengameart.org/content/zombie-moans https://opengameart.org/content/zombies-sound-pack"
+ },
+ {
+  "file": "gun_smg1.ogg",
+  "name": "gun_smg",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "G_31P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   }
+  ]
+ },
+ {
+  "file": "gun_smg2.ogg",
+  "name": "gun_smg",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "G_31P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   }
+  ]
+ },
+ {
+  "file": "gun_smg3.ogg",
+  "name": "gun_smg",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "G_31P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   }
+  ]
+ },
+ {
+  "file": "gun_rifle1.ogg",
+  "name": "gun_rifle",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "C_28P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "D_32P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   }
+  ]
+ },
+ {
+  "file": "gun_rifle2.ogg",
+  "name": "gun_rifle",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "C_28P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "D_32P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   }
+  ]
+ },
+ {
+  "file": "gun_rifle3.ogg",
+  "name": "gun_rifle",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "C_28P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "D_32P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   }
+  ]
+ },
+ {
+  "file": "gun_shotgun1.ogg",
+  "name": "gun_shotgun",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "N_30P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "25-cc0-bang-firework-sfx",
+    "original": "cannon_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+   }
+  ]
+ },
+ {
+  "file": "gun_shotgun2.ogg",
+  "name": "gun_shotgun",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "O_21P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "25-cc0-bang-firework-sfx",
+    "original": "cannon_01.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+   }
+  ]
+ },
+ {
+  "file": "gun_shotgun3.ogg",
+  "name": "gun_shotgun",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "K_22P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "25-cc0-bang-firework-sfx",
+    "original": "cannon_05.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+   }
+  ]
+ },
+ {
+  "file": "gun_heavy1.ogg",
+  "name": "gun_heavy",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "D_32P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactStone.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   }
+  ]
+ },
+ {
+  "file": "gun_heavy2.ogg",
+  "name": "gun_heavy",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "C_28P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactStone.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   }
+  ]
+ },
+ {
+  "file": "gun_heavy3.ogg",
+  "name": "gun_heavy",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "D_32P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactStone.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   }
+  ]
+ },
+ {
+  "file": "gun_sniper1.ogg",
+  "name": "gun_sniper",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "W_29P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "gunshot-sounds",
+    "original": "mosin.wav",
+    "author": "Tabasco",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/gunshot-sounds"
+   }
+  ]
+ },
+ {
+  "file": "gun_sniper2.ogg",
+  "name": "gun_sniper",
+  "sources": [
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "M_21P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "gunshot-sounds",
+    "original": "sks.wav",
+    "author": "Tabasco",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/gunshot-sounds"
+   }
+  ]
+ },
+ {
+  "file": "gun_launcher1.ogg",
+  "name": "gun_launcher",
+  "sources": [
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "plop_01.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   },
+   {
+    "pack": "25-cc0-bang-firework-sfx",
+    "original": "cannon_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "metal_07.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   }
+  ]
+ },
+ {
+  "file": "gun_launcher2.ogg",
+  "name": "gun_launcher",
+  "sources": [
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "plop_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   },
+   {
+    "pack": "25-cc0-bang-firework-sfx",
+    "original": "cannon_04.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "metal_07.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   }
+  ]
+ },
+ {
+  "file": "flame1.ogg",
+  "name": "flame",
+  "sources": [
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "Fire Spell Impact 3_s06.wav",
+    "author": "lentikula, compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "steam-release-sounds",
+    "original": "steam hisses - Marker #1.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/steam-release-sounds"
+   },
+   {
+    "pack": "fire-crackling",
+    "original": "fire-1.wav",
+    "author": "AntumDeluge",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/fire-crackling"
+   }
+  ]
+ },
+ {
+  "file": "flame2.ogg",
+  "name": "flame",
+  "sources": [
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "Fire Spell Impact 2_s06.wav",
+    "author": "lentikula, compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "steam-release-sounds",
+    "original": "steam hisses - Marker #3.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/steam-release-sounds"
+   },
+   {
+    "pack": "fire-crackling",
+    "original": "fire-1.wav",
+    "author": "AntumDeluge",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/fire-crackling"
+   }
+  ]
+ },
+ {
+  "file": "gun_energy1.ogg",
+  "name": "gun_energy",
+  "sources": [
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "ElectroZap_s01.wav",
+    "author": "Cosmo Myzrail Gorynych (CoMiGo), compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "electricity-game-sound-pack",
+    "original": "snaploop.wav",
+    "author": "faxcorp",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/electricity-game-sound-pack"
+   },
+   {
+    "pack": "electricity-game-sound-pack",
+    "original": "crackleelectricityloop.wav",
+    "author": "faxcorp",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/electricity-game-sound-pack"
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "spring_08.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   }
+  ]
+ },
+ {
+  "file": "gun_energy2.ogg",
+  "name": "gun_energy",
+  "sources": [
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "HeavyZap_s01.wav",
+    "author": "Cosmo Myzrail Gorynych (CoMiGo), compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "electricity-game-sound-pack",
+    "original": "snaploop.wav",
+    "author": "faxcorp",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/electricity-game-sound-pack"
+   },
+   {
+    "pack": "electricity-game-sound-pack",
+    "original": "crackleelectricityloop.wav",
+    "author": "faxcorp",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/electricity-game-sound-pack"
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "spring_08.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   }
+  ]
+ },
+ {
+  "file": "gun_energy3.ogg",
+  "name": "gun_energy",
+  "sources": [
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "EnergyZap_s01.wav",
+    "author": "Cosmo Myzrail Gorynych (CoMiGo), compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "electricity-game-sound-pack",
+    "original": "snaploop.wav",
+    "author": "faxcorp",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/electricity-game-sound-pack"
+   },
+   {
+    "pack": "electricity-game-sound-pack",
+    "original": "crackleelectricityloop.wav",
+    "author": "faxcorp",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/electricity-game-sound-pack"
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "spring_08.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   }
+  ]
+ },
+ {
+  "file": "gun_rail1.ogg",
+  "name": "gun_rail",
+  "sources": [
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "electricity-game-sound-pack",
+    "original": "crackleelectricityloop.wav",
+    "author": "faxcorp",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/electricity-game-sound-pack"
+   },
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "C_28P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "ElectricExplosion_s01.wav",
+    "author": "Cosmo Myzrail Gorynych (CoMiGo), compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "Lightning Spell Impact 5_s06.wav",
+    "author": "lentikula, compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "HeavyZap_s01.wav",
+    "author": "Cosmo Myzrail Gorynych (CoMiGo), compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   }
+  ]
+ },
+ {
+  "file": "gun_rail2.ogg",
+  "name": "gun_rail",
+  "sources": [
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "electricity-game-sound-pack",
+    "original": "crackleelectricityloop.wav",
+    "author": "faxcorp",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/electricity-game-sound-pack"
+   },
+   {
+    "pack": "the-free-firearm-sound-library",
+    "original": "W_29P.wav",
+    "author": "The Free Firearm Sound Library team (uploaded by bart)",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/the-free-firearm-sound-library"
+   },
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "ElectricExplosion_s01.wav",
+    "author": "Cosmo Myzrail Gorynych (CoMiGo), compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "Lightning Spell Impact 1_s06.wav",
+    "author": "lentikula, compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   },
+   {
+    "pack": "150-combat-sound-effects",
+    "original": "HeavyZap_s01.wav",
+    "author": "Cosmo Myzrail Gorynych (CoMiGo), compiled by untamedpixels",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/150-combat-sound-effects"
+   }
+  ]
+ },
+ {
+  "file": "gun_cryo1.ogg",
+  "name": "gun_cryo",
+  "sources": [
+   {
+    "pack": "steam-release-sounds",
+    "original": "steam hisses - Marker #2.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/steam-release-sounds"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "ice-spells",
+    "original": "ice.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/ice-spells"
+   },
+   {
+    "pack": "ice-breakingshattering",
+    "original": "LedasLuzta2.ogg",
+    "author": "IgnasD",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/ice-breakingshattering"
+   }
+  ]
+ },
+ {
+  "file": "gun_cryo2.ogg",
+  "name": "gun_cryo",
+  "sources": [
+   {
+    "pack": "steam-release-sounds",
+    "original": "steam hisses - Marker #4.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/steam-release-sounds"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "ice-spells",
+    "original": "coldsnap.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/ice-spells"
+   },
+   {
+    "pack": "ice-breakingshattering",
+    "original": "LedasLuzta2.ogg",
+    "author": "IgnasD",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/ice-breakingshattering"
+   }
+  ]
+ },
+ {
+  "file": "gun_cryo3.ogg",
+  "name": "gun_cryo",
+  "sources": [
+   {
+    "pack": "steam-release-sounds",
+    "original": "steam hisses - Marker #5.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/steam-release-sounds"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "ice-breakingshattering",
+    "original": "LedasLuzta.ogg",
+    "author": "IgnasD",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/ice-breakingshattering"
+   },
+   {
+    "pack": "ice-breakingshattering",
+    "original": "LedasLuzta2.ogg",
+    "author": "IgnasD",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/ice-breakingshattering"
+   }
+  ]
+ },
+ {
+  "file": "gun_acid1.ogg",
+  "name": "gun_acid",
+  "sources": [
+   {
+    "pack": "40-cc0-water-splash-slime-sfx",
+    "original": "slime_05.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+   },
+   {
+    "pack": "squish-sounds-effects",
+    "original": "squish_02.mp3",
+    "author": "EZduzziteh",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/squish-sounds-effects"
+   },
+   {
+    "pack": "steam-release-sounds",
+    "original": "steam hisses - Marker #1.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/steam-release-sounds"
+   },
+   {
+    "pack": "fire-crackling",
+    "original": "fire-1.wav",
+    "author": "AntumDeluge",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/fire-crackling"
+   }
+  ]
+ },
+ {
+  "file": "gun_acid2.ogg",
+  "name": "gun_acid",
+  "sources": [
+   {
+    "pack": "40-cc0-water-splash-slime-sfx",
+    "original": "slime_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+   },
+   {
+    "pack": "squish-sounds-effects",
+    "original": "squish_04.mp3",
+    "author": "EZduzziteh",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/squish-sounds-effects"
+   },
+   {
+    "pack": "steam-release-sounds",
+    "original": "steam hisses - Marker #3.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/steam-release-sounds"
+   },
+   {
+    "pack": "fire-crackling",
+    "original": "fire-1.wav",
+    "author": "AntumDeluge",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/fire-crackling"
+   }
+  ]
+ },
+ {
+  "file": "gun_acid3.ogg",
+  "name": "gun_acid",
+  "sources": [
+   {
+    "pack": "40-cc0-water-splash-slime-sfx",
+    "original": "slime_08.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+   },
+   {
+    "pack": "squish-sounds-effects",
+    "original": "squish_03.mp3",
+    "author": "EZduzziteh",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/squish-sounds-effects"
+   },
+   {
+    "pack": "steam-release-sounds",
+    "original": "steam hisses - Marker #5.wav",
+    "author": "bart",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/steam-release-sounds"
+   },
+   {
+    "pack": "fire-crackling",
+    "original": "fire-1.wav",
+    "author": "AntumDeluge",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/fire-crackling"
+   }
+  ]
+ },
+ {
+  "file": "gun_bow1.ogg",
+  "name": "gun_bow",
+  "sources": [
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "interface-sounds",
+    "original": "pluck_001.ogg",
+    "author": "Kenney",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/interface-sounds"
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactWood.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "swishes-sound-pack",
+    "original": "swish-7.wav",
+    "author": "artisticdude",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/swishes-sound-pack"
+   }
+  ]
+ },
+ {
+  "file": "gun_bow2.ogg",
+  "name": "gun_bow",
+  "sources": [
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "interface-sounds",
+    "original": "pluck_002.ogg",
+    "author": "Kenney",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/interface-sounds"
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactWood.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "swishes-sound-pack",
+    "original": "swish-9.wav",
+    "author": "artisticdude",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/swishes-sound-pack"
+   }
+  ]
+ },
+ {
+  "file": "gun_nail1.ogg",
+  "name": "gun_nail",
+  "sources": [
+   {
+    "pack": "100-cc0-sfx-2",
+    "original": "sfx100v2_air_03.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx-2"
+   },
+   {
+    "pack": "100-cc0-sfx-2",
+    "original": "sfx100v2_metal_hit_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx-2"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactWood.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   }
+  ]
+ },
+ {
+  "file": "gun_nail2.ogg",
+  "name": "gun_nail",
+  "sources": [
+   {
+    "pack": "100-cc0-sfx-2",
+    "original": "sfx100v2_air_03.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx-2"
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "metal_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactWood.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   }
+  ]
+ },
+ {
+  "file": "gun_nail3.ogg",
+  "name": "gun_nail",
+  "sources": [
+   {
+    "pack": "100-cc0-sfx-2",
+    "original": "sfx100v2_air_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx-2"
+   },
+   {
+    "pack": "100-cc0-sfx",
+    "original": "metal_03.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactWood.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   }
+  ]
+ },
+ {
+  "file": "gun_saw1.ogg",
+  "name": "gun_saw",
+  "sources": [
+   {
+    "pack": "100-cc0-sfx",
+    "original": "spring_03.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactMetal.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "50-rpg-sound-effects",
+    "original": "drawKnife2.ogg",
+    "author": "Kenney",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/50-rpg-sound-effects"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   }
+  ]
+ },
+ {
+  "file": "gun_saw2.ogg",
+  "name": "gun_saw",
+  "sources": [
+   {
+    "pack": "100-cc0-sfx",
+    "original": "spring_09.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/100-cc0-sfx"
+   },
+   {
+    "pack": "impact",
+    "original": "qubodupImpactMetal.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "50-rpg-sound-effects",
+    "original": "drawKnife3.ogg",
+    "author": "Kenney",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/50-rpg-sound-effects"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   }
+  ]
+ },
+ {
+  "file": "bullet_wall1.ogg",
+  "name": "bullet_wall",
+  "sources": [
+   {
+    "pack": "impact",
+    "original": "qubodupImpactWood.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "35-wooden-crackshitsdestructions",
+    "original": "impactwood14.mp3.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_rock_falling_06.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   }
+  ]
+ },
+ {
+  "file": "bullet_wall2.ogg",
+  "name": "bullet_wall",
+  "sources": [
+   {
+    "pack": "impact",
+    "original": "qubodupImpactStone.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/impact"
+   },
+   {
+    "pack": "35-wooden-crackshitsdestructions",
+    "original": "impactwood11.mp3.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_rock_falling_05.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   }
+  ]
+ },
+ {
+  "file": "bullet_wall3.ogg",
+  "name": "bullet_wall",
+  "sources": [
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_wood_hit_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "35-wooden-crackshitsdestructions",
+    "original": "impactwood23.mp3.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_rock_falling_08.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   }
+  ]
+ },
+ {
+  "file": "wall_break1.ogg",
+  "name": "wall_break",
+  "sources": [
+   {
+    "pack": "35-wooden-crackshitsdestructions",
+    "original": "crack01.mp3.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_wood_breaking_03.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_rock_breaking_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_rock_falling_03.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_wood_falling_01.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   }
+  ]
+ },
+ {
+  "file": "wall_break2.ogg",
+  "name": "wall_break",
+  "sources": [
+   {
+    "pack": "35-wooden-crackshitsdestructions",
+    "original": "crack06.mp3.flac",
+    "author": "qubodup",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_wood_breaking_04.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_rock_breaking_01.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_rock_falling_01.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "75-cc0-breaking-falling-hit-sfx",
+    "original": "bfh1_wood_falling_02.ogg",
+    "author": "rubberduck",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+   },
+   {
+    "pack": "synthesised",
+    "original": "numpy sine/noise generator",
+    "author": "generated for this set",
+    "licence": "CC0 (own work, no third-party material)",
+    "url": ""
+   }
+  ]
  }
 ]

@@ -35,6 +35,7 @@ const GUN := {
 	"shotgun": {"hold": "rifle", "grip": Vector3(0, -0.04, -0.20), "fore": Vector3(0, -0.05, 0.17)},
 	"rifle": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.13), "fore": Vector3(0, -0.03, 0.19)},
 	"launcher": {"hold": "launcher", "grip": Vector3(0, -0.11, -0.08), "fore": Vector3(0, -0.13, 0.17)},
+	"bazooka": {"hold": "launcher", "grip": Vector3(0, -0.10, 0.03), "fore": Vector3(0, -0.03, 0.27)},
 	"flamethrower": {"hold": "hip", "grip": Vector3(0, -0.02, -0.42), "fore": Vector3(0, -0.12, 0.06)},
 	"sniper": {"hold": "sniper", "grip": Vector3(0, -0.07, -0.30), "fore": Vector3(0, -0.06, 0.10)},
 	"tesla": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.30), "fore": Vector3(0, -0.10, 0.02)},

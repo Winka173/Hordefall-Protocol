@@ -106,6 +106,12 @@
    "tex": 512,
    "size": 0.95
   },
+  "gun_bazooka": {
+   "kind": "gun",
+   "file": "gun_bazooka_meshy_image.glb",
+   "tex": 512,
+   "size": 1.25
+  },
   "gun_flamethrower": {
    "kind": "gun",
    "file": "gun_flamethrower_meshy_image.glb",

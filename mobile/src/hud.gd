@@ -95,14 +95,16 @@ func _top() -> void:
 	var face := PanelContainer.new()
 	var fs := Kit.box(Color(0.139, 0.144, 0.121), 56, 5, battle.hdef.col, false)
 	face.add_theme_stylebox_override("panel", fs)
-	face.custom_minimum_size = Vector2(112, 112)
-	var fp := Kit.pic("face_hero_" + battle.hdef.id, Vector2(96, 96))
+	face.custom_minimum_size = Vector2(100, 100)
+	var fp := Kit.pic("face_hero_" + battle.hdef.id, Vector2(86, 86))
 	face.add_child(fp)
 	face.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(face)
+	# the health bar keeps to the hero's corner: a fixed width beside the face, the rest of the row stays free
 	var bars := Kit.vbox(8)
-	bars.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bars.custom_minimum_size = Vector2(390, 0)
+	bars.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	bars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(bars)
@@ -119,8 +121,12 @@ func _top() -> void:
 	bars.add_child(hp_wrap)
 	ult_bar = Kit.bar(Kit.GOLD, Color(0, 0, 0, 0.6), 16)
 	bars.add_child(ult_bar)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(gap)
 	var pause := Button.new()
-	pause.custom_minimum_size = Vector2(92, 92)
+	pause.custom_minimum_size = Vector2(84, 84)
 	pause.focus_mode = Control.FOCUS_NONE
 	pause.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pause.text = "II"
@@ -139,16 +145,16 @@ func _top() -> void:
 	os.content_margin_bottom = 12
 	ob.add_theme_stylebox_override("panel", os)
 	ob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ob.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN      # a tag as wide as its words, not a bar across the screen
 	var ov := Kit.vbox(6)
 	var orow := Kit.hbox(12)
 	var tag := Kit.label("%d-%d" % [battle.stage.region + 1, battle.stage.index + 1], 30, Kit.AMBER, "title")
 	orow.add_child(tag)
-	obj_text = Kit.label("", 30, Kit.TEXT, "head")
-	obj_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	obj_text.clip_text = true
+	obj_text = Kit.label("", 28, Kit.TEXT, "head")
 	orow.add_child(obj_text)
 	ov.add_child(orow)
-	obj_bar = Kit.bar(Kit.AMBER, Color(1, 1, 1, 0.12), 10)
+	obj_bar = Kit.bar(Kit.AMBER, Color(1, 1, 1, 0.12), 8)
+	obj_bar.custom_minimum_size.x = 300
 	ov.add_child(obj_bar)
 	ob.add_child(ov)
 	col.add_child(ob)

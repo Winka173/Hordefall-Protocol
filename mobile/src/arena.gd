@@ -156,6 +156,21 @@ func spot(p: Vector2) -> Vector2:
 	return p
 
 
+## where a thing of a mission goes: near p, clear of walls and in sight of the road
+func place(p: Vector2, r: float) -> Vector2:
+	return resolve(p, r)
+
+
+## how far along dir a wall stands that shots can break, or -1 when there is none within reach
+func breakable(_a: Vector2, _dir: Vector2, _reach: float) -> float:
+	return -1.0
+
+
+## the way to walk from a to b around what stands between (for the test pilot)
+func way(a: Vector2, b: Vector2) -> Vector2:
+	return a.direction_to(b)
+
+
 func tick(_dt: float, _hero: Vector2) -> void:
 	pass
 
@@ -164,9 +179,10 @@ func blast(_p: Vector2, _r: float, _amount: float) -> void:
 	pass
 
 
-## a shot from a to b was stopped on the way: what stands there takes it
-func shot_hit(_a: Vector2, _b: Vector2, _amount: float) -> void:
-	pass
+## A shot from a to b was stopped on the way: what stands there takes it.
+## Answers 0 when nothing breakable was hit, 1 when a wall took the hit, 2 when that piece of wall gave way.
+func shot_hit(_a: Vector2, _b: Vector2, _amount: float) -> int:
+	return 0
 
 
 func _px(x: float, z: float, k := PPM) -> Vector2i:

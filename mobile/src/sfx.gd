@@ -1,12 +1,12 @@
 extends Node
 ## Sound pool. Logical names map to files under res://sfx; a name with numbered takes (boom1, boom2 ...)
 ## plays one at random. A missing file is silent. Recorded sounds from free libraries live in res://sfx/f
-## (see sfx/f/CREDITS.txt) and win over the older synthesised file of the same name; the guns keep theirs.
+## (see sfx/f/CREDITS.txt) and win over the older synthesised file of the same name, guns included.
 
 const MAP := {
 	"shot_smg": "gun_smg", "shot_shotgun": "gun_shotgun", "shot_rifle": "gun_rifle", "shot_launcher": "gun_launcher",
 	"shot_flamethrower": "flame", "shot_sniper": "gun_sniper", "shot_tesla": "gun_energy", "shot_cryo": "gun_cryo",
-	"shot_minigun": "gun_heavy", "shot_bow": "gun_bow", "shot_nailgun": "gun_rifle", "shot_sawgun": "gun_launcher", "shot_railgun": "gun_energy", "shot_acid": "gun_cryo", "swap": "swap", "zed_die": "zed_die",
+	"shot_minigun": "gun_heavy", "shot_bow": "gun_bow", "shot_nailgun": "gun_nail", "shot_sawgun": "gun_saw", "shot_railgun": "gun_rail", "shot_acid": "gun_acid", "shot_bazooka": "gun_launcher", "swap": "swap", "zed_die": "zed_die",
 	"react_overload": "zap", "react_steam": "fire_ignite", "react_chemical": "acid_sizzle", "react_shatter": "ice_shatter",
 	"react_liveacid": "acid_sizzle", "react_brittle": "ice_freeze", "ult": "ult", "coin": "coin", "heli": "rotor",
 	"alpha_roar": "alpha_roar", "interrupt": "crit", "star": "star", "ui_tap": "ui_tap", "levelup": "level_up",
@@ -19,6 +19,8 @@ const OLD := {
 	"alpha_roar": "voice_mutant", "star": "find", "ui_tap": "click", "level_up": "pw_heal", "loot": "pickup",
 	"collapse": "pw_slam", "hero_hurt": "hurt", "boom_big": "boom", "brute_roar": "voice_heavy", "scream": "voice_mutant",
 	"zed_attack": "snarl", "gore_splat": "splat", "flesh_hit": "thud", "heal": "pw_heal",
+	"gun_nail": "gun_rifle", "gun_saw": "gun_launcher", "gun_rail": "gun_energy", "gun_acid": "gun_cryo",
+	"wall_break": "wood_break", "bullet_wall": "debris",
 }
 
 var _cache := {}

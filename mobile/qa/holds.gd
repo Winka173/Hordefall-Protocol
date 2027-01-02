@@ -1,11 +1,12 @@
 extends Node3D
-## Every gun in the hands of a hero, to judge the holds. Args: --hero=id --view=front|side|top
+## Every gun in the hands of a hero, to judge the holds. Args: --hero=id --view=front|side|top --only=gun,gun
 
 var out := "F:/HordefallAssets/qa"
 var t := 0.0
 var shot := 0
 var cam: Camera3D
 var view := "front"
+var only := PackedStringArray()
 
 
 func _ready() -> void:
@@ -15,12 +16,16 @@ func _ready() -> void:
 			hero = a.trim_prefix("--hero=")
 		elif a.begins_with("--view="):
 			view = a.trim_prefix("--view=")
+		elif a.begins_with("--only="):
+			only = a.trim_prefix("--only=").split(",")
 	var arena := Arena.new()
 	add_child(arena)
 	arena.setup(0, 30.0, 3)
 	arena.set_root.visible = false
 	var i := 0
 	for g in D.GUNS:
+		if not only.is_empty() and not only.has(g.id):
+			continue
 		var r := Rig.make("hero_" + hero, "hero")
 		r.position = Vector3((i % 5) * 1.7 - 3.4, 0, -6.0 - (i / 5) * 40.0)
 		r.rotation.y = -0.9 if view == "front" else 0.0

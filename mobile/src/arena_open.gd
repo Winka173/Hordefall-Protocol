@@ -104,7 +104,7 @@ func _stretch(need: float, stage_index: int) -> Array:
 				var wa: Vector2 = ar.to(a)
 				var wb: Vector2 = ar.to(b)
 				var mid := (wa + wb) * 0.5
-				if bend < 2.6 and ar.hold(wa).distance_to(wa) < 0.5 and ar.hold(wb).distance_to(wb) < 0.5 and ar.hold(mid).distance_to(mid) < 0.5:
+				if bend < 2.6 + maxf(0.0, want - 80.0) * 0.06 and ar.hold(wa).distance_to(wa) < 0.5 and ar.hold(wb).distance_to(wb) < 0.5 and ar.hold(mid).distance_to(mid) < 0.5:
 					var apart := true
 					for f: Array in found:
 						if (f[0] as Vector2).distance_to(wa) < 34.0 and (f[3] as Vector2).distance_to(wb) < 34.0:
@@ -181,6 +181,20 @@ func spot(p: Vector2) -> Vector2:
 	return p
 
 
+## Where a thing of a mission goes. The battle asks for a spot beside the road; here that spot may lie in a
+## truck or behind a wall, so the first one of a few around it is taken that is free and seen from the road.
+func place(p: Vector2, r: float) -> Vector2:
+	for dz: float in [0.0, 4.0, -4.0, 8.0, -8.0]:
+		var mid := Vector2(0.0, p.y + dz)
+		if game.resolve(w(mid), 0.5).distance_to(w(mid)) > 0.1:
+			continue                   # the road itself is taken here
+		for x: float in [p.x, 0.0, -p.x, p.x * 0.5, -p.x * 0.5]:
+			var q := Vector2(x, p.y + dz)
+			if game.resolve(w(q), r).distance_to(w(q)) < 0.1 and not blocked(mid, q):
+				return q
+	return resolve(p, r)
+
+
 func tick(dt: float, hero: Vector2) -> void:
 	var wh := w(hero)
 	game.player.position = game.surface(wh)
@@ -194,22 +208,75 @@ func tick(dt: float, hero: Vector2) -> void:
 func blast(p: Vector2, r: float, amount: float) -> void:
 	game.arena.wreckage.pressure(game, w(p), r, amount)
 	if game.arena.wreckage.dirty:      # a wall, a roof or a floor gave way
-		Sfx.play("wood_break", -3.0, 1.0, 0.12)
+		Sfx.play("wall_break", -3.0, 1.0, 0.12)
 		Sfx.play("debris", -6.0, 1.0, 0.25)
 
 
-## a shot from a to b was stopped on the way: what stands there takes it
-func shot_hit(a: Vector2, b: Vector2, amount: float) -> void:
+## A shot from a to b was stopped on the way: what stands there takes it.
+## Answers 0 when nothing breakable was hit, 1 when a wall took the hit, 2 when that piece of wall gave way.
+func shot_hit(a: Vector2, b: Vector2, amount: float) -> int:
 	var wa := w(a)
 	var d := w(b) - wa
 	var far := d.length()
 	if far < 0.05:
-		return
+		return 0
 	var reach: float = game.shot_limit(wa, d / far, far)
-	if reach < far:
-		game.arena.wreckage.shot(game, wa + d / far * reach, d / far, amount)
-		if game.arena.wreckage.dirty:
-			Sfx.play("wood_break", -8.0, 1.0, 0.15)
+	if reach >= far:
+		return 0
+	var wr = game.arena.wreckage
+	var was: bool = wr.dirty
+	wr.dirty = false
+	var what: String = wr.shot(game, wa + d / far * reach, d / far, amount)
+	if OS.has_environment("HF_WALL"):
+		var pt := wa + d / far * reach
+		var info := "-"
+		for wall: Array in game.arena.area.walls(pt):
+			if wall.size() >= 5 and wr.distance_to_wall(pt + d / far * 0.004, wall) < 0.05:
+				var t: Dictionary = wr.targets[wall[3]]
+				info = "%s strip %d hp %.0f of %.0f" % [t.kind, wall[4], float(t.hp[wall[4]]), float(t.max)]
+		print("WALL what=%s amount=%.0f reach=%.2f far=%.2f %s" % [what, amount, reach, far, info])
+	var broke: bool = wr.dirty
+	wr.dirty = was or broke
+	if broke:
+		return 2
+	return 0 if what == "stone" else 1
+
+
+func breakable(a: Vector2, dir: Vector2, reach: float) -> float:
+	var wa := w(a)
+	var wd := Vector2(dir.x * c + dir.y * s, -dir.x * s + dir.y * c)
+	var far: float = game.shot_limit(wa, wd, reach)
+	if far >= reach - 0.05:
+		return -1.0
+	var point := wa + wd * far
+	var wr = game.arena.wreckage
+	for wall: Array in game.arena.area.walls(point):
+		if wall.size() >= 5 and wr.distance_to_wall(point + wd * 0.004, wall) < 0.05:
+			var t: Dictionary = wr.targets[wall[3]]
+			if float(t.hp[wall[4]]) > 0.0:
+				return far
+	return -1.0
+
+
+var _lead := {}
+var _lead_to := Vector2i(99999, 0)
+var _lead_at := 0
+
+
+func way(a: Vector2, b: Vector2) -> Vector2:
+	var wa := w(a)
+	var wb := w(b)
+	var to_cell: Vector2i = game.nav_cell(wb)
+	var now := Time.get_ticks_msec()
+	if to_cell != _lead_to or now - _lead_at > 600:
+		_lead = game.lead(wa, wb)
+		_lead_to = to_cell
+		_lead_at = now
+	var cell: Vector2i = game.nav_cell(wa)
+	if _lead.has(cell) and _lead[cell] != cell:
+		var wd: Vector2 = wa.direction_to(game.nav_point(_lead[cell]))
+		return Vector2(wd.x * c - wd.y * s, wd.x * s + wd.y * c)
+	return a.direction_to(b)
 
 
 func stain(_x: float, _z: float, _r: float, _kind := 1, _strength := 0.85) -> void:

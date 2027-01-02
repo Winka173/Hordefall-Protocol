@@ -5,6 +5,9 @@ extends Node3D
 
 signal done(result: Dictionary)
 
+## how each gun's round looks in flight: [width of the streak, length factor, white core]
+const SHOT_LOOK := {"smg": [0.08, 1.0, false], "rifle": [0.1, 1.7, true], "minigun": [0.06, 2.1, true], "shotgun": [0.12, 0.55, false],
+	"sniper": [0.16, 2.6, true], "nailgun": [0.05, 0.5, false], "bow": [0.07, 1.9, false], "sawgun": [0.3, 1.0, false]}
 ## damage numbers by element: fire, shock, ice, acid. Shock is a deeper blue than its sign so it cannot be taken for ice.
 const NUM_COL := [Color("ff8a2a"), Color("4f9bff"), Color("c4f5ff"), Color("b4f03a")]
 const AIM_COS := 0.78     # the stick aims at what stands within about 39 degrees of where it points
@@ -82,6 +85,7 @@ class Zed:
 	var haste := 0.0
 	var ward := 0.0
 	var courier := false
+	var run_dir := -1.0   # a carrier runs up the road (-1) or, when it starts near the far end, back down it (1)
 	var perk_t := 0.0
 	var carrier := false
 	var drops := true
@@ -101,6 +105,9 @@ class Shot:
 	var col: Color
 	var radius := 0.0
 	var knock := 0.0
+	var tail := 1.0      # how long its streak is drawn
+	var core := false    # a white line inside the coloured one
+	var wall := 1.0      # what a wall takes from it: the gun's plain damage, before upgrades
 	var arc_from: Vector3
 	var arc_to: Vector3
 	var arc_t := 0.0
@@ -198,6 +205,9 @@ var temp_gun: GunRt
 var swap_cd := 0.0
 var foot_t := 0.0
 var _dead_n := 0
+var _wall_num := 0.0
+var walls_broken := 0          # pieces of wall that shots have brought down in this stage
+var _wall_at := -9.0
 var _stop := 0.0          # a few hundredths of a second of near stillness on a heavy kill
 var _stop_at := -9.0
 var groan_t := 2.0
@@ -965,10 +975,12 @@ func _pick_target(g: GunRt) -> Zed:
 	var aim := drag.normalized() if not auto and drag.length() > 0.35 else Vector2.ZERO
 	var best_a: Zed = null
 	var bs_a := 1e9
+	var closest := 1e9
 	for z in zeds:
 		if z.state == 3 or z.ally:
 			continue
 		var d := z.pos.distance_to(hpos) - z.r
+		closest = minf(closest, d)
 		if d > rng2:
 			continue
 		var s := d
@@ -993,13 +1005,31 @@ func _pick_target(g: GunRt) -> Zed:
 	if best_a:
 		best = best_a
 		bs = bs_a
-	# a pod or a nest is worth the shots when nothing much is nearer
-	var pd := bs + 1.5
+	if best_a == null and aim != Vector2.ZERO and arena.open and closest > 2.6:
+		# Nobody the way the stick points and nobody at the hero's throat, but a wall close ahead that shots
+		# can break: the hero opens it up. With the infected near, they come first.
+		var wd := arena.breakable(hpos, aim, minf(rng2, 6.5))
+		if wd > 0.0:
+			var zw := Zed.new()
+			zw.pos = hpos + aim * wd
+			zw.r = 0.3
+			zw.state = 1
+			zw.move = "wall"
+			return zw
+	# A pod or a nest is worth the shots when nothing much is nearer. With nobody at the hero's throat it comes
+	# before the infected further off, and the stick pointed at it picks it whenever no infected stand that way.
+	var pd := rng2 if closest > 3.0 else bs + 1.5
 	var prey: Dictionary = {}
 	for b: Dictionary in barrels:
 		if b.hp > 0.0 and b.has("prey"):
 			var d: float = b.p.distance_to(hpos)
-			if d < rng2 and d < pd and not arena.blocked(hpos, b.p):
+			# the near side of it is what a shot meets; its middle may sit against a wall
+			if d >= rng2 or arena.blocked(hpos, b.p + (hpos - b.p).normalized() * minf(float(b.r) * 0.8, d)):
+				continue
+			if best_a == null and aim != Vector2.ZERO and (b.p - hpos).normalized().dot(aim) > AIM_COS:
+				prey = b
+				break
+			if d < pd:
 				pd = d
 				prey = b
 	if not prey.is_empty():
@@ -1033,7 +1063,7 @@ func _count_near(p: Vector2, r: float) -> int:
 func _fire(g: GunRt) -> void:
 	g.ammo -= 1
 	var d: Dictionary = g.def
-	hero.hold.kick = minf(1.0, hero.hold.kick + {"bullet": 0.25, "shell": 1.0, "arrow": 1.0, "arc": 0.9, "stream": 0.05, "beam": 0.3, "rail": 1.0}[d.kind] * (2.0 if d.id == "sniper" else 1.0))
+	hero.hold.kick = minf(1.0, hero.hold.kick + {"bullet": 0.25, "shell": 1.0, "arrow": 1.0, "arc": 0.9, "stream": 0.05, "beam": 0.3, "rail": 1.0, "rocket": 1.0}[d.kind] * (2.0 if d.id == "sniper" else 1.0))
 	var col := el_col(g.el)
 	var m := muzzle(g, alt)
 	alt += 1
@@ -1047,6 +1077,13 @@ func _fire(g: GunRt) -> void:
 		dmg *= 1.6
 	if ult_t > 0.0 and ub == 2 and hdef.id == "striker" and rng.randf() < 0.25:
 		dmg *= 2.0
+	var at_wall: bool = target.move == "wall"
+	if at_wall:
+		# The hero fires at a wall: it takes the gun's plain damage here and now, whatever the gun throws.
+		# (Pressed against it, the muzzle is already past the boards.)
+		# No gun needs more than about 0.7 s of fire for one piece of wall (70): a slow gun takes a piece a shot.
+		var plain: float = float(d.dmg) * float(d.get("pellets", 1)) * (1.8 if d.kind == "stream" else 1.0)
+		_wall_hit(hpos, target.pos + Vector2(dir.x, dir.z) * 0.6, maxf(plain, 70.0 / (float(d.rate) * 0.7)))
 	match d.kind:
 		"bullet", "shell", "arrow":
 			for i in d.pellets:
@@ -1065,6 +1102,13 @@ func _fire(g: GunRt) -> void:
 				s.col = col
 				s.knock = d.knock
 				s.w = 0.07 if d.kind == "shell" else (0.16 if d.id == "sniper" else 0.1)
+				var lk: Array = SHOT_LOOK.get(d.id, [s.w, 1.0, false])
+				s.w = lk[0]
+				s.tail = lk[1]
+				s.core = lk[2]
+				s.wall = 0.0 if at_wall else float(d.dmg)
+				if d.id == "nailgun":
+					s.col = col.lerp(Color(0.9, 0.92, 0.95), 0.6)
 				s.pin = d.has("pin")
 				if d.has("saw"):
 					s.saw = true
@@ -1079,6 +1123,7 @@ func _fire(g: GunRt) -> void:
 				shots.append(s)
 			first_pierce = false
 			fx.muzzle(m, dir, col, 1.5 if d.kind == "shell" or d.id == "sniper" else 1.0)
+			_gun_flash(d, m, dir, col)
 			if d.kind in ["bullet", "shell"] and not fx.low:
 				# the spent case jumps out to the side
 				fx.puff(Fx.K.SHARD, m - dir * 0.45, Vector3(dir.z, 0, -dir.x) * randf_range(1.4, 2.6) + Vector3(0, randf_range(2.0, 3.2), 0),
@@ -1086,6 +1131,28 @@ func _fire(g: GunRt) -> void:
 			Sfx.play("shot_" + d.id, -5.0, 1.0, 0.03)
 			if d.kind == "shell" or d.id == "sniper":
 				fx.shake = maxf(fx.shake, 0.22)
+		"rocket":
+			# one rocket straight down the lane: it goes off on the first body, the first wall or the end of its reach
+			var s := Shot.new()
+			s.kind = "rocket"
+			s.pos = m
+			s.prev = m
+			s.vel = dir * float(d.speed)
+			s.dmg = dmg
+			s.el = g.el
+			s.form = g.form
+			s.col = col
+			s.radius = d.radius
+			s.knock = d.knock
+			s.life = float(d.range) / float(d.speed)
+			shots.append(s)
+			fx.muzzle(m, dir, col, 2.0)
+			for k in (3 if fx.low else 6):      # the blast out of the back of the tube
+				fx.puff(Fx.K.SMOKE, m - dir * 1.2, -dir.rotated(Vector3.UP, randf_range(-0.4, 0.4)) * randf_range(3.0, 8.0) + Vector3(0, 0.6, 0), 0.5, 1.8, 0.6, Color(0.8, 0.78, 0.72, 0.4), 0.0, false, 0.0, 3.0)
+			fx.sparks(m - dir * 1.0, -dir, 6, 0.5, Color(1.0, 0.75, 0.35), 14.0)
+			fx.light(m, Color(1.0, 0.8, 0.5), 4.0, 0.14, 10.0)
+			fx.shake = maxf(fx.shake, 0.3)
+			Sfx.play("shot_bazooka", -1.0, 0.8)
 		"arc":
 			var s := Shot.new()
 			s.kind = "arc"
@@ -1108,13 +1175,30 @@ func _fire(g: GunRt) -> void:
 		"stream":
 			var reach: float = d.range * (1.25 if g.form == 2 else 1.0)
 			var cone: float = deg_to_rad(d.spread * (1.5 if g.form == 1 else 1.0))
-			for k in 2:
-				var a := rng.randf_range(-cone, cone) * 0.5
-				var v: Vector3 = dir.rotated(Vector3.UP, a) * d.speed * rng.randf_range(0.7, 1.1)
-				if g.el == D.ICE:
-					fx.frost(m + dir * 0.2, v, 0.8, reach / d.speed * 1.1)
+			var fly: float = reach / d.speed * 1.1
+			for k in (3 if fx.low else 5):
+				var a := randf_range(-cone, cone) * 0.5
+				var v: Vector3 = dir.rotated(Vector3.UP, a) * d.speed * randf_range(0.7, 1.1)
+				if d.id == "acid":
+					# thick drops that arc, fall and leave their mark
+					var p := fx.puff(Fx.K.BLOB, m + dir * 0.3, v * 0.6 + Vector3(0, randf_range(1.2, 3.2), 0), randf_range(0.18, 0.32), 0.14, fly * 1.6, col, 0.0, false, 7.0)
+					if p and k == 0:
+						p.mark = randf_range(0.25, 0.45)
+				elif g.el == D.ICE:
+					fx.frost(m + dir * 0.2, v, randf_range(0.7, 1.25), fly)
 				else:
-					fx.flame(m + dir * 0.2, v, 0.85, col, reach / d.speed * 1.1)
+					fx.flame(m + dir * 0.2, v, randf_range(0.8, 1.55), col, fly * randf_range(0.8, 1.15))
+			if d.id == "acid":
+				fx.puff(Fx.K.SMOKE, m + dir * 0.5, dir * d.speed * 0.5, 0.3, 1.1, fly, Color(col.r, col.g, col.b, 0.28), 0.0)
+			elif g.el == D.ICE:
+				fx.puff(Fx.K.GLOW, m + dir * randf_range(1.0, reach * 0.8) + Vector3(0, -0.9, 0), Vector3.ZERO, 0.8, 1.6, 0.3, Color(0.8, 0.96, 1.0, 0.35), 0.6, true)
+			else:
+				# embers that rise out of the stream, and dark smoke where it ends
+				for k in 2:
+					fx.puff(Fx.K.GLOW, m + dir * randf_range(1.0, reach * 0.85), dir * 1.5 + Vector3(randf_range(-1, 1), randf_range(1.5, 3.5), randf_range(-1, 1)), 0.16, 0.04, 0.55, Color(1.0, 0.72, 0.25), 1.0)
+				if alt % 3 == 0:
+					fx.puff(Fx.K.SMOKE, m + dir * reach * 0.85 + Vector3(0, 0.6, 0), Vector3(0, 1.4, 0), 0.5, 1.7, 0.7, Color(0.1, 0.09, 0.09, 0.35), 0.0)
+				fx.shake = maxf(fx.shake, 0.05)
 			for z in zeds:
 				if z.state == 3 or z.ally:
 					continue
@@ -1131,7 +1215,7 @@ func _fire(g: GunRt) -> void:
 				var pp := hpos + Vector2(dir.x, dir.z).rotated(rng.randf_range(-cone, cone) * 0.5) * reach * rng.randf_range(0.45, 0.95)
 				pools.append({"p": pp, "r": 1.4, "t": 2.8, "dps": dmg * 6.0, "el": g.el, "tick": 0.0})
 				fx.acid_splash(v3(pp), 1.4, 2.8)
-			Sfx.play("shot_" + d.id, -7.0, 1.0, 0.09)
+			Sfx.play("shot_" + d.id, -6.0, 1.0, 0.17)
 		"rail":
 			# one line through everything in the lane; the longer it waited, the harder it hits
 			var k: float = 1.0 + minf(g.charge, d.charge) * 0.75
@@ -1149,6 +1233,8 @@ func _fire(g: GunRt) -> void:
 			for b: Dictionary in barrels:
 				if b.hp > 0.0 and _seg_dist(a2, b2, b.p) < 0.9:
 					_hit_barrels(b.p, 0.5, dmg * k, g.el)
+			if not at_wall:
+				_wall_hit(a2, b2, d.dmg * k)
 			var end: Vector3 = m + dir * d.range
 			fx.bolt(m, end, col, 0.1 + 0.06 * k, 0.24, 0.04)
 			fx.bolt(m, end, Color(1, 1, 1), 0.05, 0.16, 0.0)
@@ -1170,7 +1256,10 @@ func _fire(g: GunRt) -> void:
 				seen.append(zc)
 				var to3 := v3(zc.pos) + Vector3(0, 1.1, 0)
 				fx.bolt(from, to3, col, 0.14 if k == 0 else 0.1, 0.12, 0.35)
+				fx.bolt(from, to3, Color(1, 1, 1), 0.05, 0.08, 0.2)
 				fx.puff(Fx.K.CRACKLE, to3, Vector3.ZERO, 0.9, 1.5, 0.12, col)
+				if zc.move == "wall":
+					break
 				if zc.move == "barrel":
 					_hit_barrels(zc.pos, 0.8, dm, g.el)
 					break
@@ -1211,11 +1300,40 @@ func _shots(dt: float) -> void:
 						var q := Vector2(s.pos.x, s.pos.z) + Vector2(cos(a), sin(a)) * s.radius * 0.9
 						get_tree().create_timer(0.16 + j * 0.08).timeout.connect(_blast.bind(q, s.radius * 0.6, s.dmg * 0.4, s.el, true, 0.5))
 				gone = true
+		elif s.kind == "rocket":
+			s.pos += s.vel * dt
+			s.life -= dt
+			var fd := s.vel.normalized()
+			fx.puff(Fx.K.FLAME, s.pos - fd * 0.5, -fd * 2.0, 0.45, 0.2, 0.14, Color(1.0, 0.7, 0.3), 1.0)
+			fx.puff(Fx.K.SMOKE, s.pos - fd * 0.8, Vector3(randf_range(-0.3, 0.3), 0.5, randf_range(-0.3, 0.3)), 0.3, 1.1, 0.7, Color(0.75, 0.73, 0.7, 0.38), 0.0)
+			fx.tracer(s.pos - fd * 0.9, s.pos, Color(1.0, 0.85, 0.6), 0.2)
+			var r2 := Vector2(s.pos.x, s.pos.z)
+			var met := s.life <= 0.0 or arena.blocked(Vector2(s.prev.x, s.prev.z), r2)
+			if not met:
+				for z in zeds:
+					if z.state != 3 and not z.ally and _seg_dist(Vector2(s.prev.x, s.prev.z), r2, z.pos) < z.r + 0.45:
+						met = true
+						break
+			if met:
+				_blast(r2, s.radius, s.dmg, s.el, true, s.knock)
+				var c3 := v3(r2) + Vector3(0, 0.8, 0)
+				fx.explosion(c3, s.radius * 1.15)
+				fx.puff(Fx.K.RING, c3 + Vector3(0, -0.7, 0), Vector3.ZERO, 1.0, s.radius * 2.6, 0.35, Color(1.0, 0.9, 0.7, 0.8), 1.0, true)
+				fx.sparks(c3, Vector3(1, 0, 0), 8, PI, Color(1.0, 0.8, 0.4), 18.0)
+				fx.light(c3, Color(1.0, 0.75, 0.4), 6.0, 0.3, 16.0)
+				fx.shake = maxf(fx.shake, 0.75)
+				Sfx.play("boom_big", 2.0, 0.9)
+				_hitstop(0.06)
+				gone = true
 		else:
 			s.pos += s.vel * dt
 			s.life -= dt
-			var tail := s.pos - s.vel.normalized() * minf(1.6, s.vel.length() * 0.035)
+			var tail := s.pos - s.vel.normalized() * minf(1.6, s.vel.length() * 0.035) * s.tail
 			fx.tracer(tail, s.pos, s.col, s.w)
+			if s.core:
+				fx.tracer(tail.lerp(s.pos, 0.4), s.pos, Color(1, 1, 1), s.w * 0.45)
+			if s.saw and randf() < dt * 40.0:
+				fx.sparks(s.pos, -s.vel.normalized(), 1, 1.2, Color(1.0, 0.8, 0.4), 5.0)
 			var p2 := Vector2(s.pos.x, s.pos.z)
 			if s.saw:
 				fx.puff(Fx.K.GLOW, s.pos, Vector3.ZERO, 0.45, 0.2, 0.1, Color(0.9, 0.9, 0.95))
@@ -1266,7 +1384,8 @@ func _shots(dt: float) -> void:
 					gone = true
 			if not gone and not s.back and not s.saw and arena.blocked(Vector2(s.prev.x, s.prev.z), p2):
 				fx.hit(s.pos, s.vel.normalized(), Color(1, 0.85, 0.6), 2)
-				arena.shot_hit(Vector2(s.prev.x, s.prev.z), p2, s.dmg)
+				if s.wall > 0.0:
+					_wall_hit(Vector2(s.prev.x, s.prev.z), p2, s.wall)
 				gone = true
 		if gone:
 			shots[i] = shots[-1]
@@ -1334,7 +1453,8 @@ func _shot_hit(s: Shot, z: Zed) -> void:
 
 func _blast(p: Vector2, r: float, dmg: float, el: int, big: bool, knock := 1.0) -> void:
 	var p3 := v3(p)
-	arena.blast(p, r, minf(dmg, 80.0) * (1.5 if big else 0.8))
+	if big:
+		arena.blast(p, r, 95.0)      # a shell, a mine or a barrel: small bursts among the infected leave the houses alone
 	if big:
 		match el:
 			D.ICE:
@@ -1882,10 +2002,12 @@ func _zeds(dt: float) -> void:
 			goal = decoy
 		if z.courier:
 			# it runs for the far end; get it before it is gone
-			goal = Vector2(clampf(z.pos.x, -3.0, 3.0), z.pos.y - 12.0)
-			if z.pos.y < arena.z_top + 3.0 or z.pos.y < hpos.y - 36.0:
+			goal = Vector2(clampf(z.pos.x, -3.0, 3.0), z.pos.y + 12.0 * z.run_dir)
+			if z.pos.y < arena.z_top + 3.0 or z.pos.y > arena.z_bot - 3.0 or absf(z.pos.y - hpos.y) > 36.0:
 				hunt_lost += 1
 				hunt_wait = 2.0
+				if auto:
+					print("HUNT lost carrier at %s hero %s t=%.1f age=%.1f" % [z.pos.snapped(Vector2(0.1, 0.1)), hpos.snapped(Vector2(0.1, 0.1)), time, z.t])
 				fx.text.emit(v3(hpos) + Vector3(0, 3, 0), T.t("NÓ THOÁT RỒI! %d/3", "IT GOT AWAY! %d/3") % hunt_lost, Kit.RED, 48)
 				z.rig.queue_free()
 				zeds.erase(z)
@@ -2899,7 +3021,7 @@ func _enter_step() -> void:
 			arena.prop("env_fill_pump", v3(s.p + Vector2(1.2, -3.0)), 0.0, 1.0, 0.8)
 		"nests":
 			for k in int(s.n):
-				var np := arena.resolve(Vector2([-3.6, 3.6][k % 2], -22.0 - k * 22.0), 1.0)
+				var np := arena.place(Vector2([-3.6, 3.6][k % 2], maxf(-22.0 - k * 22.0, arena.z_top + 8.0 + (4 - k) * 3.0)), 1.0)
 				var nn: Node3D = arena.prop("env_hive_pod", v3(np), rng.randf() * 360.0, 1.0, 1.0) if Arena.has_prop("env_hive_pod") else arena.prop("env_hive", v3(np), 0.0, 0.7, 1.0)
 				barrels.append({"p": np, "r": 1.6, "hp": 330.0 * pow(stage.power, 1.25), "el": -2, "node": nn, "name": "nest", "prey": true, "nest": true, "breed": 3.0})
 		"boss":
@@ -3269,8 +3391,11 @@ func _mission_tick(dt: float) -> void:
 					goal_r = 1.2
 			hunt_wait -= dt
 			if not out and hunt_wait <= 0.0:
-				var cz := _spawn("runner", arena.resolve(Vector2(rng.randf_range(-2.5, 2.5), hpos.y - 13.0), 0.5))
+				# with little road left ahead, the next one breaks out behind the hero and runs back down it
+				var back := hpos.y < arena.z_top + 45.0
+				var cz := _spawn("runner", arena.resolve(Vector2(rng.randf_range(-2.5, 2.5), hpos.y + (13.0 if back else -13.0)), 0.5))
 				cz.courier = true
+				cz.run_dir = 1.0 if back else -1.0
 				cz.max_hp *= 10.0
 				cz.hp = cz.max_hp
 				cz.spd = 2.9
@@ -3597,6 +3722,65 @@ func v3(p: Vector2) -> Vector3:
 	return Vector3(p.x, arena.ground(p) if arena and arena.open else 0.0, p.y)
 
 
+## what leaves the muzzle besides the flash, gun by gun
+func _gun_flash(d: Dictionary, m: Vector3, dir: Vector3, col: Color) -> void:
+	match d.id:
+		"shotgun":
+			for k in (2 if fx.low else 4):
+				fx.puff(Fx.K.SMOKE, m + dir * 0.4, dir.rotated(Vector3.UP, randf_range(-0.5, 0.5)) * randf_range(2.0, 5.0) + Vector3(0, 0.5, 0), 0.35, 1.3, 0.45, Color(0.85, 0.82, 0.75, 0.34), 0.0, false, 0.0, 3.0)
+			fx.sparks(m + dir * 0.3, dir, 7, 0.6, Color(1.0, 0.85, 0.5), 16.0)
+			fx.puff(Fx.K.RING, m + dir * 0.6 + Vector3(0, -1.1, 0), Vector3.ZERO, 0.5, 2.0, 0.16, col, 1.0, true)
+			fx.light(m, col, 3.2, 0.1, 8.0)
+		"minigun":
+			fx.puff(Fx.K.STAR, m + dir * 0.25, Vector3.ZERO, 1.0, 1.5, 0.045, Color(1.0, 0.95, 0.7))
+			fx.sparks(m + dir * 0.3, dir, 1, 0.25, Color(1.0, 0.9, 0.55), 14.0)
+			if alt % 2 == 0:
+				fx.light(m, Color(1.0, 0.85, 0.5), 2.4, 0.06, 6.0)
+			if alt % 5 == 0:
+				fx.puff(Fx.K.SMOKE, m, Vector3(0, 1.6, 0), 0.25, 0.9, 0.6, Color(0.7, 0.7, 0.7, 0.3), 0.0)
+			fx.shake = maxf(fx.shake, 0.07)
+		"sniper":
+			fx.bolt(m, m + dir * float(d.range), col, 0.06, 0.45, 0.0)      # the path of the round hangs in the air
+			fx.puff(Fx.K.RING, m + dir * 0.5, Vector3.ZERO, 0.4, 1.8, 0.18, Color(1, 1, 1, 0.8))
+			fx.light(m, col, 3.6, 0.12, 9.0)
+		"rifle":
+			fx.puff(Fx.K.STAR, m + dir * 0.3, Vector3.ZERO, 0.9, 1.4, 0.05, Color(1.0, 0.95, 0.8))
+			fx.sparks(m + dir * 0.3, dir, 2, 0.3, col, 14.0)
+		"smg":
+			fx.sparks(m + dir * 0.25, dir, 1, 0.45, col, 10.0)
+		"nailgun":
+			fx.sparks(m + dir * 0.2, dir, 2, 0.5, Color(0.9, 0.95, 1.0), 9.0)
+		"sawgun":
+			fx.sparks(m + dir * 0.3, dir, 6, 0.9, Color(1.0, 0.8, 0.4), 9.0)
+			fx.puff(Fx.K.RING, m + dir * 0.4, Vector3.ZERO, 0.3, 1.2, 0.14, col)
+		"bow":
+			fx.puff(Fx.K.STREAK, m + dir * 0.6, dir * 3.0, 0.9, 1.4, 0.09, Color(1, 1, 1, 0.7), 1.0, true, 0.0, 0.0, atan2(-dir.z, dir.x), 0.0, 1.5)
+
+
+## A wall took a shot. It shows what it lost; when that piece gives way it goes up in a blast.
+func _wall_hit(a: Vector2, b: Vector2, amount: float) -> void:
+	var got := arena.shot_hit(a, b, amount)
+	if got == 0:
+		return
+	var p3 := v3(b) + Vector3(0, 1.1, 0)
+	if got == 2:
+		walls_broken += 1
+		fx.explosion(p3, 2.4)
+		fx.shake = maxf(fx.shake, 0.4)
+		Sfx.play("boom", -3.0, 1.0, 0.1)
+		Sfx.play("wall_break", -2.0, 1.0, 0.1)
+		fx.number.emit(p3 + Vector3(0, 0.8, 0), amount, Color(0.93, 0.9, 0.82), 2)
+		_hitstop(0.04)
+	else:
+		Sfx.play("bullet_wall", -11.0, 1.0, 0.07)
+		_wall_num += amount
+		if time - _wall_at > 0.16:
+			_wall_at = time
+			fx.number.emit(p3 + Vector3(randf_range(-0.3, 0.3), 0.4, 0), _wall_num, Color(0.82, 0.8, 0.74), 0)
+			fx.puff(Fx.K.SMOKE, p3, Vector3(0, 0.8, 0), 0.3, 0.9, 0.4, Color(0.7, 0.66, 0.58, 0.4), 0.0)
+			_wall_num = 0.0
+
+
 ## the fight holds its breath for a moment; never twice within a short while
 func _hitstop(sec: float) -> void:
 	if time - _stop_at > 0.6:
@@ -3667,8 +3851,11 @@ func _camera(k: float) -> void:
 func _pilot() -> Vector2:
 	var mv := Vector2.ZERO
 	var near := _nearest_enemy(hpos, 5.0)
-	if goal_pos != Vector2.INF and hpos.distance_to(goal_pos) > goal_r * 0.6:
-		mv = (goal_pos - hpos).normalized()
+	# close enough is not enough when something stands between: the walk goes on until the goal is in sight
+	var hidden: bool = arena.open and goal_pos != Vector2.INF and hpos.distance_to(goal_pos) > 1.8 \
+			and arena.blocked(hpos, goal_pos + (hpos - goal_pos).normalized() * 1.3)
+	if goal_pos != Vector2.INF and (hpos.distance_to(goal_pos) > goal_r * 0.6 or hidden):
+		mv = arena.way(hpos, goal_pos) if arena.open else (goal_pos - hpos).normalized()
 	elif truck:
 		mv = Vector2(2.6 - hpos.x, truck_z + 1.5 - hpos.y).limit_length(1.0)
 	if near and (goal_pos == Vector2.INF or near.pos.distance_to(hpos) < 2.4):

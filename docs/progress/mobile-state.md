@@ -97,6 +97,23 @@ Chủ dự án, lần lượt: "bỏ cái đó, nhìn không hợp" (ngã rẽ l
 - Hiệu năng PC ở ải đông trên map cũ: 55 đến 110 khung hình (trước đợt này 140 đến 180). Lần đầu mỗi loại địch xuất hiện bị khựng vì chuẩn bị 33 clip. CHƯA đo trên điện thoại: rủi ro lớn nhất hiện nay.
 - Còn lại: quét 63 ải còn lại trên map cũ với bảng nhiệm vụ mới, bật map cũ mặc định; dọn mã nhiệm vụ không dùng nếu chủ dự án chốt.
 
+## Phản hồi sau video v4 (2027-01-02, đã làm, chưa ai nghe/chơi thử)
+
+- [x] Tiếng súng: 41 file CC0 trong `mobile/sfx/f/` (gun_*, flame, bullet_wall, wall_break), đã cân mức bằng `F:\HordefallAssets\audio_src\norm_guns.py` (súng nổ −17 dB, súng phun −19 đến −21), ghi công nối vào `CREDITS.txt`. Chưa ai nghe: cần nghe trước gun_launcher, gun_bow, gun_saw, gun_rail, flame, gun_cryo, gun_acid, gun_nail.
+- [x] Hiệu ứng bắn riêng từng súng (`battle._fire`, `_gun_flash`, `SHOT_LOOK`, `fx.gd`).
+- [x] Nhà chỉ mất máu khi bị bắn: đẩy cần về phía tường vỡ được, không có địch trong nón cần và không con nào trong 2,6 m thì tướng bắn tường (`_pick_target` + `ArenaOpen.breakable`, `_wall_hit`). Nổ phản ứng nhỏ không phá nhà.
+- [x] HUD trên xếp lại: chân dung + thanh máu ngắn, mục tiêu là thẻ gọn, tạm dừng bên phải.
+- [x] Bazooka (`data.gd` kind "rocket", mở ở ải 35): model và ảnh riêng từ Meshy (39 credit), tư thế vác vai; tiếng tạm dùng gun_launcher hạ tông.
+- Trần credit chiến dịch `hordefall_mobile`: 5.550 (chủ dự án cho nâng 2027-01-02), đã tiêu 5.504.
+- Map cũ: 40 ải đầu 36 thắng, 0 lỗi; đã sửa hunt, nests, đường cong; còn ải 41 đến 80; ải 25, 35 (tinh anh) bot chết. Map cũ chưa là mặc định (chỉ qua `--open`).
+
+## Danh sách đã đưa chủ dự án xem, CHƯA duyệt, chưa làm (2027-01-02)
+
+- Súng: Laser, Cối, Bom Dính, Hố Đen, Đạn Chùm, Đạn Nảy, Lao Móc, Sóng Âm, Ong Máy, Súng Lục Đôi, Hàng Rào Điện, Hút Máu.
+- Tướng: Điều Khiển Drone, Đội Trưởng, Huấn Luyện Thú, Thợ Máy, Kẻ Thuần Hóa, Lính Khiên, Kiếm Sĩ, Thợ Bẫy, Song Thủ, Tay Đua. (Đang có nửa gọi quân: Chiêu Hồn, Kỹ Sư, Phi Công.)
+- Trùm: Quạ Chúa, Trực Thăng Nhiễm, Ong Chúa (bay); Thủy Quái Đầm Độc, Kẻ Tan Chảy, Cá Sấu Nhiễm (nước/axit); Sâu Đào Hầm, Kẻ Leo Mái, Tháp Tổ, Kẻ Vô Hình. (Hiện 10 trùm + Song Sinh đều đi bộ.)
+- Đề nghị đợt đầu: Hố Đen, Laser, Bom Dính, Điều Khiển Drone, Đội Trưởng, Quạ Chúa, Thủy Quái. Mỗi súng khoảng 40 credit, mỗi nhân vật khoảng 44.
+
 ## Chưa làm, chưa kiểm
 
 - Chờ chủ app quyết: build AAB mới (nội dung 80 ải) và ảnh cửa hàng giao diện mới lên kênh thử kín; nâng trần credit nếu cần thêm model.

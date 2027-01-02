@@ -83,7 +83,7 @@ func _fill() -> void:
 		strip.add_child(b)
 	var h: Dictionary = D.hero(pick)
 	var st: Dictionary = G.s.heroes[pick]
-	show.show_hero(pick, G.blade(0) if D.hero(pick).has("sword") else G.s.guns[0])
+	show.show_hero(pick, G.s.guns[0])
 	for c in info.get_children():
 		c.queue_free()
 	var head := Kit.hbox(16)
@@ -151,16 +151,6 @@ func _fill() -> void:
 	tb.disabled = not st.own
 	tb.pressed.connect(_tree.bind(0))
 	info.add_child(tb)
-	# the swordsman picks a blade; each opens with the hero's level
-	if D.hero(pick).has("sword"):
-		var cur: Dictionary = D.gun(G.blade(0))
-		var bb := Kit.button(T.t("LƯỠI  ·  %s + %s", "BLADES  ·  %s + %s") % [T.d(cur).to_upper(), T.d(D.gun(G.blade(1))).to_upper()], "dark", 26, Vector2(0, 104))
-		bb.icon = Kit.tex("gun_" + String(cur.id))
-		bb.expand_icon = true
-		bb.add_theme_constant_override("icon_max_width", 190)
-		bb.disabled = not st.own
-		bb.pressed.connect(_blades.bind(0))
-		info.add_child(bb)
 	# actions
 	var act := Kit.hbox(14)
 	if st.own:
@@ -235,58 +225,6 @@ func _line(tag: String, text: String, col: Color) -> Control:
 
 ## The tree: four branches, more ranks than there are points, so every hero is built one way or another.
 ## Taking the points back is free.
-## The swordsman's blades: one is carried, each opens with the hero's level.
-func _blades(slot := 0) -> void:
-	var v: VBoxContainer = shell.sheet(T.t("LƯỠI KIẾM", "BLADES"))
-	v.add_child(Kit.label(T.t("Kiếm Sĩ không cầm súng. Mỗi lưỡi lấy hệ, cấp và bậc của khẩu súng đặt ở cùng ô trong tab SÚNG.", "The Swordsman carries no gun. Each blade takes the element, level and tier of the gun set in the same slot on the GUNS tab."), 24, Kit.AMBER, "body", HORIZONTAL_ALIGNMENT_CENTER))
-	(v.get_child(v.get_child_count() - 1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var tabs := Kit.hbox(8)
-	for i in 2:
-		var tb := Kit.button("%s\n%s" % [T.t("Ô %d", "SLOT %d") % (i + 1), T.d(D.gun(G.blade(i)))], "go" if i == slot else "dark", 24, Vector2(0, 104))
-		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.pressed.connect(_blades.bind(i))
-		tabs.add_child(tb)
-	v.add_child(tabs)
-	for bl: Dictionary in D.BLADES:
-		var open: bool = G.blade_open(bl.id)
-		var on: bool = G.blade(slot) == bl.id
-		var ink: Color = Color(0.12, 0.1, 0.06) if on else (Kit.TEXT if open else Kit.DIM)
-		var nb := Kit.button("", "go" if on else "dark", 24, Vector2(0, 150))
-		var row := Kit.hbox(16)
-		row.set_anchors_preset(Control.PRESET_FULL_RECT)
-		row.offset_left = 18
-		row.offset_right = -22
-		row.offset_top = 8
-		row.offset_bottom = -16
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(Kit.pic("gun_" + String(bl.id), Vector2(230, 115)))
-		var tx := Kit.vbox(0)
-		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tx.alignment = BoxContainer.ALIGNMENT_CENTER
-		tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tx.add_child(Kit.label(T.d(bl).to_upper(), 30, ink, "title"))
-		var ds := Kit.label(T.t(bl.role_vi, bl.role_en), 22, ink, "body")
-		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tx.add_child(ds)
-		tx.add_child(Kit.label(T.t("Sát thương %d  ·  %.1f nhát/giây  ·  tầm %.1f m", "Damage %d  ·  %.1f cuts/s  ·  reach %.1f m") % [int(bl.dmg), float(bl.rate), float(bl.range)], 20, ink, "body"))
-		row.add_child(tx)
-		if not open:
-			row.add_child(Kit.label(T.t("cấp %d", "level %d") % int(bl.need), 28, Kit.DIM, "num"))
-		nb.add_child(row)
-		nb.disabled = not open
-		nb.pressed.connect(func():
-			G.set_blade(slot, bl.id)
-			G.save()
-			Sfx.play("equip")
-			_blades(slot))
-		v.add_child(nb)
-	var done := Kit.button(T.t("XONG", "DONE"), "go", 32, Vector2(0, 96))
-	done.pressed.connect(func():
-		shell.close_popup()
-		_fill())
-	v.add_child(done)
-
-
 func _tree(br: int) -> void:
 	var tr := G.tree_of(pick)
 	var v: VBoxContainer = shell.sheet(T.t("CÂY KỸ NĂNG", "SKILL TREE"))

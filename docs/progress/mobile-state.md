@@ -139,6 +139,7 @@ Duyệt: súng Laser, Cối, Hố Đen, Đạn Chùm, Đạn Nảy, Sóng Âm, S
 - Codex CLI hết hạn mức tới 20:24 ngày 2027-01-02.
 - 2027-01-02 (tối), làm lại cận chiến theo yêu cầu "làm hết luôn, nhớ có đường chém nữa cho rộng" và "class cận chiến thì chỉ cận chiến không cầm súng được, melee không thua kém bắn súng nhiều": `s.blades` (2 ô), `G.blade(slot)/set_blade`; `battle`: `lunge_t/lunge_cd`, `hdef.tough` 0.65, `hdef.leech` 0.012, không rơi súng tạm cho `sword`; `Fx.slash` (lưỡi liềm trong `_ribbons`); `Hold.guard` (thế thủ từ clip `walk_sword` / `idle`), `swing(..., mirror)` với `_mirror_pose` (tên clip có đuôi `~`); clip mới: walk_sword, walk_spear (chưa dùng), combo1, shove, upslash, reap; Lính Khiên `shove`. Đo bot: xem mục 5 tài liệu cơ chế. QA: `--blades=a,b`.
 - Quy tắc model (2027-01-02): không dùng Fable; agent phức tạp Opus, đơn giản Sonnet.
+- 2027-01-02 (khuya), MỞ KHO CHUNG, thay cho "chỉ cận chiến" ở trên: "giờ class nào cũng cầm cận chiến được, và class cận chiến cũng cầm súng được". 5 lưỡi nằm trong `D.GUNS` (mở ải 2/10/16/38/52), có cấp/bậc/hệ/dạng riêng; đã bỏ `s.blades`, `G.blade*`, `heroes._blades`, cờ `"sword"`. Dạng trên lưỡi: `battle._cut_form`. Cầm lưỡi: giảm 40% đòn, hồi 1,2% mỗi mạng (Kiếm Sĩ 50%, 2%; `tough`/`leech` ở hero), trùm/tinh anh hồi theo giây, địch khựng 0,22 giây. `_pick_target`: lưỡi chọn con gần nhất trong tầm; con áp sát dưới 1 m không bị coi là khuất (cả súng). QA: `--guns=katana,rifle --forms=a,b`; đặt `--hero` TRƯỚC `--lv` (nếu không tướng ở cấp 1).
 
 ## Chưa làm, chưa kiểm
 

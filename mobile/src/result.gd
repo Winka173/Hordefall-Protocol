@@ -96,7 +96,7 @@ func _ready() -> void:
 				text = T.t("TƯỚNG MỚI: %s", "NEW HERO: %s") % T.d(D.hero(u[1])).to_upper()
 			"gun":
 				ur.add_child(Kit.pic("gun_" + u[1], Vector2(180, 90)))
-				text = T.t("SÚNG MỚI: %s", "NEW GUN: %s") % T.d(D.gun(u[1])).to_upper()
+				text = T.t("VŨ KHÍ MỚI: %s", "NEW WEAPON: %s") % T.d(D.gun(u[1])).to_upper()
 			"el":
 				ur.add_child(Glyph.make("el", u[1], 70))
 				text = T.t("HỆ MỚI", "NEW ELEMENT")

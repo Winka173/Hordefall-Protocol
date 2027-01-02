@@ -1,7 +1,7 @@
 extends Control
 ## The base: money on top, five tabs below, a page in between. The home page shows the hero and the next stage.
 
-const TABS := [["home", "TRẠI", "CAMP"], ["heroes", "TƯỚNG", "HEROES"], ["armory", "SÚNG", "GUNS"], ["stages", "ẢI", "STAGES"], ["shop", "CỬA HÀNG", "SHOP"]]
+const TABS := [["home", "TRẠI", "CAMP"], ["heroes", "TƯỚNG", "HEROES"], ["armory", "VŨ KHÍ", "WEAPONS"], ["stages", "ẢI", "STAGES"], ["shop", "CỬA HÀNG", "SHOP"]]
 
 var page := "home"
 var body: Control
@@ -171,7 +171,7 @@ func _home() -> Control:
 	show.offset_top = 60
 	show.offset_bottom = -420
 	root.add_child(show)
-	show.show_hero(hero.id, G.blade(0) if hero.has("sword") else G.s.guns[0])
+	show.show_hero(hero.id, G.s.guns[0])
 	show.spin = 0.12
 	# logo
 	var logo := Kit.pic("logo", Vector2(500, 172))
@@ -258,7 +258,7 @@ func advice(region: int) -> Array:
 	var b: GunView = GunView.of(G.s.guns[1])
 	var foe: int = D.REGIONS[region].el
 	if a.el < 0 or b.el < 0:
-		return [T.t("Một súng chưa gắn hệ: không có phản ứng. Vào tab SÚNG để gắn.", "One gun has no element: no reactions. Fit one in GUNS."), Kit.AMBER]
+		return [T.t("Một vũ khí chưa gắn hệ: không có phản ứng. Vào tab VŨ KHÍ để gắn.", "One weapon has no element: no reactions. Fit one in WEAPONS."), Kit.AMBER]
 	if a.el == b.el:
 		return [T.t("Hai súng cùng hệ: không có phản ứng. Nên đổi một hệ.", "Both guns share an element: no reactions. Change one."), Kit.RED]
 	if foe >= 0 and (a.el == foe or b.el == foe):
@@ -295,28 +295,21 @@ class GunView:
 
 
 ## gun tile used on the home page and in the armoury
-func gun_card(id: String, slot := -1, small := false, loadout := true) -> Control:
-	# the swordsman's second slot is a blade: it shows the blade, with the element and level of the gun picked for it
-	var bl := {}
-	if loadout and slot >= 0 and D.hero(G.s.hero).has("sword"):
-		bl = D.gun(G.blade(slot))
+func gun_card(id: String, slot := -1, small := false) -> Control:
 	var g := GunView.of(id)
 	var tier: Color = Kit.TIER[int(g.st.tier)]
 	var p := Kit.panel(Color(0.139, 0.144, 0.121, 0.92), 20, 3, tier.darkened(0.15))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var h := Kit.hbox(10)
 	p.add_child(Kit.margin(h, 14, 8, 14, 8))
-	var pic := Kit.pic("gun_" + String(bl.get("id", id)), Vector2(200, 100) if not small else Vector2(150, 76))
+	var pic := Kit.pic("gun_" + id, Vector2(200, 100) if not small else Vector2(150, 76))
 	h.add_child(pic)
 	var v := Kit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	if slot >= 0:
-		if bl.is_empty():
-			v.add_child(Kit.label(T.t("SÚNG %d", "GUN %d") % (slot + 1), 22, Kit.DIM, "head"))
-		else:
-			v.add_child(Kit.label(T.t("LƯỠI %d · hệ, cấp của %s", "BLADE %d · element, level of %s") % [slot + 1, T.d(g.def)], 22, Kit.DIM, "head"))
-	var nm := Kit.label(T.d(g.def if bl.is_empty() else bl).to_upper(), 32 if not small else 26, Kit.TEXT, "title")
+		v.add_child(Kit.label(T.t("VŨ KHÍ %d", "WEAPON %d") % (slot + 1), 22, Kit.DIM, "head"))
+	var nm := Kit.label(T.d(g.def).to_upper(), 32 if not small else 26, Kit.TEXT, "title")
 	nm.clip_text = true
 	v.add_child(nm)
 	var row := Kit.hbox(8)

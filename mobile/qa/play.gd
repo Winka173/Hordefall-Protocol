@@ -14,6 +14,7 @@ var demo := -1.0                  # --demo=T: swap at T, full-charge swap at T+6
 var demo_i := 0
 var tour := -1.0                  # --tour=T (open stages): at T the stick is held towards the nearest house, the hero shoots a way in, then the pilot plays on
 var tour_i := 0
+var forms := []                   # --forms=a,b: the form fitted to each slot
 var until := 420.0                # --until=T: stop at T, for a film of a fixed length
 var tour_t := 0.0
 var house := Vector2.ZERO
@@ -32,13 +33,8 @@ func _ready() -> void:
 			stage = int(a.trim_prefix("--stage="))
 		elif a.begins_with("--hero="):
 			G.s.hero = a.trim_prefix("--hero=")
-		elif a.begins_with("--blades="):
-			G.s.heroes.blade.lv = maxi(int(G.s.heroes.blade.lv), 20)
-			G.s["blades"] = Array(a.trim_prefix("--blades=").split(","))
-		elif a.begins_with("--blade="):
-			G.set_blade(0, a.trim_prefix("--blade="))
-			G.set_blade(1, a.trim_prefix("--blade="))
-			G.s.heroes.blade.lv = maxi(int(G.s.heroes.blade.lv), 20)
+		elif a.begins_with("--forms="):
+			forms = Array(a.trim_prefix("--forms=").split(",")).map(func(x): return int(x))
 		elif a.begins_with("--guns="):
 			G.s.guns = Array(a.trim_prefix("--guns=").split(","))
 		elif a.begins_with("--shots="):
@@ -80,6 +76,8 @@ func _ready() -> void:
 			G.s.heroes[G.s.hero].lv = int(a.trim_prefix("--lv="))
 	for k in G.s.guns:
 		G.s.arsenal[k].own = true
+		if not forms.is_empty() and k in G.s.guns:
+			G.s.arsenal[k].form = forms[G.s.guns.find(k) % forms.size()]
 		if G.s.arsenal[k].el < 0:
 			G.s.arsenal[k].el = D.FIRE if k == G.s.guns[0] else D.ELEC
 	G.s.elements = [0, 1, 2, 3]
@@ -108,10 +106,14 @@ func _process(dt: float) -> void:
 		_tour(dt)
 	if i < marks.size() and t >= marks[i]:
 		get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [out, label, i])
+		var nz: Battle.Zed = b._nearest_enemy(b.hpos, 30.0)
+		print("WHERE t=%.1f hero %s aim=%s near=%s d=%.1f blocked=%s swap_cd=%.1f" % [t, b.hpos.snapped(Vector2(0.1, 0.1)), b.target != null, nz.pos.snapped(Vector2(0.1, 0.1)) if nz else null, nz.pos.distance_to(b.hpos) if nz else -1.0, b.arena.blocked(b.hpos, nz.pos) if nz else false, b.swap_cd])
 		print("SHOT %d t=%.1f hp=%d kills=%d reacts=%d swaps=%d zeds=%d fps=%d obj=%s" % [i, t, b.hp, b.stats.kills, b.stats.reacts, b.stats.swaps, b.zeds.size(), Engine.get_frames_per_second(), b.objective])
 		i += 1
 	if (end_at > 0.0 and t > end_at) or t > until:
 		if end_at == 0.0:
+			if b.boss:
+				print("BOSS left %d%%" % int(100.0 * b.boss.hp / b.boss.max_hp))
 			print("TIMEOUT step=%d obj=%s hp=%d kills=%d zeds=%d goal=%.1f m blocked=%s" % [b.step_i, b.objective, b.hp, b.stats.kills, b.zeds.size(), b.hpos.distance_to(b.goal_pos) if b.goal_pos != Vector2.INF else -1.0, b.arena.blocked(b.hpos, b.goal_pos) if b.goal_pos != Vector2.INF else false])
 		get_tree().quit()
 

@@ -2,7 +2,7 @@
 
 Ngày lập: 2027-01-02, cập nhật lần hai 2027-01-02. Lấy từ mã nguồn hiện tại (kể cả phần chưa commit). Chưa chạy game để kiểm tra lại.
 
-Số lượng: 18 tướng, 24 súng (cộng thanh kiếm riêng của Kiếm Sĩ), 4 hệ, 6 phản ứng, 5 dạng đạn, 38 mục địch (24 loại thường, 1 tinh anh lớn, 10 trùm, cặp Song Sinh; Kẻ Lang Thang có 2 model), 8 vùng, 80 ải, 14 thẻ, 9 đột biến, 10 đặc tính tinh anh, 9 luật biến thể, cây kỹ năng 4 nhánh 22 nút, 10 phòng trại, 0 trang bị.
+Số lượng: 18 tướng, 24 súng và 5 vũ khí cận chiến (tướng nào cũng dùng được), 4 hệ, 6 phản ứng, 5 dạng đạn, 38 mục địch (24 loại thường, 1 tinh anh lớn, 10 trùm, cặp Song Sinh; Kẻ Lang Thang có 2 model), 8 vùng, 80 ải, 14 thẻ, 9 đột biến, 10 đặc tính tinh anh, 9 luật biến thể, cây kỹ năng 4 nhánh 22 nút, 10 phòng trại, 0 trang bị.
 
 ## 1. Tổng quan vòng chơi
 
@@ -88,7 +88,8 @@ Mỗi súng gắn một hệ và một dạng (súng có hệ sẵn thì không 
 | Dòng phun | Xuyên (tầm +25%), Lan (góc +50%) |
 | Súng Điện | Nảy (nhảy thêm 2 con), Nổ |
 | Pháo Ray | Chỉ Nổ |
-| Rocket, laser, sóng âm, hố đen, kiếm | Không dạng nào |
+| Cận chiến | Cả 5: Nảy (nhảy sang 2 con, 60% rồi 36%), Lan (hệ lan trong 2 m), Xuyên (vạt chém dài +25%), Nổ (vùng 1,5 m ở con gần nhất, 50%), Tách (thêm một vạt sau lưng, 50%) |
+| Rocket, laser, sóng âm, hố đen | Không dạng nào |
 
 ### Tên kết hợp hệ x dạng (hiện ở màn súng)
 
@@ -117,7 +118,7 @@ Sát thương súng = gốc x (1 + 4,5% mỗi cấp súng) x (1 + 3,5% mỗi c�
 | Háu đói | Mỗi lần hạ địch trả lại 2 viên đạn |
 | Cộng sinh | 6 phát đầu sau khi đổi súng mạnh hơn 60% |
 
-## 5. Vũ khí (24 khẩu)
+## 5. Vũ khí (24 súng, 5 vũ khí cận chiến)
 
 Số liệu cấp 1, bậc Trắng. "Tốc độ" là số phát mỗi giây. "Nạp" là thời gian gốc tính bằng giây. "Ải mở" 0 nghĩa là có sẵn; số khác nghĩa là mở sau khi qua ải đó (hoặc mua sớm bằng kim cương: 40 + 3 x số ải).
 
@@ -163,32 +164,40 @@ Vũ khí nổ của người chơi không làm tướng mất máu. Thùng nổ 
 
 Rương vàng rơi từ zombie (khoảng 0,6% mỗi lần hạ, không rơi ở ải Alpha) cho Súng Máy hoặc Súng Phun Lửa trong 10 giây, mạnh hơn 30%.
 
-### Lưỡi kiếm của Kiếm Sĩ
+### Vũ khí cận chiến
 
-Kiếm Sĩ là lớp chỉ cận chiến: không cầm súng, không nhặt súng tạm. Cả hai ô là **lưỡi kiếm**, chọn riêng từng ô ở màn Tướng (nút LƯỠI). Lưỡi không mua và không nâng riêng: lưỡi ở ô nào lấy hệ, cấp và bậc của khẩu súng đặt ở ô đó trong tab SÚNG. Hai ô được phép cùng một loại lưỡi.
+Nằm chung kho với súng (tab VŨ KHÍ, khu CẬN CHIẾN). **Mọi tướng đều cầm được**, lắp vào ô nào cũng được, trộn súng với lưỡi tùy ý. Mỗi lưỡi có cấp, bậc, hệ và dạng riêng, nâng cấp và mua sớm như súng. Mỗi nhát trúng mọi con trong vạt chém; không có băng đạn, không nạp; phá được tường nhà.
 
-| Lưỡi | Mở ở cấp tướng | Sát thương | Nhát/giây | Tầm | Góc chém | Riêng |
+| Lưỡi | Mở sau ải | Sát thương | Nhát/giây | Tầm | Góc chém | Riêng |
 |---|---|---|---|---|---|---|
-| Kiếm Phế Liệu | 1 | 38 | 2,6 | 2,7 m | 150° | Đẩy lùi mạnh |
-| Katana | 6 | 63 | 1,9 | 3,3 m | 75° | Con gần nhất ăn x1,7 |
-| Song Dao | 12 | 17 | 6,5 | 2,0 m | 120° | Chạy nhanh hơn 10%, dính hệ nhanh vì nhiều nhát, đâm cả hai tay |
-| Rìu Cứu Hỏa | 16 | 112 | 1,15 | 3,0 m | 120° | Hất văng mạnh, làm choáng 0,6 giây (trừ trùm) |
-| Giáo Phế Liệu | 20 | 64 | 2,3 | 4,8 m | 42° | Đâm thẳng, xuyên cả hàng |
+| Kiếm Phế Liệu | 2 | 38 | 2,6 | 2,7 m | 150° | Đẩy lùi mạnh |
+| Katana | 10 | 63 | 1,9 | 3,3 m | 75° | Con gần nhất ăn x1,7 |
+| Song Dao | 16 | 17 | 6,5 | 2,0 m | 120° | Chạy nhanh hơn 10%, đâm cả hai tay |
+| Rìu Cứu Hỏa | 38 | 112 | 1,15 | 3,0 m | 120° | Hất văng mạnh, làm choáng 0,6 giây (trừ trùm) |
+| Giáo Phế Liệu | 52 | 64 | 2,3 | 4,8 m | 42° | Đâm thẳng, xuyên cả hàng |
 
-Mỗi nhát trúng mọi con trong vạt chém. Lưỡi không có băng đạn, không nạp. Dạng đạn của khẩu súng nguồn không có tác dụng trên lưỡi.
+Khi đang cầm lưỡi trên tay (cầm súng thì không có):
 
-Bù cho việc phải áp sát (áp dụng cho lớp Kiếm Sĩ):
-- **Lao tới**: mục tiêu trong khoảng tầm chém + 4,5 m thì tướng tự lao tới (15 m/giây, tối đa 0,3 giây, bất tử trong lúc lao, nghỉ 0,8 giây). Không lao khi người chơi đang kéo cần ra xa mục tiêu.
-- **Lì đòn**: mọi sát thương nhận vào giảm 35%.
-- **Hút máu**: mỗi mạng hạ bằng lưỡi hồi 1,2% máu tối đa.
+| | Mọi tướng | Kiếm Sĩ |
+|---|---|---|
+| Giảm sát thương nhận vào | 40% | 50% |
+| Mỗi mạng hạ bằng lưỡi hồi | 1,2% máu | 2% máu |
+| Mỗi giây chém trúng trùm hoặc tinh anh hồi | 1,2% máu | 2% máu |
 
-Hoạt ảnh và hiệu ứng:
-- Lúc không chém, tay giữ thế thủ cầm kiếm (song dao: thế thủ quyền), chân chạy theo clip di chuyển.
-- Mỗi nhát, thân trên diễn đoạn ra đòn của một clip trong kho `F:\RigLibrary`: kiếm (chém phải, chém trái, liên hoàn), katana (bổ, hất lên, chém phải), song dao (chém và đâm, luân phiên tay phải tay trái), rìu (bổ, quét), giáo (đâm). Lưỡi bám theo bàn tay.
-- Vệt chém: lưỡi liềm rộng màu theo hệ với viền trắng; giáo là một vệt thẳng to; Bão Kiếm là vòng chém và cả người xoay.
-- Chiều dài lưỡi trong game: Kiếm Phế Liệu 1,44 m, Katana 1,58 m, Song Dao 0,66 m, Rìu 1,25 m, Giáo 2,1 m.
+- **Lao tới**: mục tiêu trong khoảng tầm chém + 4,5 m thì tự lao tới (tối đa 0,3 giây, bất tử trong lúc lao, nghỉ 0,8 giây). Không lao khi người chơi kéo cần ra xa.
+- **Khựng**: trúng chém thì địch thường khựng 0,22 giây (tinh anh và trùm không khựng).
+- **Chọn mục tiêu**: chém con gần nhất trong tầm trước, hết mới tìm con để lao tới.
+- Ụ súng của Kỹ Sư dựng khi đang cất lưỡi sẽ dùng Tiểu Liên Đôi, vì lưỡi không tự bắn được.
 
-Đo bằng bot (ải 16, cấp 22, 50 giây): súng trường + shotgun 119 mạng, tiểu liên + bắn tỉa 132 mạng; kiếm + katana 105, song dao + rìu 108, cả hai gần đầy máu. Đo trước lần tăng 12% sát thương: giáo + kiếm 108.
+Đo bằng bot, chơi trọn ải, cấp 22, mỗi ô một lượt (giây tới lúc thắng):
+
+| Ải | Xung Kích, súng trường + shotgun | Xung Kích, kiếm + katana | Kiếm Sĩ, kiếm + katana | Kiếm Sĩ, giáo + song dao |
+|---|---|---|---|---|
+| 12 (săn kẻ mang đồ) | 30 | 34 | 44 | thua |
+| 16 (diệt đủ số) | 107 | 125 | 121 | 114 |
+| 17 | 54 | 71 | 91 | 78 |
+
+Hoạt ảnh: tay giữ thế thủ cầm kiếm, chân chạy theo clip di chuyển; mỗi nhát thân trên diễn đoạn ra đòn của một clip trong kho `F:\RigLibrary`. Vệt chém là lưỡi liềm rộng màu theo hệ, viền trắng; giáo là vệt thẳng to.
 
 ## 6. Tướng (18 người)
 
@@ -351,9 +360,9 @@ Vai trò: đỡ đòn phía trước. Máu 170, tốc độ 4,7. Mở sau ải 1
 
 ### 6.14 Kiếm Sĩ (Swordsman)
 
-Vai trò: chỉ cận chiến. Máu 125, tốc độ 6,0. Mở sau ải 28.
-- Hai lưỡi kiếm, không cầm súng (mục 5: lao tới, giảm 35% sát thương nhận vào, hút máu khi hạ địch).
-- Đổi lưỡi: lướt chém 6,5 m, trúng mọi con cách đường lướt dưới 2 m, 45 sát thương mang hệ vừa cất, bất tử 0,45 giây.
+Vai trò: giỏi cận chiến nhất, vẫn cầm được mọi súng. Máu 125, tốc độ 6,0. Mở sau ải 28.
+- Khi cầm lưỡi: giảm 50% sát thương nhận vào, mỗi mạng hồi 2% máu (mục 5).
+- Đổi vũ khí: lướt chém 6,5 m, trúng mọi con cách đường lướt dưới 2 m, 45 sát thương mang hệ vừa cất, bất tử 0,45 giây. Cầm súng vẫn lướt chém.
 - Chiêu cuối "Bão Kiếm": cả người xoay, cứ 0,25 giây chém một vòng 3,4 m quanh mình, 22 sát thương mang hệ đang cầm.
 - Nhánh A: mỗi con bị chém trúng hồi 0,4% máu. Nhánh B: vòng rộng 4,6 m.
 

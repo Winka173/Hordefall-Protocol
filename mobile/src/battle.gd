@@ -471,12 +471,6 @@ func _make_hero() -> void:
 		hero.inst("edge", Color(Kit.TIER[mini(int(st.rank), 3)], 0.65))    # a breakthrough shows in the outline
 	for id: String in G.s.guns:
 		guns.append(_gun(id))
-	if hdef.has("sword"):
-		# the swordsman holds no gun: each slot is a blade, with the element and the level of the gun picked for that slot
-		for i in guns.size():
-			var bl: Dictionary = D.gun(G.blade(i))
-			guns[i].def = bl
-			guns[i].ammo = bl.mag
 	if hdef.has("guard"):
 		shield_node = shield_model()
 		hero.add_child(shield_node)
@@ -603,11 +597,12 @@ func _swap_skill(from: GunRt) -> void:
 		"turret":
 			if not turret.is_empty():
 				turret.node.queue_free()
-			var n := gun_model(from.def.id)
+			var blade: bool = from.def.kind == "melee"      # a blade cannot shoot on its own: the turret takes the double SMG
+			var n := gun_model("smg" if blade else from.def.id)
 			n.scale = Vector3.ONE * SC * 1.1
 			n.position = p3 + Vector3(0, 0.9, 0)
 			add_child(n)
-			turret = {"p": hpos, "t": 9.0, "fire": 0.0, "el": from.el, "dmg": from.def.dmg * from.power * 0.55 * t_pal * t_skill, "node": n}
+			turret = {"p": hpos, "t": 9.0, "fire": 0.0, "el": from.el, "dmg": (16.0 if blade else float(from.def.dmg)) * from.power * 0.55 * t_pal * t_skill, "node": n}
 			fx.ring(p3, 1.2, Kit.AMBER, 0.4)
 		"heal":
 			var amount := max_hp * (0.04 + 0.012 * mini(stats.reacts, 12)) * t_skill
@@ -1095,7 +1090,8 @@ func heal(amount: float) -> void:
 func hurt_hero(amount: float, from: Vector2) -> void:
 	if invuln > 0.0 or dead or over or amount <= 0.0 or opt.get("mode", "") == "range":
 		return
-	amount *= float(hdef.get("tough", 1.0))      # a class that fights at arm's length is built for it
+	if gun().def.kind == "melee":
+		amount *= float(hdef.get("tough", 0.6))      # whoever fights at arm's length takes less, the swordsman least of all
 	if hdef.has("guard"):
 		# the shield: what comes from the front loses half; with the wall up it is stopped outright
 		var fw := Vector2(sin(hface), cos(hface))
@@ -1454,12 +1450,15 @@ func _pick_target(g: GunRt) -> Zed:
 			s -= 1.5   # a marked body waits for the other element
 		if z == target:
 			s -= 0.8
+		if g.def.kind == "melee":
+			# a blade takes who is within reach first, the nearest of them; only then does it look for someone to lunge at
+			s = d - (0.8 if z == target else 0.0) + (0.0 if d < float(g.def.range) else 10.0)
 		var pointed := aim != Vector2.ZERO and (z.pos - hpos).normalized().dot(aim) > AIM_COS
 		if pointed:
-			if s < bs_a and not arena.blocked(hpos, z.pos):
+			if s < bs_a and (d < 1.0 or not arena.blocked(hpos, z.pos)):
 				bs_a = s
 				best_a = z
-		elif s < bs and not arena.blocked(hpos, z.pos):
+		elif s < bs and (d < 1.0 or not arena.blocked(hpos, z.pos)):      # nothing hides a body that has its hands on the hero
 			bs = s
 			best = z
 	if best_a:
@@ -1721,7 +1720,7 @@ func _fire(g: GunRt) -> void:
 			Sfx.play("shot_railgun", -3.0)
 		"melee":
 			# a blade: everything in the arc in front is cut at once
-			var mreach: float = d.range
+			var mreach: float = d.range * (1.25 if g.form == 2 else 1.0)      # pierce: a longer cut
 			var mcos: float = cos(deg_to_rad(d.spread) * 0.5)
 			var md := Vector2(dir.x, dir.z)
 			var cut: Array = []
@@ -1743,11 +1742,16 @@ func _fire(g: GunRt) -> void:
 				fx.hit(v3(z.pos) + Vector3(0, 1.1 * SC, 0), dir, col, 3)
 				# a blade with focus puts its weight on the body nearest the edge
 				hurt(z, dmg * (float(d.get("focus", 1.0)) if z == first else 1.0), g.el, to, false)
-				if d.has("stun") and not z.boss:
-					z.stun = maxf(z.stun, float(d.stun))
-				if z.state == 3 and hdef.has("leech") and not dead:
-					hp = minf(max_hp, hp + max_hp * float(hdef.leech))      # the blade class lives off its kills
-			_hit_barrels(hpos + md * 1.4, 1.5, dmg, g.el)
+				if not z.boss:
+					# steel makes them flinch; the axe leaves them reeling
+					z.stun = maxf(z.stun, float(d.get("stun", 0.0 if z.elite else 0.22)))
+				if z.state == 3 and not dead:
+					hp = minf(max_hp, hp + max_hp * float(hdef.get("leech", 0.012)))      # a kill up close gives some health back
+				elif (z.boss or z.elite) and z == first and not dead:
+					hp = minf(max_hp, hp + max_hp * float(hdef.get("leech", 0.012)) / float(d.rate))      # and so does a second of cutting at a big one
+			_hit_barrels(hpos + md * clampf(target.pos.distance_to(hpos), 1.4, mreach), 1.5, dmg, g.el)
+			if first:
+				_cut_form(g, first, cut, dmg, mreach, mcos, md, col)
 			var side := 1.0 if alt % 2 == 0 else -1.0
 			var mc := v3(hpos) + Vector3(0, 1.15, 0)
 			var msw: float = maxf(deg_to_rad(d.spread), 1.75) * 0.5      # the trail is drawn wide, also for a narrow blade
@@ -2067,7 +2071,7 @@ func _second_target(g: GunRt) -> Zed:
 		if z.state == 3 or z.ally or z == target:
 			continue
 		var d := z.pos.distance_to(hpos) - z.r
-		if d < bd and not arena.blocked(hpos, z.pos):
+		if d < bd and (d < 1.0 or not arena.blocked(hpos, z.pos)):
 			bd = d
 			best = z
 	return best
@@ -2079,6 +2083,46 @@ func _seg_dist(a: Vector2, b: Vector2, p: Vector2) -> float:
 	if l2 < 0.00001:
 		return a.distance_to(p)
 	return (a + ab * clampf((p - a).dot(ab) / l2, 0.0, 1.0)).distance_to(p)
+
+
+## What the form fitted to a blade adds to a cut. `first` is the body nearest the edge, `cut` all that were hit.
+func _cut_form(g: GunRt, first: Zed, cut: Array, dmg: float, reach: float, arc_cos: float, md: Vector2, col: Color) -> void:
+	match g.form:
+		0:   # bounce: the cut leaps on to two more bodies
+			var from := first
+			var hit := cut.duplicate()
+			var power := dmg
+			for k in 2:
+				var nb: Zed = null
+				var nd := 4.5
+				for o in zeds:
+					if o.state != 3 and not o.ally and not hit.has(o) and o.pos.distance_to(from.pos) < nd:
+						nd = o.pos.distance_to(from.pos)
+						nb = o
+				if nb == null:
+					break
+				power *= 0.6
+				fx.bolt(v3(from.pos) + Vector3(0, 1.1, 0), v3(nb.pos) + Vector3(0, 1.1, 0), col, 0.16, 0.18, 0.0)
+				hurt(nb, power, g.el, (nb.pos - from.pos).normalized(), false)
+				hit.append(nb)
+				from = nb
+		1:   # spread: the element jumps to the bodies around
+			if g.el >= 0:
+				for o in zeds:
+					if o.state != 3 and not o.ally and not cut.has(o) and o.pos.distance_to(first.pos) < 2.0:
+						_mark(o, g.el, dmg * 0.3)
+				fx.ring(v3(first.pos), 2.0, col, 0.25)
+		3:   # burst
+			_blast(first.pos, 1.5, dmg * 0.5, g.el, false)
+		4:   # split: a second, lighter cut behind the back
+			for o in zeds:
+				if o.state == 3 or o.ally or cut.has(o):
+					continue
+				var to := o.pos - hpos
+				if to.length() - o.r < reach and to.normalized().dot(-md) > minf(arc_cos, 0.5):
+					hurt(o, dmg * 0.5, g.el, to.normalized(), false)
+			var back := atan2(-md.x, -md.y)
+			fx.slash(v3(hpos) + Vector3(0, 1.15, 0), back - 1.0, back + 1.0, reach, reach * 0.4, col, 0.24, 0.1)
 
 
 func _shot_hit(s: Shot, z: Zed) -> void:
@@ -2522,7 +2566,7 @@ func _kill(z: Zed, dir: Vector2, el: int) -> void:
 			_pickup("blueprint", z.pos)
 		if rng.randf() < (0.14 if boss else 0.02) * c_med and _on_ground("medkit") < 2 and hp < max_hp:
 			_pickup("medkit", z.pos)
-		if rng.randf() < 0.006 and temp_gun == null and _on_ground("gun") < 1 and stage.mission != "alpha" and not hdef.has("sword"):      # the blade class takes up no gun
+		if rng.randf() < 0.006 and temp_gun == null and _on_ground("gun") < 1 and stage.mission != "alpha":
 			_pickup("gun", z.pos)
 	if z.boss:
 		stats.core += 1 if z.def.get("alpha", false) else 0
@@ -4652,12 +4696,12 @@ func _pilot() -> Vector2:
 		mv = arena.way(hpos, goal_pos) if arena.open else (goal_pos - hpos).normalized()
 	elif truck:
 		mv = Vector2(2.6 - hpos.x, truck_z + 1.5 - hpos.y).limit_length(1.0)
-	if near and (goal_pos == Vector2.INF or near.pos.distance_to(hpos) < 2.4):
+	if near and (gun().def.kind != "melee" or hp < max_hp * 0.4) and (goal_pos == Vector2.INF or near.pos.distance_to(hpos) < 2.4):
 		mv = (mv * 0.5 + (hpos - near.pos).normalized()).normalized()
 	if gun().def.kind == "melee":
 		# a blade in hand: the scripted walk goes to them instead of backing off
 		var prey := _nearest_enemy(hpos, 14.0)
-		if prey and prey.pos.distance_to(hpos) > 1.6:
+		if prey and prey.pos.distance_to(hpos) > 1.6 and hp >= max_hp * 0.4:
 			mv = arena.way(hpos, prey.pos) if arena.open else (prey.pos - hpos).normalized()
 	for q: Dictionary in pools:
 		if q.get("foe", false) and hpos.distance_to(q.p) < q.r + 0.8:
@@ -4668,7 +4712,13 @@ func _pilot() -> Vector2:
 		for q: Dictionary in pickups:
 			if q.k == "medkit" and hpos.distance_to(q.p) < 14.0:
 				mv = (q.p - hpos).normalized()
-	if boss and boss.state != 3 and hpos.distance_to(boss.pos) < boss.r + 3.6:
+	var steel: bool = gun().def.kind == "melee" and hp >= max_hp * 0.4
+	for q: Dictionary in pools:
+		if q.get("foe", false) and hpos.distance_to(q.p) < q.r + 0.8:
+			steel = false      # out of the acid first
+	if steel and boss and boss.state != 3 and hpos.distance_to(boss.pos) < 14.0:
+		mv = (boss.pos - hpos).normalized() if hpos.distance_to(boss.pos) > boss.r + 1.6 else Vector2.ZERO
+	elif boss and boss.state != 3 and (gun().def.kind != "melee" or hp < max_hp * 0.4) and hpos.distance_to(boss.pos) < boss.r + 3.6:
 		mv = (mv * 0.3 + (hpos - boss.pos).normalized()).normalized()
 	if boss and boss.state == 5 and boss.move in ["slam", "charge", "rush"]:
 		var away := hpos - (boss.move_p if boss.move == "slam" else boss.pos)

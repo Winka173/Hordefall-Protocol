@@ -5,12 +5,15 @@ const TIER_COST := [5, 15, 40]
 const TIER_LV := [10, 25, 45]
 const TIER_CAP := [15, 30, 45, 60]
 const FORM_VI := ["Đạn nảy sang con kế bên, hai lần", "Hệ lan sang các con đứng quanh", "Xuyên thêm hai con", "Trúng là nổ một vùng nhỏ", "Trúng là tách làm hai"]
+const CUT_VI := ["Nhát chém nhảy sang hai con kế bên", "Hệ lan sang các con đứng quanh", "Vạt chém dài hơn 25%", "Con gần nhất trúng là nổ một vùng nhỏ", "Chém thêm một vạt sau lưng, nửa sát thương"]
+const CUT_EN := ["The cut leaps to two more bodies", "The element jumps to bodies around", "A cut 25% longer", "Bursts in a small area on the nearest body", "A second cut behind your back, half damage"]
 const FORM_EN := ["Rounds hop to the next body, twice", "The element jumps to bodies around", "Goes through two more", "Bursts in a small area on hit", "Splits in two on hit"]
 
 var shell: Control
 var pick := ""
 var top: VBoxContainer
 var grid: GridContainer
+var blades: GridContainer      # the rack of blades, under the guns
 
 
 func _ready() -> void:
@@ -30,14 +33,18 @@ func _ready() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
+	v.add_child(Kit.label(T.t("SÚNG", "GUNS"), 30, Kit.AMBER, "title"))
 	v.add_child(grid)
+	v.add_child(Kit.label(T.t("CẬN CHIẾN  ·  tướng nào cũng dùng được", "MELEE  ·  for every hero"), 30, Kit.AMBER, "title"))
+	blades = grid.duplicate()
+	v.add_child(blades)
 	_fill()
 
 
 func _fill() -> void:
 	for c in top.get_children():
 		c.queue_free()
-	for c in grid.get_children():
+	for c in grid.get_children() + blades.get_children():
 		c.queue_free()
 	var g: Dictionary = D.gun(pick)
 	var st: Dictionary = G.s.arsenal[pick]
@@ -64,7 +71,7 @@ func _fill() -> void:
 	cv.add_child(pic)
 	var power := D.gun_power(st.lv, st.tier)
 	var stats := Kit.hbox(10)
-	for s in [[T.t("SÁT THƯƠNG", "DAMAGE"), "%d" % int(g.dmg * power * g.pellets)], [T.t("NHỊP BẮN", "RATE"), "%.1f/s" % g.rate], [T.t("BĂNG ĐẠN", "MAGAZINE"), str(g.mag)], [T.t("TẦM", "RANGE"), "%dm" % int(g.range)]]:
+	for s in [[T.t("SÁT THƯƠNG", "DAMAGE"), "%d" % int(g.dmg * power * g.pellets)], [T.t("NHỊP BẮN", "RATE"), "%.1f/s" % g.rate], [T.t("BĂNG ĐẠN", "MAGAZINE"), "∞" if g.kind == "melee" else str(g.mag)], [T.t("TẦM", "RANGE"), "%dm" % int(g.range)]]:
 		var sv := Kit.vbox(-4)
 		sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sv.add_child(Kit.label(s[0], 22, Kit.DIM, "head", HORIZONTAL_ALIGNMENT_CENTER))
@@ -107,7 +114,7 @@ func _fill() -> void:
 			var b := _slot_button("el", e, on, has and (not fixed or on))
 			b.pressed.connect(func():
 				if fixed:
-					shell.toast(T.t("Súng này có hệ sẵn", "This gun has a built-in element"), Kit.AMBER)
+					shell.toast(T.t("Vũ khí này có hệ sẵn", "This gun has a built-in element"), Kit.AMBER)
 					return
 				st.el = e
 				G.save()
@@ -127,7 +134,7 @@ func _fill() -> void:
 			fr.add_child(b)
 		sv.add_child(fr)
 		if view.form >= 0:
-			sv.add_child(Kit.label("%s: %s" % [shell.form_name(view.form), (FORM_VI if T.lang == "vi" else FORM_EN)[view.form]], 26, Kit.TEXT, "body"))
+			sv.add_child(Kit.label("%s: %s" % [shell.form_name(view.form), ((CUT_VI if T.lang == "vi" else CUT_EN) if g.kind == "melee" else (FORM_VI if T.lang == "vi" else FORM_EN))[view.form]], 26, Kit.TEXT, "body"))
 		# upgrades and the pair
 		var act := Kit.hbox(12)
 		var cap: int = TIER_CAP[st.tier]
@@ -177,7 +184,7 @@ func _fill() -> void:
 		var eq := Kit.hbox(12)
 		for i in 2:
 			var on: bool = G.s.guns[i] == pick
-			var b := Kit.button(T.t("ĐANG LÀ SÚNG %d", "IS GUN %d") % (i + 1) if on else T.t("ĐẶT LÀM SÚNG %d", "SET AS GUN %d") % (i + 1), "dark" if on else "go", 30, Vector2(0, 92))
+			var b := Kit.button(T.t("ĐANG Ở Ô %d", "IN SLOT %d") % (i + 1) if on else T.t("ĐẶT VÀO Ô %d", "PUT IN SLOT %d") % (i + 1), "dark" if on else "go", 30, Vector2(0, 92))
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.disabled = on
 			b.pressed.connect(func():
@@ -202,7 +209,7 @@ func _fill() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		for s in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-		var c: Control = shell.gun_card(q.id, G.s.guns.find(q.id), true, false)
+		var c: Control = shell.gun_card(q.id, G.s.guns.find(q.id), true)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.modulate = Color.WHITE if own else Color(0.42, 0.44, 0.5)
@@ -212,7 +219,7 @@ func _fill() -> void:
 		b.pressed.connect(func():
 			pick = q.id
 			_fill())
-		grid.add_child(b)
+		(blades if q.kind == "melee" else grid).add_child(b)
 
 
 func _slot_button(kind: String, i: int, on: bool, open: bool) -> Button:

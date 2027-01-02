@@ -38,6 +38,8 @@ const GUN := {
 	"bazooka": {"hold": "launcher", "grip": Vector3(0, -0.10, 0.03), "fore": Vector3(0, -0.03, 0.27)},
 	"pistols": {"hold": "dual", "grip": Vector3(0, -0.10, -0.03)},
 	"sword": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.43), "fore": Vector3(0, 0.0, -0.31)},
+	"katana": {"hold": "rifle", "grip": Vector3(0, 0.0, -0.50), "fore": Vector3(0, 0.0, -0.37)},
+	"knives": {"hold": "dual", "grip": Vector3(0, 0.0, -0.12)},
 	"ricochet": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.13), "fore": Vector3(0, -0.03, 0.19)},
 	"sonic": {"hold": "rifle", "grip": Vector3(0, -0.09, -0.30), "fore": Vector3(0, -0.10, 0.02)},
 	"mortar": {"hold": "launcher", "grip": Vector3(0, -0.11, -0.08), "fore": Vector3(0, -0.13, 0.17)},

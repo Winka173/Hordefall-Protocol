@@ -23,7 +23,7 @@ func _ready() -> void:
 	arena.setup(0, 30.0, 3)
 	arena.set_root.visible = false
 	var i := 0
-	for g in D.GUNS + [D.SWORD]:
+	for g in D.GUNS + D.BLADES:
 		if not only.is_empty() and not only.has(g.id):
 			continue
 		var r := Rig.make("hero_" + hero, "hero")

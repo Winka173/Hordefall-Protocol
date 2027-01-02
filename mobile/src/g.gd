@@ -64,6 +64,19 @@ func hero_state(id := "") -> Dictionary:
 	return s.heroes[id if id != "" else s.hero]
 
 
+## The blade the swordsman carries: the one picked, as long as the hero's level still opens it.
+func blade() -> String:
+	var id := String(s.get("blade", "sword"))
+	return id if blade_open(id) else "sword"
+
+
+func blade_open(id: String) -> bool:
+	for bl in D.BLADES:
+		if bl.id == id:
+			return int(s.heroes.blade.lv) >= int(bl.need)
+	return false
+
+
 ## The skill tree of a hero: {node id: ranks}. A save from before the tree gets an empty one.
 func tree_of(id: String) -> Dictionary:
 	var st: Dictionary = s.heroes[id]

@@ -202,7 +202,7 @@ func _fill() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		for s in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-		var c: Control = shell.gun_card(q.id, G.s.guns.find(q.id), true)
+		var c: Control = shell.gun_card(q.id, G.s.guns.find(q.id), true, false)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.modulate = Color.WHITE if own else Color(0.42, 0.44, 0.5)

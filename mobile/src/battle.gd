@@ -463,8 +463,10 @@ func _make_hero() -> void:
 		guns.append(_gun(id))
 	if hdef.has("sword") and guns.size() > 1:
 		# the second slot is the blade: it keeps the element and the level of the gun that was picked for it
-		guns[1].def = D.SWORD
-		guns[1].ammo = D.SWORD.mag
+		var bl: Dictionary = D.gun(G.blade())
+		guns[1].def = bl
+		guns[1].ammo = bl.mag
+		hdef.spd *= float(bl.get("light", 1.0))
 	if hdef.has("guard"):
 		shield_node = shield_model()
 		hero.add_child(shield_node)
@@ -1687,25 +1689,37 @@ func _fire(g: GunRt) -> void:
 			var mreach: float = d.range
 			var mcos: float = cos(deg_to_rad(d.spread) * 0.5)
 			var md := Vector2(dir.x, dir.z)
+			var cut: Array = []
+			var first: Zed = null
+			var first_d := 1e9
 			for z in zeds:
 				if z.state == 3 or z.ally:
 					continue
 				var to := z.pos - hpos
 				var dist := to.length() - z.r
 				if dist < mreach and (dist < 0.6 or to.normalized().dot(md) > mcos):
-					z.knock += to.normalized() * d.knock * (0.15 if z.boss or z.elite else 1.0)
-					fx.hit(v3(z.pos) + Vector3(0, 1.1 * SC, 0), dir, col, 3)
-					hurt(z, dmg, g.el, to.normalized(), false)
+					cut.append(z)
+					if dist < first_d:
+						first_d = dist
+						first = z
+			for z: Zed in cut:
+				var to := (z.pos - hpos).normalized()
+				z.knock += to * d.knock * (0.15 if z.boss or z.elite else 1.0)
+				fx.hit(v3(z.pos) + Vector3(0, 1.1 * SC, 0), dir, col, 3)
+				# a blade with focus puts its weight on the body nearest the edge
+				hurt(z, dmg * (float(d.get("focus", 1.0)) if z == first else 1.0), g.el, to, false)
 			_hit_barrels(hpos + md * 1.4, 1.5, dmg, g.el)
 			var side := 1.0 if alt % 2 == 0 else -1.0
 			var mc := v3(hpos) + Vector3(0, 1.15, 0)
-			var mprev := mc + dir.rotated(Vector3.UP, -side * 1.3) * mreach * 0.9
+			var msw: float = deg_to_rad(d.spread) * 0.5
+			var mwide: float = 0.1 + 0.0018 * float(d.dmg)
+			var mprev := mc + dir.rotated(Vector3.UP, -side * msw) * mreach * 0.9
 			for k in 6:
-				var mp := mc + dir.rotated(Vector3.UP, -side * 1.3 + side * 2.6 * (k + 1) / 6.0) * mreach * 0.9
-				fx.bolt(mprev, mp, col.lerp(Color(1, 1, 1), 0.6), 0.16, 0.13, 0.0)
+				var mp := mc + dir.rotated(Vector3.UP, -side * msw + side * 2.0 * msw * (k + 1) / 6.0) * mreach * 0.9
+				fx.bolt(mprev, mp, col.lerp(Color(1, 1, 1), 0.6), mwide, 0.13, 0.0)
 				mprev = mp
-			fx.shake = maxf(fx.shake, 0.08)
-			Sfx.play("shot_sword", -5.0, randf_range(0.9, 1.25), 0.08)
+			fx.shake = maxf(fx.shake, 0.03 + 0.0015 * float(d.dmg))
+			Sfx.play("shot_sword", -5.0 - 0.6 * float(d.rate), randf_range(0.9, 1.25) * (0.75 + 0.15 * float(d.rate)), 0.08)
 		"laser":
 			# one steady ray: it bites harder the longer it stays on the same body
 			if g.lock != target:

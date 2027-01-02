@@ -151,6 +151,28 @@ func _fill() -> void:
 	tb.disabled = not st.own
 	tb.pressed.connect(_tree.bind(0))
 	info.add_child(tb)
+	# the swordsman picks a blade; each opens with the hero's level
+	if D.hero(pick).has("sword"):
+		var blades := Kit.hbox(10)
+		for bl: Dictionary in D.BLADES:
+			var open: bool = st.own and G.blade_open(bl.id)
+			var on: bool = open and G.blade() == bl.id
+			var bb := Kit.button(T.d(bl) if open or not st.own else T.t("%s · cấp %d", "%s · level %d") % [T.d(bl), bl.need], "go" if on else "dark", 26, Vector2(0, 150))
+			bb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bb.icon = Kit.tex("gun_" + String(bl.id))
+			bb.expand_icon = true
+			bb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			bb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			bb.add_theme_constant_override("icon_max_width", 170)
+			bb.disabled = not open
+			bb.pressed.connect(func() -> void:
+				G.s["blade"] = bl.id
+				G.save()
+				Sfx.play("click")
+				_fill())
+			blades.add_child(bb)
+		info.add_child(blades)
+		info.add_child(_line(T.t("LƯỠI", "BLADE"), T.t(D.gun(G.blade()).role_vi, D.gun(G.blade()).role_en), Kit.TEXT))
 	# actions
 	var act := Kit.hbox(14)
 	if st.own:

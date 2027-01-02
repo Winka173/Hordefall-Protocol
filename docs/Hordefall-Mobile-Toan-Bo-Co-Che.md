@@ -165,7 +165,13 @@ Rương vàng rơi từ zombie (khoảng 0,6% mỗi lần hạ, không rơi ở 
 
 ### Kiếm của Kiếm Sĩ
 
-Kiếm Sĩ chỉ chọn được một súng theo ý mình. Ô súng thứ hai luôn thành **Kiếm Phế Liệu**, không mua và không nâng riêng được.
+Kiếm Sĩ chỉ chọn được một súng theo ý mình. Ô súng thứ hai luôn là một **lưỡi kiếm**, chọn ở màn Tướng. Lưỡi không mua và không nâng riêng: nó lấy hệ, cấp và bậc của khẩu súng đang đặt ở ô 2.
+
+| Lưỡi | Mở ở cấp tướng | Sát thương | Nhát/giây | Tầm | Góc chém | Riêng |
+|---|---|---|---|---|---|---|
+| Kiếm Phế Liệu | 1 | 34 | 2,6 | 2,7 m | 150° | Đẩy lùi mạnh |
+| Katana | 6 | 56 | 1,9 | 3,3 m | 75° | Con gần nhất ăn x1,7 |
+| Song Dao | 12 | 15 | 6,5 | 2,0 m | 120° | Chạy nhanh hơn 10%, dính hệ nhanh vì nhiều nhát |
 
 | Chỉ số | Giá trị |
 |---|---|

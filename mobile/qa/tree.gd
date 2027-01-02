@@ -20,12 +20,22 @@ func _ready() -> void:
 	G.s.heroes.striker.lv = 31
 	G.s.heroes.striker.rank = 1
 	G.s.heroes.striker.tree = {"a1": 3, "a2": 2, "a4": 1, "b1": 2}
+	if OS.get_cmdline_user_args().has("--blade"):
+		# the swordsman's screen and the home screen, with the second blade open and picked
+		G.s.cleared = 30
+		G.unlock_by_progress()
+		G.s.hero = "blade"
+		G.s.heroes.blade.lv = 8
+		G.s["blade"] = "katana"
+		pages = ["heroes", "home"]
 	_open()
 
 
 func _open() -> void:
 	var p: String = pages[i]
-	if p == "camp":
+	if p == "home":
+		main.go("shell", "home")
+	elif p == "camp":
 		main.go("shell", "home")
 		main.screen.camp_sheet()
 	else:

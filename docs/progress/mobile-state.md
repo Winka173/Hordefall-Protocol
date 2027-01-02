@@ -131,6 +131,7 @@ Duyệt: súng Laser, Cối, Hố Đen, Đạn Chùm, Đạn Nảy, Sóng Âm, S
   3. Trại: `D.ROOMS` 10 phòng x 3 cấp, giá 1 / 2,5 / 6 lần giá gốc, mở theo `cleared`; lưu `s.camp`; `G.room_lv/room_v/rooms_built`; hiệu lực ở `battle._make_hero`, phần thưởng ải, `armory`, `quests`; màn hình `shell.camp_sheet`. Bỏ `G.camp(i)` và điều kiện người được cứu.
 - Kiểm tra sau ba thay đổi: `checks.sh` 0 lỗi script; `ui2` vi/en qua; bot thắng 75/80 (thua 10, 31, 35, 48, 80; mốc trước đó 76/80, thua 10, 31, 35, 80; ải 10 chạy lại thắng 1 thua 1, ải 80 thua cả 2). Ảnh màn cây và trại: `qa/tree.gd` → `F:\HordefallAssets\qa\tree.jpg`. Video tướng và súng mới: `F:\HordefallAssets\video\hordefall_v6.mp4`.
 - Tài liệu `docs/Hordefall-Mobile-Toan-Bo-Co-Che.md` đã cập nhật lần hai (18 tướng, cây, trại, 9 đột biến).
+- 2027-01-02, lưỡi kiếm: `D.BLADES` (sword, katana cấp 6, knives cấp 12), lưu `s.blade`, `G.blade()/blade_open()`, chọn ở `heroes.gd`; `shell.gun_card` ô 2 hiện lưỡi; katana có `focus`, knives có `light`. Ảnh vẽ bằng Codex CLI (miễn phí: `codex.exe exec -C F:/HordefallAssets/gen/cx --skip-git-repo-check -s workspace-write --ephemeral`, exe trong WindowsApps\OpenAI.Codex_*), model phẳng từ ảnh bằng `tools/mobile/flat_blade.py` (Blender, không tốn credit). Thử ẩn: cầm đúng tay, 3 trận 0 lỗi script (26/27/33 mạng trong 24 giây), màn Tướng và Trại hiện đúng. QA: `--blade=id` (play), `--blade` (tree).
 
 ## Chưa làm, chưa kiểm
 

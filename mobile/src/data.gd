@@ -246,14 +246,21 @@ func hero(id: String) -> Dictionary:
 	return HEROES[0]
 
 
-## The swordsman's second slot. Not in GUNS: nobody else carries it and it is not bought or levelled on its own.
-const SWORD := {"id": "sword", "vi": "Kiếm Phế Liệu", "en": "Scrap Blade", "role_vi": "Chém vạt trước mặt", "role_en": "Cuts what is in front",
+## The swordsman's second slot: one of three blades. Not in GUNS: nobody else carries them and they are not bought
+## or levelled on their own. "need" is the swordsman's level that opens the blade.
+const SWORD := {"id": "sword", "vi": "Kiếm Phế Liệu", "en": "Scrap Blade", "role_vi": "Chém vạt rộng trước mặt", "role_en": "Wide cut in front", "need": 1,
 	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 34.0, "rate": 2.6, "mag": 999, "reload": 0.1, "range": 2.7, "spread": 150.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.0, "knock": 2.0}
+const KATANA := {"id": "katana", "vi": "Katana", "en": "Katana", "role_vi": "Chém hẹp, xa, con gần nhất ăn đòn nặng", "role_en": "Narrow long cut, the nearest takes it hard", "need": 6,
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 56.0, "rate": 1.9, "mag": 999, "reload": 0.1, "range": 3.3, "spread": 75.0, "speed": 0.0, "pellets": 1, "dual": false, "len": 1.15, "knock": 1.0, "focus": 1.7}
+const KNIVES := {"id": "knives", "vi": "Song Dao", "en": "Twin Knives", "role_vi": "Đâm rất nhanh, tầm ngắn, chạy nhanh hơn", "role_en": "Very fast stabs, short reach, faster feet", "need": 12,
+	"unlock": 0, "innate": -1, "kind": "melee", "dmg": 15.0, "rate": 6.5, "mag": 999, "reload": 0.1, "range": 2.0, "spread": 120.0, "speed": 0.0, "pellets": 1, "dual": true, "len": 0.42, "knock": 0.3, "light": 1.1}
+const BLADES := [SWORD, KATANA, KNIVES]
 
 
 func gun(id: String) -> Dictionary:
-	if id == "sword":
-		return SWORD
+	for bl in BLADES:
+		if bl.id == id:
+			return bl
 	for g in GUNS:
 		if g.id == id:
 			return g

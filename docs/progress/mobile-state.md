@@ -58,6 +58,12 @@ Chủ dự án: "làm hết theo thứ tự đó, bỏ quạ chúa với ong ch�
 - **Dạng đạn** đủ 5 cho súng phun (`_stream_form`), ray (`_rail_form`, `_rail_line`), điện (trong nhánh `beam`).
 - **Nạp bản đồ cũ**: lần đầu mỗi phiên tốn khoảng 5 giây biên dịch mã `old/`; giờ `main.gd::read_ahead()` nạp nền sau màn chính, và `src/wait.gd` là màn chờ. `old/audio.gd` là bản câm (bản đầy đủ ở `game/`), `feel.warm`, `flesh.ready_up`, `threat.spawn` bỏ phần không dùng khi chạy làm nền cho bản mobile. ĐỪNG `preload` thứ gì của `old/` từ mã dùng ở menu: nó kéo cả đống mã cũ vào lúc mở game (`heli.gd`, `shield.gd` dùng `load` khi cần).
 - `mobile/old` từ 109 MB còn 22 MB (bỏ nhạc, âm thanh, thân nhân vật, ảnh không dùng; `tools/mobile/port_old.py` có danh sách `LEAN`).
+- **Ụ súng** của Kỹ Sư dựng bằng mã (`src/turret.gd`, phần tên `head` xoay), đặt cạnh tướng; trước đó là khẩu súng trần nằm trong người tướng.
+- **Chất liệu**: 3D dùng nén VRAM (`compress/mode=2`, ETC2), giao diện WebP mất dữ liệu 0,85; trên điện thoại 191 còn 85 MB. Ảnh mới thêm phải chọn đúng kiểu này trong `.import`. `Kit.drop()` bỏ ảnh menu khi vào trận.
+- **Android (máy ảo 4 GB, `-gpu host`)**: mở đầu 4 giây, sảnh 9 giây, dựng bản đồ 6,5 giây, khung hình đầu 16 đến 18 giây (dịch shader; máy ảo không giữ được bộ đệm shader), trong trận 37 hình/giây. 2 GB RAM thì cạn bộ nhớ và gần như đứng. `-gpu swiftshader_indirect` không chạy được game. Nhật ký `TITLE`, `CAMP`, `READ AHEAD`, `OPEN`, `FIRST PICTURES` in mốc thời gian (`adb logcat | grep godot`). Chưa đo trên điện thoại thật.
+- `read_ahead()` chỉ chạy khi sảnh đã hiện và sau khi nạp hết mã trong `src/`, vì lúc nó biên dịch mọi lệnh `load` mã khác phải chờ.
+- Bản cài: `python -X utf8 tools/play/build.py phone` ra `F:\HordefallAssets\release\out\Hordefall-phone.apk` (chỉ ARM 64-bit); `test` có thêm x86_64 cho máy ảo; `aab` cho Play.
+- Kiểm tra sau đợt này: menu, quảng cáo, chế độ đêm, trùm tuần, vô tận không lỗi; 23/24 ải mẫu thắng (thua 55). Trực thăng: súng khoảng 121 giây, hai dao kiếm 244 giây (để dành lúc cân bằng).
 - QA mới: `heli` (ảnh trực thăng và xác), `kit` (khiên, chó), `loadtime --regions=0,1 --split` (từng khâu nạp bản đồ). Ngoài repo: `F:\HordefallAssets\qa\forms.sh "<súng>" "<dạng>"`, `review.sh heroes|lands|spire`. Bộ tự chơi giờ biết đổi vũ khí khi cầm dao kiếm (trước đó không bao giờ đổi, nên số đo dao kiếm cũ bị thấp).
 
 ## Cân bằng và kết quả chạy thử (bot, cấp tướng = số ải, chạy ẩn)

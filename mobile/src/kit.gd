@@ -33,6 +33,11 @@ static func font(kind := "head") -> Font:
 	return _fonts[kind]
 
 
+## Lets go of every picture that is not on the screen: the menus show up to 170 MB of them, a fight needs a dozen.
+static func drop() -> void:
+	_tex.clear()
+
+
 static func tex(n: String) -> Texture2D:
 	if not _tex.has(n):
 		var p := "res://art/ui/%s" % n

@@ -1,6 +1,8 @@
 """Builds the Play bundle (aab) or the emulator APK (test), signed with the upload key in ~/.secrets.
 
-    python -X utf8 tools/play/build.py aab|test
+    python -X utf8 tools/play/build.py aab|test|phone
+
+phone is the same app as test for 64-bit ARM phones only, which makes it much smaller to copy over.
 
 Everything heavy lives under F:\\HordefallAssets\\release (C: is nearly full). mobile/android is a junction
 to it, made on the first run from the installed export templates.
@@ -29,7 +31,8 @@ def template():
 
 def main():
     kind = sys.argv[1] if len(sys.argv) > 1 else ''
-    preset, out = {'aab': ('Play', 'Hordefall.aab'), 'test': ('Android test', 'Hordefall-test.apk')}.get(kind, (None, None))
+    preset, out = {'aab': ('Play', 'Hordefall.aab'), 'test': ('Android test', 'Hordefall-test.apk'),
+                   'phone': ('Android test', 'Hordefall-phone.apk')}.get(kind, (None, None))
     if not preset:
         sys.exit(__doc__)
     template()
@@ -40,6 +43,10 @@ def main():
                GODOT_ANDROID_KEYSTORE_RELEASE_PATH=key['storeFile'], GODOT_ANDROID_KEYSTORE_RELEASE_USER=key['keyAlias'],
                GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=key['storePassword'])
     project = (MOBILE / 'project.godot').read_bytes()
+    presets = (MOBILE / 'export_presets.cfg').read_bytes()
+    if kind == 'phone':
+        at = presets.index(b'name="Android test"')
+        (MOBILE / 'export_presets.cfg').write_bytes(presets[:at] + presets[at:].replace(b'armeabi-v7a=true', b'armeabi-v7a=false', 1).replace(b'x86_64=true', b'x86_64=false', 1))
     target = HEAVY / 'out' / out
     target.unlink(missing_ok=True)
     log = HEAVY / 'out' / f'build-{kind}.log'
@@ -49,6 +56,8 @@ def main():
     # the editor may rewrite the project file while exporting
     if (MOBILE / 'project.godot').read_bytes() != project:
         (MOBILE / 'project.godot').write_bytes(project)
+    if (MOBILE / 'export_presets.cfg').read_bytes() != presets:
+        (MOBILE / 'export_presets.cfg').write_bytes(presets)
     if code or not target.is_file():
         bad = [l for l in log.read_text(encoding='utf-8', errors='replace').splitlines() if 'ERROR' in l or 'error:' in l or 'FAILED' in l]
         sys.exit('\n'.join(bad[:20] + [f'BUILD FAILED, log: {log}']))

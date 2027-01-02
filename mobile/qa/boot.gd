@@ -12,14 +12,13 @@ func _ready() -> void:
 	main = get_parent()
 	G.s = G.fresh()
 	main.go("title")
-	main.read_ahead()
 func _shot(n: String) -> void:
 	get_viewport().get_texture().get_image().save_png("F:/HordefallAssets/qa/boot_%s.png" % n)
 func _process(dt: float) -> void:
 	t += dt
 	if step < 2:
 		worst = maxf(worst, dt)
-		if ahead < 0.0 and ResourceLoader.load_threaded_get_status("res://old/main.tscn") == ResourceLoader.THREAD_LOAD_LOADED:
+		if step == 1 and ahead < 0.0 and ResourceLoader.load_threaded_get_status("res://old/main.tscn") == ResourceLoader.THREAD_LOAD_LOADED:
 			ahead = t
 			print("READ AHEAD in %.1f s, slowest menu frame %.0f ms" % [t, worst * 1000.0])
 	if step == 0 and t > 1.2:

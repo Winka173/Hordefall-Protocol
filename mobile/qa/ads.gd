@@ -29,6 +29,8 @@ func _ready() -> void:
 	Market.fake_finish = true
 	var main := get_parent()
 	main.battle(1)
+	while main.waiting:
+		await get_tree().process_frame
 	b = main.screen
 	await wait(2.0)
 	check(Market.can_revive(), "a revive is on offer")

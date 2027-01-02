@@ -79,9 +79,7 @@ func setup(g):
 
 # Bake the common outfits of this region while the screen is still covered.
 func warm(g):
-	if g.preview:      # a mobile stage shows none of these bodies
-		kindle(g)
-		return
+	if g.preview:return      # a mobile stage shows none of these bodies and uses none of these shaders
 	var fits=Rags.PLACES[ambience.place]
 	for kind in ([1,2,3] if g.reduced else [1,2,3,4,5]):
 		var z=g.Actor.new()
